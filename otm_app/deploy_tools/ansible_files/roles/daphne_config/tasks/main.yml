@@ -1,0 +1,26 @@
+---
+# tasks file for daphne_config
+
+- name: install supervisor
+  become: yes
+  apt: pkg=supervisor state=latest
+
+- name: create the run directory for the sockets referenced in the supervisor configuration file
+  become: yes
+  ansible.builtin.file:
+    path: /home/{{ ansible_user }}/sites/{{ hostname }}/otm_app/run/
+    state: directory
+    mode: '0755'
+
+- name: create the logs directory
+  become: yes
+  ansible.builtin.file:
+    path: /home/{{ ansible_user }}/logs
+    state: directory
+    mode: '0755'
+
+- name: apply daphne configuration template
+  template:
+    src: templates/supervisor.conf.j2
+    dest: /etc/supervisor/conf.d/supervisor.conf
+  notify: restart supervisor

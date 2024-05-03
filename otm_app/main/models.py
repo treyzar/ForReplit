@@ -1,0 +1,623 @@
+# This is an auto-generated Django model module.
+# You'll have to do the following manually to clean this up:
+#   * Rearrange models' order
+#   * Make sure each model has one field with primary_key=True
+#   * Make sure each ForeignKey and OneToOneField has `on_delete` set to the desired behavior
+#   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
+# Feel free to rename the models, but don't rename db_table values or field names.
+from django.db import models
+from datetime import datetime
+from django.db.models import Max
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+from devices.models import *
+from users.models import User
+
+
+class Country(models.Model):
+    country = models.CharField(max_length=250, blank=True, null=True, verbose_name='Страна')
+
+    class Meta:
+        db_table = 'Country'
+        ordering = ["country"]
+        verbose_name = 'Страна'
+        verbose_name_plural = 'Страны'
+
+    def __str__(self):
+        return f"{self.country}"
+
+
+class Customer(models.Model):
+    customer = models.CharField(blank=True, null=True, verbose_name='Заказчик')
+    country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name='Страна',
+                                related_name='customers')
+
+    class Meta:
+        db_table = 'Customer'
+        ordering = ["customer"]
+        verbose_name = 'Заказчик'
+        verbose_name_plural = 'Заказчики'
+
+    def __str__(self):
+        return f"{self.customer}"
+
+
+class Affiliate(models.Model):
+    affiliate = models.CharField(blank=True, null=True, verbose_name='Филиал заказчика')
+    customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name='Заказчик',
+                                 related_name='affiliates')
+
+    class Meta:
+        db_table = 'Affiliate'
+        ordering = ["affiliate"]
+        verbose_name = 'Филиал заказчика'
+        verbose_name_plural = 'Филиалы заказчика'
+
+    def __str__(self):
+        return f"{self.affiliate}"
+
+
+class Division(models.Model):
+    division = models.CharField(blank=True, null=True, verbose_name='Отдел филиала')
+    affiliate = models.ForeignKey(Affiliate, models.DO_NOTHING, blank=True, null=True, verbose_name='Филиал заказчика',
+                                  related_name='divisions')
+
+    class Meta:
+        db_table = 'Division'
+        ordering = ["division"]
+        verbose_name = 'Отдел филиала'
+        verbose_name_plural = 'Отделы филиала'
+
+    def __str__(self):
+        return f"{self.division}"
+
+
+class Object(models.Model):
+    object = models.CharField(blank=True, null=True, verbose_name='Объект')
+    division = models.ForeignKey(Division, models.DO_NOTHING, blank=True, null=True, verbose_name='Отдел филиала',
+                                 related_name='objects_order')
+
+    class Meta:
+        db_table = 'Object'
+        ordering = ["object"]
+        verbose_name = 'Объект'
+        verbose_name_plural = 'Объекты'
+
+    def __str__(self):
+        return f"{self.object}"
+
+
+class Equipment(models.Model):
+    equipment = models.CharField(blank=True, null=True, verbose_name='Оборудование')
+
+    class Meta:
+        db_table = 'Equipment'
+        ordering = ["equipment"]
+        verbose_name = 'Оборудование'
+        verbose_name_plural = 'Оборудование'
+
+    def __str__(self):
+        return f"{self.equipment}"
+
+
+class Intermediary(models.Model):
+    intermediary = models.CharField(blank=True, null=True, verbose_name='Фирма-контрагент')
+
+    class Meta:
+        db_table = 'Intermediary'
+        ordering = ["intermediary"]
+        verbose_name = 'Фирма-контрагент'
+        verbose_name_plural = 'Фирмы-контрагенты'
+
+    def __str__(self):
+        return f"{self.intermediary}"
+
+
+class Designer(models.Model):
+    designer = models.CharField(blank=True, null=True, verbose_name='Проектант')
+
+    class Meta:
+        db_table = 'Designer'
+        ordering = ["designer"]
+        verbose_name = 'Проектант'
+        verbose_name_plural = 'Проектанты'
+
+    def __str__(self):
+        return f"{self.designer}"
+
+
+class PQ(models.Model):
+    pq = models.CharField(blank=True, null=True, verbose_name='Участник запроса')
+
+    class Meta:
+        db_table = 'PQ'
+        ordering = ["pq"]
+        verbose_name = 'Участник запроса'
+        verbose_name_plural = 'Участники запроса'
+
+    def __str__(self):
+        return f"{self.pq}"
+
+
+class TypeOfWork(models.Model):
+    TypeOfWork = models.CharField(blank=True, null=True, verbose_name='Тип работ')
+
+    class Meta:
+        db_table = 'TypeOfWork'
+        ordering = ["TypeOfWork"]
+        verbose_name = 'Тип работ'
+        verbose_name_plural = 'Типы работ'
+
+    def __str__(self):
+        return f"{self.TypeOfWork}"
+
+
+class Contact(models.Model):
+    name = models.TextField(blank=True, null=True, verbose_name="ФИО")
+    post = models.CharField(blank=True, null=True, verbose_name="Должность")
+    country = models.CharField(blank=True, null=True, verbose_name="Страна")
+    city = models.CharField(blank=True, null=True, verbose_name="Город")
+    company = models.CharField(blank=True, null=True, verbose_name="Компания")
+    email = models.CharField(blank=True, null=True, verbose_name="Эл. почта")
+    phone = models.CharField(blank=True, null=True, verbose_name="Номер телефона")
+    customers = models.ManyToManyField(Customer)
+    affiliates = models.ManyToManyField(Affiliate)
+    divisions = models.ManyToManyField(Division)
+    objects_contact = models.ManyToManyField(Object)
+    pqs = models.ManyToManyField(PQ)
+    designers = models.ManyToManyField(Designer)
+    intermediaries = models.ManyToManyField(Intermediary)
+
+    class Meta:
+        db_table = 'Contact'
+        ordering = ["name"]
+        verbose_name = "Контакт"
+        verbose_name_plural = "Контакты"
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+class FileOtm(models.Model):
+    file_otm = models.FileField(upload_to='order_files/', blank=True, null=True, verbose_name="Файлы от ОТМ")
+    upload_time = models.DateTimeField(auto_now_add=True, verbose_name="Время загрузки файла")
+
+    class Meta:
+        db_table = 'FileOtm'
+        ordering = ["file_otm"]
+        verbose_name = "Файл от ОТМ"
+        verbose_name_plural = "Файлы от ОТМ"
+
+    def __str__(self):
+        return f"{self.file_otm}"
+
+
+def number():
+    no = Order.objects.aggregate(Max('order_number'))
+    if not no or no['order_number__max'] is None:
+        return 1
+    else:
+        return int(no.get('order_number__max', 0)) + 1
+
+
+class Order(models.Model):
+    NEW = 'N'
+    PROD = 'P'
+    COMPLETED = 'C'
+    TRANSPORT = 'T'
+    ARCHIVE = 'A'
+
+    statuses = [
+        (NEW, "Новый"),
+        (PROD, "Производство"),
+        (COMPLETED, "Выполнен"),
+        (TRANSPORT, "Отгружен"),
+        (ARCHIVE, "Архив")
+    ]
+
+    order_number = models.PositiveIntegerField(blank=True, unique=True, verbose_name="Номер заказа", default=number)
+    tender_number = models.CharField(blank=True, null=True, verbose_name="Номер тендера")
+    order_status = models.CharField(blank=True, null=True, max_length=1, choices=statuses, verbose_name="Статус заказа")
+    country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name="Страна",
+                                related_name='countries')
+    customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name="Заказчик")
+    affiliates = models.ManyToManyField(Affiliate, blank=True, null=True, verbose_name="Филиалы")
+    divisions = models.ManyToManyField(Division, blank=True, null=True, verbose_name="Отделы филиала")
+    objects_order = models.ManyToManyField(Object, blank=True, null=True, verbose_name="Объекты")
+    equipments = models.ManyToManyField(Equipment, blank=True, null=True, verbose_name="Оборудование")
+    pqs = models.ManyToManyField(PQ, blank=True, null=True, verbose_name="Участники запроса")
+    works = models.ManyToManyField(TypeOfWork, blank=True, null=True, verbose_name="Типы работ")
+    contacts = models.ManyToManyField(Contact, blank=True, null=True, verbose_name="Контакты")
+    intermediary = models.ForeignKey(Intermediary, models.DO_NOTHING, blank=True, null=True, verbose_name="Фирма-контрагент")
+    designer = models.ForeignKey(Designer, models.DO_NOTHING, blank=True, null=True, verbose_name="Проектант")
+    note = models.TextField(blank=True, null=True, verbose_name="Заметки")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания заказа")
+    manager = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True, verbose_name="Менеджер по региону")
+    start_date = models.DateField(verbose_name="Дата запуска в производство", blank=True, null=True)
+    ship_date = models.DateField(verbose_name="Дата отгрузки", blank=True, null=True)
+    file_otm = models.ManyToManyField(FileOtm, blank=True, null=True, verbose_name="Файлы от ОТМ")
+
+    class Meta:
+        db_table = 'Order'
+        ordering = ["-order_number"]
+        verbose_name = "заказ"
+        verbose_name_plural = "! База заказов"
+
+    def __str__(self):
+        return f"{self.order_number}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class TerminalInOrder(models.Model):
+    IN = 'Y'
+    NOT_IN = 'N'
+
+    in_cab = [
+        (IN, "да"),
+        (NOT_IN, "нет")
+    ]
+
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    terminal_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    terminal_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Номер терминала")
+    terminal = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Терминал")
+    terminal_mod = models.ForeignKey(ModRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Модификация терминала")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='terminal_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала')
+    terminal_size = models.ForeignKey(TerminalSize, models.DO_NOTHING, blank=True, null=True,
+                                      verbose_name='Габариты терминала')
+    terminal_port = models.ManyToManyField(TerminalPort, blank=True, null=True, verbose_name='Порты терминала')
+    terminal_in_cab = models.CharField(blank=True, null=True, max_length=1, choices=in_cab,
+                                       verbose_name="В составе шкафа")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов", related_name='terminal_engineers')
+    price_per_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                             verbose_name="Цена за единицу")
+    total_price_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                               verbose_name="Цена")
+
+    class Meta:
+        db_table = 'TerminalInOrder'
+        ordering = ["id"]
+        verbose_name = "Терминал"
+        verbose_name_plural = "! База отгруженных терминалов"
+
+    def __str__(self):
+        return f"{self.terminal_number} {self.device_type} {self.terminal}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class CabinetInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    cabinet_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    cabinet_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Номер шкафа")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='cabinet_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    terminal = models.ManyToManyField(TerminalInOrder, verbose_name="Терминалы", related_name="cabinet_terminals")
+    supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала')
+    cabinet_construction = models.ForeignKey(CabinetConstruction, models.DO_NOTHING, blank=True, null=True,
+                                             verbose_name="Конструктив шкафа")
+    cabinet_base = models.ForeignKey(CabinetBase, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name="Цоколь шкафа")
+    cabinet_cable_entry = models.ForeignKey(CabinetCableEntry, models.DO_NOTHING, blank=True, null=True,
+                                            verbose_name="Ввод кабеля в шкаф")
+    cabinet_door_option = models.ForeignKey(CabinetDoorOption, models.DO_NOTHING, blank=True, null=True,
+                                            verbose_name="Передняя / задняя шкафа")
+    engineer_e3 = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                    verbose_name="Ответственный за Э3, Э4", related_name="cabinet_engineer_e3")
+    engineer_e7 = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                    verbose_name="Ответственный за Э7, СБ", related_name="cabinet_engineer_e7")
+    price_per_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                            verbose_name="Цена за единицу")
+    total_price_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                              verbose_name="Цена")
+
+    class Meta:
+        db_table = 'CabinetInOrder'
+        ordering = ["id"]
+        verbose_name = "Шкаф"
+        verbose_name_plural = "! База отгруженных шкафов"
+
+    def __str__(self):
+        return f"{self.cabinet_number} {self.device_type}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class PanelInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    panel_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    panel_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Номер шкафа")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='panel_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    terminal = models.ManyToManyField(TerminalInOrder, verbose_name="Терминалы", related_name="panel_terminals")
+    panel_mod = models.CharField(blank=True, null=True, verbose_name="Модификация шкафа")
+    supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала')
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный инженер", related_name="panel_engineers")
+    price_per_panel = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                          verbose_name="Цена за единицу")
+    total_price_panel = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                            verbose_name="Цена")
+
+    class Meta:
+        db_table = 'PanelInOrder'
+        ordering = ["id"]
+        verbose_name = "Ячейка/Панель"
+        verbose_name_plural = "! База отгруженных ячеек/панелей"
+
+    def __str__(self):
+        return f"{self.panel_number} {self.device_type} {self.panel}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class PowerDeviceInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    power_device_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    power_device_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    power_device = models.ForeignKey(DevicePOWER, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name="Силовое оборудование")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='power_device_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов",
+                                 related_name="power_device_engineers")
+    price_per_power = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                          verbose_name="Цена за единицу")
+    total_price_power = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                            verbose_name="Цена")
+
+    class Meta:
+        db_table = 'PowerDeviceInOrder'
+        ordering = ["id"]
+        verbose_name = "Силовое оборудование"
+        verbose_name_plural = "! База отгруженного силового оборудования"
+
+    def __str__(self):
+        return f"{self.power_device_number} {self.device_type} {self.power_device}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class NkuInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    nku_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    nku_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    nku = models.ForeignKey(DeviceNKU, models.DO_NOTHING, blank=True, null=True, verbose_name="НКУ")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='nku_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов", related_name='nku_engineers')
+    price_per_nku = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                        verbose_name="Цена за единицу")
+    total_price_nku = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                          verbose_name="Цена")
+
+    class Meta:
+        db_table = 'NkuInOrder'
+        ordering = ["id"]
+        verbose_name = "НКУ"
+        verbose_name_plural = "! База отгруженных НКУ"
+
+    def __str__(self):
+        return f"{self.nku_number} {self.device_type} {self.nku}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class InbresInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    nku_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    inbres_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    inbres = models.ForeignKey(DeviceINBRES, models.DO_NOTHING, blank=True, null=True,
+                               verbose_name="Оборудование АСУ ТП")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='inbres_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов", related_name='inbres_engineers')
+    price_per_inbres = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                           verbose_name="Цена за единицу")
+    total_price_inbres = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                             verbose_name="Цена")
+
+    class Meta:
+        db_table = 'InbresInOrder'
+        ordering = ["id"]
+        verbose_name = "Оборудование АСУ ТП"
+        verbose_name_plural = "! База отгруженного оборудования АСУ ТП"
+
+    def __str__(self):
+        return f"{self.inbres_number} {self.device_type} {self.inbres}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class RelatedDeviceInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    related_device_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    related_device_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    related_device = models.ForeignKey(DeviceRelated, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name="Сопутствующее оборудование")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='related_device_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов",
+                                 related_name='related_device_engineers')
+    price_per_related = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                            verbose_name="Цена за единицу")
+    total_price_related = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                              verbose_name="Цена")
+
+    class Meta:
+        db_table = 'RelatedDeviceInOrder'
+        ordering = ["id"]
+        verbose_name = "Сопутствующее оборудование"
+        verbose_name_plural = "! База отгруженного сопутствующего оборудования"
+
+    def __str__(self):
+        return f"{self.related_device_number} {self.device_type} {self.related_device}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class SoftInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    soft_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    soft_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    soft = models.ForeignKey(DeviceSoft, models.DO_NOTHING, blank=True, null=True,
+                             verbose_name="Программное обеспечение")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='soft_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов",
+                                 related_name='soft_engineers')
+    price_per_soft = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                         verbose_name="Цена за единицу")
+    total_price_soft = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                           verbose_name="Цена")
+
+    class Meta:
+        db_table = 'SoftInOrder'
+        ordering = ["id"]
+        verbose_name = "Программное обеспечение"
+        verbose_name_plural = "! База отгруженного ПО"
+
+    def __str__(self):
+        return f"{self.soft_number} {self.device_type} {self.soft}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class ZipTerminalInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    zip_terminal_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    zip_terminal_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    zip_terminal = models.ForeignKey(DeviceTerminalZIP, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name="ЗИП терминала")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='zip_terminal_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов",
+                                 related_name='zip_terminal_engineers')
+    price_per_zipter = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                           verbose_name="Цена за единицу")
+    total_price_zipter = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                             verbose_name="Цена")
+
+    class Meta:
+        db_table = 'ZipTerminalInOrder'
+        ordering = ["id"]
+        verbose_name = "ЗИП терминала"
+        verbose_name_plural = "! База отгруженного ЗИП терминала"
+
+    def __str__(self):
+        return f"{self.zip_terminal_number} {self.device_type} {self.zip_terminal}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class ZipCabinetInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    zip_cabinet_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    zip_cabinet_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    zip_cabinet = models.ForeignKey(DeviceTerminalZIP, models.DO_NOTHING, blank=True, null=True,
+                                    verbose_name="ЗИП шкафа")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='zip_cabinet_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов",
+                                 related_name='zip_cabinet_engineers')
+    price_per_zipcab = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                           verbose_name="Цена за единицу")
+    total_price_zipcab = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                             verbose_name="Цена")
+
+    class Meta:
+        db_table = 'ZipCabinetInOrder'
+        ordering = ["id"]
+        verbose_name = "ЗИП шкафа"
+        verbose_name_plural = "! База отгруженного ЗИП шкафа"
+
+    def __str__(self):
+        return f"{self.zip_cabinet_number} {self.device_type} {self.zip_cabinet}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class OtherDeviceInOrder(models.Model):
+    order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
+    other_device_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    other_device_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Серийный номер")
+    other_device = models.ForeignKey(DeviceTerminalZIP, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name="Прочее оборудование")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='other_device_in_orders')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов",
+                                 related_name='other_device_engineers')
+    price_per_other = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                          verbose_name="Цена за единицу")
+    total_price_other = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                            verbose_name="Цена")
+
+    class Meta:
+        db_table = 'OtherDeviceInOrder'
+        ordering = ["id"]
+        verbose_name = "Прочее оборудование"
+        verbose_name_plural = "! База отгруженного прочего оборудования"
+
+    def __str__(self):
+        return f"{self.other_device_number} {self.device_type} {self.other_device}"
+
+    def save(self, *args, **kwargs):
+        self.last_updated_dt = datetime.now()
+        super().save(*args, **kwargs)
+
+
+class UserAction(models.Model):
+    timestamp = models.DateTimeField(auto_now_add=True)
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, default=None)
+    action_type = models.CharField(max_length=100, blank=True, null=True)
+    field_changed = models.CharField(max_length=100, blank=True, null=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, default=None)

@@ -1,0 +1,1400 @@
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+<div class="modal-header">
+    <h1 class="modal-title fs-5" id="addNewDeviceToOrderModal">
+        {% block modal-title %} <i class="fas fa-plus"></i>&nbsp;&nbsp; Добавление устройств {% endblock modal-title %}</h1>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="container mt-4">
+    <form id="addNewDeviceForm" method="POST" {% block action %} action="{% url 'add_new_device_to_order' order.order_number %}" {% endblock %} autocomplete="off">
+        {% csrf_token %}
+
+        <div class="row">
+            <h6 class="pb-2 border-bottom">Тип устройства</h6>
+            <div class="col col-sm-3 mt-2">
+                {{ form_device_type.device_type|as_crispy_field }}
+            </div>
+        </div>
+
+
+        <div class="row">
+            <h6 class="pb-2 border-bottom" id="CabinetTitle" style="display: none;">
+                Параметры шкафа
+            </h6>
+            <h6 class="pb-2 border-bottom" id="PanelTitle" style="display: none;">
+                Параметры панели/ячейки
+            </h6>
+            <div class="col col-sm-2" id="cabinetFormQuantity" style="display: none;">
+                {{ form_cabinet.quantity_cabinet|as_crispy_field }}
+            </div>
+            <div class="col col-sm-2" id="cabinetFormPriceItem" style="display: none;">
+                {{ form_cabinet.price_per_cabinet|as_crispy_field }}
+            </div>
+
+            <div class="col col-sm-2" id="panelFormQuantity" style="display: none;">
+                {{ form_panel.quantity_panel|as_crispy_field }}
+            </div>
+            <div class="col col-sm-2" id="panelFormPriceItem" style="display: none;">
+                {{ form_panel.price_per_panel|as_crispy_field }}
+            </div>
+
+            <div class="col">
+                <div class="row">
+                    <div class="col-1 mt-4">
+                        <button type="button" class="btn btn-md btn-primary mt-2" id="addTerminal"
+                                style="display: none;">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                    <div class="col-1 text-center mt-4">
+                        <p class="" id="addTerminalTitle" style="display: none;">Добавить терминал</p>
+                    </div>
+
+                </div>
+            </div>
+
+            <h6 class="pb-2 border-bottom" id="TerminalTitle" style="display: none;">Выберите терминал</h6>
+            <h6 class="pb-2 border-bottom" id="CabinetTerTitle" style="display: none;">
+                Добавление терминалов в шкаф
+            </h6>
+            <h6 class="pb-2 border-bottom" id="PanelTerTitle" style="display: none;">
+                Добавление терминалов в панель/ячейку
+            </h6>
+            <h6 class="pb-2 border-bottom" id="AllDeviceTitle" style="display: none;">Выберите оборудование</h6>
+            <div class="row justify-content-center align-items-center" id="terminal-container">
+                <div class="col col-sm-3" id="terminalForm" style="display: none;">
+                    {{ form_terminal.terminal|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="terminalFormMod" style="display: none;">
+                    {{ form_terminal.terminal_mod|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="terminalFormQuantity" style="display: none;">
+                    {{ form_terminal.quantity_terminal|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="terminalFormPriceItem" style="display: none;">
+                    {{ form_terminal.price_per_terminal|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row justify-content-center align-items-center" id="terminal-container-duplicate">
+            </div>
+            <div class="row" id="power-device-container">
+                <div class="col col-sm-3" id="PowerDeviceForm" style="display: none;">
+                    {{ form_power_device.power_device|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="PowerDeviceFormQuantity" style="display: none;">
+                    {{ form_power_device.quantity_power_device|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="PowerDeviceFormPriceItem" style="display: none;">
+                    {{ form_power_device.price_per_power|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="nku-container">
+                <div class="col col-sm-3" id="NkuForm" style="display: none;">
+                    {{ form_nku.nku|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="NkuFormQuantity" style="display: none;">
+                    {{ form_nku.quantity_nku|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="NkuFormPriceItem" style="display: none;">
+                    {{ form_nku.price_per_nku|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="inbres-container">
+                <div class="col col-sm-3" id="InbresForm" style="display: none;">
+                    {{ form_inbres.inbres|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="InbresFormQuantity" style="display: none;">
+                    {{ form_inbres.quantity_inbres|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="InbresFormPriceItem" style="display: none;">
+                    {{ form_inbres.price_per_inbres|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="related-device-container">
+                <div class="col col-sm-3" id="RelatedDeviceForm" style="display: none;">
+                    {{ form_related.related_device|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="RelatedDeviceFormQuantity" style="display: none;">
+                    {{ form_related.quantity_related_device|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="RelatedDeviceFormPriceItem" style="display: none;">
+                    {{ form_related.price_per_related|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="soft-container">
+                <div class="col col-sm-3" id="SoftForm" style="display: none;">
+                    {{ form_soft.soft|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="SoftFormQuantity" style="display: none;">
+                    {{ form_soft.quantity_soft|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="SoftFormPriceItem" style="display: none;">
+                    {{ form_soft.price_per_soft|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="zip-terminal-container">
+                <div class="col col-sm-3" id="ZipTerminalForm" style="display: none;">
+                    {{ form_zip_terminal.zip_terminal|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="ZipTerminalFormQuantity" style="display: none;">
+                    {{ form_zip_terminal.quantity_zip_terminal|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="ZipTerminalFormPriceItem" style="display: none;">
+                    {{ form_zip_terminal.price_per_zipter|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="zip-cabinet-container">
+                <div class="col col-sm-3" id="ZipCabinetForm" style="display: none;">
+                    {{ form_zip_cabinet.zip_cabinet|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="ZipCabinetFormQuantity" style="display: none;">
+                    {{ form_zip_cabinet.quantity_zip_cabinet|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="ZipCabinetFormPriceItem" style="display: none;">
+                    {{ form_zip_cabinet.price_per_zipcab|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+            <div class="row" id="other-device-container">
+                <div class="col col-sm-3" id="OtherDeviceForm" style="display: none;">
+                    {{ form_other.other_device|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="OtherDeviceFormQuantity" style="display: none;">
+                    {{ form_other.quantity_other_device|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3" id="OtherDeviceFormPriceItem" style="display: none;">
+                    {{ form_other.price_per_other|as_crispy_field }}
+                </div>
+                <div class="col col-sm-3">
+                </div>
+                <div class="col col-sm-3">
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" name="terminals" id="terminals">
+
+        <div class="mt-4" style="width: 100%">
+            <button id="saveButton" type="submit" class="btn btn-primary mb-3">
+                {% block btn-action %}Сохранить{% endblock btn-action %}</button>
+            <button type="button" class="btn btn-secondary mb-3" data-bs-dismiss="modal">Отмена</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    $(document).ready(function () {
+        // Получаем кнопку "+" и контейнер для полей терминала
+        var addButton = $('#addTerminal');
+        var terminalContainer = $('#terminal-container-duplicate');
+        var addNewDeviceForm = $('#addNewDeviceForm');
+        var saveButton = $('#saveButton')
+
+        // Счетчик для отслеживания количества добавленных полей
+        var terminalCount = 2;
+
+        //$('#id_terminal').on('change', function () {
+        //    var terminal_one = $(this).val();
+        //    console.log(terminal_one)
+        //});
+
+        // Обработчик события для кнопки "+"
+        addButton.click(function () {
+            // Генерируем HTML-код для новых полей терминала
+            var newTerminalHTML =
+                '<div class="row justify-content-center align-items-center">' +
+                '<div class="col col-sm-3">' +
+                '<div id="div_id_terminal_' + terminalCount + '" class="mb-3">' +
+                '<label for="id_terminal_' + terminalCount + '" class="form-label">Терминал</label>' +
+                '<select class="select form-select" id="id_terminal_' + terminalCount + '">' +
+                $('#terminalForm select').html() +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col col-sm-3">' +
+                '<div id="div_id_terminal_mod_' + terminalCount + '" class="mb-3">' +
+                '<label for="id_terminal_mod_' + terminalCount + '" class="form-label">Модификация</label>' +
+                '<select class="select form-select" id="id_terminal_mod_' + terminalCount + '">' +
+                $('#terminalFormMod select').html() +
+                '</select>' +
+                '</div>' +
+                '</div>' +
+                '<div class="col col-sm-3">' +
+                '<div id="div_id_quantity_terminal_' + terminalCount + '" class="mb-3">' +
+                '<label for="id_quantity_terminal_' +
+                terminalCount +
+                '" class="form-label requiredField">Количество терминалов<span class="asteriskField">*' +
+                '</span>' +
+                '</label>' +
+                '<input type="number" name="quantity_terminal_' + terminalCount + '" min="1" class="numberinput form-control" required id="id_quantity_terminal_' + terminalCount + '">' +
+                '</div>' +
+                '</div>' +
+                '<div class="col col-sm-3">' +
+                '<div class="" id="id_delete_' + terminalCount + '">' +
+                '<button type="button" class="btn btn-secondary mt-2">' + '<i class="fa-solid fa-trash"></i>' +
+                '</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>';
+
+
+            // Добавляем новые поля терминала в контейнер
+            terminalContainer.append(newTerminalHTML);
+
+            // Добавляем обработчик события для кнопки удаления
+            $('#id_delete_' + terminalCount).click(function () {
+                // Удаляем родительский элемент при нажатии на кнопку удаления
+                $(this).parent().parent().remove();
+            });
+
+            // Применяем select2 к новым полям терминала и модификации
+            $('#id_terminal_' + terminalCount).select2({
+                theme: 'bootstrap-5',
+                width: "100%",
+                dropdownParent: $('#id_terminal_' + terminalCount).parent(),
+                placeholder: 'Выберите терминал... ',
+                allowClear: true,
+                ajax: {
+                    url: 'get_device_rza',
+                    dataType: 'json',
+                    type: "GET",
+                    delay: 250,
+                    processResults: function (data) {
+                        var allValuesOption = { id: '', text: 'Все значения' };
+                        data.unshift(allValuesOption);
+                        return {
+                            results: $.map(data, function (item) {
+                                return {id: item.id, text: item.rza_code};
+                            })
+                        };
+                    }
+                },
+                templateResult: function (data) {
+                    if (data.loading) {
+                        return "Loading...";
+                    }
+                    return data.text;
+                },
+                dropdownCssClass: "bigdrop",
+                escapeMarkup: function (m) {
+                    return m;
+                }
+            });
+
+            $('#id_terminal_mod_' + terminalCount).prop("disabled", true); // Отключаем поле модификации
+
+            $('#id_terminal_mod_' + terminalCount).select2({
+                theme: 'bootstrap-5',
+                width: "100%",
+                dropdownParent: $('#id_terminal_mod_' + terminalCount).parent(),
+                placeholder: 'Выберите модификацию... ',
+                allowClear: true,
+            });
+
+            // Увеличиваем счетчик на 1
+            terminalCount++;
+
+        });
+
+        // Обработчик события изменения типа устройства
+        $('#id_device_type').change(function () {
+            // Удаляем все строки из newTerminalHTML при изменении типа устройства
+            terminalContainer.empty();
+        });
+
+        // Обработчик события для отправки формы
+        //saveButton.submit(function (event) {
+        $('#saveButton').click(function (event) {
+
+            event.preventDefault();
+
+            if (addNewDeviceForm[0].checkValidity()) {
+                // Собираем информацию о выбранных терминалах и добавляем их в поле формы "terminals"
+                var terminalsData = [];
+
+                var terminal_one = $('#id_terminal').val();
+                var terminalMod_one = $('#id_terminal_mod').val();
+                var quantity_one = $('#id_quantity_terminal').val();
+
+                terminalsData.push({
+                    'terminal': terminal_one,
+                    'terminal_mod': terminalMod_one,
+                    'quantity_terminal': quantity_one
+                });
+
+                for (var i = 2; i < terminalCount; i++) {
+
+                    var terminal = $('#id_terminal_' + i).val();
+                    var terminalMod = $('#id_terminal_mod_' + i).val();
+                    var quantity = $('#id_quantity_terminal_' + i).val();
+
+
+                    terminalsData.push({
+                        'terminal': terminal,
+                        'terminal_mod': terminalMod,
+                        'quantity_terminal': quantity
+                    });
+                }
+
+                console.log(terminalsData)
+
+                $('#terminals').val(JSON.stringify(terminalsData));
+
+                console.log($('#terminals').val())
+                addNewDeviceForm.submit();
+            } else {
+                addNewDeviceForm[0].reportValidity();
+            }
+        });
+
+        $('#id_terminal_mod').prop("disabled", true);
+
+        $('#id_terminal').select2({
+            theme: 'bootstrap-5',
+            width: "100%",
+            dropdownParent: $('#id_terminal').parent(),
+            placeholder: 'Выберите терминал... ',
+            allowClear: true,
+            ajax: {
+                url: 'get_device_rza',
+                dataType: 'json',
+                type: "GET",
+                delay: 250,
+                processResults: function (data) {
+                    // Добавляем вариант "Все значения" в начало
+                    var allValuesOption = { id: '', text: 'Все значения' };
+                    data.unshift(allValuesOption);
+
+                    return {
+                        results: $.map(data, function (item) {
+                            return {id: item.id, text: item.rza_code};
+                        })
+                    };
+                }
+            },
+            templateResult: function (data) {
+                if (data.loading) {
+                    return "Loading...";
+                }
+                return data.text;
+            },
+            dropdownCssClass: "bigdrop",
+            escapeMarkup: function (m) {
+                return m;
+            }
+        }).on('change', function () {
+            var terminalId = $(this).val();
+            console.log(terminalId)
+            if (terminalId) {
+                $('#id_terminal_mod').prop("disabled", false).val(null).trigger('change');
+                $.ajax({
+                    url: 'get_mod_rza',
+                    dataType: 'json',
+                    type: 'GET',
+                    data: {
+                        terminalId: terminalId
+                    },
+                    success: function (data) {
+                        $('#id_terminal_mod').html('<option value="">Выберите модификацию... </option>');
+                        $.each(data, function (index, item) {
+                            $('#id_terminal_mod').append('<option value="' + item.id + '">' + item.mod_code + '</option>');
+                        });
+                    },
+                    error: function () {
+                        // Handle any error that may occur
+                    }
+                });
+            } else {
+                $('#id_terminal_mod').prop("disabled", true).val(null).trigger('change');
+            }
+        });
+
+        $('#id_terminal_mod').select2({
+            theme: 'bootstrap-5',
+            width: "100%",
+            dropdownParent: $('#id_terminal_mod').parent(),
+            placeholder: 'Выберите модификацию... ',
+            allowClear: true,
+        });
+
+        // Обработчик события изменения для динамически созданных полей терминала
+        $(document).on('change', 'select[id^="id_terminal_"]', function () {
+            var terminalCount = $(this).attr('id').split('_')[2];
+            var terminalId = $(this).val();
+            console.log(terminalId);
+            if (terminalId) {
+                $('#id_terminal_mod_' + terminalCount).prop("disabled", false).val(null).trigger('change');
+                $.ajax({
+                    url: 'get_mod_rza',
+                    dataType: 'json',
+                    type: 'GET',
+                    data: {
+                        terminalId: terminalId
+                    },
+                    success: function (data) {
+                        $('#id_terminal_mod_' + terminalCount).html('<option value="">Выберите модификацию... </option>');
+                        $.each(data, function (index, item) {
+                            $('#id_terminal_mod_' + terminalCount).append('<option value="' + item.id + '">' + item.mod_code + '</option>');
+                        });
+                    },
+                    error: function () {
+                        // Handle any error that may occur
+                    }
+                });
+            } else {
+                $('#id_terminal_mod_' + terminalCount).prop("disabled", true).val(null).trigger('change');
+            }
+        });
+    })
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var deviceTypeSelect = document.getElementById('id_device_type');
+
+        var TerminalTitle = document.getElementById('TerminalTitle');
+        var terminalForm = document.getElementById('terminalForm');
+        var terminalFormMod = document.getElementById('terminalFormMod');
+        var terminalFormQuantity = document.getElementById('terminalFormQuantity');
+        var inputTerminalFormQuantity = document.getElementById('id_quantity_terminal');
+        var terminalFormPriceItem = document.getElementById('terminalFormPriceItem');
+
+        var addTerminalTitle = document.getElementById('addTerminalTitle');
+        var addTerminal = document.getElementById('addTerminal');
+
+        var CabinetTitle = document.getElementById('CabinetTitle');
+        var CabinetTerTitle = document.getElementById('CabinetTerTitle');
+        var cabinetFormQuantity = document.getElementById('cabinetFormQuantity');
+        var inputCabinetFormQuantity = document.getElementById('id_quantity_cabinet');
+        var cabinetFormPriceItem = document.getElementById('cabinetFormPriceItem');
+
+        var PanelTitle = document.getElementById('PanelTitle');
+        var PanelTerTitle = document.getElementById('PanelTerTitle');
+        var PanelFormQuantity = document.getElementById('panelFormQuantity');
+        var inputPanelFormQuantity = document.getElementById('id_quantity_panel');
+        var PanelFormPriceItem = document.getElementById('panelFormPriceItem');
+
+        var AllDeviceTitle = document.getElementById('AllDeviceTitle');
+        var PowerDeviceForm = document.getElementById('PowerDeviceForm');
+        var PowerDeviceFormQuantity = document.getElementById('PowerDeviceFormQuantity');
+        var inputPowerDeviceFormQuantity = document.getElementById('id_quantity_power_device');
+        var PowerDeviceFormPriceItem = document.getElementById('PowerDeviceFormPriceItem');
+
+        var NkuForm = document.getElementById('NkuForm');
+        var NkuFormQuantity = document.getElementById('NkuFormQuantity');
+        var inputNkuFormQuantity = document.getElementById('id_quantity_nku');
+        var NkuFormPriceItem = document.getElementById('NkuFormPriceItem');
+
+        var InbresForm = document.getElementById('InbresForm');
+        var InbresFormQuantity = document.getElementById('InbresFormQuantity');
+        var inputInbresFormQuantity = document.getElementById('id_quantity_inbres');
+        var InbresFormPriceItem = document.getElementById('InbresFormPriceItem');
+
+        var RelatedDeviceForm = document.getElementById('RelatedDeviceForm');
+        var RelatedDeviceFormQuantity = document.getElementById('RelatedDeviceFormQuantity');
+        var inputRelatedDeviceFormQuantity = document.getElementById('id_quantity_related_device');
+        var RelatedDeviceFormPriceItem = document.getElementById('RelatedDeviceFormPriceItem');
+
+        var SoftForm = document.getElementById('SoftForm');
+        var SoftFormQuantity = document.getElementById('SoftFormQuantity');
+        var inputSoftFormQuantity = document.getElementById('id_quantity_soft');
+        var SoftFormPriceItem = document.getElementById('SoftFormPriceItem');
+
+        var ZipTerminalForm = document.getElementById('ZipTerminalForm');
+        var ZipTerminalFormQuantity = document.getElementById('ZipTerminalFormQuantity');
+        var inputZipTerminalFormQuantity = document.getElementById('id_quantity_zip_terminal');
+        var ZipTerminalFormPriceItem = document.getElementById('ZipTerminalFormPriceItem');
+
+        var ZipCabinetForm = document.getElementById('ZipCabinetForm');
+        var ZipCabinetFormQuantity = document.getElementById('ZipCabinetFormQuantity');
+        var inputZipCabinetFormQuantity = document.getElementById('id_quantity_zip_cabinet');
+        var ZipCabinetFormPriceItem = document.getElementById('ZipCabinetFormPriceItem');
+
+        var OtherDeviceForm = document.getElementById('OtherDeviceForm');
+        var OtherDeviceFormQuantity = document.getElementById('OtherDeviceFormQuantity');
+        var inputOtherDeviceFormQuantity = document.getElementById('id_quantity_other_device');
+        var OtherDeviceFormPriceItem = document.getElementById('OtherDeviceFormPriceItem');
+
+
+        deviceTypeSelect.onchange = function () {
+            var deviceType = deviceTypeSelect.value;
+
+            if (deviceType === '1') {
+                TerminalTitle.style.display = 'block';
+                terminalForm.style.display = 'block';
+                terminalFormMod.style.display = 'block';
+                terminalFormQuantity.style.display = 'block';
+                inputTerminalFormQuantity.type = 'number';
+                terminalFormPriceItem.style.display = 'block';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'none';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+
+            } else if (deviceType === '2') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'block';
+                terminalFormMod.style.display = 'block';
+                terminalFormQuantity.style.display = 'block';
+                inputTerminalFormQuantity.type = 'number';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'block';
+                addTerminal.style.display = 'block';
+
+                CabinetTitle.style.display = 'block';
+                CabinetTerTitle.style.display = 'block';
+                cabinetFormQuantity.style.display = 'block';
+                inputCabinetFormQuantity.type = 'number';
+                cabinetFormPriceItem.style.display = 'block';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'none';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '3') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'block';
+                terminalFormMod.style.display = 'block';
+                terminalFormQuantity.style.display = 'block';
+                inputTerminalFormQuantity.type = 'number';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'block';
+                addTerminal.style.display = 'block';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'block';
+                PanelTerTitle.style.display = 'block';
+                PanelFormQuantity.style.display = 'block';
+                inputPanelFormQuantity.type = 'number';
+                PanelFormPriceItem.style.display = 'block';
+
+                AllDeviceTitle.style.display = 'none';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'number';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '4') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'block';
+                PowerDeviceFormQuantity.style.display = 'block';
+                inputPowerDeviceFormQuantity.type = 'number';
+                PowerDeviceFormPriceItem.style.display = 'block';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '5') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'block';
+                NkuFormQuantity.style.display = 'block';
+                inputNkuFormQuantity.type = 'number';
+                NkuFormPriceItem.style.display = 'block';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '6') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'block';
+                InbresFormQuantity.style.display = 'block';
+                inputInbresFormQuantity.type = 'number';
+                InbresFormPriceItem.style.display = 'block';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '7') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'block';
+                RelatedDeviceFormQuantity.style.display = 'block';
+                inputRelatedDeviceFormQuantity.type = 'number';
+                RelatedDeviceFormPriceItem.style.display = 'block';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '8') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'block';
+                SoftFormQuantity.style.display = 'block';
+                inputSoftFormQuantity.type = 'number';
+                SoftFormPriceItem.style.display = 'block';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '9') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'block';
+                ZipTerminalFormQuantity.style.display = 'block';
+                inputZipTerminalFormQuantity.type = 'number';
+                ZipTerminalFormPriceItem.style.display = 'block';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '10') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'block';
+                ZipCabinetFormQuantity.style.display = 'block';
+                inputZipCabinetFormQuantity.type = 'number';
+                ZipCabinetFormPriceItem.style.display = 'block';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            } else if (deviceType === '11') {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'block';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'block';
+                OtherDeviceFormQuantity.style.display = 'block';
+                inputOtherDeviceFormQuantity.type = 'number';
+                OtherDeviceFormPriceItem.style.display = 'block';
+
+            } else {
+                TerminalTitle.style.display = 'none';
+                terminalForm.style.display = 'none';
+                terminalFormMod.style.display = 'none';
+                terminalFormQuantity.style.display = 'none';
+                inputTerminalFormQuantity.type = 'hidden';
+                terminalFormPriceItem.style.display = 'none';
+
+                addTerminalTitle.style.display = 'none';
+                addTerminal.style.display = 'none';
+
+                CabinetTitle.style.display = 'none';
+                CabinetTerTitle.style.display = 'none';
+                cabinetFormQuantity.style.display = 'none';
+                inputCabinetFormQuantity.type = 'hidden';
+                cabinetFormPriceItem.style.display = 'none';
+
+                PanelTitle.style.display = 'none';
+                PanelTerTitle.style.display = 'none';
+                PanelFormQuantity.style.display = 'none';
+                inputPanelFormQuantity.type = 'hidden';
+                PanelFormPriceItem.style.display = 'none';
+
+                AllDeviceTitle.style.display = 'none';
+                PowerDeviceForm.style.display = 'none';
+                PowerDeviceFormQuantity.style.display = 'none';
+                inputPowerDeviceFormQuantity.type = 'hidden';
+                PowerDeviceFormPriceItem.style.display = 'none';
+
+                NkuForm.style.display = 'none';
+                NkuFormQuantity.style.display = 'none';
+                inputNkuFormQuantity.type = 'hidden';
+                NkuFormPriceItem.style.display = 'none';
+
+                InbresForm.style.display = 'none';
+                InbresFormQuantity.style.display = 'none';
+                inputInbresFormQuantity.type = 'hidden';
+                InbresFormPriceItem.style.display = 'none';
+
+                RelatedDeviceForm.style.display = 'none';
+                RelatedDeviceFormQuantity.style.display = 'none';
+                inputRelatedDeviceFormQuantity.type = 'hidden';
+                RelatedDeviceFormPriceItem.style.display = 'none';
+
+                SoftForm.style.display = 'none';
+                SoftFormQuantity.style.display = 'none';
+                inputSoftFormQuantity.type = 'hidden';
+                SoftFormPriceItem.style.display = 'none';
+
+                ZipTerminalForm.style.display = 'none';
+                ZipTerminalFormQuantity.style.display = 'none';
+                inputZipTerminalFormQuantity.type = 'hidden';
+                ZipTerminalFormPriceItem.style.display = 'none';
+
+                ZipCabinetForm.style.display = 'none';
+                ZipCabinetFormQuantity.style.display = 'none';
+                inputZipCabinetFormQuantity.type = 'hidden';
+                ZipCabinetFormPriceItem.style.display = 'none';
+
+                OtherDeviceForm.style.display = 'none';
+                OtherDeviceFormQuantity.style.display = 'none';
+                inputOtherDeviceFormQuantity.type = 'hidden';
+                OtherDeviceFormPriceItem.style.display = 'none';
+
+            }
+        };
+    });
+</script>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+
+        var csrfToken = $('input[name="csrfmiddlewaretoken"]').val();
+
+        $('#id_device_name').select2({
+            theme: 'bootstrap-5',
+            width: "100%",
+            dropdownParent: $('#id_device_name').parent(),
+            placeholder: 'Выберите устройство... ',
+            allowClear: true,
+            ajax: {
+                url: 'get_device_rza',
+                dataType: 'json',
+                type: "GET",
+                delay: 250,
+                processResults: function (data) {
+                    // Добавляем вариант "Все значения" в начало
+                    var allValuesOption = { id: '', text: 'Все значения' };
+                    data.unshift(allValuesOption);
+
+                    return {
+                        results: $.map(data, function (item) {
+                            return {id: item.id, text: item.rza_code};
+                        })
+                    };
+                }
+            },
+            templateResult: function (data) {
+                if (data.loading) {
+                    return "Loading...";
+                }
+                return data.text;
+            },
+            dropdownCssClass: "bigdrop",
+            escapeMarkup: function (m) {
+                return m;
+            }
+        });
+        $('#id_cabinet').select2({
+            theme: 'bootstrap-5',
+            width: "100%",
+            dropdownParent: $('#id_cabinet').parent(),
+            placeholder: 'Выберите шкаф... ',
+            allowClear: true,
+            ajax: {
+                url: 'get_device_rza',
+                dataType: 'json',
+                type: "GET",
+                delay: 250,
+                processResults: function (data) {
+                    // Добавляем вариант "Все значения" в начало
+                    var allValuesOption = { id: '', text: 'Все значения' };
+                    data.unshift(allValuesOption);
+
+                    return {
+                        results: $.map(data, function (item) {
+                            return {id: item.id, text: item.rza_code};
+                        })
+                    };
+                }
+            },
+            templateResult: function (data) {
+                if (data.loading) {
+                    return "Loading...";
+                }
+                return data.text;
+            },
+            dropdownCssClass: "bigdrop",
+            escapeMarkup: function (m) {
+                return m;
+            }
+        });
+    })
+</script>

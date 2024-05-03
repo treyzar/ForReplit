@@ -1,0 +1,47 @@
+---
+# tasks file for nginx_config
+
+- name: apply nginx template
+  template:
+    src: templates/sites-available.j2
+    dest: /etc/nginx/sites-available/default
+  notify: restart nginx
+
+- name: enable new site
+  file:
+    src: /etc/nginx/sites-available/default
+    dest: /etc/nginx/sites-enabled/default
+    state: link
+  notify: restart nginx
+
+- name: allow all access to tcp port 80
+  ufw:
+    rule: allow
+    port: '80'
+    proto: tcp
+
+#- name: grant access rights to the project folder 1
+#  become: yes
+#  ansible.builtin.shell:
+#    cmd: chown -R www-data:www-data /home/{{ ansible_user }}/sites/{{ hostname }}/otm_app
+
+- name: grant access rights to the project folder 2
+  become: yes
+  ansible.builtin.shell:
+    cmd: chmod -R 755 /home/{{ ansible_user }}
+
+- name: grant access rights to the project folder 3
+  become: yes
+  ansible.builtin.shell:
+    cmd: chmod -R 755 /home/{{ ansible_user }}/sites
+
+- name: grant access rights to the project folder 4
+  become: yes
+  ansible.builtin.shell:
+    cmd: chmod -R 755 /home/{{ ansible_user }}/sites/{{ hostname }}
+
+- name: grant access rights to the project folder 4
+  become: yes
+  ansible.builtin.shell:
+    cmd: chmod -R 755 /home/{{ ansible_user }}/sites/{{ hostname }}/otm_app/static
+  notify: restart supervisor

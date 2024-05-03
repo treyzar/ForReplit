@@ -1,0 +1,93 @@
+{% extends 'main/base.html' %}
+
+{% block title %}
+Продукты
+{% endblock %}
+
+{% block content %}
+    {% load static %}
+    <div class="container-field ps-5 pe-5 py-3 py-3">
+        <section id="services" class="services">
+            <div class="container aos-init aos-animate" data-aos="fade-up">
+                <div class="row">
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch aos-init aos-animate" data-aos="zoom-in"
+                         data-aos-delay="100">
+                        <div class="icon-box">
+                            <h4><a class="link-underline link-underline-opacity-0" href="{% url 'product_range' %}">
+                                Устройства на базе терминалов РЗА
+                            </a></h4>
+                            <p>Перечень устройств на базе микропроцессорного терминала серии "Бреслер-0107",
+                                выпускаемых ООО "НПП Бреслер"</p>
+                        </div>
+                    </div>
+
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 mt-md-0 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="200">
+                        <div class="icon-box">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Силовое оборудование</a></h4>
+                            <p>Перечень силового оборудования (трансформаторы, реакторы и др.),
+                                выпускаемого ООО "НПП Бреслер"</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 mt-lg-0 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="300">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">НКУ</a></h4>
+                            <p>Перечень низковольтных комплектных устройств, выпускаемого ООО "НПП Бреслер"</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="100">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Устройства ИНБРЭС</a></h4>
+                            <p>Перечень устройств для ООО "ИНБРЭС", выпускаемых ООО "НПП Бреслер"</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="200">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Сопутствующее оборудование</a></h4>
+                            <p>Перечень сопутствующего оборудования, выпускаемого ООО "НПП Бреслер"</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="300">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Программное обеспечение</a></h4>
+                            <p>Перечень программного обеспечения, поставляемого компанией ООО "НПП Бреслер"</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="100">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">ЗИП</a></h4>
+                            <p>Списки ЗИП терминалов и шкафов</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="200">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Прочее оборудование</a></h4>
+                            <p>Прочее оборудование</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="300">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Хлеб</a></h4>
+                            <p>Ржаной</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+{% endblock %}

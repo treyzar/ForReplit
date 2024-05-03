@@ -1,0 +1,338 @@
+# Register your models here.
+from django.contrib import admin
+
+
+from .models import *
+
+
+class AffiliateInline(admin.TabularInline):
+    model = Order.affiliates.through
+    raw_id_fields = ('affiliate',)
+    extra = 3
+    verbose_name = "Филиал"
+    verbose_name_plural = "Филиалы"
+
+
+class DivisionInline(admin.TabularInline):
+    model = Order.divisions.through
+    raw_id_fields = ('division',)
+    extra = 3
+    verbose_name = "Отдел филиала"
+    verbose_name_plural = "Отделы филиала"
+
+
+class ObjectInline(admin.TabularInline):
+    model = Order.objects_order.through
+    raw_id_fields = ('object',)
+    extra = 3
+    verbose_name = "Объект"
+    verbose_name_plural = "Объекты"
+
+
+class EquipmentInline(admin.TabularInline):
+    model = Order.equipments.through
+    raw_id_fields = ('equipment',)
+    extra = 3
+    verbose_name = "Оборудование"
+    verbose_name_plural = "Оборудование"
+
+
+class PQInline(admin.TabularInline):
+    model = Order.pqs.through
+    raw_id_fields = ('pq',)
+    extra = 3
+    verbose_name = "Участник запроса"
+    verbose_name_plural = "Участники запроса"
+
+
+class TypeOfWorkInline(admin.TabularInline):
+    model = Order.works.through
+    raw_id_fields = ('typeofwork',)
+    extra = 3
+    verbose_name = "Тип работ"
+    verbose_name_plural = "Тип работ"
+
+
+class ContactInline(admin.TabularInline):
+    model = Order.contacts.through
+    raw_id_fields = ('contact',)
+    extra = 3
+    verbose_name = "Контакт"
+    verbose_name_plural = "Контакты"
+
+
+class CountryAdmin(admin.ModelAdmin):
+    search_fields = ('country',)
+    list_display = ('id', 'country')
+
+
+class CustomerAdmin(admin.ModelAdmin):
+    search_fields = ('customer', 'country__country')
+    list_display = ('id', 'customer', 'country')
+
+
+class AffiliateAdmin(admin.ModelAdmin):
+    search_fields = ('affiliate', 'customer__customer')
+    list_display = ('id', 'affiliate', 'customer')
+    raw_id_fields = ('customer',)
+
+
+class DivisionAdmin(admin.ModelAdmin):
+    search_fields = ('division', 'affiliate__affiliate')
+    list_display = ('id', 'division', 'affiliate')
+    raw_id_fields = ('affiliate',)
+
+
+class ObjectAdmin(admin.ModelAdmin):
+    search_fields = ('object', 'division__division')
+    list_display = ('id', 'object', 'division')
+    raw_id_fields = ('division',)
+
+
+class EquipmentAdmin(admin.ModelAdmin):
+    search_fields = ('equipment',)
+    list_display = ('id', 'equipment')
+
+
+class PQAdmin(admin.ModelAdmin):
+    search_fields = ('pq',)
+    list_display = ('id', 'pq')
+
+
+class TypeOfWorkAdmin(admin.ModelAdmin):
+    search_fields = ('TypeOfWork',)
+    list_display = ('id', 'TypeOfWork')
+
+
+class IntermediaryAdmin(admin.ModelAdmin):
+    search_fields = ('intermediary',)
+    list_display = ('id', 'intermediary')
+
+
+class DesignerAdmin(admin.ModelAdmin):
+    search_fields = ('designer',)
+    list_display = ('id', 'designer')
+
+
+class ContactAdmin(admin.ModelAdmin):
+    search_fields = ('name',)
+    list_display = ('id', 'name')
+
+
+@admin.register(FileOtm)
+class FileOtmAdmin(admin.ModelAdmin):
+
+    model = FileOtm
+    search_fields = ('file_otm',)
+    list_display = ('id', 'file_otm')
+
+
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ['order_number', 'tender_number', 'order_status', 'country', 'customer', 'get_affiliates',
+                    'get_divisions', 'get_objects_order', 'get_equipments', 'get_pqs', 'get_works', 'get_contacts',
+                    'intermediary', 'designer', 'note', 'created_at', ]
+
+    class Media:
+        js = ("js/ajax.js",)
+
+    def get_affiliates(self, obj):
+        return "\n".join([p.affiliate for p in obj.affiliates.all()]).upper()
+    get_affiliates.short_description = 'Филиалы заказчика'
+
+    def get_divisions(self, obj):
+        return "\n".join([p.division for p in obj.divisions.all()])
+    get_divisions.short_description = 'Отделы филиала'
+
+    def get_objects_order(self, obj):
+        return "\n".join([p.object for p in obj.objects_order.all()])
+    get_objects_order.short_description = 'Объекты'
+
+    def get_equipments(self, obj):
+        return "\n".join([p.equipment for p in obj.equipments.all()])
+    get_equipments.short_description = 'Оборудование'
+
+    def get_pqs(self, obj):
+        return "\n".join([p.pq for p in obj.pqs.all()])
+    get_pqs.short_description = 'Участники запроса'
+
+    def get_works(self, obj):
+        return "\n".join([p.TypeOfWork for p in obj.works.all()])
+    get_works.short_description = 'Тип работ'
+
+    def get_contacts(self, obj):
+        return "\n".join([p.name for p in obj.contacts.all()])
+    get_contacts.short_description = 'Контакты'
+
+    '''
+    search_fields = ('order_number',)
+    list_display = ('order_number', 'tender_number', 'order_status', 'country', 'customer', 'intermediary', 'designer',
+                    'created_at')
+    list_filter = ['order_status']
+    inlines = [
+        AffiliateInline,
+        DivisionInline,
+        ObjectInline,
+        EquipmentInline,
+        PQInline,
+        TypeOfWorkInline,
+        ContactInline
+    ]
+    exclude = ('affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts')
+    raw_id_fields = ('country', 'customer', 'intermediary', 'designer')
+    '''
+
+
+@admin.register(CabinetInOrder)
+class CabinetInOrderAdmin(admin.ModelAdmin):
+
+    model = CabinetInOrder
+    list_display = ['order_number', 'cabinet_number', 'device_type']
+
+
+@admin.register(TerminalInOrder)
+class TerminalInOrderAdmin(admin.ModelAdmin):
+
+    model = TerminalInOrder
+    list_display = ['order_number', 'terminal_number', 'get_device_type', 'get_device_type_code', 'terminal']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(PowerDeviceInOrder)
+class PowerDeviceInOrderAdmin(admin.ModelAdmin):
+
+    model = PowerDeviceInOrder
+    list_display = ['order_number', 'power_device_number', 'get_device_type', 'get_device_type_code', 'power_device']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(NkuInOrder)
+class NkuInOrderAdmin(admin.ModelAdmin):
+
+    model = NkuInOrder
+    list_display = ['order_number', 'nku_number', 'get_device_type', 'get_device_type_code', 'nku']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(InbresInOrder)
+class InbresInOrderAdmin(admin.ModelAdmin):
+
+    model = InbresInOrder
+    list_display = ['order_number', 'inbres_number', 'get_device_type', 'get_device_type_code', 'inbres']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(RelatedDeviceInOrder)
+class RelatedDeviceInOrderAdmin(admin.ModelAdmin):
+
+    model = RelatedDeviceInOrder
+    list_display = ['order_number', 'related_device_number', 'get_device_type', 'get_device_type_code', 'related_device']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(SoftInOrder)
+class SoftInOrderAdmin(admin.ModelAdmin):
+
+    model = SoftInOrder
+    list_display = ['order_number', 'soft_number', 'get_device_type', 'get_device_type_code', 'soft']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(ZipTerminalInOrder)
+class ZipTerminalInOrderAdmin(admin.ModelAdmin):
+
+    model = ZipTerminalInOrder
+    list_display = ['order_number', 'zip_terminal_number', 'get_device_type', 'get_device_type_code', 'zip_terminal']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(ZipCabinetInOrder)
+class ZipCabinetInOrderAdmin(admin.ModelAdmin):
+
+    model = ZipCabinetInOrder
+    list_display = ['order_number', 'zip_cabinet_number', 'get_device_type', 'get_device_type_code', 'zip_cabinet']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+@admin.register(OtherDeviceInOrder)
+class OtherDeviceInOrderAdmin(admin.ModelAdmin):
+
+    model = OtherDeviceInOrder
+    list_display = ['order_number', 'other_device_number', 'get_device_type', 'get_device_type_code', 'other_device']
+
+    def get_device_type(self, obj):
+        return obj.device_type.device_type if obj.device_type else None
+    get_device_type.short_description = 'Тип устройства'
+
+    def get_device_type_code(self, obj):
+        return obj.device_type.device_type_code if obj.device_type else None
+    get_device_type_code.short_description = 'Код типа устройства'
+
+
+admin.site.register(Order, OrderAdmin)
+admin.site.register(Country, CountryAdmin)
+admin.site.register(Customer, CustomerAdmin)
+admin.site.register(Affiliate, AffiliateAdmin)
+admin.site.register(Division, DivisionAdmin)
+admin.site.register(Object, ObjectAdmin)
+admin.site.register(Equipment, EquipmentAdmin)
+admin.site.register(PQ, PQAdmin)
+admin.site.register(TypeOfWork, TypeOfWorkAdmin)
+admin.site.register(Intermediary, IntermediaryAdmin)
+admin.site.register(Designer, DesignerAdmin)
+admin.site.register(Contact, ContactAdmin)

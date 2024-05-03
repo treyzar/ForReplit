@@ -1,0 +1,19 @@
+{% extends 'main/base.html' %}
+
+{% block content %}
+    <div class="d-grid gap-2 col-6 mx-auto mt-5 mb-5">
+        <button id="dismissButton" type="button" class="btn btn-primary btn-lg mt-5 mb-5">Уволить всех</button>
+    </div>
+
+    <script>
+        document.getElementById("dismissButton").addEventListener("click", function() {
+            Swal.fire({
+                icon: 'success',
+                title: 'Ура!',
+                text: 'Поздравляю, все уволены!',
+                confirmButtonText: 'збс'
+            });
+        });
+    </script>
+{% endblock %}
+

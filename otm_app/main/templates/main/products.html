@@ -1,0 +1,93 @@
+{% extends 'main/base.html' %}
+
+{% block title %}
+Продукты
+{% endblock %}
+
+{% block content %}
+    {% load static %}
+    <div class="container px-4 py-5" id="custom-cards">
+        <h2 class="pb-2 border-bottom">Наши продукты</h2>
+        <div class="row row-cols-1 row-cols-lg-3 align-items-stretch g-4 py-5">
+
+            {% if user.is_authenticated %}
+            <a class="link-underline link-underline-opacity-0" href="{% url 'orders' %}">
+                <div class="col">
+                    <div class="card card-cover h-100 overflow-hidden text-white bg-dark rounded-5 shadow-lg"
+                         style="background-image: url({% static "images/OMS_card.png" %});
+                                 background-size: 100%;
+                                 background-repeat: no-repeat;
+                                 width: 100%;
+                                 padding-top: 50%;
+                                 background-blend-mode: soft-light;">
+                        <div class="d-flex flex-column h-100 p-5 pb-3 text-white text-shadow-1">
+                            <h2 class="pt-5 mt-5 mb-4 display-6 lh-1 fw-bold ">Управление заказами</h2>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="col">
+                <div class="card card-cover h-100 overflow-hidden text-white bg-dark rounded-5 shadow-lg"
+                     style="background-image: url({% static "images/OMS_card.png" %});
+                             background-size: 100%;
+                             background-repeat: no-repeat;
+                             width: 100%;
+                             padding-top: 50%;
+                             background-blend-mode: soft-light;">
+                    <div class="d-flex flex-column h-100 p-5 pb-3 text-white text-shadow-1">
+                        <h2 class="pt-5 mt-5 mb-4 display-6 lh-1 fw-bold ">Управление заказами</h2>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+            <a class="link-underline link-underline-opacity-0" href="{% url 'personal' %}">
+                <div class="col">
+                    <div class="card card-cover h-100 overflow-hidden text-white bg-dark rounded-5 shadow-lg"
+                         style="background-image: url({% static "images/PM_card.png" %});
+                                 background-size: 100%;
+                                 background-repeat: no-repeat;
+                                 width: 100%;
+                                 padding-top: 50%;
+                                 background-blend-mode: soft-light;">
+                        <div class="d-flex flex-column h-100 p-5 pb-3 text-white text-shadow-1">
+                            <h2 class="pt-5 mt-5 mb-4 display-6 lh-1 fw-bold">Управление персоналом</h2>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="col">
+                <div class="card card-cover h-100 overflow-hidden text-white bg-dark rounded-5 shadow-lg"
+                     style="background-image: url({% static "images/PM_card.png" %});
+                             background-size: 100%;
+                             background-repeat: no-repeat;
+                             width: 100%;
+                             padding-top: 50%;
+                             background-blend-mode: soft-light;">
+                    <div class="d-flex flex-column h-100 p-5 pb-3 text-white text-shadow-1">
+                        <h2 class="pt-5 mt-5 mb-4 display-6 lh-1 fw-bold">Управление персоналом</h2>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+
+            <div class="col">
+                <div class="card card-cover h-100 overflow-hidden text-white bg-dark rounded-5 shadow-lg"
+                     style="background-image: url({% static "images/PB_card.png" %});
+                             background-size: 100%;
+                             background-repeat: no-repeat;
+                             width: 100%;
+                             padding-top: 50%;
+                             background-blend-mode: soft-light;">
+                    <div class="d-flex flex-column h-100 p-5 pb-3 text-shadow-1">
+                        <h2 class="pt-5 mt-5 mb-4 display-6 lh-1 fw-bold">Управление миром</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
