@@ -19,12 +19,14 @@
     group: "{{ ansible_user }}"
     mode: '0755'
 
-- name: Download code from GitHub
+- name: Download code from GitLab
   #become: yes
   become_user: "{{ ansible_user }}"
   ansible.builtin.git:
-    repo: https://github.com/sergeydrake/otm_app_django.git
+    repo: git@gitlab.artintech.ru:marketing_develop/marketing.git
     dest: /home/{{ ansible_user }}/sites/{{ host }}
+    accept_hostkey: yes
+    key_file: /home/{{ ansible_user }}/.ssh/id_rsa
 
 - name: Install dependencies
   pip:
