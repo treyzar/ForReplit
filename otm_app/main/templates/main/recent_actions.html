@@ -1,0 +1,46 @@
+<div>
+    <div id="content-related">
+        <div id="recent-actions-module">
+            {% if not actions %}
+                <p>изменений не было</p>
+            {% else %}
+                <div class="timeline">
+                    {% for action in actions %}
+                        <div>
+                            {% if action.action_type == 'change' %}
+                                <i class="fas fa-edit bg-gray text-xs"></i>
+                            {% elif action.action_type == 'deletion' %}
+                                <i class="fas fa-trash bg-danger text-xs"></i>
+                            {% elif action.action_type == 'addition' %}
+                                <i class="fas fa-plus-circle bg-success text-xs"></i>
+                            {% endif %}
+
+                            <div class="timeline-item">
+                                <span class="time"><i class="fas fa-clock"></i> {{ action.timestamp|timesince }} назад</span>
+                                <h4 class="timeline-header no-border">
+                                    {% if action.field_changed %}
+                                        <span class="mini quiet">Изменено поле "{{ action.field_changed }}"</span>
+                                    {% endif %}
+                                </h4>
+                                {% if action.action_type != 'deletion' %}
+                                    <div class="timeline-body">
+                                        {% if action.action_type == 'addition' %}
+                                            {{ action }}
+                                        {% else %}
+                                            <ul style="list-style: none; padding: 0;">
+                                                <li class="text-sm-end">Кем: {{ action.user.last_name }} {{ action.user.first_name }} {{ action.user.third_name }}</li>
+                                            </ul>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <div>
+                        <i class="fa fa-clock bg-gray"></i>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>

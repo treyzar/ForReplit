@@ -1,0 +1,9 @@
+---
+# handlers file for gunicorn_config
+
+- name: restart gunicorn
+  systemd:
+    name: gunicorn-{{ host }}
+    daemon_reload: yes
+    enabled: yes
+    state: restarted

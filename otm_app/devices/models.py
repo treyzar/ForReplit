@@ -1,0 +1,365 @@
+from django.db import models
+from datetime import datetime
+from users.models import User
+
+
+class DeviceClass(models.Model):
+    device_class = models.CharField(max_length=350, blank=True, null=True, verbose_name='Вид устройства')
+
+    class Meta:
+        db_table = 'DeviceClass'
+        ordering = ["id"]
+        verbose_name = 'Вид устройства'
+        verbose_name_plural = 'Виды устройства'
+
+    def __str__(self):
+        return f"{self.device_class}"
+
+
+class DeviceType(models.Model):
+    device_type = models.CharField(max_length=150, blank=True, null=True, verbose_name='Тип устройства')
+    device_type_code = models.CharField(max_length=150, blank=True, null=True, verbose_name='Код типа устройства')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='device_types')
+
+    class Meta:
+        db_table = 'DeviceType'
+        ordering = ["id"]
+        verbose_name = 'Тип устройства'
+        verbose_name_plural = '2. Типы устройств'
+
+    def __str__(self):
+        return f"{self.device_type}"
+
+
+class DeviceCategory(models.Model):
+    device_category = models.CharField(max_length=350, blank=True, null=True, verbose_name='Категория устройства')
+
+    class Meta:
+        db_table = 'DeviceCategory'
+        ordering = ["device_category"]
+        verbose_name = 'Категория устройства'
+        verbose_name_plural = '3. Категории устройств'
+
+    def __str__(self):
+        return f"{self.device_category}"
+
+
+class VoltageClass(models.Model):
+    voltage_class = models.CharField(max_length=350, blank=True, null=True,
+                                     verbose_name='Классификация сетей по напряжению')
+    voltage_class_name = models.CharField(max_length=350, blank=True, null=True,
+                                          verbose_name='Название класса сети')
+
+    class Meta:
+        db_table = 'VoltageClass'
+        ordering = ["voltage_class"]
+        verbose_name = 'Классификация сетей по напряжению'
+        verbose_name_plural = '4. Классификация сетей по напряжению'
+
+    def __str__(self):
+        return f"{self.voltage_class}"
+
+
+class DeviceRZA(models.Model):
+    rza_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование устройства')
+    rza_name_rod = models.CharField(max_length=350, blank=True, null=True,
+                                    verbose_name='Наименование устройства в родительском падеже')
+    rza_short_name = models.CharField(max_length=250, blank=True, null=True,
+                                      verbose_name='Сокращенное наименование устройства')
+    rza_code = models.CharField(max_length=350, blank=True, null=True, verbose_name='Функциональный код устройства')
+    first_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                      verbose_name='Первая часть числа модификации (первая цифра)')
+    second_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                       verbose_name='Вторая часть числа модификации (вторая цифра)')
+    third_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                      verbose_name='Третья часть числа модификации (третья цифра)')
+    fourth_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                       verbose_name='Четвертая часть числа модификации (четвертая цифра)')
+    alter_code_mod = models.CharField(max_length=1000, blank=True, null=True,
+                                      verbose_name='Альтернативный шифр модификации')
+    SEC_code_mod = models.CharField(max_length=500, blank=True, null=True, verbose_name='Шифр модификации согласно ШЭТ')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='rza_names')
+    device_type = models.ManyToManyField(DeviceType)
+    device_category = models.ForeignKey(DeviceCategory, models.DO_NOTHING, blank=True, null=True,
+                                        verbose_name="Категория устройства", related_name='device_categories')
+    voltage_class = models.ManyToManyField(VoltageClass, blank=True, null=True, verbose_name="Класс напряжения")
+
+    class Meta:
+        db_table = 'DeviceRZA'
+        ordering = ["rza_code"]
+        verbose_name = 'Устройства на базе терминалов РЗА'
+        verbose_name_plural = 'Устройства на базе терминалов РЗА'
+
+    def __str__(self):
+        return f"{self.rza_code}"
+
+    def add(self, device_name):
+        pass
+
+
+class ModRZA(models.Model):
+    mod_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование модификации')
+    mod_code = models.CharField(max_length=350, blank=True, null=True, verbose_name='Код модификации')
+    alter_mod_code = models.CharField(max_length=1000, blank=True, null=True,
+                                      verbose_name='Альтернативный код модификации')
+    SEC_mod_code = models.CharField(max_length=500, blank=True, null=True, verbose_name='Код модификации согласно ШЭТ')
+    device_rza = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name='Устройство РЗА')
+
+    class Meta:
+        db_table = 'ModRZA'
+        ordering = ["id"]
+        verbose_name = 'Модификации устройств РЗА'
+        verbose_name_plural = 'Модификации устройств РЗА'
+
+    def __str__(self):
+        return f"{self.mod_code}"
+
+
+class DevicePOWER(models.Model):
+    power_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование силового оборуд-ия')
+    power_name_rod = models.CharField(max_length=350, blank=True, null=True,
+                                      verbose_name='Наименование силового оборуд-ия в род. падеже')
+    power_short_name = models.CharField(max_length=250, blank=True, null=True,
+                                        verbose_name='Сокращенное наименование силового оборуд-ия')
+    power_mod = models.CharField(max_length=500, blank=True, null=True, verbose_name='Модификация силового оборуд-ия')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='power_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DevicePOWER'
+        ordering = ["power_name"]
+        verbose_name = 'Силовое оборудование'
+        verbose_name_plural = 'Силовое оборудование'
+
+    def __str__(self):
+        return f"{self.power_name} {self.power_short_name} {self.power_mod}"
+
+
+class DeviceNKU(models.Model):
+    nku_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование НКУ')
+    nku_name_rod = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование НКУ в род. падеже')
+    nku_short_name = models.CharField(max_length=250, blank=True, null=True,
+                                      verbose_name='Сокращенное наименование НКУ')
+    nku_mod = models.CharField(max_length=500, blank=True, null=True, verbose_name='Модификация НКУ')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='nku_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceNKU'
+        ordering = ["nku_name"]
+        verbose_name = 'НКУ'
+        verbose_name_plural = 'НКУ'
+
+    def __str__(self):
+        return f"{self.nku_name} {self.nku_short_name} {self.nku_mod}"
+
+
+class DeviceINBRES(models.Model):
+    inbres_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование устройств ИНБРЭС')
+    inbres_short_name = models.CharField(max_length=250, blank=True, null=True,
+                                         verbose_name='Сокращенное наименование устройств ИНБРЭС')
+    inbres_mod = models.CharField(max_length=500, blank=True, null=True, verbose_name='Модификация устройств ИНБРЭС')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='inbres_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceINBRES'
+        ordering = ["inbres_name"]
+        verbose_name = 'ИНБРЭС'
+        verbose_name_plural = 'ИНБРЭС'
+
+    def __str__(self):
+        return f"{self.inbres_name} {self.inbres_short_name} {self.inbres_mod}"
+
+
+class DeviceRelated(models.Model):
+    related_name = models.CharField(max_length=350, blank=True, null=True,
+                                    verbose_name='Наименование сопутствующего оборудования')
+    related_short_name = models.CharField(max_length=250, blank=True, null=True,
+                                          verbose_name='Сокращенное наименование сопутствующего оборудования')
+    related_mod = models.CharField(max_length=500, blank=True, null=True,
+                                   verbose_name='Модификация сопутствующего оборудования')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='accompanying_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceRelated'
+        ordering = ["id"]
+        verbose_name = 'Сопутствующее оборудование'
+        verbose_name_plural = 'Сопутствующее оборудование'
+
+    def __str__(self):
+        return f"{self.related_name} {self.related_short_name} {self.related_mod}"
+
+
+class DeviceSoft(models.Model):
+    soft_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Название ПО')
+    soft_short_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Короткое название ПО')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='soft_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceSoft'
+        ordering = ["soft_name"]
+        verbose_name = 'Софт для работы с терминалом'
+        verbose_name_plural = '6. Софт для работы с терминалом'
+
+    def __str__(self):
+        return f"{self.soft_name} {self.soft_short_name}"
+
+
+class DeviceTerminalZIP(models.Model):
+    terminal_zip_name = models.CharField(max_length=350, blank=True, null=True,
+                                         verbose_name='Наименование ЗИП терминала')
+    terminal_zip_code = models.CharField(max_length=350, blank=True, null=True,
+                                         verbose_name='Обозначение ЗИП терминала')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='terminal_zip_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceTerminalZIP'
+        ordering = ["terminal_zip_name"]
+        verbose_name = 'ЗИП терминала'
+        verbose_name_plural = 'ЗИП для терминала'
+
+    def __str__(self):
+        return f"{self.terminal_zip_name} {self.terminal_zip_code}"
+
+
+class DeviceCabinetZIP(models.Model):
+    cabinet_zip_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Наименование ЗИП шкафа')
+    cabinet_zip_code = models.CharField(max_length=350, blank=True, null=True, verbose_name='Обозначение ЗИП шкафа')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='cabinet_zip_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceCabinetZIP'
+        ordering = ["cabinet_zip_name"]
+        verbose_name = 'ЗИП шкафа'
+        verbose_name_plural = 'ЗИП шкафа'
+
+    def __str__(self):
+        return f"{self.cabinet_zip_name} {self.cabinet_zip_code}"
+
+
+class DeviceOther(models.Model):
+    other_device_name = models.CharField(max_length=350, blank=True, null=True,
+                                         verbose_name='Название прочего оборудования')
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='other_device_names')
+    device_type = models.ManyToManyField(DeviceType)
+
+    class Meta:
+        db_table = 'DeviceOther'
+        ordering = ["other_device_name"]
+        verbose_name = 'Прочее оборудование'
+        verbose_name_plural = '7. Прочее оборудование'
+
+    def __str__(self):
+        return f"{self.other_device_name}"
+
+
+class DeviceSupplyVoltage(models.Model):
+    supply_voltage = models.CharField(max_length=350, blank=True, null=True,
+                                      verbose_name='Напряжение питания')
+
+    class Meta:
+        db_table = 'DeviceSupplyVoltage'
+        ordering = ["supply_voltage"]
+        verbose_name = 'Напряжение питания устройства'
+        verbose_name_plural = '8. Варианты напряжения питания устройств'
+
+    def __str__(self):
+        return f"{self.supply_voltage}"
+
+
+class TerminalSize(models.Model):
+    terminal_size = models.CharField(max_length=350, blank=True, null=True, verbose_name='Габариты терминала')
+    terminal_size_code = models.CharField(max_length=350, blank=True, null=True,
+                                          verbose_name='Обозначение габаритов терминала')
+
+    class Meta:
+        db_table = 'TerminalSize'
+        ordering = ["terminal_size"]
+        verbose_name = 'Габариты терминала'
+        verbose_name_plural = '9. Варианты габаритов терминала'
+
+    def __str__(self):
+        return f"{self.terminal_size}"
+
+
+class TerminalPort(models.Model):
+    terminal_port = models.CharField(max_length=350, blank=True, null=True, verbose_name='Порты связи терминала')
+    terminal_port_code = models.CharField(max_length=350, blank=True, null=True,
+                                          verbose_name='Обозначение портов связи терминала')
+    terminal_port_location = models.CharField(max_length=350, blank=True, null=True, verbose_name='Место установки')
+
+    class Meta:
+        db_table = 'TerminalPort'
+        ordering = ["terminal_port"]
+        verbose_name = 'Порт связи терминала'
+        verbose_name_plural = '10. Варианты портов связи терминала'
+
+    def __str__(self):
+        return f"{self.terminal_port}"
+
+
+class CabinetConstruction(models.Model):
+    cabinet_construction = models.CharField(max_length=350, blank=True, null=True, verbose_name='Конструктив шкафа')
+
+    class Meta:
+        db_table = 'CabinetConstruction'
+        ordering = ["cabinet_construction"]
+        verbose_name = 'Конструктив шкафа'
+        verbose_name_plural = '11. Варианты конструктива шкафов'
+
+    def __str__(self):
+        return f"{self.cabinet_construction}"
+
+
+class CabinetBase(models.Model):
+    cabinet_base = models.CharField(max_length=350, blank=True, null=True, verbose_name='Цоколь шкафа')
+
+    class Meta:
+        db_table = 'CabinetBase'
+        ordering = ["cabinet_base"]
+        verbose_name = 'Цоколь шкафа'
+        verbose_name_plural = '12. Варианты цоколей шкафа'
+
+    def __str__(self):
+        return f"{self.cabinet_base}"
+
+
+class CabinetCableEntry(models.Model):
+    cabinet_cable_entry = models.CharField(max_length=350, blank=True, null=True, verbose_name='Ввод кабелей в шкаф')
+
+    class Meta:
+        db_table = 'CabinetCableEntry'
+        ordering = ["cabinet_cable_entry"]
+        verbose_name = 'Ввод кабелей в шкаф'
+        verbose_name_plural = '13. Варианты ввода кабелей в шкаф'
+
+    def __str__(self):
+        return f"{self.cabinet_cable_entry}"
+
+
+class CabinetDoorOption(models.Model):
+    cabinet_door_option = models.CharField(max_length=350, blank=True, null=True, verbose_name='Передняя / задняя дверь')
+
+    class Meta:
+        db_table = 'CabinetDoorOption'
+        ordering = ["cabinet_door_option"]
+        verbose_name = 'Передняя / задняя дверь'
+        verbose_name_plural = '14. Варианты исполнения дверей шкафа'
+
+    def __str__(self):
+        return f"{self.cabinet_door_option}"

@@ -1,0 +1,1225 @@
+import os
+
+# from django.core import serializers
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.shortcuts import render, reverse, redirect
+from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
+# from rest_framework import generics, viewsets
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.request import Request
+# from .models import *
+# from users.models import User
+from django.contrib import messages
+from .forms import *
+from devices.forms import *
+# from django.views.generic import View
+from rest_framework.views import APIView
+# from rest_framework.permissions import IsAuthenticated
+# import logging
+from django.shortcuts import get_object_or_404
+import json
+from django.views.decorators.http import require_GET, require_POST
+# from rest_framework.decorators import api_view
+from .serializers import OrderSerializer
+from django.core.cache import cache
+
+
+# from silk.profiling.profiler import silk_profile
+
+
+@require_GET
+def get_countries(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Country.objects.all().filter(country__icontains=q).values('id', 'country')
+            json_data = list(data)
+        return JsonResponse(json_data, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Country.objects.all().filter(country__icontains=q).values('id', 'country')
+            json_data = list(data)
+        return JsonResponse(json_data, safe=False)
+
+
+@require_POST
+def check_country(request):
+    existing_country = request.POST.get('country')
+    if existing_country:
+        country_exists = Country.objects.filter(country=existing_country).exists()
+        data = {
+            'exists': country_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid country data'}, status=400)
+
+
+@require_POST
+def add_country(request):
+    new_country = request.POST.get('country')
+    if new_country:
+        country = Country.objects.create(country=new_country)
+        data = {
+            'id': country.id,
+            'country': country.country
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid country data'}, status=400)
+
+
+@require_GET
+def get_customers(request, order_number=None):
+    country_id = request.GET.get('countryId', None)
+    if order_number is not None:
+        if country_id:
+            customers = Customer.objects.filter(country_id=country_id).values('id', 'customer')
+            return JsonResponse(list(customers), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+    else:
+        if country_id:
+            customers = Customer.objects.filter(country_id=country_id).values('id', 'customer')
+            return JsonResponse(list(customers), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+
+
+@require_POST
+def check_customer(request):
+    existing_customer = request.POST.get('customer')
+    if existing_customer:
+        customer_exists = Customer.objects.filter(customer=existing_customer).exists()
+        data = {
+            'exists': customer_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid customer data'}, status=400)
+
+
+@require_POST
+def add_customer(request):
+    new_customer = request.POST.get('customerName')
+    new_country_id = request.POST.get('countryId')
+    if new_customer:
+        customer = Customer.objects.create(customer=new_customer, country_id=new_country_id)
+        data = {
+            'id': customer.id,
+            'customer': customer.customer,
+            'country_id': customer.country_id
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid customer data'}, status=400)
+
+
+@require_GET
+def get_affiliates(request, order_number=None):
+    customer_id = request.GET.get('customerIds', None)
+    if order_number is not None:
+        if customer_id:
+            affiliates = Affiliate.objects.filter(customer_id=customer_id).values('id', 'affiliate')
+            return JsonResponse(list(affiliates), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+    else:
+        if customer_id:
+            affiliates = Affiliate.objects.filter(customer_id=customer_id).values('id', 'affiliate')
+            return JsonResponse(list(affiliates), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+
+
+@require_POST
+def check_affiliate(request):
+    existing_affiliate = request.POST.get('affiliate')
+    if existing_affiliate:
+        affiliate_exists = Affiliate.objects.filter(affiliate=existing_affiliate).exists()
+        data = {
+            'exists': affiliate_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid affiliate data'}, status=400)
+
+
+@require_POST
+def add_affiliate(request):
+    new_affiliate = request.POST.get('affiliateName')
+    new_customer_id = request.POST.get('customerId')
+    if new_affiliate:
+        affiliate = Affiliate.objects.create(affiliate=new_affiliate, customer_id=new_customer_id)
+        data = {
+            'id': affiliate.id,
+            'affiliate': affiliate.affiliate,
+            'customer_id': affiliate.customer_id
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid affiliate data'}, status=400)
+
+
+@require_GET
+def get_divisions(request, order_number=None):
+    affiliate_ids = request.GET.getlist('affiliateIds[]')
+    if order_number is not None:
+        if affiliate_ids:
+            divisions = Division.objects.filter(affiliate_id__in=affiliate_ids).values('id', 'division')
+            return JsonResponse(list(divisions), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+    else:
+        if affiliate_ids:
+            divisions = Division.objects.filter(affiliate_id__in=affiliate_ids).values('id', 'division')
+            return JsonResponse(list(divisions), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+
+
+@require_POST
+def check_division(request):
+    existing_division = request.POST.get('division')
+    existing_affiliate_id = request.POST.get('affiliateId')
+    if existing_division:
+        division_exists = Division.objects.filter(division=existing_division,
+                                                  affiliate_id=existing_affiliate_id).exists()
+        data = {
+            'exists': division_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid division data'}, status=400)
+
+
+@require_POST
+def add_division(request):
+    new_division = request.POST.get('divisionName')
+    new_affiliate_id = request.POST.get('affiliateId')
+    if new_division:
+        division = Division.objects.create(division=new_division, affiliate_id=new_affiliate_id)
+        data = {
+            'id': division.id,
+            'division': division.division,
+            'affiliate_id': division.affiliate_id
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid division data'}, status=400)
+
+
+@require_GET
+def get_objects(request, order_number=None):
+    division_id = request.GET.getlist('divisionIds[]')
+    if order_number is not None:
+        objects_order = Object.objects.filter(division_id__in=division_id).values('id', 'object')
+        objects_order_ex = Object.objects.exclude(division_id__in=division_id).values('id', 'object')
+        data = {
+            'objects_order': list(objects_order),
+            'objects_order_ex': list(objects_order_ex)
+        }
+        return JsonResponse(data, safe=False)
+    else:
+        if division_id:
+            objects_order = Object.objects.filter(division_id__in=division_id).values('id', 'object')
+            return JsonResponse(list(objects_order), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+
+
+@require_GET
+def get_all_objects(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Object.objects.all().filter(object__icontains=q).values('id', 'object')
+            json = list(data)
+            return JsonResponse(json, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Object.objects.all().filter(object__icontains=q).values('id', 'object')
+            json = list(data)
+            return JsonResponse(json, safe=False)
+
+
+@require_POST
+def check_order_object(request):
+    existing_order_object = request.POST.get('OrderObject')
+    existing_division_id = request.POST.get('divisionId')
+    if existing_order_object and existing_division_id == '':
+        order_object_exists = Object.objects.filter(object=existing_order_object).exists()
+        data = {
+            'exists': order_object_exists
+        }
+        return JsonResponse(data)
+    else:
+        if existing_order_object and existing_division_id != '':
+            order_object_exists = Object.objects.filter(object=existing_order_object,
+                                                        division_id=existing_division_id).exists()
+            data = {
+                'exists': order_object_exists
+            }
+            return JsonResponse(data)
+        else:
+            return JsonResponse({'error': 'Invalid OrderObject data'}, status=400)
+
+
+@require_POST
+def add_order_object(request):
+    new_order_object = request.POST.get('OrderObjectName')
+    new_division_id = request.POST.get('divisionId')
+    if new_order_object and new_division_id is None:
+        order_object = Object.objects.create(object=new_order_object, division_id='')
+        data = {
+            'id': order_object.id,
+            'object': order_object.object,
+            'division_id': order_object.division_id
+        }
+        return JsonResponse(data)
+    else:
+        if new_order_object and new_division_id is not None:
+            order_object = Object.objects.create(object=new_order_object, division_id=new_division_id)
+            data = {
+                'id': order_object.id,
+                'object': order_object.object,
+                'division_id': order_object.division_id
+            }
+            return JsonResponse(data)
+        else:
+            return JsonResponse({'error': 'Invalid division data'}, status=400)
+
+
+@require_GET
+def get_equipments(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Equipment.objects.all().filter(equipment__icontains=q).values('id', 'equipment')
+            json = list(data)
+            return JsonResponse(json, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Equipment.objects.all().filter(equipment__icontains=q).values('id', 'equipment')
+            json = list(data)
+            return JsonResponse(json, safe=False)
+
+
+@require_POST
+def check_equipment(request):
+    existing_equipment = request.POST.get('equipment')
+    if existing_equipment:
+        equipment_exists = Equipment.objects.filter(equipment=existing_equipment).exists()
+        data = {
+            'exists': equipment_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid equipment data'}, status=400)
+
+
+@require_POST
+def add_equipment(request):
+    new_equipment = request.POST.get('equipment')
+    if new_equipment:
+        equipment = Equipment.objects.create(equipment=new_equipment)
+        data = {
+            'id': equipment.id,
+            'equipment': equipment.equipment
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid equipment data'}, status=400)
+
+
+@require_GET
+def get_pqs(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = PQ.objects.all().filter(pq__icontains=q).values('id', 'pq')
+            json = list(data)
+            return JsonResponse(json, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = PQ.objects.all().filter(pq__icontains=q).values('id', 'pq')
+            json = list(data)
+            return JsonResponse(json, safe=False)
+
+
+@require_POST
+def check_pq(request):
+    existing_pq = request.POST.get('pq')
+    if existing_pq:
+        pq_exists = PQ.objects.filter(pq=existing_pq).exists()
+        data = {
+            'exists': pq_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid pq data'}, status=400)
+
+
+@require_POST
+def add_pq(request):
+    new_pq = request.POST.get('pq')
+    if new_pq:
+        pq = PQ.objects.create(pq=new_pq)
+        data = {
+            'id': pq.id,
+            'pq': pq.pq
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid pq data'}, status=400)
+
+
+@require_GET
+def get_works(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = TypeOfWork.objects.all().filter(TypeOfWork__icontains=q).values('id', 'TypeOfWork')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = TypeOfWork.objects.all().filter(TypeOfWork__icontains=q).values('id', 'TypeOfWork')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+
+
+@require_POST
+def check_work(request):
+    existing_work = request.POST.get('work')
+    if existing_work:
+        work_exists = TypeOfWork.objects.filter(TypeOfWork=existing_work).exists()
+        data = {
+            'exists': work_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid work data'}, status=400)
+
+
+@require_POST
+def add_work(request):
+    new_work = request.POST.get('work')
+    if new_work:
+        work = TypeOfWork.objects.create(TypeOfWork=new_work)
+        data = {
+            'id': work.id,
+            'TypeOfWork': work.TypeOfWork
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid work data'}, status=400)
+
+
+@require_GET
+def get_contacts(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Contact.objects.all().filter(name__icontains=q).values('id', 'name', 'post', 'country', 'city',
+                                                                          'company', 'email', 'phone')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+        else:
+            return JsonResponse([], safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Contact.objects.all().filter(name__icontains=q).values('id', 'name', 'post', 'country', 'city',
+                                                                          'company', 'email', 'phone')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+        else:
+            return JsonResponse([], safe=False)
+
+
+@require_POST
+def add_contact(request):
+    new_contact_name = request.POST.get('name')
+    new_contact_post = request.POST.get('post')
+    new_contact_country = request.POST.get('country')
+    new_contact_city = request.POST.get('city')
+    new_contact_company = request.POST.get('company')
+    new_contact_email = request.POST.get('email')
+    new_contact_phone = request.POST.get('phone')
+    if new_contact_name or new_contact_post or new_contact_country or new_contact_city or new_contact_company \
+            or new_contact_email or new_contact_phone:
+        contact = Contact.objects.create(name=new_contact_name, post=new_contact_post, country=new_contact_country,
+                                         city=new_contact_city, company=new_contact_company, email=new_contact_email,
+                                         phone=new_contact_phone)
+        data = {
+            'id': contact.id,
+            'name': contact.name,
+            'post': contact.post,
+            'country': contact.country,
+            'city': contact.city,
+            'company': contact.company,
+            'email': contact.email,
+            'phone': contact.phone,
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid contact data'}, status=400)
+
+
+@require_GET
+def get_intermediary(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Intermediary.objects.all().filter(intermediary__icontains=q).values('id', 'intermediary')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Intermediary.objects.all().filter(intermediary__icontains=q).values('id', 'intermediary')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+
+
+@require_POST
+def check_intermediary(request):
+    existing_intermediary = request.POST.get('intermediary')
+    if existing_intermediary:
+        intermediary_exists = Intermediary.objects.filter(intermediary=existing_intermediary).exists()
+        data = {
+            'exists': intermediary_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid intermediary data'}, status=400)
+
+
+@require_POST
+def add_intermediary(request):
+    new_intermediary = request.POST.get('intermediary')
+    if new_intermediary:
+        intermediary = Intermediary.objects.create(intermediary=new_intermediary)
+        data = {
+            'id': intermediary.id,
+            'intermediary': intermediary.intermediary
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid intermediary data'}, status=400)
+
+
+@require_GET
+def get_designer(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Designer.objects.all().filter(designer__icontains=q).values('id', 'designer')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Designer.objects.all().filter(designer__icontains=q).values('id', 'designer')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+
+
+@require_POST
+def check_designer(request):
+    existing_designer = request.POST.get('designer')
+    if existing_designer:
+        designer_exists = Designer.objects.filter(designer=existing_designer).exists()
+        data = {
+            'exists': designer_exists
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid designer data'}, status=400)
+
+
+@require_POST
+def add_designer(request):
+    new_designer = request.POST.get('designer')
+    if new_designer:
+        designer = Designer.objects.create(designer=new_designer)
+        data = {
+            'id': designer.id,
+            'designer': designer.designer
+        }
+        return JsonResponse(data)
+    else:
+        return JsonResponse({'error': 'Invalid designer data'}, status=400)
+
+
+def get_manager(request, order_number=None):
+    if order_number is not None:
+        # Ваш код для обработки запроса с параметром order_number
+        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'username')
+    else:
+        # Ваш код для обработки запроса без параметра order_number
+        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'username')
+
+    json_data = list(data)
+    print(json_data)
+    return JsonResponse(json_data, safe=False)
+
+@login_required
+def orders(request, *args, **kwargs):
+    return render(request, 'main/orders.html')
+
+
+def orders_data(request):
+    cached_data = cache.get('orders_data')
+    if cached_data:
+        return JsonResponse({'data': cached_data})
+
+    orders_view = Order.objects.all().order_by('-order_number').select_related("country", "customer").prefetch_related(
+        "affiliates", "objects_order", "works", "equipments")
+    # Реализация пагинации
+    paginator = Paginator(orders_view, len(orders_view))
+    page_number = request.GET.get('page')
+    page_orders = paginator.get_page(page_number)
+
+    serializer = OrderSerializer(page_orders, many=True)
+
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'order_number': order_data['order_number'],
+            'country': order_data.get('country', []),
+            'customer': order_data.get('customer', []),
+            'affiliates': ', '.join(order_data.get('affiliates', [])),
+            'objects_order': ', '.join(order_data.get('objects_order', [])),
+            'equipments': ', '.join(order_data.get('equipments', [])),
+            'works': ', '.join(order_data.get('works', [])),
+            'tender_number': order_data['tender_number'],
+            'order_status': order_data['order_status'],
+            'ship_date': order_data['ship_date']
+        }
+        data.append(formatted_data)
+
+    #cache.set('orders_data', data, timeout=3600)  # Кэширование на 1 час
+
+    return JsonResponse({'data': data})
+
+
+def add_order(request, *args, **kwargs):
+    if request.method == 'POST':
+        form = OrderForm(request.POST)
+        if form.is_valid():
+            form.save()
+            order = form.save()
+            # Создание папки на диске по заданному пути
+            folder_path = 'C:/otm/' + str(order.order_number)  # Адрес, где будет лежать папка
+            os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
+            #messages.success(request, "Заказ создан", extra_tags='add_order_success')
+            return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
+        else:
+            errors = form.errors.as_json()
+            #messages.error(request, form.errors)
+            return JsonResponse({'success': False, 'errors': errors}, status=400)
+    else:
+        form = OrderForm()
+        context = {
+            'form': form,
+        }
+        return render(request, 'main/add_new_order.html', context)
+
+
+def order_details(request, order_number):
+    order = get_object_or_404(Order, order_number=order_number)
+    form = OrderForm(instance=order)
+    form_device_type = DeviceTypeForm(instance=order)
+    form_terminal = TerminalInOrderForm(instance=order)  # вернуть потом, когда будет привязка к объекту (order=order)
+    form_cabinet = CabinetInOrderForm(instance=order)
+    form_panel = PanelInOrderForm(instance=order)
+    form_power_device = PowerDeviceInOrderForm(instance=order)
+    form_nku = NkuInOrderForm(instance=order)
+    form_inbres = InbresInOrderForm(instance=order)
+    form_related = RelatedDeviceInOrderForm(instance=order)
+    form_soft = SoftInOrderForm(instance=order)
+    form_zip_terminal = ZipTerminalInOrderForm(instance=order)
+    form_zip_cabinet = ZipCabinetInOrderForm(instance=order)
+    form_other = OtherDeviceInOrderForm(instance=order)
+    actions = UserAction.objects.filter(order=order).order_by('-timestamp')
+    files = [{'name': os.path.basename(file.file_otm.name), 'url': file.file_otm.url, 'size': file.file_otm.size,
+              'time': file.upload_time} for file in order.file_otm.all()]
+    terminal_in_order = TerminalInOrder.objects.filter(order_number=order.id)
+    cabinet_in_order = CabinetInOrder.objects.filter(order_number=order.id)
+    panel_in_order = PanelInOrder.objects.filter(order_number=order.id)
+    power_in_order = PowerDeviceInOrder.objects.filter(order_number=order.id)
+    objects_order = order.objects_order.all()
+    terminal_not_in_object = TerminalInOrder.objects.filter(terminal_in_object=None)
+
+    # # Создание словаря для хранения групп объектов
+    # object_groups = {}
+    #
+    # # Формирование групп объектов
+    # for obj in objects_order:
+    #     key = obj    # Используйте поле, по которому вы хотите сгруппировать объекты
+    #     if key in object_groups:
+    #         object_groups[key].append(obj)
+    #     else:
+    #         object_groups[key] = [obj]
+    #
+    # # Создание списка групп объектов
+    # grouped_objects = []
+    # for key, objects in object_groups.items():
+    #     # Создание словаря для хранения групп терминалов
+    #     terminal_groups = {}
+    #
+    #     # Формирование групп терминалов для каждой группы объектов
+    #     for obj in objects:
+    #         terminals = TerminalInOrder.objects.filter(order_number=order, terminal_in_object=obj)
+    #         for terminal in terminals:
+    #             key = terminal.terminal  # Используйте поле, по которому вы хотите сгруппировать терминалы
+    #             if key in terminal_groups:
+    #                 terminal_groups[key].append(terminal)
+    #             else:
+    #                 terminal_groups[key] = [terminal]
+    #
+    #     # Создание списка групп терминалов
+    #     grouped_terminals = []
+    #     for key, terminals in terminal_groups.items():
+    #         grouped_terminals.append({
+    #             'key': key,
+    #             'terminals': terminals,
+    #         })
+    #
+    #     grouped_objects.append({
+    #         'key': key,
+    #         'objects': objects,
+    #         'terminals': grouped_terminals,
+    #     })
+
+    terminal_groups = {}
+
+    # Формирование групп терминалов для каждой группы объектов
+    terminals = TerminalInOrder.objects.filter(order_number=order)
+    for terminal in terminals:
+        key = (terminal.terminal, terminal.terminal_mod,
+               terminal.price_per_terminal)  # поля, по которым сгруппированы терминалы
+        rza_names_rod = terminal.terminal.rza_name_rod
+        if terminal.terminal_mod is not None:
+            terminal_mod = terminal.terminal_mod
+        else:
+            terminal_mod = None
+        if key in terminal_groups:
+            terminal_groups[key]['terminals'].append(terminal)
+        else:
+            terminal_groups[key] = {
+                'key': key,
+                'terminals': [terminal],
+                'terminal_in_cab': terminal.terminal_in_cab,
+                'rza_names_rod': rza_names_rod,
+                'terminal_mod': terminal_mod,
+                'price_per_terminal': terminal.price_per_terminal,
+            }
+
+    # Создание списка групп терминалов
+    grouped_terminals = []
+
+    for group in terminal_groups.values():
+        total_price = 0
+        if group['price_per_terminal'] is not None:
+            total_price = len(group['terminals']) * group['price_per_terminal']
+        group['total_price_terminal'] = total_price
+        grouped_terminals.append(group)
+
+    # Создание словаря для хранения групп шкафов
+    cabinet_groups = {}
+
+    # Формирование групп шкафов
+    for cabinet in cabinet_in_order:
+        terminals = cabinet.terminal.all()
+        rza_codes = [terminal.terminal.rza_code for terminal in terminals]
+        rza_mods = [terminal.terminal_mod.mod_code if terminal.terminal_mod else None for terminal in terminals]
+        unique_rza_codes = set()
+        key = []
+        for code, mod in zip(rza_codes, rza_mods):
+            if code not in unique_rza_codes:
+                key.append((code, mod))
+                unique_rza_codes.add(code)
+            else:
+                key.append(('', mod))
+        key.append(str(cabinet.price_per_cabinet))
+        key = tuple(key)
+
+        # print(key)
+        if key in cabinet_groups:
+            cabinet_groups[key].append(cabinet)
+        else:
+            cabinet_groups[key] = [cabinet]
+
+    # print(cabinet_groups)
+
+    # Создание списка групп шкафов
+    grouped_cabinets = []
+    for key, cabinets in cabinet_groups.items():
+        rza_names_rod = set()
+        new_key = tuple(key[:-1])
+        for cabinet in cabinets:
+            terminals = cabinet.terminal.all()
+            for terminal in terminals:
+                rza_name_rod = terminal.terminal.rza_name_rod
+                rza_names_rod.add(rza_name_rod)
+
+        # Вычисление total_price для каждой группы шкафов
+        price_per_cabinet = cabinets[0].price_per_cabinet
+        total_price = len(cabinets) * price_per_cabinet
+
+        grouped_cabinets.append({
+            'key': key,
+            'new_key': new_key,
+            'rza_names_rod': rza_names_rod,
+            'cabinets': cabinets,
+            'price_per_cabinet': price_per_cabinet,
+            'total_price_cabinet': total_price,
+        })
+    # print(grouped_cabinets)
+
+    # Создание словаря для хранения групп панелей
+    panel_groups = {}
+
+    # Формирование групп панелей
+    for panel in panel_in_order:
+        terminals = panel.terminal.all()
+        rza_codes = [terminal.terminal.rza_code for terminal in terminals]
+        rza_mods = [terminal.terminal_mod.mod_code for terminal in terminals]
+        unique_rza_codes = set()
+        key = []
+        for code, mod in zip(rza_codes, rza_mods):
+            if code not in unique_rza_codes:
+                key.append((code, mod))
+                unique_rza_codes.add(code)
+            else:
+                key.append(('', mod))
+        key.append(str(panel.price_per_cabinet))
+        key = tuple(key)
+
+        # print(key)
+        if key in panel_groups:
+            panel_groups[key].append(panel)
+        else:
+            panel_groups[key] = [panel]
+
+    # Создание списка групп панелей
+    grouped_panels = []
+    for key, panels in panel_groups.items():
+        rza_names_rod = set()
+        new_key = tuple(key[:-1])
+        for panel in panels:
+            terminals = panel.terminal.all()
+            for terminal in terminals:
+                rza_name_rod = terminal.terminal.rza_name_rod
+                rza_names_rod.add(rza_name_rod)
+
+        # Вычисление total_price для каждой группы панелей
+        price_per_panel = panels[0].price_per_panel
+        total_price = len(panels) * price_per_panel
+
+        grouped_panels.append({
+            'key': key,
+            'new_key': new_key,
+            'rza_names_rod': rza_names_rod,
+            'panels': panels,
+            'price_per_panel': price_per_panel,
+            'total_price_panel': total_price,
+        })
+
+    power_groups = {}
+    # Формирование групп силового оборудования для каждой группы объектов
+    for power_device in power_in_order:
+        key = (power_device.power_device, power_device.price_per_power)  # поля, по которым сгруппированы терминалы
+        power_names_rod = power_device.power_device.power_name_rod
+        if key in power_groups:
+            power_groups[key]['power_in_order'].append(power_device)
+        else:
+            terminal_groups[key] = {
+                'key': key,
+                'power_devices': [power_device],
+                'power_names_rod': power_names_rod,
+                'price_per_power': power_device.price_per_power,
+            }
+
+    # Создание списка групп терминалов
+    grouped_powers = []
+
+    for group in power_groups.values():
+        total_price = 0
+        if group['price_per_power'] is not None:
+            total_price = len(group['power_in_order']) * group['price_per_power']
+        group['total_price_power'] = total_price
+        grouped_powers.append(group)
+
+    context = {
+        'form_device_type': form_device_type,
+        'form_terminal': form_terminal,
+        'form_cabinet': form_cabinet,
+        'form_panel': form_panel,
+        'form_power_device': form_power_device,
+        'form_nku': form_nku,
+        'form_inbres': form_inbres,
+        'form_related': form_related,
+        'form_soft': form_soft,
+        'form_zip_terminal': form_zip_terminal,
+        'form_zip_cabinet': form_zip_cabinet,
+        'form_other': form_other,
+        'form': form,
+        'order': order,
+        'order_status': order.order_status,
+        'actions': actions,
+        'files': files,
+        'terminal_in_order': terminal_in_order,
+        'cabinet_in_order': cabinet_in_order,
+        'grouped_terminals': grouped_terminals,
+        'grouped_cabinets': grouped_cabinets,
+        'grouped_panels': grouped_panels,
+        'grouped_powers': grouped_powers,
+        # 'grouped_objects': grouped_objects,
+    }
+
+    return render(request, 'main/order_details.html', context)
+
+
+def order_edit(request, order_number, *args, **kwargs):
+    order = get_object_or_404(Order, order_number=order_number)
+    if request.method == 'POST':
+        form = OrderForm(request.POST, instance=order)
+        if form.is_valid():
+            form.save()
+
+            # Создаем экземпляр UserAction
+            user = request.user if request.user.is_authenticated else None
+            user_id = user.id if user else None
+
+            # Получаем экземпляр модели User
+            user_instance = User.objects.get(id=user_id) if user_id else None
+
+            action_type = 'addition' if order._state.adding else 'change'
+            field_changed = list(form.changed_data)
+
+            # Получаем verbose_name измененного поля
+            verbose_names = []
+            for field_name in field_changed:
+                field = Order._meta.get_field(field_name)
+                verbose_names.append(field.verbose_name)
+
+            UserAction.objects.create(
+                action_type=action_type,
+                field_changed=', '.join(verbose_names),
+                order=order,
+                user=user_instance
+            )
+            messages.success(request, "Заказ обновлен", extra_tags='order_edit_success')
+            return HttpResponse(status=204)
+        else:
+            errors = form.errors.as_json()
+            return JsonResponse({'success': False, 'errors': errors}, status=400)
+    else:
+        form = OrderForm(instance=order)
+        context = {
+            'form': form,
+        }
+        return render(request, 'main/order_edit.html', context)
+
+
+def get_device_rza(request, order_number=None):
+    if 'q' in request.GET:
+        q = request.GET.get('q')
+        data = DeviceRZA.objects.all().filter(rza_code__icontains=q).values('id', 'rza_code')
+    else:
+        data = DeviceRZA.objects.all().values('id', 'rza_code')
+    return JsonResponse(list(data), safe=False)
+
+
+def get_mod_rza(request, order_number=None):
+    terminal_id = request.GET.get('terminalId', None)
+    if order_number is not None:
+        if terminal_id:
+            data = ModRZA.objects.all().filter(device_rza=terminal_id).values('id', 'mod_code')
+            return JsonResponse(list(data), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+    else:
+        if terminal_id:
+            data = ModRZA.objects.all().filter(device_rza=terminal_id).values('id', 'mod_code')
+            return JsonResponse(list(data), safe=False)
+        else:
+            return JsonResponse([], safe=False)
+
+
+def add_new_device_to_order(request, order_number):
+    order = get_object_or_404(Order, order_number=order_number)
+
+    if request.method == 'POST':
+        form_device_type = DeviceTypeForm(request.POST)
+        form_terminal = TerminalInOrderForm(
+            request.POST)  # Когда добавлю привязку к объекту, то заменить в скобках на (order=order, data=request.POST)
+        form_cabinet = CabinetInOrderForm(request.POST)
+        form_panel = PanelInOrderForm(request.POST)
+        form_power = PowerDeviceInOrderForm(request.POST)
+
+        if form_device_type.is_valid():
+            device_type = form_device_type.cleaned_data['device_type']
+
+            if device_type.id == 1:
+                if form_terminal.is_valid():
+                    quantity_terminal = form_terminal.cleaned_data['quantity_terminal']
+                    instances_terminal = []
+
+                    for _ in range(quantity_terminal):
+                        instance_terminal = form_terminal.save(commit=False)
+                        instance_terminal.order_number = order  # Привязка к заказу
+                        instance_terminal.terminal_in_cab = "N"
+                        instances_terminal.append(instance_terminal)
+
+                    TerminalInOrder.objects.bulk_create(instances_terminal)
+                    messages.success(request, "Оборудование добавлено", extra_tags='add_new_device_to_order_success')
+                    return HttpResponseRedirect(reverse('order_details', args=[order_number]))
+                else:
+                    errors_terminal = form_terminal.errors.as_json()
+                    return JsonResponse({'success': False, 'errors_terminal': errors_terminal}, status=400)
+            elif device_type.id == 2:
+                if form_cabinet.is_valid() and form_terminal.is_valid():
+                    terminals_data = json.loads(request.POST.get('terminals'))
+                    quantity_cabinet = form_cabinet.cleaned_data['quantity_cabinet']
+                    instances_cabinet = []
+
+                    for _ in range(quantity_cabinet):
+                        cabinet = CabinetInOrder(order_number=order, device_type_id=device_type.id,
+                                                 price_per_cabinet=form_cabinet.cleaned_data['price_per_cabinet'])
+                        cabinet.save()
+
+                        for terminal_data in terminals_data:
+                            terminal_code = terminal_data['terminal']
+                            device_code_instance = DeviceRZA.objects.get(id=terminal_code)
+                            terminal_mod = terminal_data['terminal_mod']
+                            quantity_terminal = terminal_data['quantity_terminal']
+
+                            if terminal_mod not in '':
+                                device_mod_instance = ModRZA.objects.get(id=terminal_mod)
+
+                                for _ in range(int(quantity_terminal)):
+                                    terminal = TerminalInOrder.objects.create(
+                                        order_number=order,
+                                        device_type_id=1,
+                                        terminal=device_code_instance,
+                                        terminal_in_cab="Y",
+                                        terminal_mod=device_mod_instance
+                                    )
+                                    cabinet.terminal.add(terminal)  # Устанавливаем связь между шкафом и терминалом
+                            else:
+                                for _ in range(int(quantity_terminal)):
+                                    terminal = TerminalInOrder.objects.create(
+                                        order_number=order,
+                                        device_type_id=1,
+                                        terminal=device_code_instance,
+                                        terminal_in_cab="Y",
+                                    )
+                                    cabinet.terminal.add(terminal)  # Устанавливаем связь между шкафом и терминалом
+                    messages.success(request, "Оборудование добавлено", extra_tags='add_new_device_to_order_success')
+                    return HttpResponseRedirect(reverse('order_details', args=[order_number]))
+                else:
+                    errors_terminal = form_terminal.errors.as_json()
+                    errors_cabinet = form_cabinet.errors.as_json()
+                    return JsonResponse({'success': False, 'errors_terminal': errors_terminal,
+                                         'errors_cabinet': errors_cabinet}, status=400)
+            elif device_type.id == 3:
+                if form_panel.is_valid() and form_terminal.is_valid():
+                    terminals_data = json.loads(request.POST.get('terminals'))
+                    quantity_panel = form_panel.cleaned_data['quantity_panel']
+
+                    for _ in range(quantity_panel):
+                        panel = PanelInOrder(order_number=order, device_type_id=device_type.id,
+                                             price_per_panel=form_panel.cleaned_data['price_per_panel'])
+                        panel.save()
+
+                        for terminal_data in terminals_data:
+                            terminal_code = terminal_data['terminal']
+                            device_code_instance = DeviceRZA.objects.get(id=terminal_code)
+                            terminal_mod = terminal_data['terminal_mod']
+                            device_mod_instance = ModRZA.objects.get(id=terminal_mod)
+                            quantity_terminal = terminal_data['quantity_terminal']
+
+                            for _ in range(int(quantity_terminal)):
+                                terminal = TerminalInOrder.objects.create(
+                                    order_number=order,
+                                    device_type_id=1,
+                                    terminal=device_code_instance,
+                                    terminal_in_cab="Y",
+                                    terminal_mod=device_mod_instance
+                                )
+                                panel.terminal.add(terminal)  # Устанавливаем связь между панелью и терминалом
+                    messages.success(request, "Оборудование добавлено", extra_tags='add_new_device_to_order_success')
+                    return HttpResponseRedirect(reverse('order_details', args=[order_number]))
+                else:
+                    errors_terminal = form_terminal.errors.as_json()
+                    errors_panel = form_panel.errors.as_json()
+                    return JsonResponse({'success': False, 'errors_terminal': errors_terminal,
+                                         'errors_cabinet': errors_panel}, status=400)
+            elif device_type.id == 4:
+                if form_power.is_valid():
+                    quantity_power = form_power.cleaned_data['quantity_power_device']
+                    instances_power = []
+
+                    for _ in range(quantity_power):
+                        instance_power = form_power.save(commit=False)
+                        instance_power.order_number = order  # Привязка к заказу
+                        instances_power.append(instance_power)
+
+                    PowerDeviceInOrder.objects.bulk_create(instances_power)
+                    messages.success(request, "Оборудование добавлено", extra_tags='add_new_device_to_order_success')
+                    return HttpResponseRedirect(reverse('order_details', args=[order_number]))
+                else:
+                    errors_power = form_power.errors.as_json()
+                    return JsonResponse({'success': False, 'errors_power': errors_power}, status=400)
+
+        else:
+            errors = form_device_type.errors.as_json()
+            return JsonResponse({'success': False, 'errors': errors}, status=400)
+    else:
+        form_device_type = DeviceTypeForm()
+        form_terminal = TerminalInOrderForm()
+        form_cabinet = CabinetInOrderForm()
+        context = {
+            'form_device_type': form_device_type,
+            'form_terminal': form_terminal,
+            'form_cabinet': form_cabinet,
+            'order': order
+        }
+        return render(request, 'main/add_new_device_to_order.html', context)
+
+
+# def country_autocomplete(request):
+#     if request.GET.get('q'):
+#         q = request.GET['q']
+#         data = Country.objects.filter(country__icontains=q).values_list('country', flat=True)
+#         json = list(data)
+#         return JsonResponse(json, safe=False)
+#     else:
+#         HttpResponse("No cookies")
+
+
+# def customer_autocomplete(request):
+#     if request.GET.get('q'):
+#         q = request.GET['q']
+#         data = Customer.objects.filter(customer__icontains=q).values_list('customer', flat=True)
+#         json = list(data)
+#         return JsonResponse(json, safe=False)
+#     else:
+#         HttpResponse("No cookies")
+
+
+# def load_customers(request):
+#     country_id = request.GET.get('country')
+#     customers = Customer.objects.filter(country=country_id).all()
+#     return render(request, 'main/customer_dropdown_list_options.html', {'customers': customers})
+
+
+def main_page(request):
+    return render(request, 'main/main_page.html')
+
+
+def catalog(request):
+    return render(request, 'main/catalog.html')
+
+
+def products(request):
+    return render(request, 'main/products.html')
+
+
+def personal(request):
+    return render(request, 'main/personal.html')
+
+
+def faq(request):
+    return render(request, 'main/faq.html')
+
+
+def about(request):
+    return render(request, 'main/about.html')
+
+
+def sign_up(request):
+    return render(request, 'main/sign_up.html')
+
+
+def recent_actions(request):
+    actions = UserAction.objects.all().order_by('-timestamp')
+
+    context = {
+        'actions': actions  # Передача списка записей UserAction в контекст шаблона
+    }
+    return render(request, 'main/recent_actions.html', context)
+
+
+def upload_file(request, order_number):
+    if request.method == 'POST':
+        form = FileUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            files = request.FILES.getlist('file_otm')
+
+            # Получение объекта заказа
+            order = Order.objects.get(order_number=order_number)
+
+            # Создание и сохранение объектов файла
+            for file in files:
+                new_file = FileOtm(file_otm=file)
+                new_file.save()
+                order.file_otm.add(new_file)
+
+                # Создаем экземпляр UserAction
+                user = request.user if request.user.is_authenticated else None
+                user_id = user.id if user else None
+
+                # Получаем экземпляр модели User
+                user_instance = User.objects.get(id=user_id) if user_id else None
+
+                action_type = 'addition' if order._state.adding else 'change'
+                field_changed = list(form.changed_data)
+
+                # Получаем verbose_name измененного поля
+                verbose_names = []
+                for field_name in field_changed:
+                    field = Order._meta.get_field(field_name)
+                    verbose_names.append(field.verbose_name)
+
+                UserAction.objects.create(
+                    action_type=action_type,
+                    field_changed=', '.join(verbose_names),
+                    order=order,
+                    user=user_instance
+                )
+
+            return redirect('order_details', order_number=order_number)
+    else:
+        form = FileUploadForm()
+
+    return render(request, 'main/order_details.html', {'form': form})
+
+
+def devices(request, *args, **kwargs):
+    devices = DeviceRZA.objects.all().order_by('id')
+    form = DeviceForm()
+    context = {
+        'form': form,
+        'devices': devices
+    }
+    return render(request, 'main/product_range.html', context)
+
+
+def track_modal_open(request):
+    if request.method == 'POST':
+        user = request.user
+        username = user.username if user.is_authenticated else 'Анонимный'
+
+        return JsonResponse({'username': username})

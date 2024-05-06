@@ -1,0 +1,95 @@
+---
+
+- name: Make sure required packages are installed
+  become: yes
+  apt:
+    pkg: [
+      'nginx', 'git', 'python3', 'python3-venv', 'python3-virtualenv', 'gettext',
+      'postgresql', 'postgresql-contrib', 'python3-pip',
+      'libpq-dev', 'postgresql-server-dev-all' ]
+    state: present
+    update_cache: yes
+
+- name: Create a directory for the site
+  become: yes
+  file:
+    path: "/home/{{ ansible_user }}/sites/{{ host }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Download code from GitLab
+  #become: yes
+  become_user: "{{ ansible_user }}"
+  ansible.builtin.git:
+    repo: git@gitlab.artintech.ru:marketing_develop/marketing.git
+    dest: /home/{{ ansible_user }}/sites/{{ host }}
+    accept_hostkey: yes
+    key_file: /home/{{ ansible_user }}/.ssh/id_rsa
+
+- name: Install dependencies
+  pip:
+    requirements: /home/{{ ansible_user }}/sites/{{ host }}/otm_app/requirements.txt
+    virtualenv: /home/{{ ansible_user }}/sites/{{ host }}/venv/
+    virtualenv_command: /usr/bin/python3 -m venv
+
+- name: Create a database using shell
+  become: yes
+  shell: sudo -u postgres psql -c "CREATE DATABASE django_otm"
+  tags:
+    db_create
+
+- name: Create a database user
+  become: yes
+  shell: |
+    sudo -u postgres psql -c "CREATE USER {{ django_db_user }} WITH PASSWORD '{{ django_db_password }}';"
+    sudo -u postgres psql -c "ALTER USER {{ django_db_user }} WITH SUPERUSER;"
+  args:
+    executable: /bin/bash
+  tags:
+    db_create_user
+
+- name: Change permissions for manage.py
+  become: yes
+  ansible.builtin.shell:
+    cmd: chmod +x /home/{{ ansible_user }}/sites/{{ host }}/otm_app/manage.py
+
+- name: Create .env file
+  template:
+    src: templates/.env.dev
+    dest: /home/{{ ansible_user }}/sites/{{ host }}/otm_app/.env
+  tags:
+    - dotenv
+
+- name: Add environment variables to .env
+  blockinfile:
+    path: /home/{{ ansible_user }}/sites/{{ host }}/otm_app/.env
+    block: |
+      SECRET_KEY='{{ lookup('password', '/dev/null') }}'
+      POSTGRES_PASSWORD={{ django_db_password }}
+  tags:
+    - dotenv
+
+- name: Run migrations
+  community.general.django_manage:
+    command: migrate
+    project_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"
+  tags:
+        db_migrate
+
+- name: Collect Static Files
+  community.general.django_manage:
+    command: collectstatic --noinput
+    project_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"
+  tags:
+    - static
+
+
+#- name: Compile translation files
+#  community.general.django_manage:
+#    command: compilemessages --ignore="venv/*"
+#    project_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+#    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"

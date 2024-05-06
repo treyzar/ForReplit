@@ -1,0 +1,30 @@
+{% extends 'main/base.html' %}
+
+{% block title %}
+Главная страница
+{% endblock %}
+
+{% block content %}
+    {% load static %}
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3 py-5">
+        <div class="row flex-lg-row-reverse align-items-center g-2 py-2">
+          <div class="col-10 col-sm-8 col-lg-6">
+            <img src="{% static "images/laptop1.png" %}" class="d-block mx-lg-auto img-fluid" alt="Bootstrap Themes"
+                 width="700" height="500" loading="lazy">
+          </div>
+          <div class="col-lg-6">
+            <h1 class="display-6 fw-bold text-body-emphasis lh-2 mb-3">Добро пожаловать в систему управления
+                предприятием! </h1>
+            <p class="lead">Мы стремимся сделать управление бизнесом легким и эффективным, поэтому создали систему,
+                которая позволит вам вести учет в режиме онлайн. Это дает вам возможность сосредоточиться на том, что
+                вы делаете лучше всего, и не тратить время на заполнение таблиц и отчетов. Для работы с системой вам
+                не нужна специальная подготовка. Поехали?</p>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+              <a type="button" class="btn btn-primary btn-lg px-4 me-md-2" href="{% url 'products' %}">Поехали</a>
+              <button type="button" class="btn btn-outline-secondary btn-lg px-4">Обучение</button>
+            </div>
+          </div>
+        </div>
+    </div>
+{% endblock %}
+

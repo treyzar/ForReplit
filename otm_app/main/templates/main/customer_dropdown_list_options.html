@@ -1,0 +1,4 @@
+<option value="">---------</option>
+{% for customer in customers %}
+<option value="{{ customer.pk }}">{{ customer.customer }}</option>
+{% endfor %}
