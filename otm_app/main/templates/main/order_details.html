@@ -1,4 +1,5 @@
 {% extends 'main/base.html' %}
+{% load static %}
 
 
 {% load crispy_forms_filters %}
@@ -94,7 +95,11 @@
                             <div class="card-body p-5 pt-3">
                                 <div class="d-flex justify-content-between align-items-center mb-4">
                                     <div>
-                                        <p>Менеджер: {{ order.manager | default_if_none:"не выбран"}}</p>
+                                        <p>Менеджер: {% if order.manager %}
+                                                        {{ order.manager.first_name }} {{ order.manager.last_name }}
+                                                    {% else %}
+                                                        не выбран
+                                                    {% endif %}</p>
                                     </div>
                                     <div class="text-end">
                                         <div class="pb-2">
@@ -754,7 +759,7 @@
                     "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "Все"]],
                     "iDisplayLength": 10,
                     language: {
-                        url: '//cdn.datatables.net/plug-ins/2.0.3/i18n/ru.json',
+                        url: '{% static "json/datatables_ru.json" %}',
                     },
                 }
             );

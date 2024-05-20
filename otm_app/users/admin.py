@@ -11,7 +11,7 @@ User = get_user_model()
 @admin.register(User)
 class UserAdmin(UserAdmin):
     model = User
-    add_form = CustomUserCreationForm
+#    add_form = CustomUserCreationForm # Кастомная форма для создания пользователя косячная, с ней ошибка выходит
     form = CustomUserChangeForm
 
     list_display = ['username', 'get_avatar', 'first_name', 'last_name', 'third_name', 'post_job', 'departament', 'email', ]

@@ -5,6 +5,8 @@
 #   * Make sure each ForeignKey and OneToOneField has `on_delete` set to the desired behavior
 #   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
 # Feel free to rename the models, but don't rename db_table values or field names.
+import os
+
 from django.db import models
 from datetime import datetime
 from django.db.models import Max
@@ -178,9 +180,16 @@ class Contact(models.Model):
     def __str__(self):
         return f"{self.name}"
 
+def file_upload_path(instance, filename):
+    # Получаем номер заказа из instance.order_number
+    order_number = instance.order_number
+    # Возвращаем путь для сохранения файла
+    return os.path.join('order_files', str(order_number), filename)
+
 
 class FileOtm(models.Model):
-    file_otm = models.FileField(upload_to='order_files/', blank=True, null=True, verbose_name="Файлы от ОТМ")
+    order_number = models.CharField(max_length=20, verbose_name="Номер заказа")
+    file_otm = models.FileField(upload_to=file_upload_path, blank=True, null=True, verbose_name="Файлы от ОТМ")
     upload_time = models.DateTimeField(auto_now_add=True, verbose_name="Время загрузки файла")
 
     class Meta:

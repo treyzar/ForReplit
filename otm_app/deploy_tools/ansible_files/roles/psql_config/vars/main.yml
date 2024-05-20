@@ -1,0 +1,5 @@
+---
+# vars file for psql_config
+
+host: "{{ inventory_hostname }}"
+django_db_user: django

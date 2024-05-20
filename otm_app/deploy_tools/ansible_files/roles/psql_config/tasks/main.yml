@@ -1,0 +1,35 @@
+---
+# tasks file for psql_config
+
+- name: Ensure PostgreSQL is installed
+  become: yes
+  apt:
+    pkg: [
+      'postgresql', 'postgresql-contrib',
+      'libpq-dev', 'postgresql-server-dev-all' ]
+    state: present
+    update_cache: yes
+
+- name: Create a database using shell
+  become: yes
+  shell: sudo -u postgres psql -c "CREATE DATABASE django_otm"
+  tags:
+    db_create
+
+- name: Create a database user
+  become: yes
+  shell: |
+    sudo -u postgres psql -c "CREATE USER {{ django_db_user }} WITH PASSWORD '{{ django_db_password }}';"
+    sudo -u postgres psql -c "ALTER USER {{ django_db_user }} WITH SUPERUSER;"
+  args:
+    executable: /bin/bash
+  tags:
+    db_create_user
+
+- name: Run migrations
+  community.general.django_manage:
+    command: migrate
+    project_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"
+  tags:
+        db_migrate

@@ -16,3 +16,6 @@ class User(AbstractUser):
     post_job = models.CharField(max_length=150, default='', null=True, blank=True, verbose_name='Должность')
     departament = models.CharField(max_length=150, default='', null=True, blank=True, verbose_name='Подразделение')
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True, verbose_name='Аватар')
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"

@@ -1,4 +1,5 @@
 import os
+import paramiko
 
 # from django.core import serializers
 from django.contrib.auth.decorators import login_required
@@ -562,10 +563,10 @@ def add_designer(request):
 def get_manager(request, order_number=None):
     if order_number is not None:
         # Ваш код для обработки запроса с параметром order_number
-        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'username')
+        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'first_name', 'last_name')
     else:
         # Ваш код для обработки запроса без параметра order_number
-        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'username')
+        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'first_name', 'last_name')
 
     json_data = list(data)
     print(json_data)
@@ -617,9 +618,38 @@ def add_order(request, *args, **kwargs):
         if form.is_valid():
             form.save()
             order = form.save()
-            # Создание папки на диске по заданному пути
-            folder_path = 'C:/otm/' + str(order.order_number)  # Адрес, где будет лежать папка
-            os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
+
+            # Создание папки на локальном диске по заданному пути
+            # folder_path = 'C:/otm/' + str(order.order_number)  # Адрес, где будет лежать папка
+            # os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
+
+            # Параметры SSH соединения
+            remote_host = 'remote.host.address'
+            remote_port = 22
+            remote_user = 'serj_wsl'
+            private_key_path = '/home/serj_wsl/.ssh/id_rsa'
+            drive_letter = 'O'  # Указать нужный диск
+            #folder_path = f'{drive_letter}:\\dogovor\\{order.order_number}'
+            folder_path = f'/mnt/c/otm/{order.order_number}'
+
+            # Создание SSH клиента и выполнение команды для создания папки
+            ssh_client = paramiko.SSHClient()
+            ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            private_key = paramiko.RSAKey.from_private_key_file(private_key_path)
+
+            try:
+                ssh_client.connect(hostname=remote_host, port=remote_port, username=remote_user, pkey=private_key)
+                command = f'mkdir "{folder_path}"'
+                stdin, stdout, stderr = ssh_client.exec_command(command)
+                exit_status = stdout.channel.recv_exit_status()
+                if exit_status != 0:
+                    raise Exception(f'Error creating directory: {stderr.read().decode()}')
+            except Exception as e:
+                errors = {'error': str(e)}
+                return JsonResponse({'success': False, 'errors': errors}, status=400)
+            finally:
+                ssh_client.close()
+
             #messages.success(request, "Заказ создан", extra_tags='add_order_success')
             return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
         else:
@@ -1173,7 +1203,7 @@ def upload_file(request, order_number):
 
             # Создание и сохранение объектов файла
             for file in files:
-                new_file = FileOtm(file_otm=file)
+                new_file = FileOtm(file_otm=file, order_number=order_number)  # Передаем номер заказа
                 new_file.save()
                 order.file_otm.add(new_file)
 
@@ -1202,7 +1232,7 @@ def upload_file(request, order_number):
 
             return redirect('order_details', order_number=order_number)
     else:
-        form = FileUploadForm()
+        form = FileUploadForm(initial={'order_number': order_number})  # Передаем номер заказа в форму
 
     return render(request, 'main/order_details.html', {'form': form})
 

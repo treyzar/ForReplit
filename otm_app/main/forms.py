@@ -1,14 +1,14 @@
 from django import forms
 from django.forms import widgets, ClearableFileInput
-from .models import *
+from main.models import *
+from users.models import User
 from django.forms.utils import ValidationError
 
 
 class FileUploadForm(forms.ModelForm):
     class Meta:
         model = FileOtm
-        fields = ['file_otm']
-
+        fields = ['file_otm', 'order_number']
 
 class OrderForm(forms.ModelForm):
     note = forms.CharField(widget=forms.Textarea, label='')
