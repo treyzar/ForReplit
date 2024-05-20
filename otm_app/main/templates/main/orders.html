@@ -46,28 +46,25 @@
     <div id="modalAddOrder" class="modal fade">
         <div id="dialogAddOrder" class="modal-dialog modal-xl" hx-target="this"></div>
     </div>
-
+    
+    
     <script>
-        const modal = new bootstrap.Modal(document.getElementById("modalAddOrder"))
+        const modalAddOrder = new bootstrap.Modal(document.getElementById("modalAddOrder"))
+        const dialogAddOrder = new bootstrap.Modal(document.getElementById("dialogAddOrder"))
 
         htmx.on("htmx:afterSwap", (e) => {
-            // Response targeting #dialog => show the modal
             if (e.detail.target.id === "dialogAddOrder") {
-                modal.show()
+                modalAddOrder.show()
             }
         })
 
         htmx.on("htmx:beforeSwap", (e) => {
-            // Empty response targeting #dialog => hide the modal
             if (e.detail.target.id === "dialogAddOrder" && !e.detail.xhr.response) {
-                modal.hide()
+                modalAddOrder.hide()
                 e.detail.shouldSwap = false
             }
         })
-
-        htmx.on("hidden.bs.modal", () => {
-            document.getElementById("dialogAddOrder").innerHTML = ""
-        })
+            
     </script>
 
     <script>

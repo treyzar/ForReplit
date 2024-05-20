@@ -1,8 +1,11 @@
 /.idea
 /otm_app/C
 /otm_app/docker
+/otm_app/main/media
+/otm_app/media
 /otm_app/.env
 /otm_app/django_otm_dump
 /otm_app/docker-compose.dev.yml
 /otm_app/Dockerfile
 /otm_app/db.sqlite3
+/otm_app/deploy_tools/ansible_files/logs

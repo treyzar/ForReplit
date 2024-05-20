@@ -1,0 +1,7 @@
+---
+- hosts: all
+  remote_user: serj
+  vars_files:
+    - db_credentials.yml
+  roles:
+    - data_transfer

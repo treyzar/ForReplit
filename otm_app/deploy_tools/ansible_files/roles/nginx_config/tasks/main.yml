@@ -1,6 +1,10 @@
 ---
 # tasks file for nginx_config
 
+- name: Ensure Nginx is present
+  become: yes
+  apt: pkg=nginx state=present
+
 - name: apply nginx template
   template:
     src: templates/sites-available.j2

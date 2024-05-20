@@ -27,8 +27,8 @@
     name: gunicorn-web1.service
     state: restarted
 
-- name: Reload Nginx to apply changes
-  become: yes
-  systemd:
-    name: nginx
-    state: reloaded
+#- name: Reload Nginx to apply changes
+#  become: yes
+#  systemd:
+#    name: nginx
+#    state: reloaded

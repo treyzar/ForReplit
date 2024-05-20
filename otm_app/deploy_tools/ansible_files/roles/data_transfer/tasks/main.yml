@@ -1,0 +1,45 @@
+---
+# tasks file for data_transfer
+
+- name: copy script 1
+  template:
+    src: templates/add_column_model_sql.py.j2
+    dest: /home/{{ ansible_user }}/add_column_model_sql.py
+
+- name: copy script 2
+  template:
+    src: templates/import_all_xml.py.j2
+    dest: /home/{{ ansible_user }}/import_all_xml.py
+
+- name: copy script 3
+  template:
+    src: templates/model_sql.py.j2
+    dest: /home/{{ ansible_user }}/model_sql.py
+
+- name: Install psycopg2 and sqlalchemy package
+  pip:
+    name:
+      - psycopg2-binary
+      - sqlalchemy
+      - paramiko
+    state: present
+
+- name: Ensure Rsync is installed
+  become: yes
+  apt: pkg=rsync state=present
+
+- name: create the otm_temp directory
+  become: yes
+  file:
+    path: "/home/{{ ansible_user }}/otm_temp"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Run add_column_model_sql.py script
+  command: python3 /home/{{ ansible_user }}/add_column_model_sql.py
+
+- name: Run import_all_xml.py script
+  command: python3 /home/{{ ansible_user }}/import_all_xml.py
+

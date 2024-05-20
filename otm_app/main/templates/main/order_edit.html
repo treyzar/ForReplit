@@ -172,7 +172,6 @@
                         var selectedCustomerId = $('#id_customer').val();
                         var selectedCountryId = $('#id_country').val();
                         var customerOptions = '';
-
                         $.each(data, function (index, item) {
                             customerOptions += '<option value="' + item.id + '">' + item.customer + '</option>';
                         });
@@ -624,7 +623,7 @@
                 processResults: function (data) {
                     return {
                         results: $.map(data, function (item) {
-                            return {id: item.id, text: item.username};
+                            return {id: item.id, text: item.first_name + ' ' + item.last_name};
                         })
                     };
                 }

@@ -2,6 +2,5 @@
 
 host: "{{ inventory_hostname }}"
 ansible_user: serj
-django_db_user: django
 document_root: /home/{{ ansible_user }}/sites/{{ host }}
 app_root: /mnt/c/Users/ds955/PycharmProjects/otm_app_django/otm_app
