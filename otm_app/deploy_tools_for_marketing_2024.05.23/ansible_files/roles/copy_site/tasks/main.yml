@@ -1,0 +1,107 @@
+---
+
+- name: Make sure required packages are installed
+  become: yes
+  apt:
+    pkg: [
+      'git', 'python3', 'python3-venv', 'python3-virtualenv',
+      'gettext', 'python3-pip']
+    state: present
+    update_cache: yes
+
+- name: Create a directory for the site
+  become: yes
+  file:
+    path: "/home/{{ user }}/sites/{{ host }}"
+    state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
+    mode: '0755'
+
+#- name: Allow marketing user to run sudo without password
+#  ansible.builtin.lineinfile:
+#    path: /etc/sudoers.d/marketing
+#    state: present
+#    create: yes
+#    line: 'marketing ALL=(ALL) NOPASSWD:ALL'
+#  become: yes
+
+- name: Add safe.directory for Git
+  become: yes
+  command: git config --global --add safe.directory /home/marketing/sites/marketing
+
+
+- name: Download code from GitLab
+  become: yes
+  ansible.builtin.git:
+    repo: git@gitlab.artintech.ru:marketing_develop/marketing.git
+    dest: /home/{{ user }}/sites/{{ host }}
+    accept_hostkey: yes
+    key_file: /home/vsa/.ssh/id_rsa
+
+
+- name: Install dependencies
+  become: yes
+  pip:
+    requirements: /home/{{ user }}/sites/{{ host }}/otm_app/requirements.txt
+    virtualenv: /home/{{ user }}/sites/{{ host }}/venv/
+    virtualenv_command: /usr/bin/python3 -m venv
+
+- name: Change permissions for manage.py
+  become: yes
+  ansible.builtin.shell:
+    cmd: chmod +x /home/{{ user }}/sites/{{ host }}/otm_app/manage.py
+
+- name: Create .env file
+  become: yes
+  template:
+    src: templates/.env.dev
+    dest: /home/{{ user }}/sites/{{ host }}/otm_app/.env
+  tags:
+    - dotenv
+
+- name: Add environment variables to .env
+  become: yes
+  blockinfile:
+    path: /home/{{ user }}/sites/{{ host }}/otm_app/.env
+    block: |
+      SECRET_KEY='{{ lookup('password', '/dev/null') }}'
+      POSTGRES_PASSWORD={{ django_db_password }}
+  tags:
+    - dotenv
+
+- name: Run migrations
+  become: yes
+  community.general.django_manage:
+    command: migrate
+    project_path: "/home/{{ user }}/sites/{{ host }}/otm_app"
+    virtualenv: "/home/{{ user }}/sites/{{ host }}/venv"
+  tags:
+    db_migrate
+
+- name: Collect Static Files
+  become: yes
+  community.general.django_manage:
+    command: collectstatic --noinput
+    project_path: "/home/{{ user }}/sites/{{ host }}/otm_app"
+    virtualenv: "/home/{{ user }}/sites/{{ host }}/venv"
+  tags:
+    - static
+
+#- name: django create superuser
+#  django_manage:
+#    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"
+#    app_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+#    command: "createsuperuser --noinput --username=admin --email=admin@{{ inventory_hostname }}.ru"
+
+#- name: django set password for admin (superuser)
+#  django_manage:
+#    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"
+#    app_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+#    command: shell -c "from django.contrib.auth import get_user_model; User=get_user_model(); User.objects.count()==0 or exit(); user=User.objects.create_user('admin', password='123456'); user.is_superuser=True; user.is_staff=True;user.save()"
+
+#- name: Compile translation files
+#  community.general.django_manage:
+#    command: compilemessages --ignore="venv/*"
+#    project_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
+#    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"

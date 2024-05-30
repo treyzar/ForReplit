@@ -1,0 +1,2 @@
+[servers]
+marketing ansible_host=marketing.bresler.ru ansible_ssh_private_key_file=/home/serj/vsa.pem

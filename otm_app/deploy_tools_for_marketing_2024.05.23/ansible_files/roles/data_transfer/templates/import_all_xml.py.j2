@@ -1,0 +1,569 @@
+import xml.etree.ElementTree as ET
+import os
+import paramiko
+import subprocess
+
+import sqlalchemy
+from sqlalchemy import create_engine, Table
+from sqlalchemy import text
+from sqlalchemy.orm import sessionmaker
+from model_sql import Country, Customer, Affiliate, Division, Object, Equipment, TypeOfWork, \
+    PQ, Intermediary, Designer, Order, Contact, ContactDesigner, ContactIntermediary, \
+    ContactAffiliate, ContactObject, ContactCustomer, ContactDivision, ContactPQ, OrderContact, \
+    OrderObject, OrderAffiliate, OrderDivision, OrderEquipment, OrderTypeOfWork, OrderPQ
+
+engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+
+Session = sessionmaker(bind=engine)
+session = Session()
+
+doc = '/home/marketing/disk_otm/dogovor/'
+
+dict_country_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Countries.dictionary').getroot()
+dict_customer_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Customers.dictionary').getroot()
+dict_affiliate_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Affiliates.dictionary').getroot()
+dict_division_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Divisions.dictionary').getroot()
+dict_object_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Objects.dictionary').getroot()
+dict_equipments_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Equipments.dictionary').getroot()
+dict_designer_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Designers.dictionary').getroot()
+dict_TypeOfWorks_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/TypeOfWorks.dictionary').getroot()
+dict_ParticipantsQueries_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/ParticipantsQueries.dictionary').getroot()
+dict_intermediary_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Intermediaries.dictionary').getroot()
+dict_contact_xml = ET.parse('/home/marketing/disk_otm/dogovor/Dictionaries/Contacts.dictionary').getroot()
+
+namespace = {'ns': 'http://tempuri.org/RecordSet.xsd'}
+
+# Перебираем список стран из XML файла Countries.dictionary и переносим в таблицу Country БД otmbase2
+for country_records in dict_country_xml.findall('.//ns:Records', namespace):
+    for country_record in country_records:
+        dict_country_value = country_record.get('Value')
+        dict_country_guid = country_record.get('Guid')
+
+        dict_country = Country(country=dict_country_value, country_guid=dict_country_guid)
+        session.add(dict_country)
+        session.commit()
+
+# Создаём словарь country_dictionary на основе запроса из таблицы Country базы данных,
+# где id сущности country используется в качестве ключа, а country_guid в качестве значения
+countries_id_by_guid = session.query(Country.id, Country.country_guid).all()
+country_dictionary = dict(countries_id_by_guid)
+
+# Перебираем список заказчиков из XML файла Customers.dictionary и добавляем их в таблицу Customer.
+# Если у заказчика есть "родительская" страна, то добавляем id соответствующей страны к этому заказчику
+for customer_records in dict_customer_xml.findall('.//ns:Records', namespace):
+    for customer_record in customer_records:
+        dict_customer_value = customer_record.get('Value')
+        dict_customer_guid = customer_record.get('Guid')
+        dict_customer_parent_guid = customer_record.get('ParentGuid')
+
+        if dict_customer_parent_guid is None:
+            dict_customer = Customer(customer=dict_customer_value, customer_guid=dict_customer_guid,
+                                     customer_parent_guid=dict_customer_parent_guid, country_id=None)
+            session.add(dict_customer)
+            session.commit()
+
+        else:
+            dict_customer = Customer(customer=dict_customer_value, customer_guid=dict_customer_guid,
+                                     customer_parent_guid=dict_customer_parent_guid,
+                                     country_id=list(country_dictionary.keys())[
+                                         list(country_dictionary.values()).index(dict_customer_parent_guid)])
+            session.add(dict_customer)
+            session.commit()
+
+# Создаём словарь customers_dictionary на основе запроса из таблицы Customer базы данных,
+# где id сущности customer используется в качестве ключа, а customer_guid в качестве значения
+customers_id_by_guid = session.query(Customer.id, Customer.customer_guid).all()
+customers_dictionary = dict(customers_id_by_guid)
+
+# Перебираем список филиалов из XML файла Affiliates.dictionary и добавляем их в таблицу Affiliate.
+# Если у филиала есть "родительский" заказчик, то добавляем id соответствующего заказчика к этому филиалу
+for affiliate_records in dict_affiliate_xml.findall('.//ns:Records', namespace):
+    for affiliate_record in affiliate_records:
+        dict_affiliate_value = affiliate_record.get('Value')
+        dict_affiliate_guid = affiliate_record.get('Guid')
+        dict_affiliate_parent_guid = affiliate_record.get('ParentGuid')
+
+        if dict_affiliate_parent_guid is None:
+            dict_affiliate = Affiliate(affiliate=dict_affiliate_value, affiliate_guid=dict_affiliate_guid,
+                                       affiliate_parent_guid=dict_affiliate_parent_guid, customer_id=None)
+            session.add(dict_affiliate)
+            session.commit()
+
+        else:
+            if dict_affiliate_parent_guid in customers_dictionary.values():
+                dict_affiliate = Affiliate(affiliate=dict_affiliate_value, affiliate_guid=dict_affiliate_guid,
+                                           affiliate_parent_guid=dict_affiliate_parent_guid,
+                                           customer_id=list(customers_dictionary.keys())[
+                                               list(customers_dictionary.values()).index(dict_affiliate_parent_guid)])
+                session.add(dict_affiliate)
+                session.commit()
+            else:
+                dict_affiliate = Affiliate(affiliate=dict_affiliate_value, affiliate_guid=dict_affiliate_guid,
+                                           affiliate_parent_guid=dict_affiliate_parent_guid,
+                                           customer_id=None)
+                session.add(dict_affiliate)
+                session.commit()
+
+# Создаём словарь affiliates_dictionary на основе запроса из таблицы Affiliate базы данных,
+# где id сущности affiliate используется в качестве ключа, а affiliate_guid в качестве значения
+affiliates_id_by_guid = session.query(Affiliate.id, Affiliate.affiliate_guid).all()
+affiliates_dictionary = dict(affiliates_id_by_guid)
+
+# Перебираем список отделов из XML файла Divisions.dictionary и добавляем их в таблицу Division.
+# Если у отдела есть "родительский" филиал, то добавляем id соответствующего филиала к этому отделу
+for division_records in dict_division_xml.findall('.//ns:Records', namespace):
+    for division_record in division_records:
+        dict_division_value = division_record.get('Value')
+        dict_division_guid = division_record.get('Guid')
+        dict_division_parent_guid = division_record.get('ParentGuid')
+
+        if dict_division_parent_guid is None:
+            dict_division = Division(division=dict_division_value, division_guid=dict_division_guid,
+                                     division_parent_guid=dict_division_parent_guid, affiliate_id=None)
+            session.add(dict_division)
+            session.commit()
+
+        else:
+            if dict_division_parent_guid in affiliates_dictionary.values():
+                dict_division = Division(division=dict_division_value, division_guid=dict_division_guid,
+                                         division_parent_guid=dict_division_parent_guid,
+                                         affiliate_id=list(affiliates_dictionary.keys())[
+                                               list(affiliates_dictionary.values()).index(dict_division_parent_guid)])
+                session.add(dict_division)
+                session.commit()
+            else:
+                dict_division = Division(division=dict_division_value, division_guid=dict_division_guid,
+                                         division_parent_guid=dict_division_parent_guid, affiliate_id=None)
+                session.add(dict_division)
+                session.commit()
+
+# Создаём словарь divisions_dictionary на основе запроса из таблицы Division базы данных,
+# где id сущности division используется в качестве ключа, а division_guid в качестве значения
+division_id_by_guid = session.query(Division.id, Division.division_guid).all()
+divisions_dictionary = dict(division_id_by_guid)
+
+# Перебираем список объектов из XML файла Objects.dictionary и добавляем их в таблицу Object.
+# Если у объекта есть "родительский" отдел, то добавляем id соответствующего отдела к этому объекту
+for object_records in dict_object_xml.findall('.//ns:Records', namespace):
+    for object_record in object_records:
+        dict_object_value = object_record.get('Value')
+        dict_object_guid = object_record.get('Guid')
+        dict_object_parent_guid = object_record.get('ParentGuid')
+
+        if dict_object_parent_guid is None:
+            dict_object = Object(object=dict_object_value, object_guid=dict_object_guid,
+                                 object_parent_guid=dict_object_parent_guid, division_id=None)
+            session.add(dict_object)
+            session.commit()
+
+        else:
+            if dict_object_parent_guid in divisions_dictionary.values():
+                dict_object = Object(object=dict_object_value, object_guid=dict_object_guid,
+                                     object_parent_guid=dict_object_parent_guid,
+                                     division_id=list(divisions_dictionary.keys())[
+                                               list(divisions_dictionary.values()).index(dict_object_parent_guid)])
+                session.add(dict_object)
+                session.commit()
+            else:
+                dict_object = Object(object=dict_object_value, object_guid=dict_object_guid,
+                                     object_parent_guid=dict_object_parent_guid, division_id=None)
+                session.add(dict_object)
+                session.commit()
+
+# Создаём словарь objects_dictionary на основе запроса из таблицы Object базы данных,
+# где id сущности object используется в качестве ключа, а object_guid в качестве значения
+object_id_by_guid = session.query(Object.id, Object.object_guid).all()
+objects_dictionary = dict(object_id_by_guid)
+
+# Перебираем список оборудования из XML файла Equipments.dictionary и переносим в таблицу Equipments БД otmbase2
+for equipments_records in dict_equipments_xml.findall('.//ns:Records', namespace):
+    for equipments_record in equipments_records:
+        dict_equipments_value = equipments_record.get('Value')
+        dict_equipments_guid = equipments_record.get('Guid')
+
+        dict_equipments = Equipment(equipment=dict_equipments_value, equipments_guid=dict_equipments_guid)
+        session.add(dict_equipments)
+        session.commit()
+
+# Создаём словарь equipments_dictionary на основе запроса из таблицы Equipments базы данных,
+# где id сущности equipment используется в качестве ключа, а equipments_guid в качестве значения
+equipments_id_by_guid = session.query(Equipment.id, Equipment.equipments_guid).all()
+equipments_dictionary = dict(equipments_id_by_guid)
+
+# Перебираем список видов работ из XML файла TypeOfWorks.dictionary и переносим в таблицу TypeOfWorks БД otmbase2
+for TypeOfWorks_records in dict_TypeOfWorks_xml.findall('.//ns:Records', namespace):
+    for TypeOfWorks_record in TypeOfWorks_records:
+        dict_TypeOfWorks_value = TypeOfWorks_record.get('Value')
+        dict_TypeOfWorks_guid = TypeOfWorks_record.get('Guid')
+
+        dict_TypeOfWorks = TypeOfWork(TypeOfWork=dict_TypeOfWorks_value, TypeOfWorks_guid=dict_TypeOfWorks_guid)
+        session.add(dict_TypeOfWorks)
+        session.commit()
+
+# Создаём словарь TypeOfWorks_dictionary на основе запроса из таблицы TypeOfWorks базы данных
+# где id_TypeOfWorks используется в качестве ключа, а TypeOfWorks_guid в качестве значения
+TypeOfWorks_id_by_guid = session.query(TypeOfWork.id, TypeOfWork.TypeOfWorks_guid).all()
+TypeOfWorks_dictionary = dict(TypeOfWorks_id_by_guid)
+
+# Перебираем список участников запроса из XML файла ParticipantsQueries.dictionary
+# и переносим в таблицу ParticipantsQueries БД otmbase2
+for ParticipantsQueries_records in dict_ParticipantsQueries_xml.findall('.//ns:Records', namespace):
+    for ParticipantsQueries_record in ParticipantsQueries_records:
+        dict_ParticipantsQueries_value = ParticipantsQueries_record.get('Value')
+        dict_ParticipantsQueries_guid = ParticipantsQueries_record.get('Guid')
+
+        dict_ParticipantsQueries = PQ(pq=dict_ParticipantsQueries_value,
+                                      ParticipantsQueries_guid=dict_ParticipantsQueries_guid)
+        session.add(dict_ParticipantsQueries)
+        session.commit()
+
+# Создаём словарь ParticipantsQueries_dictionary на основе запроса из таблицы ParticipantsQueries базы данных,
+# где id сущности ParticipantsQueries используется в качестве ключа, а ParticipantsQueries_guid в качестве значения
+ParticipantsQueries_id_by_guid = session.query(PQ.id, PQ.ParticipantsQueries_guid).all()
+ParticipantsQueries_dictionary = dict(ParticipantsQueries_id_by_guid)
+
+# Перебираем список посредников из XML файла Intermediary.dictionary
+# и переносим в таблицу Intermediary БД otmbase2
+for intermediary_records in dict_intermediary_xml.findall('.//ns:Records', namespace):
+    for intermediary_record in intermediary_records:
+        dict_intermediary_value = intermediary_record.get('Value')
+        dict_intermediary_guid = intermediary_record.get('Guid')
+
+        dict_intermediary = Intermediary(intermediary=dict_intermediary_value, intermediary_guid=dict_intermediary_guid)
+        session.add(dict_intermediary)
+        session.commit()
+
+# Создаём словарь intermediary_dictionary на основе запроса из таблицы Intermediaries базы данных,
+# где id сущности intermediary используется в качестве ключа, а intermediary_guid в качестве значения
+intermediary_id_by_guid = session.query(Intermediary.id, Intermediary.intermediary_guid).all()
+intermediary_dictionary = dict(intermediary_id_by_guid)
+
+# Перебираем всех проектантов из XML файла Designers.dictionary и переносим в таблицу Designer БД otmbase2
+for designer_records in dict_designer_xml.findall('.//ns:Records', namespace):
+    for designer_record in designer_records:
+        dict_designer_value = designer_record.get('Value')
+        dict_designer_guid = designer_record.get('Guid')
+
+        dict_designer = Designer(designer=dict_designer_value, designer_guid=dict_designer_guid)
+        session.add(dict_designer)
+        session.commit()
+
+# Создаём словарь designer_dictionary на основе запроса из таблицы Designers базы данных,
+# где id сущности designer используется в качестве ключа, а designer_guid в качестве значения
+designer_id_by_guid = session.query(Designer.id, Designer.designer_guid).all()
+designer_dictionary = dict(designer_id_by_guid)
+
+# Перебираем список контактов из XML файла Contacts.dictionary и добавляем их в таблицу Contact.
+# Если контакт связан с одним из чуваков, то добавляем id контакта и id чувака в соединительную таблицу
+for contact_records in dict_contact_xml.findall('.//ns:Records', namespace):
+    for contact_record in contact_records:
+        dict_contact_value = contact_record.get('Value')
+        dict_contact_guid = contact_record.get('Guid')
+        dict_contact_parent_guid = contact_record.get('ParentGuid')
+
+        if dict_contact_parent_guid is None:
+            dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid)
+            session.add(dict_contact)
+            session.commit()
+
+        else:
+            if dict_contact_parent_guid in customers_dictionary.values():
+                dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                       contact_parent_guid=dict_contact_parent_guid)
+                session.add(dict_contact)
+                session.commit()
+                dict_contact_customer = ContactCustomer(contact_id=dict_contact.id,
+                                                        customer_id=list(customers_dictionary.keys())[
+                                                            list(customers_dictionary.values()).index(
+                                                                dict_contact_parent_guid)])
+                session.add(dict_contact_customer)
+                session.commit()
+
+            else:
+                if dict_contact_parent_guid in affiliates_dictionary.values():
+                    dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                           contact_parent_guid=dict_contact_parent_guid)
+                    session.add(dict_contact)
+                    session.commit()
+                    dict_contact_affiliate = ContactAffiliate(contact_id=dict_contact.id,
+                                                              affiliate_id=list(affiliates_dictionary.keys())[
+                                                                list(affiliates_dictionary.values()).index(
+                                                                     dict_contact_parent_guid)])
+                    session.add(dict_contact_affiliate)
+                    session.commit()
+                else:
+                    if dict_contact_parent_guid in divisions_dictionary.values():
+                        dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                               contact_parent_guid=dict_contact_parent_guid)
+                        session.add(dict_contact)
+                        session.commit()
+                        dict_contact_division = ContactDivision(contact_id=dict_contact.id,
+                                                                division_id=list(divisions_dictionary.keys())[
+                                                                    list(divisions_dictionary.values()).index(
+                                                                        dict_contact_parent_guid)])
+                        session.add(dict_contact_division)
+                        session.commit()
+                    else:
+                        if dict_contact_parent_guid in objects_dictionary.values():
+                            dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                                   contact_parent_guid=dict_contact_parent_guid)
+                            session.add(dict_contact)
+                            session.commit()
+                            dict_contact_object = ContactObject(contact_id=dict_contact.id,
+                                                                object_id=list(objects_dictionary.keys())[
+                                                                        list(objects_dictionary.values()).index(
+                                                                            dict_contact_parent_guid)])
+                            session.add(dict_contact_object)
+                            session.commit()
+                        else:
+                            if dict_contact_parent_guid in ParticipantsQueries_dictionary.values():
+                                dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                                       contact_parent_guid=dict_contact_parent_guid)
+                                session.add(dict_contact)
+                                session.commit()
+                                dict_contact_ParticipantsQueries = ContactPQ(
+                                    contact_id=dict_contact.id,
+                                    pq_id=list(ParticipantsQueries_dictionary.keys())[
+                                                           list(ParticipantsQueries_dictionary.values()).index(
+                                                                            dict_contact_parent_guid)])
+                                session.add(dict_contact_ParticipantsQueries)
+                                session.commit()
+                            else:
+                                if dict_contact_parent_guid in intermediary_dictionary.values():
+                                    dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                                           contact_parent_guid=dict_contact_parent_guid)
+                                    session.add(dict_contact)
+                                    session.commit()
+                                    dict_contact_intermediary = ContactIntermediary(
+                                        contact_id=dict_contact.id,
+                                        intermediary_id=list(intermediary_dictionary.keys())[
+                                                        list(intermediary_dictionary.values()).index(
+                                                             dict_contact_parent_guid)])
+                                    session.add(dict_contact_intermediary)
+                                    session.commit()
+                                else:
+                                    if dict_contact_parent_guid in designer_dictionary.values():
+                                        dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                                               contact_parent_guid=dict_contact_parent_guid)
+                                        session.add(dict_contact)
+                                        session.commit()
+                                        dict_contact_designer = ContactDesigner(
+                                            contact_id=dict_contact.id,
+                                            designer_id=list(designer_dictionary.keys())[
+                                                list(designer_dictionary.values()).index(
+                                                    dict_contact_parent_guid)])
+                                        session.add(dict_contact_designer)
+                                        session.commit()
+                                    else:
+                                        dict_contact = Contact(name=dict_contact_value, contact_guid=dict_contact_guid,
+                                                               contact_parent_guid=dict_contact_parent_guid)
+                                        session.add(dict_contact)
+                                        session.commit()
+
+# Создаём словарь contact_dictionary на основе запроса из таблицы Contact базы данных,
+# где id сущности contact используется в качестве ключа, а contact_guid в качестве значения
+contact_id_by_guid = session.query(Contact.id, Contact.contact_guid).all()
+contact_dictionary = dict(contact_id_by_guid)
+
+# Далее ваш код для обработки скачанных файлов .info
+for root, dirs, files in os.walk(doc):
+    for file in files:
+        if file == 'Contract.info':
+            file_path = os.path.join(root, file)
+            # Парсинг XML данных
+            order_xml = ET.parse(file_path).getroot()
+
+            namespace = {'ns': 'http://tempuri.org/Contract.xsd'}
+
+            order_number_db = [number.text for number in order_xml.findall('.//ns:Number', namespace)]
+            order_name = ''.join(order_number_db)
+
+            if not order_name.isdigit():
+                continue
+
+            order_number_int = int(order_name)
+
+            if session.query(Order).filter_by(order_number=order_number_int).first():
+                continue
+
+            tender_number_db = [tender_number.text for tender_number in order_xml.findall('.//ns:TenderNumber', namespace)]
+            tender_number_name = ''.join(tender_number_db)
+
+            order_note_db = [note.text for note in order_xml.findall('.//ns:Note', namespace)]
+            order_note_name = ''.join(order_note_db)
+
+            country_name = None
+            for country in order_xml.findall('.//ns:Country', namespace):
+                country_value = country.get('Value')
+                country_record_guid = country.get('RecordGuid')
+
+                if country_record_guid in country_dictionary.values():
+                    country_id_to_db = str(list(country_dictionary.keys())[
+                                       list(country_dictionary.values()).index(country_record_guid)])
+
+                    country_name = country_id_to_db
+
+            customer_name = None
+            for customer in order_xml.findall('.//ns:Customer', namespace):
+                customer_values = customer.get('Value')
+                customer_record_guid = customer.get('RecordGuid')
+
+                if customer_record_guid in customers_dictionary.values():
+                    customer_id_to_db = str(list(customers_dictionary.keys())[
+                                        list(customers_dictionary.values()).index(customer_record_guid)])
+
+                    customer_name = customer_id_to_db
+
+            intermediary_name = None
+            for intermediary in order_xml.findall('.//ns:Intermediary', namespace):
+                intermediary_values = intermediary.get('Value')
+                intermediary_record_guid = intermediary.get('RecordGuid')
+
+                if intermediary_record_guid in intermediary_dictionary.values():
+                    intermediary_id_to_db = str(list(intermediary_dictionary.keys())[
+                                            list(intermediary_dictionary.values()).index(intermediary_record_guid)])
+
+                    intermediary_name = intermediary_id_to_db
+
+            designer_name = None
+            for designer in order_xml.findall('.//ns:Designer', namespace):
+                designer_values = designer.get('Value')
+                designer_record_guid = designer.get('RecordGuid')
+
+                if designer_record_guid in designer_dictionary.values():
+                    designer_id_to_db = str(list(designer_dictionary.keys())[
+                                        list(designer_dictionary.values()).index(designer_record_guid)])
+
+                    designer_name = designer_id_to_db
+
+            order = Order(order_number=order_number_int, tender_number=tender_number_name, order_status='A',
+                          note=order_note_name, country_id=country_name, customer_id=customer_name,
+                          intermediary_id=intermediary_name, designer_id=designer_name, created_at='2000-01-01')
+
+            session.add(order)
+            session.commit()
+
+            for affiliates in order_xml.findall('.//ns:Affiliates', namespace):
+                for affiliates_items in affiliates:
+                    for item in affiliates_items:
+                        affiliates_values = item.get('Value')
+                        affiliates_record_guid = item.get('RecordGuid')
+
+                        if affiliates_record_guid in affiliates_dictionary.values():
+                            affiliate_id_to_db = list(affiliates_dictionary.keys())[
+                                                 list(affiliates_dictionary.values()).index(affiliates_record_guid)]
+
+                            order_affiliate = OrderAffiliate(order_id=order.id, affiliate_id=affiliate_id_to_db)
+
+                            session.add(order_affiliate)
+                            session.commit()
+
+            for divisions in order_xml.findall('.//ns:Divisions', namespace):
+                for divisions_items in divisions:
+                    for item in divisions_items:
+                        divisions_values = item.get('Value')
+                        divisions_record_guid = item.get('RecordGuid')
+
+                        if divisions_record_guid in divisions_dictionary.values():
+                            divisions_id_to_db = list(divisions_dictionary.keys())[
+                                                 list(divisions_dictionary.values()).index(divisions_record_guid)]
+
+                            order_division = OrderDivision(order_id=order.id, division_id=divisions_id_to_db)
+
+                            session.add(order_division)
+                            session.commit()
+
+            for objects in order_xml.findall('.//ns:Objects', namespace):
+                for objects_items in objects:
+                    for item in objects_items:
+                        objects_values = item.get('Value')
+                        objects_record_guid = item.get('RecordGuid')
+
+                        if objects_record_guid in objects_dictionary.values():
+                            objects_id_to_db = list(objects_dictionary.keys())[
+                                               list(objects_dictionary.values()).index(objects_record_guid)]
+
+                            order_object = OrderObject(order_id=order.id, object_id=objects_id_to_db)
+
+                            session.add(order_object)
+                            session.commit()
+
+            for equipments in order_xml.findall('.//ns:Equipments', namespace):
+                for equipments_items in equipments:
+                    for item in equipments_items:
+                        equipments_values = item.get('Value')
+                        equipments_record_guid = item.get('RecordGuid')
+
+                        if equipments_record_guid in equipments_dictionary.values():
+                            equipments_id_to_db = list(equipments_dictionary.keys())[
+                                                  list(equipments_dictionary.values()).index(
+                                                       equipments_record_guid)]
+
+                            order_equipment = OrderEquipment(order_id=order.id,
+                                                             equipment_id=equipments_id_to_db)
+
+                            session.add(order_equipment)
+                            session.commit()
+
+            for type_of_works in order_xml.findall('.//ns:TypeOfWorks', namespace):
+                for type_of_works_items in type_of_works:
+                    for item in type_of_works_items:
+                        type_of_works_values = item.get('Value')
+                        type_of_works_record_guid = item.get('RecordGuid')
+
+                        if type_of_works_record_guid in TypeOfWorks_dictionary.values():
+                            type_of_works_id_to_db = list(TypeOfWorks_dictionary.keys())[
+                                                     list(TypeOfWorks_dictionary.values()).index(
+                                                          type_of_works_record_guid)]
+
+                            order_type_of_works = OrderTypeOfWork(order_id=order.id,
+                                                                  typeofwork_id=type_of_works_id_to_db)
+
+                            session.add(order_type_of_works)
+                            session.commit()
+
+            for participants_queries in order_xml.findall('.//ns:ParticipantsQueries', namespace):
+                for participants_queries_items in participants_queries:
+                    for item in participants_queries_items:
+                        participants_queries_values = item.get('Value')
+                        participants_queries_record_guid = item.get('RecordGuid')
+
+                        if participants_queries_record_guid in ParticipantsQueries_dictionary.values():
+                            participants_queries_id_to_db = list(ParticipantsQueries_dictionary.keys())[
+                                                            list(ParticipantsQueries_dictionary.values()).index(
+                                                                 participants_queries_record_guid)]
+
+                            order_participants_queries = OrderPQ(order_id=order.id,
+                                                                 pq_id=participants_queries_id_to_db)
+
+                            session.add(order_participants_queries)
+                            session.commit()
+
+            for contact in order_xml.findall('.//ns:Contact', namespace):
+                contact_values = contact.get('Value')
+                contact_record_guid = contact.get('RecordGuid')
+
+                if contact_record_guid in contact_dictionary.values():
+                    contact_id_to_db = list(contact_dictionary.keys())[
+                                       list(contact_dictionary.values()).index(contact_record_guid)]
+
+                    order_contact = OrderContact(order_id=order.id, contact_id=contact_id_to_db)
+                    session.add(order_contact)
+                    session.commit()
+            del dirs[:]
+
+
+
+session.execute(text('ALTER TABLE "Country" DROP COLUMN "country_guid"'))
+session.execute(text('ALTER TABLE "Customer" DROP COLUMN "customer_guid", DROP COLUMN "customer_parent_guid"'))
+session.execute(text('ALTER TABLE "Affiliate" DROP COLUMN "affiliate_guid", DROP COLUMN "affiliate_parent_guid"'))
+session.execute(text('ALTER TABLE "Division" DROP COLUMN "division_guid", DROP COLUMN "division_parent_guid"'))
+session.execute(text('ALTER TABLE "Object" DROP COLUMN "object_guid", DROP COLUMN "object_parent_guid"'))
+session.execute(text('ALTER TABLE "Contact" DROP COLUMN "contact_guid", DROP COLUMN "contact_parent_guid"'))
+session.execute(text('ALTER TABLE "PQ" DROP COLUMN "ParticipantsQueries_guid"'))
+session.execute(text('ALTER TABLE "Intermediary" DROP COLUMN "intermediary_guid"'))
+session.execute(text('ALTER TABLE "Equipment" DROP COLUMN "equipments_guid"'))
+session.execute(text('ALTER TABLE "Designer" DROP COLUMN "designer_guid"'))
+session.execute(text('ALTER TABLE "TypeOfWork" DROP COLUMN "TypeOfWorks_guid"'))
+
+session.commit()

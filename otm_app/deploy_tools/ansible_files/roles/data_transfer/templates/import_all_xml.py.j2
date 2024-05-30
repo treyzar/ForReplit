@@ -20,7 +20,7 @@ session = Session()
 # Подключение к SSH на WSL Ubuntu
 ssh = paramiko.SSHClient()
 ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-ssh.connect('172.17.86.109', username='serj_wsl', key_filename='/home/serj_wsl/.ssh/id_rsa')
+ssh.connect('172.17.86.109', username='serj_wsl', key_filename='/home/serj/.ssh/id_rsa')
 
 doc = '/mnt/c/otm/'
 doc_path = '/mnt/c/otm/Dictionaries/'

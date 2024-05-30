@@ -1,0 +1,12 @@
+---
+# handlers file for nginx_config
+
+- name: restart nginx
+  service:
+    name: nginx
+    state: restarted
+
+- name: restart supervisor
+  become: true
+  become_method: sudo
+  shell: /usr/bin/supervisorctl reload

@@ -67,7 +67,7 @@
             
     </script>
 
-    <script>
+    <!-- <script>
         $(document).ready(function () {
             var orderTable = $('#order_table').DataTable({
                 serverSide: false,
@@ -75,6 +75,92 @@
                 ajax: {
                     url: 'orders_data',
                     type: 'GET',
+                },
+                columns: [
+                    {
+                        data: 'order_number',
+                        render: function (data, type, row) {
+                            return '<a href="/order/' + data + '">' + data + '</a>';
+                        }
+                    },
+                    {data: 'country'},
+                    {data: 'customer'},
+                    {data: 'affiliates'},
+                    {data: 'objects_order'},
+                    {data: 'equipments'},
+                    {data: 'works'},
+                    {data: 'tender_number'},
+                    {data: 'order_status'},
+                    {data: 'ship_date'},
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                dom: 'lBfrtip',
+                buttons: [
+                    {
+                        extend: 'pdf',
+                        text: '<i class="fas fa-file-pdf"></i>',
+                        className: 'btn btn-secondary',
+                        titleAttr: 'Pdf',
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
+                        }
+                    },
+                    {
+                        extend: 'copy',
+                        text: '<i class="fas fa-clone"></i>',
+                        className: 'btn btn-secondary',
+                        titleAttr: 'Copy',
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
+                        }
+                    },
+                    {
+                        extend: 'excel',
+                        text: '<i class="fas fa-file-excel"></i>',
+                        className: 'btn btn-secondary',
+                        titleAttr: 'Excel',
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
+                        }
+                    }
+                ],
+                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                "iDisplayLength": 10,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}',
+                },
+                "initComplete": function (settings, json) {
+                    htmx.process('#order_table');
+                },
+            });
+            document.body.addEventListener("OrderListChanged", function (evt) {
+                orderTable.ajax.reload(function () {
+                    htmx.process('#order_table');
+                }, false)
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Заказ добавлен',
+                    showConfirmButton: false,
+                    timer: 2000
+                });
+            })
+        });
+    </script> -->
+    
+    <script>
+        $(document).ready(function () {
+            var orderTable = $('#order_table').DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: 'orders_data',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;  // DataTables использует индексацию с нуля, поэтому нужно добавить 1
+                        d.length = d.length;  // Количество записей на странице
+                    }
                 },
                 columns: [
                     {

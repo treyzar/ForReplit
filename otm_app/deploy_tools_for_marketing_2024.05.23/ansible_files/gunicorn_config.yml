@@ -1,0 +1,9 @@
+---
+- hosts: all
+  remote_user: vsa
+  become: yes
+  vars:
+    host: "{{ inventory_hostname }}"
+    user: marketing
+  roles:
+    - gunicorn_config

@@ -1,0 +1,35 @@
+---
+# tasks file for gunicorn_config
+
+- name: Install Gunicorn in virtual environment
+  become: yes
+  pip:
+    name: gunicorn
+    virtualenv: /home/{{ user }}/sites/{{ host }}/venv/
+
+- name: Write gunicorn service script
+  become: yes
+  template:
+    src: templates/gunicorn.j2
+    dest: /etc/systemd/system/gunicorn-{{ host }}.service
+  notify:
+    - restart gunicorn
+  tags:
+    - gunicorn
+
+- name: Reload systemd
+  become: yes
+  systemd:
+    daemon_reload: yes
+
+- name: Restart Gunicorn service
+  become: yes
+  systemd:
+    name: gunicorn-{{ host }}.service
+    state: restarted
+
+#- name: Reload Nginx to apply changes
+#  become: yes
+#  systemd:
+#    name: nginx
+#    state: reloaded

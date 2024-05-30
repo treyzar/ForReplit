@@ -1,0 +1,11 @@
+[fcgi-program:asgi]
+socket=tcp://localhost:8001
+directory=/home/{{ user }}/sites/{{ hostname }}/otm_app
+command=/home/{{ user }}/sites/{{ hostname }}/venv/bin/daphne -u /home/{{ user }}/sites/{{ hostname }}/otm_app/run/daphne%(process_num)d.sock --fd 0 --access-log - --proxy-headers otm_app.asgi:application
+numprocs=4
+process_name=asgi%(process_num)d
+autostart=true
+autorestart=true
+stdout_logfile=/home/{{ user }}/logs/daphne-out.log
+stderr_logfile=/home/{{ user }}/logs/daphne-err.log
+redirect_stderr=true

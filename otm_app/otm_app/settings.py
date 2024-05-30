@@ -35,6 +35,25 @@ else:
     DEBUG = True
     ALLOWED_HOSTS = env('ALLOWED_HOSTS').split()
 
+LOGGING  = {
+    'version':  1,
+    'disable_existing_loggers':  False,
+    'handlers':  {
+        'file':   {
+            'level':  'DEBUG',
+            'class':   'logging.FileHandler',
+            'filename':  '/home/marketing/logs/django_debug.log',
+        },
+    },
+    'loggers':  {
+        'django': {
+            'handlers':  ['file'],
+            'level':  'DEBUG',
+            'propagate': True,
+        },
+    },
+}
+
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 
 CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS').split()

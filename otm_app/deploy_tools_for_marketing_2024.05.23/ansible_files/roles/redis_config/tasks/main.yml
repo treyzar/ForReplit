@@ -1,0 +1,13 @@
+---
+# tasks file for redis_config
+
+- name: Ensure Redis is present
+  become: yes
+  apt: pkg=redis-server
+
+- name: Ensure Redis Configuration
+  become: yes
+  template:
+    src=templates/redis.conf.j2
+    dest=/etc/redis/redis.conf owner=root group=root mode=0644
+  notify: Redis Restart

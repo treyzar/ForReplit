@@ -1,0 +1,4 @@
+---
+
+host: "{{ inventory_hostname }}"
+user: marketing

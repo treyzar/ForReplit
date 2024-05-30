@@ -2,10 +2,12 @@
 /otm_app/C
 /otm_app/docker
 /otm_app/main/media
-/otm_app/media
+/otm_app/media/
+/otm_app/media/order_files
 /otm_app/.env
 /otm_app/django_otm_dump
 /otm_app/docker-compose.dev.yml
 /otm_app/Dockerfile
 /otm_app/db.sqlite3
 /otm_app/deploy_tools/ansible_files/logs
+/otm_app/deploy_tools_for_marketing_2024.05.23/ansible_files/logs

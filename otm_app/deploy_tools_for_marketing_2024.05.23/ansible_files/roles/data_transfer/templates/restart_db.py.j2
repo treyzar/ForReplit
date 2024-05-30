@@ -1,0 +1,29 @@
+import psycopg2
+
+# Подключение к базе данных Django OTM
+conn = psycopg2.connect(
+    dbname="django_otm",
+    user="django",
+    password="{{ django_db_password }}",
+    host="localhost",
+)
+
+# Создание объекта курсора для выполнения SQL-запросов
+cur = conn.cursor()
+
+tables = [
+    "Country", "Customer", "Affiliate", "Division", "Object", "Equipment", "TypeOfWork", "PQ", "Intermediary", "Designer",
+    "Contact", "Order"
+]
+
+for table in tables:
+    cur.execute(f'TRUNCATE TABLE "{table}" RESTART IDENTITY CASCADE')
+
+
+
+# Подтверждение изменений в базе данных
+conn.commit()
+
+# Закрытие курсора и соединения
+cur.close()
+conn.close()

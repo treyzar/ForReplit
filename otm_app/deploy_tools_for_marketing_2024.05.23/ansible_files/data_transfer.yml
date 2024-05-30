@@ -1,0 +1,8 @@
+---
+- hosts: all
+  remote_user: vsa
+  become: yes
+  vars_files:
+    - db_credentials.yml
+  roles:
+    - data_transfer

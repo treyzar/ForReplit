@@ -1,9 +1,10 @@
 import os
 import paramiko
+import logging
 
 # from django.core import serializers
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 # from rest_framework import generics, viewsets
@@ -24,6 +25,7 @@ from django.views.decorators.http import require_GET, require_POST
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer
 from django.core.cache import cache
+from django.db.models import Q
 
 
 # from silk.profiling.profiler import silk_profile
@@ -577,17 +579,94 @@ def orders(request, *args, **kwargs):
     return render(request, 'main/orders.html')
 
 
-def orders_data(request):
-    cached_data = cache.get('orders_data')
-    if cached_data:
-        return JsonResponse({'data': cached_data})
+# def orders_data(request):
+#     cached_data = cache.get('orders_data')
+#     if cached_data:
+#         return JsonResponse({'data': cached_data})
+#
+#     orders_view = Order.objects.all().order_by('-order_number').select_related("country", "customer").prefetch_related(
+#         "affiliates", "objects_order", "works", "equipments")
+#     # Реализация пагинации
+#     paginator = Paginator(orders_view, len(orders_view))
+#     page_number = request.GET.get('page')
+#     page_orders = paginator.get_page(page_number)
+#
+#     serializer = OrderSerializer(page_orders, many=True)
+#
+#     data = []
+#     for order_data in serializer.data:
+#         formatted_data = {
+#             'order_number': order_data['order_number'],
+#             'country': order_data.get('country', []),
+#             'customer': order_data.get('customer', []),
+#             'affiliates': ', '.join(order_data.get('affiliates', [])),
+#             'objects_order': ', '.join(order_data.get('objects_order', [])),
+#             'equipments': ', '.join(order_data.get('equipments', [])),
+#             'works': ', '.join(order_data.get('works', [])),
+#             'tender_number': order_data['tender_number'],
+#             'order_status': order_data['order_status'],
+#             'ship_date': order_data['ship_date']
+#         }
+#         data.append(formatted_data)
+#
+#     #cache.set('orders_data', data, timeout=3600)  # Кэширование на 1 час
+#
+#     return JsonResponse({'data': data})
 
-    orders_view = Order.objects.all().order_by('-order_number').select_related("country", "customer").prefetch_related(
-        "affiliates", "objects_order", "works", "equipments")
-    # Реализация пагинации
-    paginator = Paginator(orders_view, len(orders_view))
-    page_number = request.GET.get('page')
-    page_orders = paginator.get_page(page_number)
+# Настройка логирования
+logging.basicConfig(level=logging.DEBUG)
+
+
+def orders_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    orders_view = Order.objects.all().select_related("country", "customer").prefetch_related(
+        "affiliates", "objects_order", "works", "equipments"
+    )
+
+    # Фильтрация поиска
+    if search_value:
+        orders_view = orders_view.filter(
+            Q(order_number__icontains=search_value) |
+            Q(country__country__icontains=search_value) |
+            Q(customer__customer__icontains=search_value) |
+            Q(affiliates__affiliate__icontains=search_value) |
+            Q(objects_order__object__icontains=search_value) |
+            Q(equipments__equipment__icontains=search_value) |
+            Q(works__TypeOfWork__icontains=search_value) |
+            Q(tender_number__icontains=search_value) |
+            Q(order_status__icontains=search_value) |
+            Q(ship_date__icontains=search_value)
+        ).distinct()
+
+    # Сортировка
+    order_fields = ['order_number', 'country__country', 'customer__customer', 'affiliates__affiliate',
+                    'objects_order__object', 'equipments__equipment', 'works__TypeOfWork',
+                    'tender_number', 'order_status', 'ship_date']
+    if order_column_index and order_dir:
+        order_field = order_fields[int(order_column_index)]
+        if order_dir == 'desc':
+            order_field = '-' + order_field
+        orders_view = orders_view.order_by(order_field)
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_orders = orders_view
+        records_total = orders_view.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(orders_view, page_size)
+        try:
+            page_orders = paginator.page(page_number)
+        except EmptyPage:
+            page_orders = []
+        records_total = paginator.count
 
     serializer = OrderSerializer(page_orders, many=True)
 
@@ -607,9 +686,11 @@ def orders_data(request):
         }
         data.append(formatted_data)
 
-    #cache.set('orders_data', data, timeout=3600)  # Кэширование на 1 час
-
-    return JsonResponse({'data': data})
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(data)
+    })
 
 
 def add_order(request, *args, **kwargs):
@@ -620,35 +701,35 @@ def add_order(request, *args, **kwargs):
             order = form.save()
 
             # Создание папки на локальном диске по заданному пути
-            # folder_path = 'C:/otm/' + str(order.order_number)  # Адрес, где будет лежать папка
-            # os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
+            folder_path = '/home/marketing/disk_otm/dogovor' + str(order.order_number)  # Адрес, где будет лежать папка
+            os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
 
             # Параметры SSH соединения
-            remote_host = 'remote.host.address'
-            remote_port = 22
-            remote_user = 'serj_wsl'
-            private_key_path = '/home/serj_wsl/.ssh/id_rsa'
-            drive_letter = 'O'  # Указать нужный диск
-            #folder_path = f'{drive_letter}:\\dogovor\\{order.order_number}'
-            folder_path = f'/mnt/c/otm/{order.order_number}'
-
+            # remote_host = '172.17.86.109'
+            # remote_port = 22
+            # remote_user = 'serj_wsl'
+            # private_key_path = '/home/serj/.ssh/id_rsa'
+            # drive_letter = 'O'  # Указать нужный диск
+            # folder_path = f'{drive_letter}:\\dogovor\\{order.order_number}'
+            # folder_path = f'/mnt/c/otm/{order.order_number}'
+            #
             # Создание SSH клиента и выполнение команды для создания папки
-            ssh_client = paramiko.SSHClient()
-            ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-            private_key = paramiko.RSAKey.from_private_key_file(private_key_path)
+            # ssh_client = paramiko.SSHClient()
+            # ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            # private_key = paramiko.RSAKey.from_private_key_file(private_key_path)
 
-            try:
-                ssh_client.connect(hostname=remote_host, port=remote_port, username=remote_user, pkey=private_key)
-                command = f'mkdir "{folder_path}"'
-                stdin, stdout, stderr = ssh_client.exec_command(command)
-                exit_status = stdout.channel.recv_exit_status()
-                if exit_status != 0:
-                    raise Exception(f'Error creating directory: {stderr.read().decode()}')
-            except Exception as e:
-                errors = {'error': str(e)}
-                return JsonResponse({'success': False, 'errors': errors}, status=400)
-            finally:
-                ssh_client.close()
+            # try:
+            #     ssh_client.connect(hostname=remote_host, port=remote_port, username=remote_user, pkey=private_key)
+            #     command = f'mkdir "{folder_path}"'
+            #     stdin, stdout, stderr = ssh_client.exec_command(command)
+            #     exit_status = stdout.channel.recv_exit_status()
+            #     if exit_status != 0:
+            #         raise Exception(f'Error creating directory: {stderr.read().decode()}')
+            # except Exception as e:
+            #     errors = {'error': str(e)}
+            #     return JsonResponse({'success': False, 'errors': errors}, status=400)
+            # finally:
+            #     ssh_client.close()
 
             #messages.success(request, "Заказ создан", extra_tags='add_order_success')
             return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
