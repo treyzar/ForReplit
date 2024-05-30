@@ -1,0 +1,16 @@
+[Unit]
+Description=Gunicorn server for {{ host }}
+
+[Service]
+Restart=on-failure
+User=marketing
+Group=marketing
+WorkingDirectory=/home/{{ user }}/sites/{{ host }}/otm_app
+EnvironmentFile=/home/{{ user }}/sites/{{ host }}/otm_app/.env
+
+ExecStart=/home/{{ user }}/sites/{{ host }}/venv/bin/gunicorn \
+    --bind unix:/tmp/{{ host }}.socket \
+    otm_app.wsgi:application
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+---
+# handlers file for daphne_config
+- name: restart supervisor
+  shell: /usr/bin/supervisorctl reread && /usr/bin/supervisorctl update && /usr/bin/supervisorctl reload

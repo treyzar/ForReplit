@@ -1,0 +1,24 @@
+1. Host, на котором разворачиваем приложение - marketing.bresler.ru
+    Пользователь, через которого подключаюсь - vsa (pass ssh \R7+qJ43)
+    Пользователь, от которого запущено приложение - marketing
+
+2. Запуск плейбука psql_config.yml
+    команда: ansible-playbook psql_config.yml --ask-vault-pass --ask-become-pass
+
+    --ask-vault-pass запрашиваем пароль для расшифровки переменной (зашифрована переменная, содержащая пароль пользователя БД)
+    --ask-become-pass запрашиваем пароль sudo для выполнения команд, когда become: yes
+
+3. Запуск плейбука copy_site.yml
+    команда: ansible-playbook copy_site.yml --ask-vault-pass --ask-become-pass
+
+4. Запуск плейбука gunicorn_config.yml
+    команда: ansible-playbook gunicorn_config.yml --ask-become-pass
+
+5. Запуск плейбука redis_config.yml
+    команда: ansible-playbook redis_config.yml --ask-become-pass
+
+6. Запуск плейбука daphne_config.yml
+    команда: ansible-playbook daphne_config.yml --ask-become-pass
+
+7. Запуск плейбука nginx_config.yml
+    команда: ansible-playbook daphne_config.yml --ask-become-pass

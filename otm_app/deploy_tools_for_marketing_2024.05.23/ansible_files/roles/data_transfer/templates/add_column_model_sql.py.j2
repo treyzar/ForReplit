@@ -1,0 +1,39 @@
+import psycopg2
+
+# Подключение к базе данных Django OTM
+conn = psycopg2.connect(
+    dbname="django_otm",
+    user="django",
+    password="{{ django_db_password }}",
+    host="localhost",
+)
+
+# Создание объекта курсора для выполнения SQL-запросов
+cur = conn.cursor()
+
+# Добавление нового столбца в таблицу
+cur.execute('ALTER TABLE "Country" ADD COLUMN country_guid VARCHAR(255)')
+cur.execute('ALTER TABLE "Customer" ADD COLUMN "customer_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Customer" ADD COLUMN "customer_parent_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Affiliate" ADD COLUMN "affiliate_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Affiliate" ADD COLUMN "affiliate_parent_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Division" ADD COLUMN "division_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Division" ADD COLUMN "division_parent_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Object" ADD COLUMN "object_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Object" ADD COLUMN "object_parent_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Contact" ADD COLUMN "contact_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Contact" ADD COLUMN "contact_parent_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "PQ" ADD COLUMN "ParticipantsQueries_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Intermediary" ADD COLUMN "intermediary_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Equipment" ADD COLUMN "equipments_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "Designer" ADD COLUMN "designer_guid" VARCHAR(255)')
+cur.execute('ALTER TABLE "TypeOfWork" ADD COLUMN "TypeOfWorks_guid" VARCHAR(255)')
+
+
+
+# Подтверждение изменений в базе данных
+conn.commit()
+
+# Закрытие курсора и соединения
+cur.close()
+conn.close()

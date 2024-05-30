@@ -64,60 +64,63 @@ class ContactInline(admin.TabularInline):
 class CountryAdmin(admin.ModelAdmin):
     search_fields = ('country',)
     list_display = ('id', 'country')
+    list_per_page = 500
 
 
 class CustomerAdmin(admin.ModelAdmin):
     search_fields = ('customer', 'country__country')
     list_display = ('id', 'customer', 'country')
+    list_per_page = 500
 
 
 class AffiliateAdmin(admin.ModelAdmin):
     search_fields = ('affiliate', 'customer__customer')
     list_display = ('id', 'affiliate', 'customer')
     raw_id_fields = ('customer',)
+    list_per_page = 500
 
 
 class DivisionAdmin(admin.ModelAdmin):
     search_fields = ('division', 'affiliate__affiliate')
     list_display = ('id', 'division', 'affiliate')
     raw_id_fields = ('affiliate',)
-
+    list_per_page = 500
 
 class ObjectAdmin(admin.ModelAdmin):
     search_fields = ('object', 'division__division')
     list_display = ('id', 'object', 'division')
     raw_id_fields = ('division',)
-
+    list_per_page = 500
 
 class EquipmentAdmin(admin.ModelAdmin):
     search_fields = ('equipment',)
     list_display = ('id', 'equipment')
-
+    list_per_page = 500
 
 class PQAdmin(admin.ModelAdmin):
     search_fields = ('pq',)
     list_display = ('id', 'pq')
-
+    list_per_page = 500
 
 class TypeOfWorkAdmin(admin.ModelAdmin):
     search_fields = ('TypeOfWork',)
     list_display = ('id', 'TypeOfWork')
-
+    list_per_page = 500
 
 class IntermediaryAdmin(admin.ModelAdmin):
     search_fields = ('intermediary',)
     list_display = ('id', 'intermediary')
-
+    list_per_page = 500
 
 class DesignerAdmin(admin.ModelAdmin):
     search_fields = ('designer',)
     list_display = ('id', 'designer')
-
+    list_per_page = 500
 
 class ContactAdmin(admin.ModelAdmin):
     search_fields = ('name',)
     list_display = ('id', 'name')
-
+    list_per_page = 500
 
 @admin.register(FileOtm)
 class FileOtmAdmin(admin.ModelAdmin):

@@ -1,0 +1,37 @@
+import psycopg2
+from datetime import datetime
+
+# Подключение к базе данных Django OTM
+conn = psycopg2.connect(
+    dbname="django_otm",
+    user="django",
+    password="e46radupc",
+    host="localhost",
+)
+
+# Создание объекта курсора для выполнения SQL-запросов
+cur = conn.cursor()
+
+# Получение последнего значения order_number из таблицы Order
+cur.execute('SELECT MAX(order_number) FROM "Order"')
+last_order_number = cur.fetchone()[0]
+
+# Установка начального значения для новых записей
+if last_order_number is None:
+    last_order_number = 0
+
+# Получение текущей даты и времени
+current_time = datetime.now()
+
+# Генерация и вставка 20000 новых записей
+new_orders = [(last_order_number + i + 1, current_time) for i in range(20000)]
+args_str = ','.join(cur.mogrify("(%s, %s)", x).decode("utf-8") for x in new_orders)
+
+cur.execute('INSERT INTO "Order" (order_number, created_at) VALUES ' + args_str)
+
+# Подтверждение изменений в базе данных
+conn.commit()
+
+# Закрытие курсора и соединения
+cur.close()
+conn.close()

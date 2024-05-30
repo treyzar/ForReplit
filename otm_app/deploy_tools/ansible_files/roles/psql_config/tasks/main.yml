@@ -25,11 +25,3 @@
     executable: /bin/bash
   tags:
     db_create_user
-
-- name: Run migrations
-  community.general.django_manage:
-    command: migrate
-    project_path: "/home/{{ ansible_user }}/sites/{{ host }}/otm_app"
-    virtualenv: "/home/{{ ansible_user }}/sites/{{ host }}/venv"
-  tags:
-        db_migrate

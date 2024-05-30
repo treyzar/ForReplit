@@ -1,0 +1,310 @@
+from sqlalchemy import create_engine, Table, text
+from sqlalchemy import Column, ForeignKey, Integer, String, TIMESTAMP
+from sqlalchemy.orm import relationship, sessionmaker
+from sqlalchemy.orm import declarative_base
+
+engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+
+Base = declarative_base()
+
+
+# создание класса сущности "Страна"
+class Country(Base):
+    __tablename__ = "Country"
+
+    id = Column(Integer, primary_key=True)
+    country = Column(String(250))
+    country_guid = Column(String)
+    Customer = relationship("Customer")
+    Order = relationship("Order")
+
+
+# создание класса сущности "Заказчик"
+class Customer(Base):
+    __tablename__ = "Customer"
+
+    id = Column(Integer, primary_key=True)
+    customer = Column(String)
+    customer_guid = Column(String)
+    customer_parent_guid = Column(String)
+    country_id = Column(Integer, ForeignKey("Country.id"))
+    Affiliate = relationship("Affiliate")
+    Contact = relationship("Contact", secondary="Contact_customers")
+    Order = relationship("Order")
+
+
+# создание класса сущности "Филиал"
+class Affiliate(Base):
+    __tablename__ = "Affiliate"
+
+    id = Column(Integer, primary_key=True)
+    affiliate = Column(String)
+    affiliate_guid = Column(String)
+    affiliate_parent_guid = Column(String)
+    customer_id = Column(Integer, ForeignKey("Customer.id"))
+    Division = relationship("Division")
+    Contact = relationship("Contact", secondary="Contact_affiliates")
+    Order = relationship("Order", secondary="Order_affiliates")
+
+
+# создание класса сущности "Отдел"
+class Division(Base):
+    __tablename__ = "Division"
+
+    id = Column(Integer, primary_key=True)
+    division = Column(String)
+    division_guid = Column(String)
+    division_parent_guid = Column(String)
+    affiliate_id = Column(Integer, ForeignKey("Affiliate.id"))
+    Object = relationship("Object")
+    Contact = relationship("Contact", secondary="Contact_divisions")
+    Order = relationship("Order", secondary="Order_divisions")
+
+
+# создание класса сущности "Объект"
+class Object(Base):
+    __tablename__ = "Object"
+
+    id = Column(Integer, primary_key=True)
+    object = Column(String)
+    object_guid = Column(String)
+    object_parent_guid = Column(String)
+    division_id = Column(Integer, ForeignKey("Division.id"))
+    Contact = relationship("Contact", secondary="Contact_objects_contact")
+    Order = relationship("Order", secondary="Order_objects_order")
+
+
+# создание класса сущности "Оборудование"
+class Equipment(Base):
+    __tablename__ = "Equipment"
+
+    id = Column(Integer, primary_key=True)
+    equipment = Column(String)
+    equipments_guid = Column(String)
+    Order = relationship("Order", secondary="Order_equipments")
+
+
+# создание класса сущности "Тип работ"
+class TypeOfWork(Base):
+    __tablename__ = "TypeOfWork"
+
+    id = Column(Integer, primary_key=True)
+    TypeOfWork = Column(String)
+    TypeOfWorks_guid = Column(String)
+    Order = relationship("Order", secondary="Order_works")
+
+
+# создание класса сущности "Участники запроса"
+class PQ(Base):
+    __tablename__ = "PQ"
+
+    id = Column(Integer, primary_key=True)
+    pq = Column(String)
+    ParticipantsQueries_guid = Column(String)
+    Contact = relationship("Contact", secondary="Contact_pqs")
+    Order = relationship("Order", secondary="Order_pqs")
+
+
+# создание класса сущности "Посредники"
+class Intermediary(Base):
+    __tablename__ = "Intermediary"
+
+    id = Column(Integer, primary_key=True)
+    intermediary = Column(String)
+    intermediary_guid = Column(String)
+    Contact = relationship("Contact", secondary="Contact_intermediaries")
+    Order = relationship("Order")
+
+
+# создание класса сущности "Проектировщик"
+class Designer(Base):
+    __tablename__ = "Designer"
+
+    id = Column(Integer, primary_key=True)
+    designer = Column(String)
+    designer_guid = Column(String)
+    Contact = relationship("Contact", secondary="Contact_designers")
+    Order = relationship("Order")
+
+
+# создание класса сущности "Контакты"
+class Contact(Base):
+    __tablename__ = "Contact"
+
+    id = Column(Integer, primary_key=True)
+    contact_guid = Column(String)
+    contact_parent_guid = Column(String)
+    name = Column(String)
+    post = Column(String)
+    country = Column(String)
+    city = Column(String)
+    company = Column(String)
+    email = Column(String)
+    phone = Column(String)
+
+    Customer = relationship("Customer", secondary="Contact_customers")
+    Affiliate = relationship("Affiliate", secondary="Contact_affiliates")
+    Division = relationship("Division", secondary="Contact_divisions")
+    Object = relationship("Object", secondary="Contact_objects_contact")
+    PQ = relationship("PQ", secondary="Contact_pqs")
+    Intermediary = relationship("Intermediary", secondary="Contact_intermediaries")
+    Designer = relationship("Designer", secondary="Contact_designers")
+    Order = relationship("Order", secondary="Order_contacts")
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты заказчика"
+class ContactCustomer(Base):
+    __tablename__ = "Contact_customers"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    customer_id = Column(Integer, ForeignKey("Customer.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты филиала"
+class ContactAffiliate(Base):
+    __tablename__ = "Contact_affiliates"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    affiliate_id = Column(Integer, ForeignKey("Affiliate.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты отдела"
+class ContactDivision(Base):
+    __tablename__ = "Contact_divisions"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    division_id = Column(Integer, ForeignKey("Division.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты объекта"
+class ContactObject(Base):
+    __tablename__ = "Contact_objects_contact"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    object_id = Column(Integer, ForeignKey("Object.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты участников запроса"
+class ContactPQ(Base):
+    __tablename__ = "Contact_pqs"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    pq_id = Column(Integer, ForeignKey("PQ.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты посредников"
+class ContactIntermediary(Base):
+    __tablename__ = "Contact_intermediaries"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    intermediary_id = Column(Integer, ForeignKey("Intermediary.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Контакты проектировщиков"
+class ContactDesigner(Base):
+    __tablename__ = "Contact_designers"
+
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+    designer_id = Column(Integer, ForeignKey("Designer.id"))
+
+
+# создание класса сущности "Заказ"
+class Order(Base):
+    __tablename__ = "Order"
+
+    id = Column(Integer, primary_key=True)
+    order_number = Column(Integer)
+    tender_number = Column(String)
+    order_status = Column(String)
+    note = Column(String)
+    country_id = Column(Integer, ForeignKey("Country.id"))
+    customer_id = Column(Integer, ForeignKey("Customer.id"))
+    designer_id = Column(Integer, ForeignKey("Designer.id"))
+    intermediary_id = Column(Integer, ForeignKey("Intermediary.id"))
+    created_at = Column(TIMESTAMP(timezone=True))
+
+    Country = relationship("Country")
+    Customer = relationship("Customer")
+    Intermediary = relationship("Intermediary")
+    Designer = relationship("Designer")
+
+    Affiliate = relationship("Affiliate", secondary="Order_affiliates")
+    Division = relationship("Division", secondary="Order_divisions")
+    Object = relationship("Object", secondary="Order_objects_order")
+    Equipment = relationship("Equipment", secondary="Order_equipments")
+    TypeOfWork = relationship("TypeOfWork", secondary="Order_works")
+    PQ = relationship("PQ", secondary="Order_pqs")
+    Contact = relationship("Contact", secondary="Order_contacts")
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Филиалы"
+class OrderAffiliate(Base):
+    __tablename__ = "Order_affiliates"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    affiliate_id = Column(Integer, ForeignKey("Affiliate.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Отделы"
+class OrderDivision(Base):
+    __tablename__ = "Order_divisions"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    division_id = Column(Integer, ForeignKey("Division.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Объекты"
+class OrderObject(Base):
+    __tablename__ = "Order_objects_order"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    object_id = Column(Integer, ForeignKey("Object.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Оборудование"
+class OrderEquipment(Base):
+    __tablename__ = "Order_equipments"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    equipment_id = Column(Integer, ForeignKey("Equipment.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Тип работ"
+class OrderTypeOfWork(Base):
+    __tablename__ = "Order_works"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    typeofwork_id = Column(Integer, ForeignKey("TypeOfWork.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Участники запроса"
+class OrderPQ(Base):
+    __tablename__ = "Order_pqs"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    pq_id = Column(Integer, ForeignKey("PQ.id"))
+
+
+# создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Контакты"
+class OrderContact(Base):
+    __tablename__ = "Order_contacts"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("Order.id"))
+    contact_id = Column(Integer, ForeignKey("Contact.id"))
+
+
+Base.metadata.create_all(engine)

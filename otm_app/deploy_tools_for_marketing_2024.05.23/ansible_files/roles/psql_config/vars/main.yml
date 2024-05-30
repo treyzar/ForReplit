@@ -1,0 +1,4 @@
+---
+# vars file for psql_config
+
+django_db_user: django

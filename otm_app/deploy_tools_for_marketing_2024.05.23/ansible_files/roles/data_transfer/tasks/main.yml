@@ -1,0 +1,61 @@
+---
+# tasks file for data_transfer
+
+#- name: copy script 1
+#  become: yes
+#  template:
+#    src: templates/add_column_model_sql.py.j2
+#    dest: /home/{{ user }}/add_column_model_sql.py
+
+- name: copy script 2
+  become: yes
+  template:
+    src: templates/import_all_xml.py.j2
+    dest: /home/{{ user }}/import_all_xml.py
+
+#- name: copy script 3
+#  become: yes
+#  template:
+#    src: templates/model_sql.py.j2
+#    dest: /home/{{ user }}/model_sql.py
+
+#- name: Install psycopg2 and sqlalchemy package
+#  become: yes
+#  pip:
+#    name:
+#      - psycopg2-binary
+#      - sqlalchemy
+#      - paramiko
+#    state: present
+#
+#- name: Ensure Rsync is installed
+#  become: yes
+#  apt: pkg=rsync state=present
+#
+#- name: create the otm_temp directory
+#  become: yes
+#  file:
+#    path: "/home/{{ user }}/otm_temp"
+#    state: directory
+#    owner: "{{ user }}"
+#    group: "{{ user }}"
+#    mode: '0755'
+#
+#- name: Run add_column_model_sql.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/add_column_model_sql.py
+
+- name: Run import_all_xml.py script
+  become: yes
+  command: python3 /home/{{ user }}/import_all_xml.py
+
+#- name: copy script !!!
+#  become: yes
+#  template:
+#    src: templates/restart_db.py.j2
+#    dest: /home/{{ user }}/restart_db.py
+#
+#- name: Run !!! script
+#  become: yes
+#  command: python3 /home/{{ user }}/restart_db.py
+
