@@ -20,8 +20,8 @@ deploy-job:      # This job runs in the deploy stage.
   stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
   script:
     - echo "Deploying application..."
-    - sudo git config --global --add safe.directory '*'
-    - sudo cd /home/serj/sites/web1/
-    - sudo git pull origin main
-    - sudo source venv/bin/activate && python manage.py migrate
-    - sudo service gunicorn-web1.service restart
+    - git config --global --add safe.directory '*'
+    - cd /home/serj/sites/web1/
+    - git pull origin main
+    - source venv/bin/activate && python manage.py migrate
+    - service gunicorn-web1.service restart
