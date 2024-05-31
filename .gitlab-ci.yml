@@ -22,6 +22,6 @@ deploy-job:      # This job runs in the deploy stage.
     - echo "Deploying application..."
     - git config --global --add safe.directory '*'
     - cd /home/serj/sites/web1/
-    - sudo git pull origin main
+    - git pull origin main
     - source venv/bin/activate && python manage.py migrate
     - service gunicorn-web1.service restart
