@@ -19,9 +19,7 @@ stages:
 deploy-job:
   stage: deploy 
   script:
-    - echo "Deploying application..."
-    - git config --global --add safe.directory '*'
-    - cd /home/serj/sites/web1/
-    - git pull origin main
-    - source venv/bin/activate && cd otm_app/ && python manage.py migrate
-    - sudo systemctl restart gunicorn-web1.service
+    - echo "Starting deployment"
+    - ansible-playbook -i ansible/inventory_file ansible/deploy.yml
+  only:
+    - main
