@@ -19,8 +19,8 @@ stages:
 deploy-job:
   stage: deploy 
   before_script:
-    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
-    - 'which ansible || ( apt-get update -y && apt-get install ansible -y )'
+    - 'which ssh-agent || ( sudo apt-get update -y && sudo apt-get install openssh-client -y )'
+    - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
   script:
     - echo "Starting deployment"
     - ansible-playbook -i ansible/inventory_file ansible/deploy.yml
