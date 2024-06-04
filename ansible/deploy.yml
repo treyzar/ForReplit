@@ -1,4 +1,5 @@
 - name: Update code from GitLab
+  hosts: web1
   become: yes
   tasks:
     - name: Download or update code from GitLab
