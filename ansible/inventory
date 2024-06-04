@@ -1,2 +1,2 @@
 [servers]
-localhost ansible_connection=local
+web1 ansible_connection=172.24.56.36

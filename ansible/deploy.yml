@@ -1,5 +1,4 @@
 - name: Update code from GitLab
-  hosts: localhost
   become: yes
   tasks:
     - name: Download or update code from GitLab
