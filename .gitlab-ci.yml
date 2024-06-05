@@ -23,6 +23,6 @@ deploy-job:
     - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
   script:
     - echo "Starting deployment"
-    - ansible-playbook -i localhost, -c local ansible/deploy.yml
+    - sudo ansible-playbook -i localhost, -c local ansible/deploy.yml
   only:
     - main
