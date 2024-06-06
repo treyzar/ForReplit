@@ -5,6 +5,6 @@
     - name: Download or update code from GitLab
       ansible.builtin.git:
         repo: git@gitlab.artintech.ru:marketing_develop/marketing.git
-        dest: /home/serj/sites/web1
+        dest: /home/marketing/sites/marketing
         accept_hostkey: yes
-        key_file: /home/serj/.ssh/id_rsa
+        key_file: /home/vsa/.ssh/id_rsa
