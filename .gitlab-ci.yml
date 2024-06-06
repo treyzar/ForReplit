@@ -18,6 +18,8 @@ stages:
 
 deploy-prod:
   stage: deploy
+  tags:
+  - prod
   before_script:
     - 'which ssh-agent || ( sudo apt-get update -y && sudo apt-get install openssh-client -y )'
     - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
@@ -26,11 +28,12 @@ deploy-prod:
     - sudo ansible-playbook -i localhost, -c local ansible/deploy_prod.yml
   only:
     - main
-  tags:
-    - prod
+
 
 deploy-test:
   stage: deploy
+  tags:
+    - test
   before_script:
     - 'which ssh-agent || ( sudo apt-get update -y && sudo apt-get install openssh-client -y )'
     - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
@@ -39,5 +42,4 @@ deploy-test:
     - sudo ansible-playbook -i localhost, -c local ansible/deploy_test.yml
   only:
     - main
-  tags:
-    - test
+  
