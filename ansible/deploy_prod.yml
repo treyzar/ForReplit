@@ -7,4 +7,5 @@
         repo: git@gitlab.artintech.ru:marketing_develop/marketing.git
         dest: /home/marketing/sites/marketing
         accept_hostkey: yes
+        force: yes
         key_file: /home/vsa/.ssh/id_rsa
