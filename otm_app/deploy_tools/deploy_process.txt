@@ -124,6 +124,22 @@
     - создание временной директории для синхронизации файлов, которые необходимо парсить
     - поочерёдный запуск скриптов add_column_model_sql.py, import_all_xml.py
 
+10. Настройка ci/cd GitLab
+    Установка GitLab Runner на сервер.
+    шаг 1: вводит в терминале: curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | sudo bash
+    шаг 2: устанавливаем раннер: sudo apt install gitlab-runner
+    шаг 3: проверяем статус и устанавливаем в автозагрузку: systemctl status gitlab-runner затем: systemctl enable --now gitlab-runner
+    шаг 4: регистрируем: sudo gitlab-runner register
+    шаг 5: верификация: sudo gitlab-runner verify
+    шаг 6: чтобы раннер мог читать репозиторий создаём для пользователя gitlab-runner пару ключей ssh, закидываем
+            публичный ключ в deploy keys настройках репозитория GitLab
+    шаг 7: даём привилегии sudo: usermod -aG sudo gitlab-runner
+    шаг 8: добавляем строки в файле /etc/sudoers, используя команду visudo: gitlab-runner ALL=(ALL) NOPASSWD:ALL
+    шаг 9: пишем пайплайн в .gitlab_ci.yml
+    шаг 10: хуяк хуяк и в продакшн
+
+    ps если какая-то хуйня будет, когда раннер не сможет получить джоб, то возможно дело в том, что конфиги лежат в
+    разных местах, надо сравнить /home/gitlab-runner/.gitlab-runner/config.toml и /etc/gitlab-runner/config.toml
 
 
 

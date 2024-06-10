@@ -365,7 +365,12 @@
                         'quantity_terminal': quantity
                     });
                 }
-
+                
+                // Удаляем пустые конструкции из массива
+                terminalsData = terminalsData.filter(function (item) {
+                    return item.terminal || item.terminal_mod || item.quantity_terminal;
+                });
+                
                 console.log(terminalsData)
 
                 $('#terminals').val(JSON.stringify(terminalsData));
