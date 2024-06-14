@@ -1039,6 +1039,7 @@ def order_edit(request, order_number, *args, **kwargs):
         form = OrderForm(instance=order)
         context = {
             'form': form,
+            'order': order,
         }
         return render(request, 'main/order_edit.html', context)
 

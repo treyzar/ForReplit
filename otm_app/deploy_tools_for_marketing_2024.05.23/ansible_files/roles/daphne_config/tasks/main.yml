@@ -17,6 +17,8 @@
   ansible.builtin.file:
     path: /home/{{ user }}/logs
     state: directory
+    owner: "{{ user }}"
+    group: "{{ user }}"
     mode: '0755'
 
 - name: apply daphne configuration template
