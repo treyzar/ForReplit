@@ -4,9 +4,8 @@
 <div class="modal-content">
     <div class="modal-header">
     <h1 class="modal-title fs-5" id="editOrderModal">
-        {% block modal-title %} <i class="fas fa-edit"></i>&nbsp;&nbsp; Редактирование заказа {% endblock modal-title %}
+        {% block modal-title %} <i class="fas fa-edit"></i>&nbsp;&nbsp; Редактирование заказа {{ order.order_number }} {% endblock modal-title %}
     </h1>
-    <span class="text-danger text-sm">&nbsp;&nbsp;&nbsp;&nbsp;Эта страница редактируется пользователем <span id="username">{{ request.user.username }}</span></span>
     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
     <div class="container mt-4">
@@ -16,16 +15,13 @@
             <h5 class="pb-2 border-bottom">Общие сведения</h5>
             <div class="row">
                 <div class="col">
-                    {{ form.order_number|as_crispy_field }}
-                </div>
-                <div class="col">
                     {{ form.order_status|as_crispy_field }}
                 </div>
-            </div>
-            <div class="row">
                 <div class="col">
                     {{ form.manager|as_crispy_field }}
                 </div>
+            </div>
+            <div class="row">
                 <div class="col">
                     {{ form.start_date|as_crispy_field }}
                 </div>
