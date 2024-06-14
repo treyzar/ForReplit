@@ -9,3 +9,9 @@
         accept_hostkey: yes
         force: yes
         key_file: /home/vsa/.ssh/id_rsa
+    - name: restart gunicorn
+      systemd:
+        name: gunicorn-marketing.service
+        daemon_reload: yes
+        enabled: yes
+        state: restarted

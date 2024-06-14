@@ -8,3 +8,9 @@
         dest: /home/serj/sites/web1
         accept_hostkey: yes
         key_file: /home/serj/.ssh/id_rsa
+    - name: restart gunicorn
+      systemd:
+        name: gunicorn-web1.service
+        daemon_reload: yes
+        enabled: yes
+        state: restarted
