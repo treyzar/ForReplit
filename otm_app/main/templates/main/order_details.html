@@ -651,11 +651,11 @@
                     username: authenticatedUsername,
                 })
             );
-
+            
             // Отправка запроса на получение имен пользователей, которые уже находятся на странице редактирования заказа
             sendInitialUsernamesRequest();
         };
-
+        
         // Обработчик события при получении сообщения от сервера
         socket.onmessage = function (event) {
             const data = JSON.parse(event.data);

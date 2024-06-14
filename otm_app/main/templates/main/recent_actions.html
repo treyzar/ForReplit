@@ -20,6 +20,8 @@
                                 <h4 class="timeline-header no-border">
                                     {% if action.field_changed %}
                                         <span class="mini quiet">Изменено поле "{{ action.field_changed }}"</span>
+                                    {% else %}
+                                        <span class="mini quiet">Поля не были изменены</span>
                                     {% endif %}
                                 </h4>
                                 {% if action.action_type != 'deletion' %}
