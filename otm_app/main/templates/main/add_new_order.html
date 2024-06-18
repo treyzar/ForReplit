@@ -406,7 +406,68 @@
             $('#id_affiliates').prop("disabled", true);
             $('#id_divisions').prop("disabled", true);
             $('#id_objects_order').prop("disabled", true);
-
+            
+            
+            // кнопка добавления новой страны и функционал модального окна добавления новой страны
+            $('#addCountryBtn').on('click', function () {
+                $('#addCountryModal').modal('show');
+            });
+            $('#saveCountryBtn').on('click', function () {
+                var enteredCountry = $('#newCountryInput').val();
+                $('#newCountryInput').on('input', function () {
+                    // Clear the error message and remove the red border color when the input field is modified
+                    $('#newCountryInput').removeClass('is-invalid');
+                    $('#countryErrorMessage').remove();
+                });
+                // Make an AJAX request to check if the country already exists in the database
+                $.ajax({
+                    url: 'check_country',
+                    type: 'POST',
+                    data: {
+                        country: enteredCountry,
+                        csrfmiddlewaretoken: csrfToken
+                    },
+                    success: function (response) {
+                        if (response.exists) {
+                            // Add red border color to the input field
+                            $('#newCountryInput').addClass('is-invalid');
+                            // Display the message in red and smaller font size
+                            $('#newCountryInput').after('<p class="text-danger" id="countryErrorMessage">Данная страна существует в базе данных</p>');
+                            console.log('Country already exists in the database');
+                        } else {
+                            // If the country doesn't exist, make another AJAX request to add it to the database
+                            $.ajax({
+                                url: 'add_country',
+                                type: 'POST',
+                                data: {
+                                    country: enteredCountry,
+                                    csrfmiddlewaretoken: csrfToken
+                                },
+                                success: function (response) {
+                                    var newCountryId = response.id;
+                                    var newCountryName = response.country;
+                                    var newOption = $('<option>', {
+                                        value: newCountryId,
+                                        text: newCountryName
+                                    });
+                                    $('#id_country').append(newOption).val(newCountryId);
+                                    console.log('New country added:', response);
+                                    $('#id_country').trigger('change');
+                                },
+                                error: function (xhr, textStatus, errorThrown) {
+                                    console.error('Failed to add new country:', errorThrown);
+                                }
+                            });
+                            $('#addCountryModal').modal('hide');
+                        }
+                    },
+                    error: function (xhr, textStatus, errorThrown) {
+                        console.error('Failed to check country:', errorThrown);
+                    }
+                });
+            });
+            
+            
             // создание выпадающего списка select2 для поля "Страна" и функционал по добавлению новой страны
             // через кнопку с всплывающим модальным окном
             $('#id_country').select2({
@@ -456,7 +517,7 @@
                 }
             }).on('change', function () {
                 var countryId = $(this).val();
-                console.log(countryId)
+                console.log('Выбрана страна:', countryId)
                 if (countryId) {
                     $('#id_customer').prop("disabled", false);
                     $('#addCustomerBtn').prop('disabled', false);
@@ -484,8 +545,89 @@
                     $('#id_customer').prop("disabled", true).val(null).trigger('change');
                 }
             });
+            
+            
+            // кнопка добавления нового заказчика
+            $('#addCustomerBtn').prop('disabled', true);
+            $('#addCustomerBtn').on('click', function () {
+                var selectedCountryId = $('#id_country').val();
+                if (!selectedCountryId) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Пожалуйста выберите сначала страну',
+                        showConfirmButton: false,
+                        timer: 3500
+                    });
+                } else {
+                    $('#addCustomerModal').modal('show');
+                }
+            });
 
+            // функционал модального окна добавления нового заказчика
+            $('#saveCustomerBtn').on('click', function () {
+                var selectedCountryId = $('#id_country').val();
+                console.log(selectedCountryId)
+                var enteredCustomer = $('#newCustomerInput').val();
+                console.log(enteredCustomer)
+                $('#newCustomerInput').on('input', function () {
+                    // Clear the error message and remove the red border color when the input field is modified
+                    $('#newCustomerInput').removeClass('is-invalid');
+                    $('#customerErrorMessage').remove();
+                });
 
+                if (selectedCountryId && enteredCustomer) {
+                    // Make an AJAX request to check if the customer already exists in the database
+                    $.ajax({
+                        url: 'check_customer',
+                        type: 'POST',
+                        data: {
+                            customer: enteredCustomer,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                // Add red border color to the input field
+                                $('#newCustomerInput').addClass('is-invalid');
+                                // Display the message in red and smaller font size
+                                $('#newCustomerInput').after('<p class="text-danger" id="customerErrorMessage">Данный заказчик существует в базе данных</p>');
+                                console.log('Customer already exists in the database');
+                            } else {
+                                // Make an AJAX request to save the new customer to the database
+                                $.ajax({
+                                    url: 'add_customer',
+                                    type: 'POST',
+                                    data: {
+                                        countryId: selectedCountryId,
+                                        customerName: enteredCustomer,
+                                        csrfmiddlewaretoken: csrfToken
+                                    },
+                                    success: function (response) {
+                                        console.log('New customer added:', response);
+                                        var newCustomerId = response.id;
+                                        var newCustomerName = response.customer;
+                                        var newOption = $('<option>', {
+                                            value: newCustomerId,
+                                            text: newCustomerName
+                                        });
+                                        $('#id_customer').append(newOption).val(newCustomerId);
+                                        $('#id_customer').trigger('change');
+                                        // Optionally, you can update the customer dropdown here
+                                        $('#addCustomerModal').modal('hide');
+                                    },
+                                    error: function (xhr, textStatus, errorThrown) {
+                                        console.error('Failed to add new customer:', errorThrown);
+                                    }
+                                });
+                            }
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to check customer:', errorThrown);
+                        }
+                    });
+                }
+            });
+            
+            
             // создание выпадающего списка select2 для поля "Заказчик" и функционал по добавлению нового заказчика
             // через кнопку с всплывающим модальным окном
             $('#id_customer').select2({
@@ -524,8 +666,89 @@
                     $('#id_affiliates').prop("disabled", true).val(null).trigger('change');
                 }
             });
+            
+            
+            // кнопка добавления нового филиала
+            $('#addAffiliateBtn').prop('disabled', true);
+            $('#addAffiliateBtn').on('click', function () {
+                var selectedCustomerId = $('#id_customer').val();
+                if (!selectedCustomerId) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Пожалуйста выберите сначала заказчика',
+                        showConfirmButton: false,
+                        timer: 3500
+                    });
+                } else {
+                    $('#addAffiliateModal').modal('show');
+                }
+            });
 
+            // функционал модального окна добавления нового филиала
+            $('#saveAffiliateBtn').on('click', function () {
+                var selectedCustomerId = $('#id_customer').val();
+                console.log(selectedCustomerId)
+                var enteredAffiliate = $('#newAffiliateInput').val();
+                console.log(enteredAffiliate)
+                $('#newAffiliateInput').on('input', function () {
+                    // Clear the error message and remove the red border color when the input field is modified
+                    $('#newAffiliateInput').removeClass('is-invalid');
+                    $('#affiliateErrorMessage').remove();
+                });
 
+                if (selectedCustomerId && enteredAffiliate) {
+                    // Make an AJAX request to check if the affiliate already exists in the database
+                    $.ajax({
+                        url: 'check_affiliate',
+                        type: 'POST',
+                        data: {
+                            affiliate: enteredAffiliate,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                // Add red border color to the input field
+                                $('#newAffiliateInput').addClass('is-invalid');
+                                // Display the message in red and smaller font size
+                                $('#newAffiliateInput').after('<p class="text-danger" id="affiliateErrorMessage">Данный филиал существует в базе данных</p>');
+                                console.log('Affiliate already exists in the database');
+                            } else {
+                                // Make an AJAX request to save the new customer to the database
+                                $.ajax({
+                                    url: 'add_affiliate',
+                                    type: 'POST',
+                                    data: {
+                                        customerId: selectedCustomerId,
+                                        affiliateName: enteredAffiliate,
+                                        csrfmiddlewaretoken: csrfToken
+                                    },
+                                    success: function (response) {
+                                        console.log('New affiliate added:', response);
+                                        var newAffiliateId = response.id;
+                                        var newAffiliateName = response.affiliate;
+                                        var newOption = $('<option>', {
+                                            value: newAffiliateId,
+                                            text: newAffiliateName
+                                        });
+                                        $('#id_affiliates').append(newOption).val(newAffiliateId);
+                                        $('#id_affiliates').trigger('change');
+                                        // Optionally, you can update the customer dropdown here
+                                        $('#addAffiliateModal').modal('hide');
+                                    },
+                                    error: function (xhr, textStatus, errorThrown) {
+                                        console.error('Failed to add new affiliate:', errorThrown);
+                                    }
+                                });
+                            }
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to check affiliate:', errorThrown);
+                        }
+                    });
+                }
+            });
+            
+            
             // создание выпадающего списка select2 для поля "Филиал" и функционал по добавлению нового филиала
             // через кнопку с всплывающим модальным окном
             $('#id_affiliates').select2({
@@ -573,7 +796,91 @@
                     $('#id_divisions').prop("disabled", true).val(null).trigger('change');
                 }
             });
+            
+            
+            // кнопка добавления нового отдела
+            $('#addDivisionBtn').prop('disabled', true);
+            $('#addDivisionBtn').on('click', function () {
+                var selectedAffiliateId = $('#id_affiliates').val();
+                console.log(selectedAffiliateId)
+                if (!selectedAffiliateId || selectedAffiliateId.length === 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Пожалуйста выберите сначала филиал',
+                        showConfirmButton: false,
+                        timer: 3500
+                    });
+                } else {
+                    $('#addDivisionModal').modal('show');
+                }
+            });
 
+            // функционал модального окна добавления нового отдела
+            $('#saveDivisionBtn').on('click', function () {
+                var selectedAffiliateId = $('#modalAffiliateSelect').val();
+                console.log(selectedAffiliateId)
+                var enteredDivision = $('#newDivisionInput').val();
+                console.log(enteredDivision)
+                $('#newDivisionInput').on('input', function () {
+                    // Clear the error message and remove the red border color when the input field is modified
+                    $('#newDivisionInput').removeClass('is-invalid');
+                    $('#divisionErrorMessage').remove();
+                });
+
+                if (selectedAffiliateId && enteredDivision) {
+                    // Make an AJAX request to check if the affiliate already exists in the database
+                    $.ajax({
+                        url: 'check_division',
+                        type: 'POST',
+                        data: {
+                            affiliateId: selectedAffiliateId,
+                            division: enteredDivision,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                // Add red border color to the input field
+                                $('#newDivisionInput').addClass('is-invalid');
+                                // Display the message in red and smaller font size
+                                $('#newDivisionInput').after('<p class="text-danger" id="divisionErrorMessage">Данный отдел существует в базе данных</p>');
+                                console.log('Division already exists in the database');
+                            } else {
+                                // Make an AJAX request to save the new customer to the database
+                                $.ajax({
+                                    url: 'add_division',
+                                    type: 'POST',
+                                    data: {
+                                        affiliateId: selectedAffiliateId,
+                                        divisionName: enteredDivision,
+                                        csrfmiddlewaretoken: csrfToken
+                                    },
+                                    success: function (response) {
+                                        console.log('New division added:', response);
+                                        var newDivisionId = response.id;
+                                        var newDivisionName = response.division;
+                                        var newOption = $('<option>', {
+                                            value: newDivisionId,
+                                            text: newDivisionName
+                                        });
+                                        $('#id_divisions').append(newOption).val(newDivisionId);
+                                        $('#id_divisions').trigger('change');
+                                        // Optionally, you can update the customer dropdown here
+                                        $('#addDivisionModal').modal('hide');
+                                    },
+                                    error: function (xhr, textStatus, errorThrown) {
+                                        console.error('Failed to add new division:', errorThrown);
+                                    }
+                                });
+                            }
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to check division:', errorThrown);
+                        }
+                    });
+                }
+            });
+            
+            
             // создание выпадающего списка select2 для поля "Отдел" и функционал по добавлению нового филиала
             // через кнопку с всплывающим модальным окном
             $('#id_divisions').select2({
@@ -624,7 +931,140 @@
                     }
                 }
             });
+            
+            
+            // кнопка добавления нового объекта
+            $('#addOrderObjectBtn').prop('disabled', true);
+            $('#addOrderObjectBtn').on('click', function () {
+                var selectedDivisionId = $('#id_divisions').val();
+                if (!checkbox.is(':checked') && (!selectedDivisionId || selectedDivisionId.length === 0)) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Пожалуйста выберите сначала отдел',
+                        showConfirmButton: false,
+                        timer: 3500
+                    });
+                } else if (checkbox.is(':checked')) {
+                    $('#addOrderObjectModal_d').modal('show');
+                } else {
+                    $('#addOrderObjectModal').modal('show');
+                }
+            });
 
+            // функционал модального окна добавления нового объекта с привязкой к отделу
+            $('#saveOrderObjectBtn').on('click', function () {
+                var selectedDivisionId = $('#modalDivisionSelect').val();
+                console.log(selectedDivisionId)
+                var enteredOrderObject = $('#newOrderObjectInput').val();
+                console.log(enteredOrderObject)
+                $('#newOrderObjectInput').on('input', function () {
+                    // Clear the error message and remove the red border color when the input field is modified
+                    $('#newOrderObjectInput').removeClass('is-invalid');
+                    $('#OrderObjectErrorMessage').remove();
+                });
+                if (checkbox.is(':checked') && enteredOrderObject) {
+                    $.ajax({
+                        url: 'check_order_object',
+                        type: 'POST',
+                        data: {
+                            OrderObject: enteredOrderObject,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                // Add red border color to the input field
+                                $('#newOrderObjectInput').addClass('is-invalid');
+                                // Display the message in red and smaller font size
+                                $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Данный объект существует в базе данных</p>');
+                                console.log('OrderObject already exists in the database');
+                            } else {
+                                $.ajax({
+                                    url: 'add_order_object',
+                                    type: 'POST',
+                                    data: {
+                                        divisionId: '',
+                                        OrderObjectName: enteredOrderObject,
+                                        csrfmiddlewaretoken: csrfToken
+                                    },
+                                    success: function (response) {
+                                        console.log('Новый объект добавлен:', response);
+                                        var newOrderObjectId = response.id;
+                                        var newOrderObjectName = response.object;
+                                        var newOption = $('<option>', {
+                                            value: newOrderObjectId,
+                                            text: newOrderObjectName
+                                        });
+                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
+                                        $('#id_objects_order').trigger('change');
+                                        // Optionally, you can update the customer dropdown here
+                                        $('#addOrderObjectModal').modal('hide');
+                                    },
+                                    error: function (xhr, textStatus, errorThrown) {
+                                        console.error('Failed to add new order object:', errorThrown);
+                                    }
+                                });
+                            }
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to check OrderObject:', errorThrown);
+                        }
+                    });
+                } else if (enteredOrderObject) {
+                    $.ajax({
+                        url: 'check_order_object',
+                        type: 'POST',
+                        data: {
+                            divisionId: selectedDivisionId,
+                            OrderObject: enteredOrderObject,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                // Add red border color to the input field
+                                $('#newOrderObjectInput').addClass('is-invalid');
+                                // Display the message in red and smaller font size
+                                $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Данный объект существует в базе данных</p>');
+                                console.log('OrderObject already exists in the database');
+                            } else {
+                                // Make an AJAX request to save the new customer to the database
+                                $.ajax({
+                                    url: 'add_order_object',
+                                    type: 'POST',
+                                    data: {
+                                        divisionId: selectedDivisionId,
+                                        OrderObjectName: enteredOrderObject,
+                                        csrfmiddlewaretoken: csrfToken
+                                    },
+                                    success: function (response) {
+                                        console.log('Новый объект добавлен:', response);
+                                        var newOrderObjectId = response.id;
+                                        var newOrderObjectName = response.object;
+                                        var newOption = $('<option>', {
+                                            value: newOrderObjectId,
+                                            text: newOrderObjectName
+                                        });
+                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
+                                        $('#id_objects_order').trigger('change');
+                                        // Optionally, you can update the customer dropdown here
+                                        $('#addOrderObjectModal').modal('hide');
+                                    },
+                                    error: function (xhr, textStatus, errorThrown) {
+                                        console.error('Failed to add new order object:', errorThrown);
+                                    }
+                                });
+                            }
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to check OrderObject:', errorThrown);
+                        }
+                    });
+                } else {
+                    $('#newOrderObjectInput').addClass('is-invalid');
+                    $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Название объекта не введено</p>');
+                }
+            })
+        
+            // функционал модального окна добавления нового объекта без привязки к отделу
             $('#id_objects_order').select2({
                 theme: 'bootstrap-5',
                 width: "100%",
@@ -633,8 +1073,71 @@
                 allowClear: true,
                 minimumInputLength: 1,
             });
-
-
+            
+            
+            // функционал модального окна добавления нового объекта без привязки к отделу
+            $('#saveOrderObjectBtn_d').on('click', function () {
+                var enteredOrderObject = $('#newOrderObjectInput_d').val();
+                $('#newOrderObjectInput_d').on('input', function () {
+                    // Clear the error message and remove the red border color when the input field is modified
+                    $('#newOrderObjectInput_d').removeClass('is-invalid');
+                    $('#OrderObjectErrorMessage_d').remove();
+                });
+                if (enteredOrderObject) {
+                    $.ajax({
+                        url: 'check_order_object',
+                        type: 'POST',
+                        data: {
+                            OrderObject: enteredOrderObject,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                // Add red border color to the input field
+                                $('#newOrderObjectInput_d').addClass('is-invalid');
+                                // Display the message in red and smaller font size
+                                $('#newOrderObjectInput_d').after('<p class="text-danger" id="OrderObjectErrorMessage_d">Данный объект существует в базе данных</p>');
+                                console.log('OrderObject already exists in the database');
+                            } else {
+                                // Make an AJAX request to save the new customer to the database
+                                $.ajax({
+                                    url: 'add_order_object',
+                                    type: 'POST',
+                                    data: {
+                                        divisionId: '',
+                                        OrderObjectName: enteredOrderObject,
+                                        csrfmiddlewaretoken: csrfToken
+                                    },
+                                    success: function (response) {
+                                        console.log('Новый объект добавлен:', response);
+                                        var newOrderObjectId = response.id;
+                                        var newOrderObjectName = response.object;
+                                        var newOption = $('<option>', {
+                                            value: newOrderObjectId,
+                                            text: newOrderObjectName
+                                        });
+                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
+                                        $('#id_objects_order').trigger('change');
+                                        // Optionally, you can update the customer dropdown here
+                                        $('#addOrderObjectModal_d').modal('hide');
+                                    },
+                                    error: function (xhr, textStatus, errorThrown) {
+                                        console.error('Failed to add new order object:', errorThrown);
+                                    }
+                                });
+                            }
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to check OrderObject:', errorThrown);
+                        }
+                    });
+                } else {
+                    $('#newOrderObjectInput_d').addClass('is-invalid');
+                    $('#newOrderObjectInput_d').after('<p class="text-danger" id="OrderObjectErrorMessage_d">Название объекта не введено</p>');
+                }
+            })
+        
+            
             checkbox.on('change', function () {
                 var objectsOrder = $('#id_objects_order');
                 var divisions = $('#id_divisions');
@@ -705,8 +1208,8 @@
                     }
                 }
             });
-
-
+            
+            
             $('#id_equipments').select2({
                 theme: 'bootstrap-5',
                 width: "100%",
@@ -943,493 +1446,8 @@
                     return m;
                 }
             });
-
-            // кнопка добавления новой страны и функционал модального окна добавления новой страны
-            $('#addCountryBtn').on('click', function () {
-                $('#addCountryModal').modal('show');
-            });
-            $('#saveCountryBtn').on('click', function () {
-                var enteredCountry = $('#newCountryInput').val();
-                $('#newCountryInput').on('input', function () {
-                    // Clear the error message and remove the red border color when the input field is modified
-                    $('#newCountryInput').removeClass('is-invalid');
-                    $('#countryErrorMessage').remove();
-                });
-                // Make an AJAX request to check if the country already exists in the database
-                $.ajax({
-                    url: 'check_country',
-                    type: 'POST',
-                    data: {
-                        country: enteredCountry,
-                        csrfmiddlewaretoken: csrfToken
-                    },
-                    success: function (response) {
-                        if (response.exists) {
-                            // Add red border color to the input field
-                            $('#newCountryInput').addClass('is-invalid');
-                            // Display the message in red and smaller font size
-                            $('#newCountryInput').after('<p class="text-danger" id="countryErrorMessage">Данная страна существует в базе данных</p>');
-                            console.log('Country already exists in the database');
-                        } else {
-                            // If the country doesn't exist, make another AJAX request to add it to the database
-                            $.ajax({
-                                url: 'add_country',
-                                type: 'POST',
-                                data: {
-                                    country: enteredCountry,
-                                    csrfmiddlewaretoken: csrfToken
-                                },
-                                success: function (response) {
-                                    var newCountryId = response.id;
-                                    var newCountryName = response.country;
-                                    var newOption = $('<option>', {
-                                        value: newCountryId,
-                                        text: newCountryName
-                                    });
-                                    $('#id_country').append(newOption).val(newCountryId);
-                                    console.log('New country added:', response);
-                                },
-                                error: function (xhr, textStatus, errorThrown) {
-                                    console.error('Failed to add new country:', errorThrown);
-                                }
-                            });
-                            $('#addCountryModal').modal('hide');
-                        }
-                    },
-                    error: function (xhr, textStatus, errorThrown) {
-                        console.error('Failed to check country:', errorThrown);
-                    }
-                });
-            });
-
-            // кнопка добавления нового заказчика
-            $('#addCustomerBtn').prop('disabled', true);
-            $('#addCustomerBtn').on('click', function () {
-                var selectedCountryId = $('#id_country').val();
-                if (!selectedCountryId) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Пожалуйста выберите сначала страну',
-                        showConfirmButton: false,
-                        timer: 3500
-                    });
-                } else {
-                    $('#addCustomerModal').modal('show');
-                }
-            });
-
-            // функционал модального окна добавления нового заказчика
-            $('#saveCustomerBtn').on('click', function () {
-                var selectedCountryId = $('#id_country').val();
-                console.log(selectedCountryId)
-                var enteredCustomer = $('#newCustomerInput').val();
-                console.log(enteredCustomer)
-                $('#newCustomerInput').on('input', function () {
-                    // Clear the error message and remove the red border color when the input field is modified
-                    $('#newCustomerInput').removeClass('is-invalid');
-                    $('#customerErrorMessage').remove();
-                });
-
-                if (selectedCountryId && enteredCustomer) {
-                    // Make an AJAX request to check if the customer already exists in the database
-                    $.ajax({
-                        url: 'check_customer',
-                        type: 'POST',
-                        data: {
-                            customer: enteredCustomer,
-                            csrfmiddlewaretoken: csrfToken
-                        },
-                        success: function (response) {
-                            if (response.exists) {
-                                // Add red border color to the input field
-                                $('#newCustomerInput').addClass('is-invalid');
-                                // Display the message in red and smaller font size
-                                $('#newCustomerInput').after('<p class="text-danger" id="customerErrorMessage">Данный заказчик существует в базе данных</p>');
-                                console.log('Customer already exists in the database');
-                            } else {
-                                // Make an AJAX request to save the new customer to the database
-                                $.ajax({
-                                    url: 'add_customer',
-                                    type: 'POST',
-                                    data: {
-                                        countryId: selectedCountryId,
-                                        customerName: enteredCustomer,
-                                        csrfmiddlewaretoken: csrfToken
-                                    },
-                                    success: function (response) {
-                                        console.log('New customer added:', response);
-                                        var newCustomerId = response.id;
-                                        var newCustomerName = response.customer;
-                                        var newOption = $('<option>', {
-                                            value: newCustomerId,
-                                            text: newCustomerName
-                                        });
-                                        $('#id_customer').append(newOption).val(newCustomerId);
-                                        // Optionally, you can update the customer dropdown here
-                                        $('#addCustomerModal').modal('hide');
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error('Failed to add new customer:', errorThrown);
-                                    }
-                                });
-                            }
-                        },
-                        error: function (xhr, textStatus, errorThrown) {
-                            console.error('Failed to check customer:', errorThrown);
-                        }
-                    });
-                }
-            });
-
-            // кнопка добавления нового филиала
-            $('#addAffiliateBtn').prop('disabled', true);
-            $('#addAffiliateBtn').on('click', function () {
-                var selectedCustomerId = $('#id_customer').val();
-                if (!selectedCustomerId) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Пожалуйста выберите сначала заказчика',
-                        showConfirmButton: false,
-                        timer: 3500
-                    });
-                } else {
-                    $('#addAffiliateModal').modal('show');
-                }
-            });
-
-            // функционал модального окна добавления нового филиала
-            $('#saveAffiliateBtn').on('click', function () {
-                var selectedCustomerId = $('#id_customer').val();
-                console.log(selectedCustomerId)
-                var enteredAffiliate = $('#newAffiliateInput').val();
-                console.log(enteredAffiliate)
-                $('#newAffiliateInput').on('input', function () {
-                    // Clear the error message and remove the red border color when the input field is modified
-                    $('#newAffiliateInput').removeClass('is-invalid');
-                    $('#affiliateErrorMessage').remove();
-                });
-
-                if (selectedCustomerId && enteredAffiliate) {
-                    // Make an AJAX request to check if the affiliate already exists in the database
-                    $.ajax({
-                        url: 'check_affiliate',
-                        type: 'POST',
-                        data: {
-                            affiliate: enteredAffiliate,
-                            csrfmiddlewaretoken: csrfToken
-                        },
-                        success: function (response) {
-                            if (response.exists) {
-                                // Add red border color to the input field
-                                $('#newAffiliateInput').addClass('is-invalid');
-                                // Display the message in red and smaller font size
-                                $('#newAffiliateInput').after('<p class="text-danger" id="affiliateErrorMessage">Данный филиал существует в базе данных</p>');
-                                console.log('Affiliate already exists in the database');
-                            } else {
-                                // Make an AJAX request to save the new customer to the database
-                                $.ajax({
-                                    url: 'add_affiliate',
-                                    type: 'POST',
-                                    data: {
-                                        customerId: selectedCustomerId,
-                                        affiliateName: enteredAffiliate,
-                                        csrfmiddlewaretoken: csrfToken
-                                    },
-                                    success: function (response) {
-                                        console.log('New affiliate added:', response);
-                                        var newAffiliateId = response.id;
-                                        var newAffiliateName = response.affiliate;
-                                        var newOption = $('<option>', {
-                                            value: newAffiliateId,
-                                            text: newAffiliateName
-                                        });
-                                        $('#id_affiliates').append(newOption).val(newAffiliateId);
-                                        // Optionally, you can update the customer dropdown here
-                                        $('#addAffiliateModal').modal('hide');
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error('Failed to add new affiliate:', errorThrown);
-                                    }
-                                });
-                            }
-                        },
-                        error: function (xhr, textStatus, errorThrown) {
-                            console.error('Failed to check affiliate:', errorThrown);
-                        }
-                    });
-                }
-            });
-
-            // кнопка добавления нового отдела
-            $('#addDivisionBtn').prop('disabled', true);
-            $('#addDivisionBtn').on('click', function () {
-                var selectedAffiliateId = $('#id_affiliates').val();
-                console.log(selectedAffiliateId)
-                if (!selectedAffiliateId || selectedAffiliateId.length === 0) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Пожалуйста выберите сначала филиал',
-                        showConfirmButton: false,
-                        timer: 3500
-                    });
-                } else {
-                    $('#addDivisionModal').modal('show');
-                }
-            });
-
-            // функционал модального окна добавления нового отдела
-            $('#saveDivisionBtn').on('click', function () {
-                var selectedAffiliateId = $('#modalAffiliateSelect').val();
-                console.log(selectedAffiliateId)
-                var enteredDivision = $('#newDivisionInput').val();
-                console.log(enteredDivision)
-                $('#newDivisionInput').on('input', function () {
-                    // Clear the error message and remove the red border color when the input field is modified
-                    $('#newDivisionInput').removeClass('is-invalid');
-                    $('#divisionErrorMessage').remove();
-                });
-
-                if (selectedAffiliateId && enteredDivision) {
-                    // Make an AJAX request to check if the affiliate already exists in the database
-                    $.ajax({
-                        url: 'check_division',
-                        type: 'POST',
-                        data: {
-                            affiliateId: selectedAffiliateId,
-                            division: enteredDivision,
-                            csrfmiddlewaretoken: csrfToken
-                        },
-                        success: function (response) {
-                            if (response.exists) {
-                                // Add red border color to the input field
-                                $('#newDivisionInput').addClass('is-invalid');
-                                // Display the message in red and smaller font size
-                                $('#newDivisionInput').after('<p class="text-danger" id="divisionErrorMessage">Данный отдел существует в базе данных</p>');
-                                console.log('Division already exists in the database');
-                            } else {
-                                // Make an AJAX request to save the new customer to the database
-                                $.ajax({
-                                    url: 'add_division',
-                                    type: 'POST',
-                                    data: {
-                                        affiliateId: selectedAffiliateId,
-                                        divisionName: enteredDivision,
-                                        csrfmiddlewaretoken: csrfToken
-                                    },
-                                    success: function (response) {
-                                        console.log('New division added:', response);
-                                        var newDivisionId = response.id;
-                                        var newDivisionName = response.division;
-                                        var newOption = $('<option>', {
-                                            value: newDivisionId,
-                                            text: newDivisionName
-                                        });
-                                        $('#id_divisions').append(newOption).val(newDivisionId);
-                                        // Optionally, you can update the customer dropdown here
-                                        $('#addDivisionModal').modal('hide');
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error('Failed to add new division:', errorThrown);
-                                    }
-                                });
-                            }
-                        },
-                        error: function (xhr, textStatus, errorThrown) {
-                            console.error('Failed to check division:', errorThrown);
-                        }
-                    });
-                }
-            });
-            // кнопка добавления нового объекта
-            $('#addOrderObjectBtn').prop('disabled', true);
-            $('#addOrderObjectBtn').on('click', function () {
-                var selectedDivisionId = $('#id_divisions').val();
-                if (!checkbox.is(':checked') && (!selectedDivisionId || selectedDivisionId.length === 0)) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Пожалуйста выберите сначала отдел',
-                        showConfirmButton: false,
-                        timer: 3500
-                    });
-                } else if (checkbox.is(':checked')) {
-                    $('#addOrderObjectModal_d').modal('show');
-                } else {
-                    $('#addOrderObjectModal').modal('show');
-                }
-            });
-
-            // функционал модального окна добавления нового объекта с привязкой к отделу
-            $('#saveOrderObjectBtn').on('click', function () {
-                var selectedDivisionId = $('#modalDivisionSelect').val();
-                console.log(selectedDivisionId)
-                var enteredOrderObject = $('#newOrderObjectInput').val();
-                console.log(enteredOrderObject)
-                $('#newOrderObjectInput').on('input', function () {
-                    // Clear the error message and remove the red border color when the input field is modified
-                    $('#newOrderObjectInput').removeClass('is-invalid');
-                    $('#OrderObjectErrorMessage').remove();
-                });
-                if (checkbox.is(':checked') && enteredOrderObject) {
-                    $.ajax({
-                        url: 'check_order_object',
-                        type: 'POST',
-                        data: {
-                            OrderObject: enteredOrderObject,
-                            csrfmiddlewaretoken: csrfToken
-                        },
-                        success: function (response) {
-                            if (response.exists) {
-                                // Add red border color to the input field
-                                $('#newOrderObjectInput').addClass('is-invalid');
-                                // Display the message in red and smaller font size
-                                $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Данный объект существует в базе данных</p>');
-                                console.log('OrderObject already exists in the database');
-                            } else {
-                                $.ajax({
-                                    url: 'add_order_object',
-                                    type: 'POST',
-                                    data: {
-                                        divisionId: '',
-                                        OrderObjectName: enteredOrderObject,
-                                        csrfmiddlewaretoken: csrfToken
-                                    },
-                                    success: function (response) {
-                                        console.log('Новый объект добавлен:', response);
-                                        var newOrderObjectId = response.id;
-                                        var newOrderObjectName = response.object;
-                                        var newOption = $('<option>', {
-                                            value: newOrderObjectId,
-                                            text: newOrderObjectName
-                                        });
-                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
-                                        // Optionally, you can update the customer dropdown here
-                                        $('#addOrderObjectModal').modal('hide');
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error('Failed to add new order object:', errorThrown);
-                                    }
-                                });
-                            }
-                        },
-                        error: function (xhr, textStatus, errorThrown) {
-                            console.error('Failed to check OrderObject:', errorThrown);
-                        }
-                    });
-                } else if (enteredOrderObject) {
-                    $.ajax({
-                        url: 'check_order_object',
-                        type: 'POST',
-                        data: {
-                            divisionId: selectedDivisionId,
-                            OrderObject: enteredOrderObject,
-                            csrfmiddlewaretoken: csrfToken
-                        },
-                        success: function (response) {
-                            if (response.exists) {
-                                // Add red border color to the input field
-                                $('#newOrderObjectInput').addClass('is-invalid');
-                                // Display the message in red and smaller font size
-                                $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Данный объект существует в базе данных</p>');
-                                console.log('OrderObject already exists in the database');
-                            } else {
-                                // Make an AJAX request to save the new customer to the database
-                                $.ajax({
-                                    url: 'add_order_object',
-                                    type: 'POST',
-                                    data: {
-                                        divisionId: selectedDivisionId,
-                                        OrderObjectName: enteredOrderObject,
-                                        csrfmiddlewaretoken: csrfToken
-                                    },
-                                    success: function (response) {
-                                        console.log('Новый объект добавлен:', response);
-                                        var newOrderObjectId = response.id;
-                                        var newOrderObjectName = response.object;
-                                        var newOption = $('<option>', {
-                                            value: newOrderObjectId,
-                                            text: newOrderObjectName
-                                        });
-                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
-                                        // Optionally, you can update the customer dropdown here
-                                        $('#addOrderObjectModal').modal('hide');
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error('Failed to add new order object:', errorThrown);
-                                    }
-                                });
-                            }
-                        },
-                        error: function (xhr, textStatus, errorThrown) {
-                            console.error('Failed to check OrderObject:', errorThrown);
-                        }
-                    });
-                } else {
-                    $('#newOrderObjectInput').addClass('is-invalid');
-                    $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Название объекта не введено</p>');
-                }
-            })
-
-            // функционал модального окна добавления нового объекта без привязки к отделу
-            $('#saveOrderObjectBtn_d').on('click', function () {
-                var enteredOrderObject = $('#newOrderObjectInput_d').val();
-                $('#newOrderObjectInput_d').on('input', function () {
-                    // Clear the error message and remove the red border color when the input field is modified
-                    $('#newOrderObjectInput_d').removeClass('is-invalid');
-                    $('#OrderObjectErrorMessage_d').remove();
-                });
-                if (enteredOrderObject) {
-                    $.ajax({
-                        url: 'check_order_object',
-                        type: 'POST',
-                        data: {
-                            OrderObject: enteredOrderObject,
-                            csrfmiddlewaretoken: csrfToken
-                        },
-                        success: function (response) {
-                            if (response.exists) {
-                                // Add red border color to the input field
-                                $('#newOrderObjectInput_d').addClass('is-invalid');
-                                // Display the message in red and smaller font size
-                                $('#newOrderObjectInput_d').after('<p class="text-danger" id="OrderObjectErrorMessage_d">Данный объект существует в базе данных</p>');
-                                console.log('OrderObject already exists in the database');
-                            } else {
-                                // Make an AJAX request to save the new customer to the database
-                                $.ajax({
-                                    url: 'add_order_object',
-                                    type: 'POST',
-                                    data: {
-                                        divisionId: '',
-                                        OrderObjectName: enteredOrderObject,
-                                        csrfmiddlewaretoken: csrfToken
-                                    },
-                                    success: function (response) {
-                                        console.log('Новый объект добавлен:', response);
-                                        var newOrderObjectId = response.id;
-                                        var newOrderObjectName = response.object;
-                                        var newOption = $('<option>', {
-                                            value: newOrderObjectId,
-                                            text: newOrderObjectName
-                                        });
-                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
-                                        // Optionally, you can update the customer dropdown here
-                                        $('#addOrderObjectModal_d').modal('hide');
-                                    },
-                                    error: function (xhr, textStatus, errorThrown) {
-                                        console.error('Failed to add new order object:', errorThrown);
-                                    }
-                                });
-                            }
-                        },
-                        error: function (xhr, textStatus, errorThrown) {
-                            console.error('Failed to check OrderObject:', errorThrown);
-                        }
-                    });
-                } else {
-                    $('#newOrderObjectInput_d').addClass('is-invalid');
-                    $('#newOrderObjectInput_d').after('<p class="text-danger" id="OrderObjectErrorMessage_d">Название объекта не введено</p>');
-                }
-            })
-
+            
+            
             // кнопка добавления нового оборудования и функционал модального окна добавления нового оборудования
             $('#addEquipmentBtn').on('click', function () {
                 $('#addEquipmentModal').modal('show');
