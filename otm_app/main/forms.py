@@ -26,6 +26,30 @@ class OrderForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super(OrderForm, self).__init__(*args, **kwargs)
         self.fields['order_number'].required = True
+        for field_name in ['affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts']:
+            self.fields[field_name].required = False
+            self.fields[field_name].queryset = self.fields[field_name].queryset.all()[
+                                               :10]  # Ограничение на загружаемые записи
+        self.fields['note'].required = False
+        self.fields['start_date'].required = False
+        self.fields['ship_date'].required = False
+
+
+class OrderEditForm(forms.ModelForm):
+    note = forms.CharField(widget=forms.Textarea, label='')
+    start_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+                                 label='Дата запуска в производство')
+    ship_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+                                label='Предполагаемая дата отгрузки')
+
+    class Meta:
+        model = Order
+        fields = ['order_number', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
+                  'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'intermediary', 'designer', 'note',
+                  'manager', 'start_date', 'ship_date']
+
+    def __init__(self, *args, **kwargs):
+        super(OrderEditForm, self).__init__(*args, **kwargs)
         self.fields['affiliates'].required = False
         self.fields['divisions'].required = False
         self.fields['objects_order'].required = False

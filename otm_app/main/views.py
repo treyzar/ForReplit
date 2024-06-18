@@ -1001,10 +1001,11 @@ def order_details(request, order_number):
     return render(request, 'main/order_details.html', context)
 
 
+logger = logging.getLogger(__name__)
 def order_edit(request, order_number, *args, **kwargs):
     order = get_object_or_404(Order, order_number=order_number)
     if request.method == 'POST':
-        form = OrderForm(request.POST, instance=order)
+        form = OrderEditForm(request.POST, instance=order)
         if form.is_valid():
             form.save()
 
@@ -1034,9 +1035,27 @@ def order_edit(request, order_number, *args, **kwargs):
             return HttpResponse(status=204)
         else:
             errors = form.errors.as_json()
+            logger.error(f"Form errors: {errors}")
             return JsonResponse({'success': False, 'errors': errors}, status=400)
     else:
-        form = OrderForm(instance=order)
+        # Получение всех связанных объектов, которые уже выбраны в заказе
+        order_affiliates = order.affiliates.all()
+        order_divisions = order.divisions.all()
+        order_objects_order = order.objects_order.all()
+        order_equipments = order.equipments.all()
+        order_pqs = order.pqs.all()
+        order_works = order.works.all()
+        order_contacts = order.contacts.all()
+
+        # Установка queryset для каждого поля в форме
+        form = OrderEditForm(instance=order)
+        form.fields['affiliates'].queryset = order_affiliates
+        form.fields['divisions'].queryset = order_divisions
+        form.fields['objects_order'].queryset = order_objects_order
+        form.fields['equipments'].queryset = order_equipments
+        form.fields['pqs'].queryset = order_pqs
+        form.fields['works'].queryset = order_works
+        form.fields['contacts'].queryset = order_contacts
         context = {
             'form': form,
             'order': order,
