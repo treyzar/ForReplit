@@ -8,6 +8,24 @@
         dest: /home/serj/sites/web1
         accept_hostkey: yes
         key_file: /home/serj/.ssh/id_rsa
+
+    - name: Install dependencies
+      pip:
+        requirements: /home/serj/sites/web1/otm_app/requirements.txt
+        virtualenv: /home/serj/sites/web1/venv/
+        virtualenv_command: /usr/bin/python3 -m venv
+
+    - name: Run migrations
+      community.general.django_manage:
+        command: migrate
+        project_path: "/home/serj/sites/web1/otm_app"
+
+    - name: Создать первоначальную фиксацию изменений для истории
+      community.general.django_manage:
+        command: populate_history --auto
+        project_path: "/home/serj/sites/web1/otm_app"
+        virtualenv: "/home/serj/sites/web1/venv"
+
     - name: restart gunicorn
       systemd:
         name: gunicorn-web1.service

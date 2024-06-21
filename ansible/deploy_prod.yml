@@ -9,6 +9,24 @@
         accept_hostkey: yes
         force: yes
         key_file: /home/vsa/.ssh/id_rsa
+        
+    - name: Install dependencies
+      pip:
+        requirements: /home/marketing/sites/marketing/otm_app/requirements.txt
+        virtualenv: /home/marketing/sites/marketing/venv/
+        virtualenv_command: /usr/bin/python3 -m venv
+
+    - name: Run migrations
+      community.general.django_manage:
+        command: migrate
+        project_path: "/home/marketing/sites/marketing/otm_app"
+
+    - name: Создать первоначальную фиксацию изменений для истории
+      community.general.django_manage:
+        command: populate_history --auto
+        project_path: "/home/marketing/sites/marketing/otm_app"
+        virtualenv: "/home/marketing/sites/marketing/venv"
+
     - name: restart gunicorn
       systemd:
         name: gunicorn-marketing.service
