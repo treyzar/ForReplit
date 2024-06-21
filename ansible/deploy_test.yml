@@ -23,6 +23,7 @@
       community.general.django_manage:
         command: migrate
         project_path: "/home/serj/sites/web1/otm_app"
+        virtualenv: "/home/serj/sites/web1/venv"
 
     - name: Создать первоначальную фиксацию изменений для истории
       community.general.django_manage:

@@ -24,6 +24,7 @@
       community.general.django_manage:
         command: migrate
         project_path: "/home/marketing/sites/marketing/otm_app"
+        virtualenv: "/home/marketing/sites/marketing/venv"
 
     - name: Создать первоначальную фиксацию изменений для истории
       community.general.django_manage:
