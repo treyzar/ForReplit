@@ -15,6 +15,10 @@
         virtualenv: /home/serj/sites/web1/venv/
         virtualenv_command: /usr/bin/python3 -m venv
 
+    - name: Change permissions for manage.py
+      ansible.builtin.shell:
+        cmd: chmod +x /home/serj/sites/web1/otm_app/manage.py
+
     - name: Run migrations
       community.general.django_manage:
         command: migrate
