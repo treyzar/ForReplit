@@ -12,6 +12,7 @@ from datetime import datetime
 from django.db.models import Max
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from simple_history.models import HistoricalRecords
 
 from devices.models import *
 from users.models import User
@@ -246,6 +247,7 @@ class Order(models.Model):
     start_date = models.DateField(verbose_name="Дата запуска в производство", blank=True, null=True)
     ship_date = models.DateField(verbose_name="Дата отгрузки", blank=True, null=True)
     file_otm = models.ManyToManyField(FileOtm, blank=True, null=True, verbose_name="Файлы от ОТМ")
+    history = HistoricalRecords(m2m_fields=[affiliates, divisions, objects_order, equipments, pqs, works, contacts])
 
     class Meta:
         db_table = 'Order'
