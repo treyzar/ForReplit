@@ -549,7 +549,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="container mt-4">
-                    {% include 'main/recent_actions.html' %}
+                    {% include 'main/order_history.html' %}
                 </div>
             </div>
         </div>
@@ -633,9 +633,10 @@
     <script>
         // Получаем элемент span с id "username"
         const usernameSpan = document.getElementById('username');
+        const orderNumber = '{{ order.order_number }}';
 
         // Подключаемся к WebSocket серверу
-        const socket = new WebSocket('ws://' + window.location.host + '/ws/order/');
+        const socket = new WebSocket('ws://' + window.location.host + '/ws/order/' + orderNumber + '/');
         console.log(socket)
 
         // Обработчик события при открытии соединения

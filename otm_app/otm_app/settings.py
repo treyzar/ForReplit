@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Dict
 from django.conf.global_settings import LANGUAGES as DJANGO_LANGUAGES
 import environ
+from simple_history.middleware import HistoryRequestMiddleware
 
 env = environ.Env()
 
@@ -84,6 +85,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'simple_history',
 
 ]
 
@@ -101,6 +103,7 @@ REST_FRAMEWORK = {
 }
 
 MIDDLEWARE = [
+
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -108,6 +111,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'simple_history.middleware.HistoryRequestMiddleware',
 #    'debug_toolbar.middleware.DebugToolbarMiddleware',
 #    'silk.middleware.SilkyMiddleware',
 ]

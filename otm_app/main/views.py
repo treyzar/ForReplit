@@ -13,6 +13,8 @@ from rest_framework.request import Request
 # from .models import *
 # from users.models import User
 from django.contrib import messages
+from simple_history.models import DeletedObject
+
 from .forms import *
 from devices.forms import *
 # from django.views.generic import View
@@ -25,7 +27,7 @@ from django.views.decorators.http import require_GET, require_POST
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer
 from django.core.cache import cache
-from django.db.models import Q
+from django.db.models import Q, ManyToManyField
 
 
 # from silk.profiling.profiler import silk_profile
@@ -761,6 +763,7 @@ def order_details(request, order_number):
     form_zip_cabinet = ZipCabinetInOrderForm(instance=order)
     form_other = OtherDeviceInOrderForm(instance=order)
     actions = UserAction.objects.filter(order=order).order_by('-timestamp')
+    history = order.history.all()  # Получение всех исторических записей для данного заказа
     files = [{'name': os.path.basename(file.file_otm.name), 'url': file.file_otm.url, 'size': file.file_otm.size,
               'time': file.upload_time} for file in order.file_otm.all()]
     terminal_in_order = TerminalInOrder.objects.filter(order_number=order.id)
@@ -971,6 +974,40 @@ def order_details(request, order_number):
         group['total_price_power'] = total_price
         grouped_powers.append(group)
 
+    # Подготовка истории с разницей
+    history_with_diff = []
+    for record in history:
+        changes = []
+        if record.prev_record:
+            diff = record.diff_against(record.prev_record, foreign_keys_are_objs=True)
+            for change in diff.changes:
+                field = Order._meta.get_field(change.field)
+                verbose_name = field.verbose_name
+                old_value = change.old
+                new_value = change.new
+
+                # Обработка ManyToManyField
+                if isinstance(field, ManyToManyField):
+                    old_value = ', '.join(
+                        [str(item[field.m2m_reverse_field_name()]) for item in change.old] if change.old else [])
+                    new_value = ', '.join(
+                        [str(item[field.m2m_reverse_field_name()]) for item in change.new] if change.new else [])
+                elif isinstance(old_value, DeletedObject):
+                    old_value = f"Удаленный объект ({old_value.pk})"
+                elif isinstance(new_value, DeletedObject):
+                    new_value = f"Удаленный объект ({new_value.pk})"
+
+                changes.append({
+                    'field': verbose_name,
+                    'old': old_value,
+                    'new': new_value,
+                })
+        history_with_diff.append({
+            'record': record,
+            'changes': changes,
+            'history_type': record.history_type,
+        })
+
     context = {
         'form_device_type': form_device_type,
         'form_terminal': form_terminal,
@@ -988,6 +1025,7 @@ def order_details(request, order_number):
         'order': order,
         'order_status': order.order_status,
         'actions': actions,
+        'history_with_diff': history_with_diff,
         'files': files,
         'terminal_in_order': terminal_in_order,
         'cabinet_in_order': cabinet_in_order,
@@ -1291,6 +1329,31 @@ def recent_actions(request):
         'actions': actions  # Передача списка записей UserAction в контекст шаблона
     }
     return render(request, 'main/recent_actions.html', context)
+
+
+def order_history_view(request, order_number, *args, **kwargs):
+    order = get_object_or_404(Order, order_number=order_number)
+    history = order.history.all()  # Получение всех исторических записей для данного заказа
+
+    # Подготовка истории с разницей
+    history_with_diff = []
+    for record in history:
+        changes = []
+        if record.prev_record:
+            diff = record.diff_against(record.prev_record)
+            changes = [
+                {
+                    'field': change.field,
+                    'old': change.old,
+                    'new': change.new,
+                }
+                for change in diff.changes
+            ]
+        history_with_diff.append({
+            'record': record,
+            'changes': changes,
+        })
+    return render(request, 'main/order_history.html', {'order': order, 'history_with_diff': history_with_diff})
 
 
 def upload_file(request, order_number):
