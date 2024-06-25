@@ -10,6 +10,9 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('', views.main_page, name='home'),
 
+    path('orders/get_related_orders', views.get_related_orders, name='get_related_orders'),
+    path('order/<int:order_number>/get_related_orders', views.get_related_orders, name='get_order_related_orders'),
+
     path('orders/get_countries', views.get_countries, name='get_countries'),
     path('order/<int:order_number>/get_countries', views.get_countries, name='get_order_countries'),
     path('orders/check_country', views.check_country, name='check_country'),

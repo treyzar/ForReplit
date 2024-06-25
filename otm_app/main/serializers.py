@@ -70,13 +70,14 @@ class ContactSerializer(serializers.ModelSerializer):
 
 
 class OrderSerializer(serializers.ModelSerializer):
+    related_orders = serializers.StringRelatedField(many=True)
     country = serializers.CharField(source='country.country', read_only=True)
     customer = serializers.CharField(source='customer.customer', read_only=True)
     affiliates = serializers.StringRelatedField(many=True)
     #divisions = serializers.StringRelatedField(many=True)
     objects_order = serializers.StringRelatedField(many=True)
     equipments = serializers.StringRelatedField(many=True)
-    #pqs = serializers.StringRelatedField(many=True)
+    pqs = serializers.StringRelatedField(many=True)
     works = serializers.StringRelatedField(many=True)
     #contacts = serializers.StringRelatedField(many=True)
     order_status = serializers.SerializerMethodField()
@@ -89,5 +90,5 @@ class OrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         #fields = '__all__'
-        fields = ['order_number', 'country', 'customer', 'affiliates', 'objects_order', 'equipments', 'works',
-                  'tender_number', 'order_status', 'ship_date']
+        fields = ['order_number', 'related_orders', 'country', 'customer', 'affiliates', 'objects_order', 'equipments',
+                  'works', 'pqs', 'tender_number', 'order_status', 'ship_date']

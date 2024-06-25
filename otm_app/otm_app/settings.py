@@ -36,24 +36,24 @@ else:
     DEBUG = True
     ALLOWED_HOSTS = env('ALLOWED_HOSTS').split()
 
-LOGGING  = {
-    'version':  1,
-    'disable_existing_loggers':  False,
-    'handlers':  {
-        'file':   {
-            'level':  'ERROR',
-            'class':   'logging.FileHandler',
-            'filename':  '/home/marketing/logs/django_debug.log',
-        },
-    },
-    'loggers':  {
-        'django': {
-            'handlers':  ['file'],
-            'level':  'ERROR',
-            'propagate': True,
-        },
-    },
-}
+# LOGGING  = {
+#     'version':  1,
+#     'disable_existing_loggers':  False,
+#     'handlers':  {
+#         'file':   {
+#             'level':  'ERROR',
+#             'class':   'logging.FileHandler',
+#             'filename':  '/home/marketing/logs/django_debug.log',
+#         },
+#     },
+#     'loggers':  {
+#         'django': {
+#             'handlers':  ['file'],
+#             'level':  'ERROR',
+#             'propagate': True,
+#         },
+#     },
+# }
 
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 

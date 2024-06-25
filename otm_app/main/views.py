@@ -576,6 +576,23 @@ def get_manager(request, order_number=None):
     print(json_data)
     return JsonResponse(json_data, safe=False)
 
+
+@require_GET
+def get_related_orders(request, order_number=None):
+    if order_number is not None:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Order.objects.all().filter(order_number__icontains=q).values('id', 'order_number')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+    else:
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = Order.objects.all().filter(order_number__icontains=q).values('id', 'order_number')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+
+
 @login_required
 def orders(request, *args, **kwargs):
     return render(request, 'main/orders.html')
@@ -625,26 +642,28 @@ def orders_data(request):
     order_dir = request.GET.get('order[0][dir]', 'asc')
 
     orders_view = Order.objects.all().select_related("country", "customer").prefetch_related(
-        "affiliates", "objects_order", "works", "equipments"
+        "related_orders", "affiliates", "objects_order", "works", "equipments", "pqs"
     )
 
     # Фильтрация поиска
     if search_value:
         orders_view = orders_view.filter(
             Q(order_number__icontains=search_value) |
+            Q(related_orders__order_number__icontains=search_value)  |
             Q(country__country__icontains=search_value) |
             Q(customer__customer__icontains=search_value) |
             Q(affiliates__affiliate__icontains=search_value) |
             Q(objects_order__object__icontains=search_value) |
             Q(equipments__equipment__icontains=search_value) |
             Q(works__TypeOfWork__icontains=search_value) |
+            Q(pqs__pq__icontains=search_value) |
             Q(tender_number__icontains=search_value) |
             Q(order_status__icontains=search_value) |
             Q(ship_date__icontains=search_value)
         ).distinct()
 
     # Сортировка
-    order_fields = ['order_number', 'country__country', 'customer__customer', 'affiliates__affiliate',
+    order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer', 'affiliates__affiliate',
                     'objects_order__object', 'equipments__equipment', 'works__TypeOfWork',
                     'tender_number', 'order_status', 'ship_date']
     if order_column_index and order_dir:
@@ -676,12 +695,14 @@ def orders_data(request):
     for order_data in serializer.data:
         formatted_data = {
             'order_number': order_data['order_number'],
+            'related_orders': ', '.join(order_data.get('related_orders', [])),
             'country': order_data.get('country', []),
             'customer': order_data.get('customer', []),
             'affiliates': ', '.join(order_data.get('affiliates', [])),
             'objects_order': ', '.join(order_data.get('objects_order', [])),
             'equipments': ', '.join(order_data.get('equipments', [])),
             'works': ', '.join(order_data.get('works', [])),
+            'pqs': ', '.join(order_data.get('pqs', [])),
             'tender_number': order_data['tender_number'],
             'order_status': order_data['order_status'],
             'ship_date': order_data['ship_date']
@@ -1077,6 +1098,7 @@ def order_edit(request, order_number, *args, **kwargs):
             return JsonResponse({'success': False, 'errors': errors}, status=400)
     else:
         # Получение всех связанных объектов, которые уже выбраны в заказе
+        order_related_orders = order.related_orders.all()
         order_affiliates = order.affiliates.all()
         order_divisions = order.divisions.all()
         order_objects_order = order.objects_order.all()
@@ -1087,6 +1109,7 @@ def order_edit(request, order_number, *args, **kwargs):
 
         # Установка queryset для каждого поля в форме
         form = OrderEditForm(instance=order)
+        form.fields['related_orders'].queryset = order_related_orders
         form.fields['affiliates'].queryset = order_affiliates
         form.fields['divisions'].queryset = order_divisions
         form.fields['objects_order'].queryset = order_objects_order

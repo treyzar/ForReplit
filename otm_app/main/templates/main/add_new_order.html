@@ -18,6 +18,9 @@
                     {{ form.order_number|as_crispy_field }}
                 </div>
                 <div class="col">
+                    {{ form.related_orders|as_crispy_field }}
+                </div>
+                <div class="col">
                     {{ form.order_status|as_crispy_field }}
                 </div>
             </div>
@@ -1431,6 +1434,38 @@
                         return {
                             results: $.map(data, function (item) {
                                 return {id: item.id, text: item.username};
+                            })
+                        };
+                    }
+                },
+                templateResult: function (data) {
+                    if (data.loading) {
+                        return "Loading...";
+                    }
+                    return data.text;
+                },
+                dropdownCssClass: "bigdrop",
+                escapeMarkup: function (m) {
+                    return m;
+                }
+            });
+            
+            
+            $('#id_related_orders').select2({
+                theme: 'bootstrap-5',
+                width: "100%",
+                dropdownParent: $('#id_related_orders').parent(),
+                placeholder: 'Выберите связанные заказы... ',
+                allowClear: true,
+                ajax: {
+                    url: 'get_related_orders',
+                    dataType: 'json',
+                    type: "GET",
+                    delay: 250,
+                    processResults: function (data) {
+                        return {
+                            results: $.map(data, function (item) {
+                                return {id: item.id, text: item.order_number};
                             })
                         };
                     }
