@@ -19,14 +19,14 @@ class OrderForm(forms.ModelForm):
 
     class Meta:
         model = Order
-        fields = ['order_number', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
+        fields = ['order_number','related_orders', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
                   'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'intermediary', 'designer', 'note',
                   'manager', 'start_date', 'ship_date']
 
     def __init__(self, *args, **kwargs):
         super(OrderForm, self).__init__(*args, **kwargs)
         self.fields['order_number'].required = True
-        for field_name in ['affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts']:
+        for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts']:
             self.fields[field_name].required = False
             self.fields[field_name].queryset = self.fields[field_name].queryset.all()[
                                                :10]  # Ограничение на загружаемые записи
@@ -36,7 +36,7 @@ class OrderForm(forms.ModelForm):
 
 
 class OrderEditForm(forms.ModelForm):
-    note = forms.CharField(widget=forms.Textarea, label='')
+    note = forms.CharField(widget=forms.Textarea, label=''),
     start_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
                                  label='Дата запуска в производство')
     ship_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
@@ -44,7 +44,7 @@ class OrderEditForm(forms.ModelForm):
 
     class Meta:
         model = Order
-        fields = ['order_number', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
+        fields = ['order_number', 'related_orders', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
                   'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'intermediary', 'designer', 'note',
                   'manager', 'start_date', 'ship_date']
 

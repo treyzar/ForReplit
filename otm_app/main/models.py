@@ -223,7 +223,7 @@ class Order(models.Model):
         (PROD, "Производство"),
         (COMPLETED, "Выполнен"),
         (TRANSPORT, "Отгружен"),
-        (ARCHIVE, "Архив")
+        (ARCHIVE, " ")
     ]
 
     order_number = models.PositiveIntegerField(blank=True, unique=True, verbose_name="Номер заказа", default=number)
@@ -245,9 +245,10 @@ class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания заказа")
     manager = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True, verbose_name="Менеджер по региону")
     start_date = models.DateField(verbose_name="Дата запуска в производство", blank=True, null=True)
-    ship_date = models.DateField(verbose_name="Дата отгрузки", blank=True, null=True)
+    ship_date = models.DateField(verbose_name="Предполагаемая дата отгрузки", blank=True, null=True)
     file_otm = models.ManyToManyField(FileOtm, blank=True, null=True, verbose_name="Файлы от ОТМ")
-    history = HistoricalRecords(m2m_fields=[affiliates, divisions, objects_order, equipments, pqs, works, contacts])
+    related_orders = models.ManyToManyField('self', blank=True, null=True, verbose_name="Связанные заказы")
+    history = HistoricalRecords(m2m_fields=[related_orders, affiliates, divisions, objects_order, equipments, pqs, works, contacts])
 
     class Meta:
         db_table = 'Order'

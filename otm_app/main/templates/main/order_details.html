@@ -95,11 +95,17 @@
                             <div class="card-body p-5 pt-3">
                                 <div class="d-flex justify-content-between align-items-center mb-4">
                                     <div>
+                                        <p>Связанные заказы:
+                                            {% for related_order in order.related_orders.all %}
+                                                <a href="{% url 'order_details' related_order.order_number %}">{{ related_order.order_number }}</a>
+                                                {% if not forloop.last %};{% endif %}
+                                            {% endfor %}
+                                        </p>
                                         <p>Менеджер: {% if order.manager %}
-                                                        {{ order.manager.first_name }} {{ order.manager.last_name }}
-                                                    {% else %}
-                                                        не выбран
-                                                    {% endif %}</p>
+                                            {{ order.manager.first_name }} {{ order.manager.last_name }}
+                                        {% else %}
+                                            не выбран
+                                        {% endif %}</p>
                                     </div>
                                     <div class="text-end">
                                         <div class="pb-2">
@@ -114,10 +120,9 @@
                                                 <i class="fa-solid fa-clock-rotate-left"></i>
                                             </a>
                                         </div>
-                                        <p class="mb-0">Дата создания: {{ order.created_at | default_if_none:"не установлена" }} </p>
                                         <p class="mb-0">Дата
                                             отправки в производство: {{ order.start_date | default_if_none:"не установлена" }} </p>
-                                        <p class="mb-0">Дата
+                                        <p class="mb-0">Предполагаемая дата
                                             отгрузки: {{ order.ship_date | default_if_none:"не установлена" }} </p>
                                     </div>
                                 </div>
