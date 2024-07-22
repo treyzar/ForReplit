@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
+from django.views import generic
 # from rest_framework import generics, viewsets
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
@@ -402,7 +403,7 @@ def get_works(request, order_number=None):
 
 @require_POST
 def check_work(request):
-    existing_work = request.POST.get('work')
+    existing_work = request.POST.get('TypeOfWork')
     if existing_work:
         work_exists = TypeOfWork.objects.filter(TypeOfWork=existing_work).exists()
         data = {
@@ -415,7 +416,7 @@ def check_work(request):
 
 @require_POST
 def add_work(request):
-    new_work = request.POST.get('work')
+    new_work = request.POST.get('TypeOfWork')
     if new_work:
         work = TypeOfWork.objects.create(TypeOfWork=new_work)
         data = {
@@ -566,15 +567,25 @@ def add_designer(request):
 
 def get_manager(request, order_number=None):
     if order_number is not None:
-        # Ваш код для обработки запроса с параметром order_number
-        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'first_name', 'last_name')
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = User.objects.filter(groups__name='менеджер по региону').filter(
+                Q(first_name__icontains=q) | Q(last_name__icontains=q)
+            ).values('id',
+                     'first_name',
+                     'last_name')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
     else:
-        # Ваш код для обработки запроса без параметра order_number
-        data = User.objects.filter(groups__name='менеджер по региону').values('id', 'first_name', 'last_name')
-
-    json_data = list(data)
-    print(json_data)
-    return JsonResponse(json_data, safe=False)
+        if 'q' in request.GET:
+            q = request.GET.get('q')
+            data = User.objects.filter(groups__name='менеджер по региону').filter(
+                Q(first_name__icontains=q) | Q(last_name__icontains=q)
+            ).values('id',
+                     'first_name',
+                     'last_name')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
 
 
 @require_GET
@@ -899,13 +910,15 @@ def order_details(request, order_number):
     # Создание списка групп шкафов
     grouped_cabinets = []
     for key, cabinets in cabinet_groups.items():
-        rza_names_rod = set()
+        rza_names_rod = []
         new_key = tuple(key[:-1])
         for cabinet in cabinets:
             terminals = cabinet.terminal.all()
             for terminal in terminals:
                 rza_name_rod = terminal.terminal.rza_name_rod
-                rza_names_rod.add(rza_name_rod)
+                if rza_name_rod not in rza_names_rod:
+                    rza_names_rod.append(rza_name_rod)
+
 
         # Вычисление total_price для каждой группы шкафов
         price_per_cabinet = cabinets[0].price_per_cabinet
@@ -1066,32 +1079,36 @@ def order_edit(request, order_number, *args, **kwargs):
     if request.method == 'POST':
         form = OrderEditForm(request.POST, instance=order)
         if form.is_valid():
-            form.save()
+            try:
+                form.save()
 
-            # Создаем экземпляр UserAction
-            user = request.user if request.user.is_authenticated else None
-            user_id = user.id if user else None
+                # Создаем экземпляр UserAction
+                user = request.user if request.user.is_authenticated else None
+                user_id = user.id if user else None
 
-            # Получаем экземпляр модели User
-            user_instance = User.objects.get(id=user_id) if user_id else None
+                # Получаем экземпляр модели User
+                user_instance = User.objects.get(id=user_id) if user_id else None
 
-            action_type = 'addition' if order._state.adding else 'change'
-            field_changed = list(form.changed_data)
+                action_type = 'addition' if order._state.adding else 'change'
+                field_changed = list(form.changed_data)
 
-            # Получаем verbose_name измененного поля
-            verbose_names = []
-            for field_name in field_changed:
-                field = Order._meta.get_field(field_name)
-                verbose_names.append(field.verbose_name)
+                # Получаем verbose_name измененного поля
+                verbose_names = []
+                for field_name in field_changed:
+                    field = Order._meta.get_field(field_name)
+                    verbose_names.append(field.verbose_name)
 
-            UserAction.objects.create(
-                action_type=action_type,
-                field_changed=', '.join(verbose_names),
-                order=order,
-                user=user_instance
-            )
-            messages.success(request, "Заказ обновлен", extra_tags='order_edit_success')
-            return HttpResponse(status=204)
+                UserAction.objects.create(
+                    action_type=action_type,
+                    field_changed=', '.join(verbose_names),
+                    order=order,
+                    user=user_instance
+                )
+                messages.success(request, "Заказ обновлен", extra_tags='order_edit_success')
+                return HttpResponse(status=204)
+            except Exception as e:
+                logger.error(f"Error saving form: {str(e)}")
+                return JsonResponse({'success': False, 'errors': str(e)}, status=500)
         else:
             errors = form.errors.as_json()
             logger.error(f"Form errors: {errors}")

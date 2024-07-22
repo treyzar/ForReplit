@@ -10,6 +10,7 @@ class FileUploadForm(forms.ModelForm):
         model = FileOtm
         fields = ['file_otm', 'order_number']
 
+
 class OrderForm(forms.ModelForm):
     note = forms.CharField(widget=forms.Textarea, label='')
     start_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
@@ -28,8 +29,7 @@ class OrderForm(forms.ModelForm):
         self.fields['order_number'].required = True
         for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts']:
             self.fields[field_name].required = False
-            self.fields[field_name].queryset = self.fields[field_name].queryset.all()[
-                                               :10]  # Ограничение на загружаемые записи
+            self.fields[field_name].choices = []
         self.fields['note'].required = False
         self.fields['start_date'].required = False
         self.fields['ship_date'].required = False
@@ -44,19 +44,15 @@ class OrderEditForm(forms.ModelForm):
 
     class Meta:
         model = Order
-        fields = ['order_number', 'related_orders', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
+        fields = ['related_orders', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
                   'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'intermediary', 'designer', 'note',
                   'manager', 'start_date', 'ship_date']
 
     def __init__(self, *args, **kwargs):
         super(OrderEditForm, self).__init__(*args, **kwargs)
-        self.fields['affiliates'].required = False
-        self.fields['divisions'].required = False
-        self.fields['objects_order'].required = False
-        self.fields['equipments'].required = False
-        self.fields['pqs'].required = False
-        self.fields['works'].required = False
-        self.fields['contacts'].required = False
+        for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works',
+                           'contacts']:
+            self.fields[field_name].required = False
         self.fields['note'].required = False
         self.fields['start_date'].required = False
         self.fields['ship_date'].required = False

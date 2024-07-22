@@ -26,7 +26,7 @@ class DeviceType(models.Model):
         db_table = 'DeviceType'
         ordering = ["id"]
         verbose_name = 'Тип устройства'
-        verbose_name_plural = '2. Типы устройств'
+        verbose_name_plural = 'Типы устройств'
 
     def __str__(self):
         return f"{self.device_type}"
@@ -39,7 +39,7 @@ class DeviceCategory(models.Model):
         db_table = 'DeviceCategory'
         ordering = ["device_category"]
         verbose_name = 'Категория устройства'
-        verbose_name_plural = '3. Категории устройств'
+        verbose_name_plural = 'Категории устройств'
 
     def __str__(self):
         return f"{self.device_category}"
@@ -55,7 +55,7 @@ class VoltageClass(models.Model):
         db_table = 'VoltageClass'
         ordering = ["voltage_class"]
         verbose_name = 'Классификация сетей по напряжению'
-        verbose_name_plural = '4. Классификация сетей по напряжению'
+        verbose_name_plural = 'Классификация сетей по напряжению'
 
     def __str__(self):
         return f"{self.voltage_class}"
@@ -209,7 +209,7 @@ class DeviceSoft(models.Model):
         db_table = 'DeviceSoft'
         ordering = ["soft_name"]
         verbose_name = 'Софт для работы с терминалом'
-        verbose_name_plural = '6. Софт для работы с терминалом'
+        verbose_name_plural = 'Софт для работы с терминалом'
 
     def __str__(self):
         return f"{self.soft_name} {self.soft_short_name}"
@@ -262,7 +262,7 @@ class DeviceOther(models.Model):
         db_table = 'DeviceOther'
         ordering = ["other_device_name"]
         verbose_name = 'Прочее оборудование'
-        verbose_name_plural = '7. Прочее оборудование'
+        verbose_name_plural = 'Прочее оборудование'
 
     def __str__(self):
         return f"{self.other_device_name}"
@@ -276,7 +276,7 @@ class DeviceSupplyVoltage(models.Model):
         db_table = 'DeviceSupplyVoltage'
         ordering = ["supply_voltage"]
         verbose_name = 'Напряжение питания устройства'
-        verbose_name_plural = '8. Варианты напряжения питания устройств'
+        verbose_name_plural = 'Варианты напряжения питания устройств'
 
     def __str__(self):
         return f"{self.supply_voltage}"
@@ -307,7 +307,7 @@ class TerminalPort(models.Model):
         db_table = 'TerminalPort'
         ordering = ["terminal_port"]
         verbose_name = 'Порт связи терминала'
-        verbose_name_plural = '10. Варианты портов связи терминала'
+        verbose_name_plural = 'Варианты портов связи терминала'
 
     def __str__(self):
         return f"{self.terminal_port}"
@@ -320,7 +320,7 @@ class CabinetConstruction(models.Model):
         db_table = 'CabinetConstruction'
         ordering = ["cabinet_construction"]
         verbose_name = 'Конструктив шкафа'
-        verbose_name_plural = '11. Варианты конструктива шкафов'
+        verbose_name_plural = 'Варианты конструктива шкафов'
 
     def __str__(self):
         return f"{self.cabinet_construction}"
@@ -333,7 +333,7 @@ class CabinetBase(models.Model):
         db_table = 'CabinetBase'
         ordering = ["cabinet_base"]
         verbose_name = 'Цоколь шкафа'
-        verbose_name_plural = '12. Варианты цоколей шкафа'
+        verbose_name_plural = 'Варианты цоколей шкафа'
 
     def __str__(self):
         return f"{self.cabinet_base}"
@@ -346,7 +346,7 @@ class CabinetCableEntry(models.Model):
         db_table = 'CabinetCableEntry'
         ordering = ["cabinet_cable_entry"]
         verbose_name = 'Ввод кабелей в шкаф'
-        verbose_name_plural = '13. Варианты ввода кабелей в шкаф'
+        verbose_name_plural = 'Варианты ввода кабелей в шкаф'
 
     def __str__(self):
         return f"{self.cabinet_cable_entry}"
@@ -359,7 +359,7 @@ class CabinetDoorOption(models.Model):
         db_table = 'CabinetDoorOption'
         ordering = ["cabinet_door_option"]
         verbose_name = 'Передняя / задняя дверь'
-        verbose_name_plural = '14. Варианты исполнения дверей шкафа'
+        verbose_name_plural = 'Варианты исполнения дверей шкафа'
 
     def __str__(self):
         return f"{self.cabinet_door_option}"
