@@ -631,5 +631,5 @@ class UserAction(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
     order = models.ForeignKey(Order, on_delete=models.CASCADE, default=None)
     action_type = models.CharField(max_length=100, blank=True, null=True)
-    field_changed = models.CharField(max_length=100, blank=True, null=True)
+    field_changed = models.CharField(blank=True, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, default=None)

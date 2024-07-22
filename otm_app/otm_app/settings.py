@@ -68,6 +68,8 @@ LOGOUT_REDIRECT_URL = '/'
 INSTALLED_APPS = [
 #    'silk',
 #    'debug_toolbar',
+    'simple_history',
+    'django_select2',
     'daphne',
     'channels',
     'jazzmin',
@@ -85,7 +87,6 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'simple_history',
 
 ]
 
@@ -366,5 +367,18 @@ CHANNEL_LAYERS = {
         "CONFIG": {
             "hosts": eval(env('REDIS_LOCATION')),
         },
+    },
+}
+
+
+# CACHES dictionary which contains caching configurations.
+CACHES = {
+    # a cache alias or name. In this case, we use "default" as the alias.
+    "default": {
+        # Here, we're using the Redis cache backend.
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+
+        # A LOCATION parameter to specify the Redis server's address and port.
+        "LOCATION": "redis://127.0.0.1:6379/1",
     },
 }
