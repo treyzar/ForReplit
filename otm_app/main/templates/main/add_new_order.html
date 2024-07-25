@@ -732,9 +732,15 @@
                                             value: newAffiliateId,
                                             text: newAffiliateName
                                         });
-                                        $('#id_affiliates').append(newOption).val(newAffiliateId);
-                                        $('#id_affiliates').trigger('change');
-                                        // Optionally, you can update the customer dropdown here
+                                        $('#id_affiliates').append(newOption);
+
+                                        // Получение текущих выбранных значений
+                                        var currentSelection = $('#id_affiliates').val() || [];
+                                        // Добавление нового филиала к выбранным
+                                        currentSelection.push(newAffiliateId);
+                                        // Установление обновленного списка выбранных филиалов
+                                        $('#id_affiliates').val(currentSelection).trigger('change');
+                                        // Закрытие модального окна
                                         $('#addAffiliateModal').modal('hide');
                                     },
                                     error: function (xhr, textStatus, errorThrown) {
@@ -864,9 +870,14 @@
                                             value: newDivisionId,
                                             text: newDivisionName
                                         });
-                                        $('#id_divisions').append(newOption).val(newDivisionId);
-                                        $('#id_divisions').trigger('change');
-                                        // Optionally, you can update the customer dropdown here
+                                        $('#id_divisions').append(newOption);
+                                        // Получение текущих выбранных значений
+                                        var currentSelection = $('#id_divisions').val() || [];
+                                        // Добавление нового отдела к выбранным
+                                        currentSelection.push(newDivisionId);
+                                        // Установление обновленного списка выбранных филиалов
+                                        $('#id_divisions').val(currentSelection).trigger('change');
+                                        // Закрытие модального окна
                                         $('#addDivisionModal').modal('hide');
                                     },
                                     error: function (xhr, textStatus, errorThrown) {
@@ -996,9 +1007,14 @@
                                             value: newOrderObjectId,
                                             text: newOrderObjectName
                                         });
-                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
-                                        $('#id_objects_order').trigger('change');
-                                        // Optionally, you can update the customer dropdown here
+                                        $('#id_objects_order').append(newOption);
+                                        // Получение текущих выбранных значений
+                                        var currentSelection = $('#id_objects_order').val() || [];
+                                        // Добавление нового объекта к выбранным
+                                        currentSelection.push(newOrderObjectId);
+                                        // Установление обновленного списка выбранных филиалов
+                                        $('#id_objects_order').val(currentSelection).trigger('change');
+                                        // Закрытие модального окна
                                         $('#addOrderObjectModal').modal('hide');
                                     },
                                     error: function (xhr, textStatus, errorThrown) {
@@ -1045,9 +1061,14 @@
                                             value: newOrderObjectId,
                                             text: newOrderObjectName
                                         });
-                                        $('#id_objects_order').append(newOption).val(newOrderObjectId);
-                                        $('#id_objects_order').trigger('change');
-                                        // Optionally, you can update the customer dropdown here
+                                        $('#id_objects_order').append(newOption);
+                                        // Получение текущих выбранных значений
+                                        var currentSelection = $('#id_objects_order').val() || [];
+                                        // Добавление нового объекта к выбранным
+                                        currentSelection.push(newOrderObjectId);
+                                        // Установление обновленного списка выбранных филиалов
+                                        $('#id_objects_order').val(currentSelection).trigger('change');
+                                        // Закрытие модального окна
                                         $('#addOrderObjectModal').modal('hide');
                                     },
                                     error: function (xhr, textStatus, errorThrown) {
@@ -1525,7 +1546,13 @@
                                         value: newEquipmentId,
                                         text: newEquipmentName
                                     });
-                                    $('#id_equipments').append(newOption).val(newEquipmentId);
+                                    $('#id_equipments').append(newOption);
+                                    // Получение текущих выбранных значений
+                                    var currentSelection = $('#id_equipments').val() || [];
+                                    // Добавление нового оборудования к выбранным
+                                    currentSelection.push(newEquipmentId);
+                                    // Установление обновленного списка выбранных филиалов
+                                    $('#id_equipments').val(currentSelection).trigger('change');
                                     console.log('New equipment added:', response);
                                 },
                                 error: function (xhr, textStatus, errorThrown) {
@@ -1583,7 +1610,13 @@
                                         value: newPqId,
                                         text: newPqName
                                     });
-                                    $('#id_pqs').append(newOption).val(newPqId);
+                                    $('#id_pqs').append(newOption);
+                                    // Получение текущих выбранных значений
+                                    var currentSelection = $('#id_pqs').val() || [];
+                                    // Добавление нового участника запроса к выбранным
+                                    currentSelection.push(newPqId);
+                                    // Установление обновленного списка выбранных филиалов
+                                    $('#id_pqs').val(currentSelection).trigger('change');
                                     console.log('New pq added:', response);
                                 },
                                 error: function (xhr, textStatus, errorThrown) {
@@ -1641,7 +1674,13 @@
                                         value: newWorkId,
                                         text: newWorkName
                                     });
-                                    $('#id_works').append(newOption).val(newWorkId);
+                                    $('#id_works').append(newOption);
+                                    // Получение текущих выбранных значений
+                                    var currentSelection = $('#id_works').val() || [];
+                                    // Добавление нового типа работ к выбранным
+                                    currentSelection.push(newWorkId);
+                                    // Установление обновленного списка выбранных филиалов
+                                    $('#id_works').val(currentSelection).trigger('change');
                                     console.log('New work added:', response);
                                 },
                                 error: function (xhr, textStatus, errorThrown) {
