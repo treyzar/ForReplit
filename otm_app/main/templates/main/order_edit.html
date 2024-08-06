@@ -29,7 +29,7 @@
                     {{ form.start_date|as_crispy_field }}
                 </div>
                 <div class="col">
-                    {{ form.ship_date|as_crispy_field }}
+                   
                 </div>
             </div>
 
@@ -81,9 +81,6 @@
                 <div class="col">
                     {{ form.pqs|as_crispy_field }}
                 </div>
-                <div class="col">
-                    {{ form.intermediary|as_crispy_field }}
-                </div>
             </div>
             <h5 class="pb-2 pt-3 border-bottom">Дополнительные сведения</h5>
             <div class="col">
@@ -100,7 +97,7 @@
 
 <script type="text/javascript">
     $(document).ready(function () {
-
+        
         var csrfToken = $('input[name="csrfmiddlewaretoken"]').val();
         var checkbox = $('#check_objects_order');
 
@@ -545,37 +542,7 @@
                 return m;
             }
         });
-        $('#id_intermediary').select2({
-            theme: 'bootstrap-5',
-            width: "100%",
-            dropdownParent: $('#id_intermediary').parent(),
-            placeholder: 'Выберите Посредника... ',
-            minimumInputLength: 1,
-            allowClear: true,
-            ajax: {
-                url: 'get_intermediary',
-                dataType: 'json',
-                type: "GET",
-                delay: 250,
-                processResults: function (data) {
-                    return {
-                        results: $.map(data, function (item) {
-                            return {id: item.id, text: item.intermediary};
-                        })
-                    };
-                }
-            },
-            templateResult: function (data) {
-                if (data.loading) {
-                    return "Loading...";
-                }
-                return data.text;
-            },
-            dropdownCssClass: "bigdrop",
-            escapeMarkup: function (m) {
-                return m;
-            }
-        });
+        
         $('#id_designer').select2({
             theme: 'bootstrap-5',
             width: "100%",

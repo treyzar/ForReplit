@@ -327,6 +327,14 @@ class OtherDeviceInOrderAdmin(admin.ModelAdmin):
     get_device_type_code.short_description = 'Код типа устройства'
 
 
+@admin.register(Contract)
+class ContractAdmin(admin.ModelAdmin):
+    list_display = ('order', 'contract_number', 'contract_date', 'contract_status', 'advance', 'intermediate_payment', 'post_payment',
+                    'contract_amount', 'payment_deadline_days')
+    list_filter = ('order', 'contract_number',)
+    search_fields = ('order', 'contract_number',)
+
+
 admin.site.register(Order, OrderAdmin)
 admin.site.register(Country, CountryAdmin)
 admin.site.register(Customer, CustomerAdmin)

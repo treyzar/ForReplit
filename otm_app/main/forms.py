@@ -39,14 +39,12 @@ class OrderEditForm(forms.ModelForm):
     note = forms.CharField(widget=forms.Textarea, label=''),
     start_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
                                  label='Дата запуска в производство')
-    ship_date = forms.DateField(widget=widgets.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
-                                label='Предполагаемая дата отгрузки')
 
     class Meta:
         model = Order
         fields = ['related_orders', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
-                  'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'intermediary', 'designer', 'note',
-                  'manager', 'start_date', 'ship_date']
+                  'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'designer', 'note',
+                  'manager', 'start_date', ]
 
     def __init__(self, *args, **kwargs):
         super(OrderEditForm, self).__init__(*args, **kwargs)
@@ -55,7 +53,17 @@ class OrderEditForm(forms.ModelForm):
             self.fields[field_name].required = False
         self.fields['note'].required = False
         self.fields['start_date'].required = False
-        self.fields['ship_date'].required = False
+
+
+class IntermediaryForm(forms.ModelForm):
+    class Meta:
+        model = Order
+        fields = ['intermediary',]
+
+    def __init__(self, *args, **kwargs):
+        super(IntermediaryForm, self).__init__(*args, **kwargs)
+        self.fields['intermediary'].required = False
+        self.fields['intermediary'].label = False
 
 
 class TerminalInOrderForm(forms.ModelForm):

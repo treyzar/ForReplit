@@ -7,6 +7,7 @@
 # Feel free to rename the models, but don't rename db_table values or field names.
 import os
 
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from datetime import datetime
 from django.db.models import Max
@@ -185,7 +186,7 @@ def file_upload_path(instance, filename):
     # Получаем номер заказа из instance.order_number
     order_number = instance.order_number
     # Возвращаем путь для сохранения файла
-    return os.path.join('order_files', str(order_number), filename)
+    return os.path.join('order_files', str(order_number), 'otm', filename)
 
 
 class FileOtm(models.Model):
@@ -262,6 +263,49 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         self.last_updated_dt = datetime.now()
         super().save(*args, **kwargs)
+
+
+class Contract(models.Model):
+    STATUS_CHOICES = [
+        ('not_paid', 'Не оплачено'),
+        ('advance_paid', 'Аванс оплачен'),
+        ('intermediate_payment_received', 'Промежуточная оплата поступила'),
+        ('fully_paid', 'Полностью оплачен'),
+    ]
+
+    order = models.OneToOneField(Order, models.DO_NOTHING, blank=True, null=True, related_name='Заказ')
+    contract_number = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name='Номер договора')
+    contract_date = models.DateField(verbose_name="Дата заключения", blank=True, null=True)
+    contract_status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='not_paid', verbose_name='Статус договора')
+    advance = models.PositiveIntegerField(verbose_name='Аванс (%)', blank=True, null=True, default=0,  validators=[
+        MinValueValidator(0),
+        MaxValueValidator(100)
+    ])
+    intermediate_payment = models.PositiveIntegerField(verbose_name='Промежуточная оплата (%)',default=0,
+                                                       blank=True, null=True, validators=[
+        MinValueValidator(0),
+        MaxValueValidator(100)
+    ])
+    post_payment = models.PositiveIntegerField(verbose_name='Постоплата (%)', default=0, blank=True, null=True,
+                                               validators=[
+        MinValueValidator(0),
+        MaxValueValidator(100)
+    ])
+    contract_amount = models.DecimalField(max_digits=20, decimal_places=2, blank=True, null=True,
+                                          verbose_name='Сумма договора')
+    payment_deadline_days = models.PositiveIntegerField(verbose_name='Срок оплаты (дней)', blank=True, null=True,
+                                                        validators=[
+        MinValueValidator(1)
+    ])
+
+    class Meta:
+        db_table = 'Contract'
+        ordering = ["id"]
+        verbose_name = "Договор"
+        verbose_name_plural = "Договоры"
+
+    def __str__(self):
+        return self.contract_number
 
 
 class TerminalInOrder(models.Model):
