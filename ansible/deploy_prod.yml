@@ -25,6 +25,12 @@
         command: migrate
         project_path: "/home/marketing/sites/marketing/otm_app"
         virtualenv: "/home/marketing/sites/marketing/venv"
+    
+    - name: Collect Static Files
+      community.general.django_manage:
+        command: collectstatic --noinput
+        project_path: "/home/marketing/sites/marketing/otm_app"
+        virtualenv: "/home/marketing/sites/marketing/venv"
 
     - name: restart gunicorn
       systemd:

@@ -26,6 +26,12 @@
         project_path: "/home/serj/sites/web1/otm_app"
         virtualenv: "/home/serj/sites/web1/venv"
 
+    - name: Collect Static Files
+      community.general.django_manage:
+        command: collectstatic --noinput
+        project_path: "/home/serj/sites/serj/otm_app"
+        virtualenv: "/home/serj/sites/serj/venv"
+
     - name: restart gunicorn
       systemd:
         name: gunicorn-web1.service
