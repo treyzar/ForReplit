@@ -97,11 +97,21 @@ urlpatterns = [
     path('faq', views.faq, name='faq'),
     path('about', views.about, name='about'),
     path('sign_up', views.sign_up, name='sign_up'),
-#    path('country_autocomplete/', views.country_autocomplete, name='country_autocomplete'),
-#    path('customer_autocomplete/', views.customer_autocomplete, name='customer_autocomplete'),
+
+    path('order/<int:order_number>/update-contract-number', views.update_contract_number, name='update_contract_number'),
+    path('order/<int:order_number>/update-contract-date', views.update_contract_date, name='update_contract_date'),
+    path('order/<int:order_number>/update-contract-amount', views.update_contract_amount, name='update_contract_amount'),
+    path('order/<int:order_number>/update-order-intermediary', views.update_order_intermediary, name='update_order_intermediary'),
+    path('order/<int:order_number>/update-contract-advance', views.update_contract_advance, name='update_contract_advance'),
+    path('order/<int:order_number>/update-contract-intermediate-payment', views.update_contract_intermediate_payment, name='update_contract_intermediate_payment'),
+    path('order/<int:order_number>/update-contract-post-payment', views.update_contract_post_payment, name='update_contract_post_payment'),
+    path('order/<int:order_number>/update-contract-payment-deadline', views.update_contract_payment_deadline, name='update_contract_payment_deadline'),
+    path('order/<int:order_number>/update-order-ship-date', views.update_order_ship_date, name='update_order_ship_date'),
+    path('order/<int:order_number>/update_contract_status', views.update_contract_status, name='update_contract_status'),
 
 
-#    # Path to View Order data individually
+
+
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order
 #    path('edit_order', views.edit_order, name='edit_order'),

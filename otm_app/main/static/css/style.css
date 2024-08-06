@@ -548,3 +548,85 @@ border-radius:50%;
 width:150px;
 height:150px;
 }
+
+/*--------------------------------------------------------------
+# Статус договора
+--------------------------------------------------------------*/
+
+.status-list {
+    list-style-type: none;
+    padding: 0;
+}
+
+.status-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border: 2px solid #ccc;
+    color: #666;
+    transition: all 0.3s ease;
+}
+
+.status-completed, .status-current {
+    border-color: #28a745;
+    color: #28a745;
+}
+
+.status-current {
+    font-weight: bold;
+}
+
+.status-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #ccc;
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.status-completed .status-icon,
+.status-current .status-icon {
+    background-color: #28a745;
+}
+
+.status-current .status-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 1.2em;
+}
+
+.status-checkbox {
+    margin-right: 10px;
+}
+
+/* Стили для режима редактирования */
+.edit-mode .status-item {
+    border-color: #ccc;
+    color: #666;
+}
+
+.edit-mode .status-icon {
+    background-color: #ccc;
+}
+
+.edit-mode .status-completed,
+.edit-mode .status-current {
+    border-color: #ccc;
+    color: #666;
+    font-weight: normal;
+}
+
+.edit-mode .status-completed .status-icon,
+.edit-mode .status-current .status-icon {
+    background-color: #ccc;
+    width: 24px;
+    height: 24px;
+    font-size: 1em;
+}

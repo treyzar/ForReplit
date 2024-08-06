@@ -781,6 +781,7 @@ def add_order(request, *args, **kwargs):
 
 def order_details(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
+    contract = Contract.objects.filter(order=order).first()
     form = OrderForm(instance=order)
     form_device_type = DeviceTypeForm(instance=order)
     form_terminal = TerminalInOrderForm(instance=order)  # вернуть потом, когда будет привязка к объекту (order=order)
@@ -804,6 +805,8 @@ def order_details(request, order_number):
     power_in_order = PowerDeviceInOrder.objects.filter(order_number=order.id)
     objects_order = order.objects_order.all()
     terminal_not_in_object = TerminalInOrder.objects.filter(terminal_in_object=None)
+    intermediary_form = IntermediaryForm(instance=order)
+
 
     # # Создание словаря для хранения групп объектов
     # object_groups = {}
@@ -1057,6 +1060,7 @@ def order_details(request, order_number):
         'form_other': form_other,
         'form': form,
         'order': order,
+        'contract': contract,
         'order_status': order.order_status,
         'actions': actions,
         'history_with_diff': history_with_diff,
@@ -1068,6 +1072,7 @@ def order_details(request, order_number):
         'grouped_panels': grouped_panels,
         'grouped_powers': grouped_powers,
         # 'grouped_objects': grouped_objects,
+        'intermediary_form': intermediary_form,
     }
 
     return render(request, 'main/order_details.html', context)
@@ -1457,3 +1462,271 @@ def track_modal_open(request):
         username = user.username if user.is_authenticated else 'Анонимный'
 
         return JsonResponse({'username': username})
+
+
+@require_POST
+def update_contract_number(request, order_number):
+    new_number = request.POST.get('new_number')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order, defaults={'contract_number': new_number})
+
+        if not created:  # Если контракт уже существовал, обновляем его номер
+            contract.contract_number = new_number
+            contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_date(request, order_number):
+    new_date = request.POST.get('new_date')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order, defaults={'contract_date': new_date})
+
+        if not created:  # Если контракт уже существовал, обновляем его номер
+            contract.contract_date = new_date
+            contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_amount(request, order_number):
+    new_amount = request.POST.get('new_amount')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order, defaults={'contract_amount': new_amount})
+
+        if not created:  # Если контракт уже существовал, обновляем его номер
+            contract.contract_amount = new_amount
+            contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_order_intermediary(request, order_number, *args, **kwargs):
+    order = get_object_or_404(Order, order_number=order_number)
+    intermediary_form = IntermediaryForm(request.POST, instance=order)
+    if intermediary_form.is_valid():
+        try:
+            intermediary_form.save()
+            return JsonResponse({'success': True})
+        except Exception as e:
+            logger.error(f"Error saving form: {str(e)}")
+            return JsonResponse({'success': False, 'errors': str(e)}, status=500)
+    else:
+        errors = intermediary_form.errors.as_json()
+        logger.error(f"Form errors: {errors}")
+        return JsonResponse({'success': False, 'errors': errors}, status=400)
+
+
+@require_POST
+def update_order_ship_date(request, order_number):
+    new_ship_date = request.POST.get('new_ship_date')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        order.ship_date = new_ship_date
+        order.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_advance(request, order_number):
+    new_advance = request.POST.get('new_advance')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order)
+
+        # Преобразуем new_advance в целое число
+        try:
+            new_advance = int(new_advance)
+        except ValueError:
+            return JsonResponse({'success': False, 'error': 'Введите корректное число'}, status=400)
+
+
+        max_advance = 100 - contract.intermediate_payment - contract.post_payment
+        if new_advance > max_advance:
+            return JsonResponse({'success': False, 'error': 'Превышает сумму договора'}, status=400)
+
+        # Выполняем валидацию
+        validators = [MinValueValidator(0), MaxValueValidator(100)]
+        try:
+            for validator in validators:
+                validator(new_advance)
+        except ValidationError as e:
+            return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
+
+        # Если валидация прошла успешно, обновляем значение
+        contract.advance = new_advance
+        contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_intermediate_payment(request, order_number):
+    new_intermediate_payment = request.POST.get('new_intermediate_payment')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order)
+
+        # Преобразуем new_advance в целое число
+        try:
+            new_intermediate_payment = int(new_intermediate_payment)
+        except ValueError:
+            return JsonResponse({'success': False, 'error': 'Введите корректное число'}, status=400)
+
+        max_intermediate_payment = 100 - contract.advance - contract.post_payment
+        if new_intermediate_payment > max_intermediate_payment:
+            return JsonResponse({'success': False, 'error': 'Превышает сумму договора'}, status=400)
+
+        # Выполняем валидацию
+        validators = [MinValueValidator(0), MaxValueValidator(100)]
+        try:
+            for validator in validators:
+                validator(new_intermediate_payment)
+        except ValidationError as e:
+            return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
+
+        # Если валидация прошла успешно, обновляем значение
+        contract.intermediate_payment = new_intermediate_payment
+        contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_post_payment(request, order_number):
+    new_post_payment = request.POST.get('new_post_payment')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order)
+
+        # Преобразуем new_advance в целое число
+        try:
+            new_post_payment = int(new_post_payment)
+        except ValueError:
+            return JsonResponse({'success': False, 'error': 'Введите корректное число'}, status=400)
+
+        max_post_payment = 100 - contract.advance - contract.intermediate_payment
+        if new_post_payment > max_post_payment:
+            return JsonResponse({'success': False, 'error': 'Превышает сумму договора'}, status=400)
+
+        # Выполняем валидацию
+        validators = [MinValueValidator(0), MaxValueValidator(100)]
+        try:
+            for validator in validators:
+                validator(new_post_payment)
+        except ValidationError as e:
+            return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
+
+        # Если валидация прошла успешно, обновляем значение
+        contract.post_payment = new_post_payment
+        contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_payment_deadline(request, order_number):
+    new_payment_deadline = request.POST.get('new_payment_deadline')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+
+        # Пытаемся получить контракт, если не существует - создаём новый
+        contract, created = Contract.objects.get_or_create(order=order)
+
+        # Преобразуем new_advance в целое число
+        try:
+            new_payment_deadline = int(new_payment_deadline)
+        except ValueError:
+            return JsonResponse({'success': False, 'error': 'Введите корректное число'}, status=400)
+
+
+        # Выполняем валидацию
+        validators = [MinValueValidator(1),]
+        try:
+            for validator in validators:
+                validator(new_payment_deadline)
+        except ValidationError as e:
+            return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
+
+        # Если валидация прошла успешно, обновляем значение
+        contract.payment_deadline_days = new_payment_deadline
+        contract.save()
+
+        return JsonResponse({'success': True})
+    except Order.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+@require_POST
+def update_contract_status(request, order_number):
+    data = json.loads(request.body)
+    new_status = data.get('new_status')
+
+    try:
+        order = Order.objects.get(order_number=order_number)
+        contract = Contract.objects.get(order=order)
+        contract.contract_status = new_status
+        contract.save()
+        return JsonResponse({'success': True})
+    except Contract.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Contract not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
