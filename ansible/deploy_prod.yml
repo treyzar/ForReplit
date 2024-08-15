@@ -41,4 +41,4 @@
 
     - name: Change ownership of files to marketing
       ansible.builtin.shell:
-      cmd: chown -R marketing:marketing /home/marketing/sites/marketing/otm_app
+        cmd: chown -R marketing:marketing /home/marketing/sites/marketing/otm_app
