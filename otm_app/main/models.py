@@ -297,6 +297,7 @@ class Contract(models.Model):
                                                         validators=[
         MinValueValidator(1)
     ])
+    history_contract = HistoricalRecords()
 
     class Meta:
         db_table = 'Contract'
