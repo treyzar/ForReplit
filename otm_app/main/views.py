@@ -29,6 +29,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .serializers import OrderSerializer
 from django.core.cache import cache
 from django.db.models import Q, ManyToManyField
+from django_datatables_view.base_datatable_view import BaseDatatableView
 
 
 # from silk.profiling.profiler import silk_profile
@@ -1730,3 +1731,51 @@ def update_contract_status(request, order_number):
         return JsonResponse({'success': False, 'error': 'Contract not found'}, status=404)
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+class DeviceTableView(BaseDatatableView):
+    model = TerminalInOrder
+    columns = ['id', 'terminal_number', 'terminal']
+    order_columns = ['id', 'terminal_number', 'terminal']
+
+    def filter_queryset(self, qs):
+        search = self.request.GET.get('search[value]', None)
+        if search:
+            qs = qs.filter(
+                Q(id__icontains=search) |
+                Q(terminal_number__icontains=search) |
+                Q(terminal__rza_name_rod__icontains=search) |
+                Q(terminal__rza_code__icontains=search)
+            )
+        return qs
+
+    def get_initial_queryset(self):
+        return TerminalInOrder.objects.filter(order_number__order_number=self.kwargs.get('order_number')).select_related('terminal')
+
+    # def prepare_results(self, qs):
+    #     data = []
+    #     for item in qs:
+    #         data.append({
+    #             'id': item.id,
+    #             'terminal_number': item.terminal_number,
+    #             'terminal': f'Терминал {item.terminal.rza_name_rod} Бреслер-0107.{item.terminal.rza_code}'
+    #         })
+    #     return data
+
+
+    # Потестить на скорость загрузки!
+    def prepare_results(self, qs):
+        data = qs.values(
+            'id',
+            'terminal_number',
+            'terminal__rza_name_rod',
+            'terminal__rza_code'
+        )
+        results = []
+        for item in data:
+            results.append({
+                'id': item['id'],
+                'terminal_number': item['terminal_number'],
+                'terminal': f"Терминал {item['terminal__rza_name_rod']} Бреслер-0107.{item['terminal__rza_code']}"
+            })
+        return results

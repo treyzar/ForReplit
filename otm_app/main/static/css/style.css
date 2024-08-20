@@ -43,9 +43,29 @@ body {
 # DATATABLES
 ----------------------------------- */
 /* Pagination */
-.dataTables_paginate {
-    margin-top: -30px !important;
+/*.dataTables_paginate {*/
+/*    margin-top: -30px !important;*/
+/*}*/
+
+.dataTables_wrapper .dataTables_info {
+    float: left;
+    padding-top: 0.755em;  /* выравнивание по вертикали с пагинацией */
 }
+
+.dataTables_wrapper .dataTables_paginate {
+    float: right;
+    padding-top: 0.755em;  /* выравнивание по вертикали с информацией */
+}
+
+.dataTables_wrapper .dataTables_length {
+    float: left;
+}
+
+.dataTables_wrapper .dataTables_filter {
+    float: right;
+    text-align: right;
+}
+
 /* Input Search */
 .dataTables_filter {
     margin-bottom: 10px !important;

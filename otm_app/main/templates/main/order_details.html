@@ -811,29 +811,29 @@
                                                     <th style="width: 2%">№</th>
                                                     <th style="width: 10%">Номер терминала</th>
                                                     <th style="width: 50%">Название устройства</th>
-                                                    <th style="width: 5%"></th>
+{#                                                    <th style="width: 5%"></th>#}
                                                 </tr>
                                                 </thead>
                                                 <tbody>
-                                                {% for terminal in terminal_in_order %}
-                                                    <tr>
-                                                        <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
-                                                        <td class="text-center">
-                                                            {{ forloop.counter }}
-                                                        </td>
-                                                        <td class="text-center">
-                                                            {{ terminal.terminal_number }}
-                                                        </td>
-                                                        <td>
-                                                           Терминал {{ terminal.terminal.rza_name_rod }} Бреслер-0107.{{ terminal.terminal.rza_code }}.{{ terminal.terminal_mod.mod_code }}</td>
-                                                        <td>
-                                                            <a class="btn btn-sm btn btn-outline-dark text-center"
-                                                               title="Удалить">
-                                                                <i class="fas fa-trash-alt"></i>
-                                                            </a>
-                                                        </td>
-                                                    </tr>
-                                                {% endfor %}
+{#                                                {% for terminal in terminal_in_order %}#}
+{#                                                    <tr>#}
+{#                                                        <!-- <td><input type="checkbox" class="checkthis" /></td>  -->#}
+{#                                                        <td class="text-center">#}
+{#                                                            {{ forloop.counter }}#}
+{#                                                        </td>#}
+{#                                                        <td class="text-center">#}
+{#                                                            {{ terminal.terminal_number }}#}
+{#                                                        </td>#}
+{#                                                        <td>#}
+{#                                                           Терминал {{ terminal.terminal.rza_name_rod }} Бреслер-0107.{{ terminal.terminal.rza_code }}.{{ terminal.terminal_mod.mod_code }}</td>#}
+{#                                                        <td>#}
+{#                                                            <a class="btn btn-sm btn btn-outline-dark text-center"#}
+{#                                                               title="Удалить">#}
+{#                                                                <i class="fas fa-trash-alt"></i>#}
+{#                                                            </a>#}
+{#                                                        </td>#}
+{#                                                    </tr>#}
+{#                                                {% endfor %}#}
                                                 </tbody>
                                             </table>
                                         </div>
@@ -2049,6 +2049,71 @@
                 }
             });
         });
+    </script>
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+            let table = null;
+
+            function initDataTable() {
+                if (!$.fn.DataTable.isDataTable('#device_table')) {
+                    table = $('#device_table').DataTable({
+                        "processing": true,
+                        "serverSide": true,
+                        "ajax": "{% url 'order_device_info' order_number=order.order_number %}",
+                        "columns": [
+                            {"data": "id"},
+                            {"data": "terminal_number"},
+                            {"data": "terminal"},
+                        ],
+                        "language": {
+                            url: '{% static "json/datatables_ru.json" %}',
+                        },
+                        "searching": true,
+                        "paging": true,
+                        "ordering": true,
+                        {#"info": true,#}
+                        "autoWidth": false,
+                        "responsive": true,
+                    })
+                } else {
+                    table.ajax.reload();
+                }
+            }
+
+            $('#DeviceInfo-tab').on('show.bs.tab', function (e) {
+                initDataTable();
+            })
+
+            initDataTable();
+        })
+
+        {#$(document).ready(function() {#}
+        {#    var table = $('#device_table').DataTable({#}
+        {#    "processing": true,#}
+        {#    "serverSide": true,#}
+        {#    "ajax": "{% url 'order_device_info' order_number=order.order_number %}",#}
+        {#    "columns": [#}
+        {#        {"data": "id"},#}
+        {#        {"data": "terminal_number"},#}
+        {#        {"data": "terminal"},#}
+        {#    ],#}
+        {#    "language": {#}
+        {#        url: '{% static "json/datatables_ru.json" %}',#}
+        {#    },#}
+        {#    "searching": true,#}
+        {#    "paging": true,#}
+        {#    "ordering": true,#}
+        {#    "info": true,#}
+        {#    "autoWidth": false,#}
+        {#    "responsive": true,#}
+        {#    });#}
+        {#    #}
+        {#    // Обновление таблицы#}
+        {#    $('#DeviceInfo-tab').on('show.bs.tab', function (e) {#}
+        {#        table.ajax.url("{% url 'order_device_info' order_number=order.order_number %}").load();#}
+        {#    });#}
+        {#\});#}
     </script>
 
 {% endblock %}

@@ -36,24 +36,24 @@ else:
     DEBUG = True
     ALLOWED_HOSTS = env('ALLOWED_HOSTS').split()
 
-LOGGING  = {
-    'version':  1,
-    'disable_existing_loggers':  False,
-    'handlers':  {
-        'file':   {
-            'level':  'ERROR',
-            'class':   'logging.FileHandler',
-            'filename':  '/home/marketing/logs/django_debug.log',
-        },
-    },
-    'loggers':  {
-        'django': {
-            'handlers':  ['file'],
-            'level':  'ERROR',
-            'propagate': True,
-        },
-    },
-}
+# LOGGING  = {
+#     'version':  1,
+#     'disable_existing_loggers':  False,
+#     'handlers':  {
+#         'file':   {
+#             'level':  'ERROR',
+#             'class':   'logging.FileHandler',
+#             'filename':  '/home/marketing/logs/django_debug.log',
+#         },
+#     },
+#     'loggers':  {
+#         'django': {
+#             'handlers':  ['file'],
+#             'level':  'ERROR',
+#             'propagate': True,
+#         },
+#     },
+# }
 
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 
@@ -68,6 +68,8 @@ LOGOUT_REDIRECT_URL = '/'
 INSTALLED_APPS = [
 #    'silk',
 #    'debug_toolbar',
+    'treebeard',
+    'django_datatables_view',
     'simple_history',
     'django_select2',
     'daphne',
@@ -193,7 +195,7 @@ LANGUAGE_CODE = 'ru'
 TIME_ZONE = 'Europe/Moscow'
 
 USE_I18N = True
-
+USE_L10N = True
 USE_TZ = True
 
 LANGUAGES = DJANGO_LANGUAGES

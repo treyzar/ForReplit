@@ -1,4 +1,6 @@
 from django.db import models
+from treebeard.mp_tree import MP_Node
+
 from datetime import datetime
 from users.models import User
 
@@ -363,3 +365,78 @@ class CabinetDoorOption(models.Model):
 
     def __str__(self):
         return f"{self.cabinet_door_option}"
+
+
+class Parameter(MP_Node):
+    device_rza = models.ForeignKey(DeviceRZA, models.DO_NOTHING, verbose_name='Серия терминала', related_name='parameters')
+    name = models.CharField(max_length=350, verbose_name='Название')
+    _is_leaf = models.BooleanField(default=True, db_column='is_leaf', verbose_name='Is Leaf')
+    depth = models.PositiveIntegerField(editable=False, verbose_name='Глубина дерева')
+
+    node_order_by = ['name']
+
+    class Meta:
+        db_table = 'Parameter'
+        ordering = ['id']
+        verbose_name = 'Параметр'
+        verbose_name_plural = 'Params. Параметры'
+        unique_together = ('path', 'device_rza')
+
+    def __str__(self):
+        return f"{self.name} ({self.device_rza.rza_code})"
+
+    def is_leaf(self):
+        return self._is_leaf
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        explicitly_set_non_leaf = is_new and not self._is_leaf
+
+        super().save(*args, **kwargs)
+
+        if not is_new or explicitly_set_non_leaf:
+            self._is_leaf = not self.get_children().exists()
+            Parameter.objects.filter(pk=self.pk).update(_is_leaf=self._is_leaf)
+
+    @classmethod
+    def add_root(cls, **kwargs):
+        instance = super().add_root(**kwargs)
+        if not kwargs.get('_is_leaf', True):
+            instance._is_leaf = False
+            instance.save()
+        return instance
+
+    def add_child(self, **kwargs):
+        child = super().add_child(**kwargs)
+        self._is_leaf = False
+        self.save()
+        return child
+
+
+class ParameterValue(models.Model):
+    parameter = models.ForeignKey(Parameter, models.DO_NOTHING, related_name='values')
+    value = models.CharField(max_length=350, blank=True, null=True, verbose_name='Значение')
+
+    class Meta:
+        db_table = 'ParameterValue'
+        ordering = ['id']
+        verbose_name = 'Значение параметра'
+        verbose_name_plural = 'Params. Значения параметров'
+
+    def __str__(self):
+        return f"{self.parameter.name}: {self.value} ({self.parameter.device_rza.rza_code})"
+
+
+class TerminalParameter(models.Model):
+    terminal = models.ForeignKey('main.TerminalInOrder', models.DO_NOTHING, related_name='parameters')
+    parameter_value = models.ForeignKey(ParameterValue, models.DO_NOTHING, related_name='terminal')
+
+    class Meta:
+        unique_together = ('terminal', 'parameter_value')
+        db_table = 'TerminalParameter'
+        ordering = ['id']
+        verbose_name = 'Параметры терминала'
+        verbose_name_plural = 'Params. База параметров заказанных терминалов'
+
+    def __str__(self):
+        return f"{self.terminal.terminal_number} - {self.parameter_value} ({self.terminal.terminal.rza_code})"
