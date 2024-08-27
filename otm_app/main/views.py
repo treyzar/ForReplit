@@ -1645,6 +1645,7 @@ def update_contract_condition(request, order_number):
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
+
 @require_POST
 def update_contract_status(request, order_number):
     data = json.loads(request.body)

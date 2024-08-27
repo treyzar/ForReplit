@@ -1,0 +1,74 @@
+{% load custom_filters %}
+{% if orders %}
+    <div class="shadow-sm accordion" id="currentOrdersAccordion">
+        {% for order in orders %}
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="heading{{ order.order_number }}">
+                    <button class="accordion-button collapsed" type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#collapse{{ order.order_number }}"
+                            aria-expanded="false"
+                            aria-controls="collapse{{ order.order_number }}">
+                        <div class="d-flex justify-content-between w-100">
+                            <div>
+                                <span class="order-number">Заказ №{{ order.order_number }}</span>:
+                                {{ order.get_order_status_display }}. Срок отгрузки {{ order.ship_date|date:"d.m.Y" }}
+                            </div>
+                            <div class="ms-auto mx-3">
+                                {% with order.id as order_id %}
+                                    {% if contracts|filter_by_order_id:order_id %}
+                                        {% for contract in contracts|filter_by_order_id:order_id %}
+                                            <span class="
+                                            contract-status
+                                            {% if contract.contract_status == 'not_paid' %}
+                                                contract-status-not-paid
+                                            {% elif contract.contract_status == 'advance_paid' %}
+                                                contract-status-advance-paid
+                                            {% elif contract.contract_status == 'intermediate_payment_received' %}
+                                                contract-status-intermediate-payment-received
+                                            {% elif contract.contract_status == 'fully_paid' %}
+                                                contract-status-fully-paid
+                                            {% endif %}
+                                            ">
+                                            {{ contract.get_contract_status_display }}
+                                            </span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="contract-status">Договор не создан</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                        </div>
+                    </button>
+                </h2>
+                <div id="collapse{{ order.order_number }}"
+                     class="accordion-collapse collapse"
+                     aria-labelledby="heading{{ order.order_number }}"
+                     data-bs-parent="#currentOrdersAccordion">
+                    <div class="accordion-body">
+                        <p><b>Заказчик:</b> {{ order.customer }}</p>
+                        <p><b>Объекты:</b>
+                            {% for object in order.objects_order.all %}{{ object | default_if_none:"" }};&#13;
+                                &#10;{% endfor %}</p>
+                        <p><b>Оборудование:</b>
+                            {% for equipment in order.equipments.all %}{{ equipment | default_if_none:"" }};&#13;
+                                &#10;{% endfor %}</p>
+                        <p><b>Работы:</b>
+                            {% for work in order.works.all %}{{ work | default_if_none:"" }};&#13;&#10;{% endfor %}</p>
+
+                        {% for contract in contracts %}
+                            {% if contract.order_id == order.id %}
+                                <p><b>Номер договора:</b> {{ contract.contract_number }}</p>
+                            {% endif %}
+                        {% endfor %}
+
+
+                        <a href="{% url 'order_details' order.order_number %}" class="btn btn-primary">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>У вас ещё нет заказов. Нужно больше работать!</p>
+{% endif %}
