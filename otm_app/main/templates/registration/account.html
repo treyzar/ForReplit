@@ -1,129 +1,295 @@
 {% extends 'main/base.html' %}
 {% load static %}
 
-{% block content %}
-    <div class="container pb-3">
-        <div class="container pb-3">
-            <div class="row">
-                <div class="col">
-                    <nav aria-label="breadcrumb" class="rounded-3 p-3 mb-4">
-                        <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="/">Главная</a></li>
-                            <li class="breadcrumb-item active" aria-current="page">Профиль {{ user.username }} </li>
-                        </ol>
-                    </nav>
-                </div>
-            </div>
+{% block title %}
+    Аккаунт
+{% endblock %}
 
-            <div class="row">
-                <div class="col-lg-8">
-                    <div class="card mb-4">
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-sm-3">
-                                    <p class="mb-0">ФИО</p>
-                                </div>
-                                <div class="col-sm-9">
-                                    <p class="text-muted mb-0">{{ user.last_name }} {{ user.first_name }} {{ user.third_name }}</p>
-                                </div>
-                            </div>
-                            <hr>
-                            <div class="row">
-                                <div class="col-sm-3">
-                                    <p class="mb-0">Email</p>
-                                </div>
-                                <div class="col-sm-9">
-                                    <p class="text-muted mb-0">{{ user.email }}</p>
-                                </div>
-                            </div>
-                            <hr>
-                            <div class="row">
-                                <div class="col-sm-3">
-                                    <p class="mb-0">Мобильный номер</p>
-                                </div>
-                                <div class="col-sm-9">
-                                    <p class="text-muted mb-0">нужно добавить в модель</p>
-                                </div>
-                            </div>
-                            <hr>
-                            <div class="row">
-                                <div class="col-sm-3">
-                                    <p class="mb-0">Внутренний номер</p>
-                                </div>
-                                <div class="col-sm-9">
-                                    <p class="text-muted mb-0">нужно добавить в модель</p>
-                                </div>
-                            </div>
-                            <hr>
-                            <div class="row">
-                                <div class="col-sm-3">
-                                    <p class="mb-0">Должность</p>
-                                </div>
-                                <div class="col-sm-9">
-                                    <p class="text-muted mb-0">{{ user.post_job }}</p>
-                                </div>
-                            </div>
-                            <hr>
-                            <div class="row">
-                                <div class="col-sm-3">
-                                    <p class="mb-0">Подразделение</p>
-                                </div>
-                                <div class="col-sm-9">
-                                    <p class="text-muted mb-0">{{ user.departament }}</p>
-                                </div>
-                            </div>
+{% block content %}
+    <div class="container-fluid mt-4 pb-3">
+        <!-- <div class="row">
+            <div class="col">
+                <nav aria-label="breadcrumb" class="rounded-3 p-3 mb-4">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/">Главная</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Профиль {{ user.username }} </li>
+                    </ol>
+                </nav>
+            </div>
+        </div> -->
+
+        <div class="row">
+            <div class="col-1 mx-4">
+                <h4 class="mb-4"></h4>
+                <div class="d-flex flex-column align-items-center">
+                    <div class="d-flex flex-column align-items-center">
+                        <div class="action-card mb-3 mt-5" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Клиенты">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="action-card mb-3" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Показатели">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="action-card mb-3" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Маркетинг план">
+                            <i class="fas fa-bullseye"></i>
+                        </div>
+                        <div class="action-card mb-3" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Финансы">
+                            <i class="fas fa-money-bill-wave"></i>
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-4">
-                    <div class="card mb-4">
-                        <div class="card-body text-center">
-                            {% if user.avatar %}
-                                <img src="{{ user.avatar.url }}" class="rounded-circle" style="width: 150px;"
-                                 alt="Avatar"/>
-                            {% else %}
-                                <img src="{% static "images/emblem.png" %}" class="rounded-circle" style="width: 150px;"
-                                 alt="Avatar"/>
-                            {% endif %}
-                            <h5 class="my-3">{{ user.first_name }} {{ user.last_name }}</h5>
-                            <p class="text-muted mb-1">{{ user.post_job }}</p>
-                            <p class="text-muted mb-4">{{ user.departament }}</p>
-                            <div class="d-flex justify-content-center mb-2">
-                                <button type="button" class="btn btn-primary">Загрузить фото</button>
-                            </div>
-                            <div class="d-flex justify-content-center mb-2">
-                                <button type="button" class="btn btn-outline-primary ms-1">удалить</button>
-                            </div>
+            </div>
+            <div class="col-8">
+                <h4 class="text-muted mb-4">Мои заказы</h4>
+                <ul class="nav mb-3" id="orderTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="current-tab" data-bs-toggle="tab" data-bs-target="#current"
+                                type="button" role="tab" aria-controls="current" aria-selected="true">Текущие
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="shipped-tab" data-bs-toggle="tab" data-bs-target="#shipped"
+                                type="button" role="tab" aria-controls="shipped" aria-selected="false">Отгруженные
+                        </button>
+                    </li>
+                </ul>
+                <div class="tab-content" id="orderTabsContent">
+                    <div class="tab-pane fade show active" id="current" role="tabpanel" aria-labelledby="current-tab">
+                        <div class="mb-3">
+                            <input type="text" id="search-current-orders" class="form-control"
+                                   placeholder="Поиск по номеру заказа">
                         </div>
-                        <div class="card-body p-0">
-                            <ul class="list-group list-group-flush rounded-3">
-                                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <i class="fas fa-globe fa-lg text-warning"></i>
-                                    <p class="mb-0">https://test.com</p>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <i class="fab fa-github fa-lg" style="color: #333333;"></i>
-                                    <p class="mb-0">@test</p>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <i class="fab fa-vk fa-lg" style="color: #55acee;"></i>
-                                    <p class="mb-0">@test</p>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <i class="fab fa-instagram fa-lg" style="color: #ac2bac;"></i>
-                                    <p class="mb-0">@test</p>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <i class="fab fa-telegram fa-lg" style="color: #3b5998;"></i>
-                                    <p class="mb-0">@test</p>
-                                </li>
-                            </ul>
+                        <div id="current-orders-container">
+                            {% include "registration/orders_list.html" with orders=page_obj_current contracts=contracts %}
+                        </div>
+                        {% if page_obj_current.has_next %}
+                            <button id="load-more-current" class="btn btn-sm btn-light mt-3" data-page="2">Показать ещё
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    <div class="tab-pane fade" id="shipped" role="tabpanel" aria-labelledby="shipped-tab">
+                        <div class="mb-3">
+                            <input type="text" id="search-shipped-orders" class="form-control"
+                                   placeholder="Поиск по номеру заказа">
+                        </div>
+                        <div id="shipped-orders-container">
+                            {% include "registration/orders_list.html" with orders=page_obj_shipped contracts=shipped_contracts %}
+                        </div>
+                        {% if page_obj_shipped.has_next %}
+                            <button id="load-more-shipped" class="btn btn-sm btn-light mt-3" data-page="2">Показать ещё
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-2">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body text-center">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" class="rounded-circle" style="width: 100px; height: 100px;"
+                                 alt="Avatar"/>
+                        {% else %}
+                            <img src="{% static "images/emblem.png" %}" class="rounded-circle"
+                                 style="width: 100px; height: 100px;"
+                                 alt="Avatar"/>
+                        {% endif %}
+                        <h5 class="my-3">{{ user.first_name }} {{ user.last_name }}</h5>
+                        <!--<p class="text-muted mb-0 text-end">{{ user.post_job }}</p>
+                        <p class="text-muted mb-0 text-end">{{ user.departament }}</p> -->
+                        <div class="d-flex flex-column align-items-start">
+                            <a href="{% url 'profile_info' %}" class="btn btn-link custom-btn mx-2 mt-3 mb-2">Открыть
+                                профиль</a>
+                            <a href="{% url 'account' %}" class="btn btn-link custom-btn mx-2 mb-2">Мои заказы</a>
+                            <a href="{% url 'sales_statistics' %}" class="btn btn-link custom-btn mx-2 mb-2">Статистика
+                                продаж</a>
+                            <button id="calendarBtn" class="btn btn-link custom-btn mx-2 mb-2" data-bs-toggle="modal"
+                                    data-bs-target="#calendarModal">Календарь
+                            </button>
+                            <a href="#" class="btn btn-link custom-btn exit-btn mx-2 mt-3 mb-2">Выйти</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-
     </div>
 
+    <!-- Модальное окно для календаря -->
+    <div class="modal fade" id="calendarModal" tabindex="-1" aria-labelledby="calendarModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="calendarModalLabel">Календарь заказов</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div id="calendar"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <div id="ordersList" style="display: none;">
+                                <h5>Заказы с отгрузкой <span id="selectedDate"></span></h5>
+                                <ul id="ordersListItems" class="list-group list-group-flush">
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $("#load-more-current").click(function () {
+                loadMoreOrders('current');
+            });
+
+            $("#load-more-shipped").click(function () {
+                loadMoreOrders('shipped');
+            });
+
+            $("#search-current-orders").on("input", function () {
+                filterOrders('current');
+            });
+
+            $("#search-shipped-orders").on("input", function () {
+                filterOrders('shipped');
+            });
+
+            function loadMoreOrders(type) {
+                var button = $('#load-more-' + type);
+                var page = button.data("page");
+                $.ajax({
+                    url: '{% url "account" %}',
+                    data: {
+                        'page': page,
+                        'type': type
+                    },
+                    type: 'get',
+                    dataType: 'json',
+                    beforeSend: function () {
+                        button.text("Загрузка...");
+                    },
+                    success: function (data) {
+                        button.text("Показать ещё");
+                        $("#" + type + "-orders-container").append(data.html_from_view);
+                        button.data("page", page + 1);
+                        if (!data.has_next) {
+                            button.remove();
+                        }
+                    }
+                });
+            }
+
+            function filterOrders(type) {
+                var query = $('#search-' + type + '-orders').val();
+                $.ajax({
+                    url: '{% url "account" %}',
+                    data: {
+                        'type': type,
+                        'search': query
+                    },
+                    type: 'get',
+                    dataType: 'json',
+                    success: function (data) {
+                        $("#" + type + "-orders-container").html(data.html_from_view);
+                    }
+                });
+            }
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl)
+            })
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var calendarEl = document.getElementById('calendar');
+            var calendar;
+
+            document.getElementById('calendarModal').addEventListener('shown.bs.modal', function () {
+                if (!calendar) {
+                    initializeCalendar();
+                } else {
+                    calendar.render();
+                }
+            });
+
+            function initializeCalendar() {
+                calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: 'dayGridMonth',
+                    headerToolbar: {
+                        left: 'prev,next',
+                        center: 'title',
+                        right: 'today'
+                    },
+                    buttonText: {
+                        today: 'Сегодня'
+                    },
+                    locale: 'ru',
+                    height: 'auto',
+                    events: function (fetchInfo, successCallback, failureCallback) {
+                        fetch('{% url "get_orders_for_calendar" %}?' + new URLSearchParams({
+                            start: fetchInfo.startStr,
+                            end: fetchInfo.endStr
+                        }))
+                            .then(response => response.json())
+                            .then(data => {
+                                var events = [];
+                                for (var date in data) {
+                                    events.push({
+                                        title: data[date] + ' заказ(ов)',
+                                        start: date,
+                                        allDay: true
+                                    });
+                                }
+                                successCallback(events);
+                            })
+                            .catch(error => {
+                                failureCallback(error);
+                            });
+                    },
+                    eventClick: function (info) {
+                        var date = moment(info.event.start).format('YYYY-MM-DD');
+                        showOrdersForDate(date);
+                    },
+                    dayMaxEvents: 1, // Ограничиваем количество отображаемых событий в дне
+                    eventContent: function (arg) {
+                        return {html: '<div class="fc-event-dot"></div><div class="fc-event-title">' + arg.event.title + '</div>'};
+                    }
+                });
+                calendar.render();
+            }
+
+            function showOrdersForDate(date) {
+                fetch('{% url "get_orders_for_date" %}?' + new URLSearchParams({date: date}))
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('selectedDate').textContent = moment(date).format('DD.MM.YYYY');
+                        var ordersList = document.getElementById('ordersListItems');
+                        ordersList.innerHTML = '';
+                        data.orders.forEach(function (order) {
+                            var li = document.createElement('li');
+                            li.className = 'list-group-item';
+                            li.textContent = order.order_number;
+                            ordersList.appendChild(li);
+                        });
+                        document.getElementById('ordersList').style.display = 'block';
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        });
+    </script>
 {% endblock %}

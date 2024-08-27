@@ -229,7 +229,7 @@ class Order(models.Model):
 
     order_number = models.PositiveIntegerField(blank=True, unique=True, verbose_name="Номер заказа", default=number)
     tender_number = models.CharField(blank=True, null=True, verbose_name="Номер тендера")
-    order_status = models.CharField(blank=True, null=True, max_length=1, choices=statuses, verbose_name="Статус заказа")
+    order_status = models.CharField(blank=True, null=True, max_length=1, choices=statuses, default=NEW, verbose_name="Статус заказа")
     country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name="Страна",
                                 related_name='countries')
     customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name="Заказчик")
@@ -273,7 +273,7 @@ class Contract(models.Model):
         ('fully_paid', 'Полностью оплачен'),
     ]
 
-    order = models.OneToOneField(Order, models.DO_NOTHING, blank=True, null=True, related_name='Заказ')
+    order = models.OneToOneField(Order, models.DO_NOTHING, blank=True, null=True, related_name='order')
     contract_number = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name='Номер договора')
     contract_date = models.DateField(verbose_name="Дата заключения", blank=True, null=True)
     contract_status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='not_paid', verbose_name='Статус договора')
