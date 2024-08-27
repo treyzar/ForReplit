@@ -260,67 +260,59 @@
                 <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
                     <div class="card card-stepper text-black" style="border-radius: 6px 6px 6px 6px">
                         <div class="card-body pt-3">
+                            <div class="d-flex justify-content-end mb-3">
+                                <a class="btn btn-secondary btn-sm" data-bs-toggle="modal"
+                                   data-bs-target="#HistoryChangesContract">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                </a>
+                            </div>
                             <div class="row">
                                 <!-- Левая колонка -->
                                 <div class="col-md-8">
                                     <!-- Блок "Договор" -->
                                     <div class="card mb-4">
-                                        <div class="card-header">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
                                             <h5>Договор</h5>
+                                            <div>
+                                                <a id="edit-contract-main" class="btn-sm btn-primary mt-n1 m-1"
+                                                   type="button">
+                                                    <i class="fa-solid fa-pen" style="color: grey;"></i>
+                                                </a>
+                                                <a id="save-contract-main" class="btn-sm btn-primary mt-n1 m-1"
+                                                   type="button" style="display: none;">
+                                                    <i class="fa-solid fa-check fa-lg" style="color: green;"></i>
+                                                </a>
+                                                <a id="cancel-contract-main" class="btn-sm btn-primary mt-n1 m-2"
+                                                   type="button" style="display: none;">
+                                                    <i class="fa-solid fa-xmark fa-lg" style="color: red;"></i>
+                                                </a>
+                                            </div>
                                         </div>
                                         <div class="card-body">
                                             <!-- Номер договора -->
                                             <div class="mb-3 row">
                                                 <label class="col-sm-3 col-form-label">Номер договора:</label>
-                                                <div class="col-sm-8">
+                                                <div class="col-sm-9">
                                                     <input id="contract-number" class="form-control" type="text"
                                                            value="{{ contract.contract_number | default_if_none:'' }}"
                                                            aria-label="disabled readonly input example" readonly
                                                            disabled>
                                                 </div>
-                                                <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-number" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-number" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-number" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
-                                                </div>
                                             </div>
                                             <!-- Дата заключения -->
                                             <div class="mb-3 row">
                                                 <label class="col-sm-3 col-form-label">Дата заключения:</label>
-                                                <div class="col-sm-8">
+                                                <div class="col-sm-9">
                                                     <input id="contract-date" class="form-control" type="date"
                                                            value="{{ contract.contract_date | default_if_none:'' | date:'Y-m-d' }}"
                                                            aria-label="disabled readonly input example" readonly
                                                            disabled>
                                                 </div>
-                                                <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-date" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-date" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-date" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
-                                                </div>
                                             </div>
                                             <!-- Сумма по договору -->
                                             <div class="mb-3 row">
                                                 <label class="col-sm-3 col-form-label">Сумма по договору:</label>
-                                                <div class="col-sm-8">
+                                                <div class="col-sm-9">
                                                     <div class="input-group">
                                                         <input id="contract-amount" class="form-control" type="text"
                                                            step="0.01" min="0" max="10000000000000" placeholder="0.00"
@@ -330,25 +322,11 @@
                                                         <span class="input-group-text">₽</span>
                                                     </div>
                                                 </div>
-                                                <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-amount" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-amount" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-amount" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
-                                                </div>
                                             </div>
                                             <!-- Контрагент -->
                                             <div class="mb-3 row">
                                                 <label class="col-sm-3 col-form-label">Контрагент:</label>
-                                                <div class="col-sm-8">
+                                                <div class="col-sm-9">
                                                     <input id="order-intermediary" class="form-control" type="text"
                                                            value="{{ order.intermediary | default_if_none:"" }}"
                                                            aria-label="readonly input example" readonly disabled>
@@ -357,52 +335,38 @@
                                                         {{ intermediary_form.intermediary|as_crispy_field }}
                                                     </form>
                                                 </div>
-                                                <div class="col-sm-1 p-0">
-                                                    <a id="edit-order-intermediary" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-order-intermediary" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-order-intermediary" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
-                                                </div>
                                             </div>
                                             <!-- Срок отгрузки -->
                                             <div class="mb-3 row">
                                                 <label class="col-sm-3 col-form-label">Срок отгрузки:</label>
-                                                <div class="col-sm-8">
+                                                <div class="col-sm-9">
                                                     <input id="order-ship-date" class="form-control" type="date"
                                                            value="{{ order.ship_date |date:'Y-m-d' }}"
                                                            aria-label="disabled readonly input example" readonly
                                                            disabled>
                                                 </div>
-                                                <div class="col-sm-1 p-0">
-                                                    <a id="edit-order-ship-date" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-order-ship-date" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-order-ship-date" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
-                                                </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Условия оплаты -->
+                                    <!-- Блок "Условия оплаты" -->
                                     <div class="card mb-4">
-                                        <div class="card-header">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
                                             <h5>Условия оплаты</h5>
+                                            <div>
+                                                <a id="edit-contract-condition" class="btn-sm btn-primary mt-n1 m-1"
+                                                   type="button">
+                                                    <i class="fa-solid fa-pen" style="color: grey;"></i>
+                                                </a>
+                                                <a id="save-contract-condition" class="btn-sm btn-primary mt-n1 m-1"
+                                                   type="button" style="display: none;">
+                                                    <i class="fa-solid fa-check fa-lg" style="color: green;"></i>
+                                                </a>
+                                                <a id="cancel-contract-condition" class="btn-sm btn-primary mt-n1 m-2"
+                                                   type="button" style="display: none;">
+                                                    <i class="fa-solid fa-xmark fa-lg" style="color: red;"></i>
+                                                </a>
+                                            </div>
                                         </div>
                                         <div class="card-body">
                                             <!-- Аванс -->
@@ -419,18 +383,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-advance-percent" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-advance-percent" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-advance-percent" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <div class="input-group">
@@ -442,18 +394,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-advance-amount" class="mt-1 btn-sm btn-primary"
-                                                       type="button" hidden>
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-advance-amount" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-advance-amount" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                             </div>
                                             <!-- Опата перед отгрузкой -->
@@ -470,18 +410,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-intermediate-payment-percent" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-intermediate-payment-percent" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-intermediate-payment-percent" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <div class="input-group">
@@ -493,18 +421,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-intermediate-payment-amount" class="mt-1 btn-sm btn-primary"
-                                                       type="button" hidden>
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-intermediate-payment-amount" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-intermediate-payment-amount" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                             </div>
                                             <!-- Постоплата -->
@@ -521,18 +437,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-post-payment-percent" class="mt-1 btn-sm btn-primary"
-                                                       type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-post-payment-percent" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-post-payment-percent" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <div class="input-group">
@@ -544,18 +448,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-post-payment-amount" class="mt-1 btn-sm btn-primary"
-                                                       type="button" hidden>
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-post-payment-amount" class="mt-1 m-1 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-post-payment-amount" class="mt-1 m-2 btn-sm btn-primary"
-                                                       type="button" style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                             </div>
                                             <!-- Срок оплаты -->
@@ -572,20 +464,6 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
-                                                    <a id="edit-contract-payment-deadline"
-                                                       class="mt-1 btn-sm btn-primary" type="button">
-                                                        <i class="fa-solid fa-pen" style="color: grey"></i>
-                                                    </a>
-                                                    <a id="save-contract-payment-deadline"
-                                                       class="mt-1 m-1 btn-sm btn-primary" type="button"
-                                                       style="display: none;">
-                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                    </a>
-                                                    <a id="cancel-contract-payment-deadline"
-                                                       class="mt-1 m-2 btn-sm btn-primary" type="button"
-                                                       style="display: none;">
-                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                    </a>
                                                 </div>
                                                 <div class="col-sm-4 p-1 mx-2">
                                                     <span id="remaining-days"> </span>
@@ -601,31 +479,42 @@
                                     <div class="card mb-4">
                                         <div class="card-header d-flex justify-content-between align-items-center">
                                             <h5>Статус оплаты</h5>
-                                            <a id="edit-contract-status" class="btn-sm btn-primary mb-1" type="button">
-                                                <i class="fa-solid fa-pen" style="color: grey"></i>
-                                            </a>
+                                            <div>
+                                                <a id="edit-contract-status" class="btn-sm btn-primary mt-n1 m-1"
+                                                   type="button">
+                                                    <i class="fa-solid fa-pen" style="color: grey"></i>
+                                                </a>
+                                                <div class="mt-n1 m-1" id="status-actions"
+                                                     style="display: none; justify-content: space-around;">
+                                                    <a id="save-contract-status" class="btn-sm btn-primary px-1"
+                                                       type="button">
+                                                        <i class="fa-solid fa-check fa-lg" style="color: green"></i>
+                                                    </a>
+                                                    <a id="cancel-contract-status" class="btn-sm btn-primary px-1"
+                                                       type="button">
+                                                        <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                         <div class="card-body">
-                                            <ul class="status-list" id="contract-status-list">
-                                                {% for status, label in contract.STATUS_CHOICES %}
-                                                    <li class="status-item" data-status="{{ status }}">
-                                                        <input type="checkbox" class="status-checkbox me-2"
-                                                               style="display: none;"
-                                                               {% if status == contract.contract_status %}checked{% endif %}>
-                                                        <span class="status-text">{{ label }}</span>
-                                                        <span class="status-icon"><i class="fas fa-check"></i></span>
-                                                    </li>
-                                                {% endfor %}
-                                            </ul>
-                                            <div class="mt-3 mx-2" id="status-actions" style="display: none; justify-content: space-around;">
-                                                <a id="save-contract-status" class="btn-sm btn-primary px-1"
-                                                   type="button">
-                                                    <i class="fa-solid fa-check fa-lg" style="color: green"></i>
-                                                </a>
-                                                <a id="cancel-contract-status" class="btn-sm btn-primary px-1"
-                                                   type="button">
-                                                    <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
-                                                </a>
+                                            <div id="contract-status-container">
+                                                {% if contract %}
+                                                    <ul class="status-list" id="contract-status-list">
+                                                        {% for status, label in contract.STATUS_CHOICES %}
+                                                            <li class="status-item" data-status="{{ status }}">
+                                                                <input type="checkbox" class="status-checkbox me-2"
+                                                                       style="display: none;"
+                                                                       {% if status == contract.contract_status %}checked{% endif %}>
+                                                                <span class="status-text">{{ label }}</span>
+                                                                <span class="status-icon"><i
+                                                                        class="fas fa-check"></i></span>
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% else %}
+                                                    <p>Договор не создан</p>
+                                                {% endif %}
                                             </div>
                                         </div>
                                     </div>
@@ -865,6 +754,24 @@
                 </div>
                 <div class="container mt-4">
                     {% include 'main/order_history.html' %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно истории изменений в контракте -->
+    <div class="modal fade" {% block modal-history-contract %} id="HistoryChangesContract" {% endblock modal-history-contract %} tabindex="-1"
+         aria-labelledby="HistoryChangesContractModal" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="HistoryChangesContractModal">
+                        {% block modal-title-contract %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp; История изменений {% endblock modal-title-contract %}
+                    </h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="container mt-4">
+                    {% include 'main/contract_history.html' %}
                 </div>
             </div>
         </div>
@@ -1245,17 +1152,39 @@
             // Логика работы блока заполнения поля с номером договора
 
             var $contractNumber = $('#contract-number');
-            var $editBtn = $('#edit-contract-number');
-            var $saveBtn = $('#save-contract-number');
-            var $cancelBtn = $('#cancel-contract-number');
-
+            var $contractDate = $('#contract-date');
+            var $contractAmount = $('#contract-amount');
+            var $orderIntermediary = $('#order-intermediary');
+            var $orderShipDate = $('#order-ship-date');
+            var $editBtn = $('#edit-contract-main');
+            var $saveBtn = $('#save-contract-main');
+            var $cancelBtn = $('#cancel-contract-main');
+            
             // Переменная для хранения начального значения поля
             var initialContractNumber = $contractNumber.val();
-
+            var initialContractDate = $contractDate.val();
+            var initialContractAmount = $contractAmount.val();
+            var initialOrderIntermediary = $orderIntermediary.val();
+            var $orderIntermediarySelect = $('#order-intermediary-select')
+            var initialOrderShipDate = $orderShipDate.val();
+            
             $editBtn.on('click', function () {
                 initialContractNumber = $contractNumber.val();
+                initialContractDate = $contractDate.val();
+                initialContractAmount = $contractAmount.val();
+                initialOrderIntermediary = $orderIntermediary.val();
+                initialOrderShipDate = $orderShipDate.val();
                 $contractNumber.prop('readonly', false);
                 $contractNumber.prop('disabled', false);
+                $contractDate.prop('readonly', false);
+                $contractDate.prop('disabled', false);
+                $contractAmount.prop('readonly', false);
+                $contractAmount.prop('disabled', false);
+                $orderIntermediary.hide();
+                $orderIntermediarySelect.show();
+                $orderIntermediary.focus();
+                $orderShipDate.prop('readonly', false);
+                $orderShipDate.prop('disabled', false);
                 $editBtn.hide();
                 $saveBtn.show();
                 $cancelBtn.show();
@@ -1263,8 +1192,20 @@
 
             $cancelBtn.on('click', function () {
                 $contractNumber.val(initialContractNumber);
+                $contractDate.val(initialContractDate);
+                $contractAmount.val(initialContractAmount);
+                $orderIntermediary.val(initialOrderIntermediary);
+                $orderShipDate.val(initialContractDate);
                 $contractNumber.prop('readonly', true);
                 $contractNumber.prop('disabled', true);
+                $contractDate.prop('readonly', true);
+                $contractDate.prop('disabled', true);
+                $contractAmount.prop('readonly', true);
+                $contractAmount.prop('disabled', true);
+                $orderIntermediary.show();
+                $orderIntermediarySelect.hide();
+                $orderShipDate.prop('readonly', true);
+                $orderShipDate.prop('disabled', true);
                 $editBtn.show();
                 $saveBtn.hide();
                 $cancelBtn.hide();
@@ -1272,194 +1213,66 @@
             });
 
             $saveBtn.on('click', function () {
-                var newValue = $contractNumber.val();
+                var data = {
+                    new_number: $contractNumber.val(),
+                    new_date: $contractDate.val(),
+                    new_amount: $contractAmount.val(),
+                    new_ship_date: $orderShipDate.val()
+                };
 
+                // Добавляем сериализованные данные формы
+                var formDataArray = $orderIntermediarySelect.serializeArray();
+                $.each(formDataArray, function () {
+                    data[this.name] = this.value;
+                });
+                
                 $.ajax({
-                    url: `update-contract-number`,
+                    url: `update-contract-main`,
                     method: 'POST',
                     headers: {
                         'X-CSRFToken': csrftoken
                     },
-                    data: {
-                        new_number: newValue
-                    },
+                    data: data,
                     success: function (response) {
                         console.log('Received response:', response);
                         if (response.success) {
                             console.log('Contract updated successfully');
                             $contractNumber.prop('readonly', true);
                             $contractNumber.prop('disabled', true);
+                            $contractDate.prop('readonly', true);
+                            $contractDate.prop('disabled', true);
+                            $contractAmount.prop('readonly', true);
+                            $contractAmount.prop('disabled', true);
+                            $orderIntermediary.val($('#id_intermediary option:selected').text());
+                            $orderIntermediary.show();
+                            $orderIntermediarySelect.hide();
+                            $orderShipDate.prop('readonly', true);
+                            $orderShipDate.prop('disabled', true);
                             $editBtn.show();
                             $saveBtn.hide();
                             $cancelBtn.hide();
+
+                            // Обновляем статусы контракта
+                            updateContractStatuses(response.contract);
                         } else {
                             console.error('Error updating contract:', response.error);
-                            alert('Произошла ошибка при обновлении номера договора');
+                            alert('Произошла ошибка при обновлении договора');
                         }
                     },
                     error: function (xhr, status, error) {
                         console.error('AJAX error:', status, error);
                         console.log('Response text:', xhr.responseText);
-                        alert('Произошла ошибка при отправке запроса');
-                    }
-                });
-            });
-
-            // Логика работы блока заполнения поля с датой договора
-            
-            var $contractDate = $('#contract-date');
-            var $editDateBtn = $('#edit-contract-date');
-            var $saveDateBtn = $('#save-contract-date');
-            var $cancelDateBtn = $('#cancel-contract-date');
-            var initialContractDate = $contractDate.val();
-
-            $editDateBtn.on('click', function () {
-                initialContractDate = $contractDate.val();
-                $contractDate.prop('readonly', false);
-                $contractDate.prop('disabled', false);
-                $editDateBtn.hide();
-                $saveDateBtn.show();
-                $cancelDateBtn.show();
-            });
-
-            $cancelDateBtn.on('click', function () {
-                $contractDate.val(initialContractDate);
-                $contractDate.prop('readonly', true);
-                $contractDate.prop('disabled', true);
-                $editDateBtn.show();
-                $saveDateBtn.hide();
-                $cancelDateBtn.hide();
-            });
-
-            $saveDateBtn.on('click', function () {
-                var newValue = $contractDate.val();
-
-                $.ajax({
-                    url: `update-contract-date`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: {
-                        new_date: newValue
-                    },
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
-                            $contractDate.prop('readonly', true);
-                            $contractDate.prop('disabled', true);
-                            $editDateBtn.show();
-                            $saveDateBtn.hide();
-                            $cancelDateBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            alert('Произошла ошибка при обновлении даты договора');
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        alert('Произошла ошибка при отправке запроса');
-                    }
-                });
-            });
-            
-            // Логика работы блока заполнения поля с суммой договора
-            
-            var $contractAmount = $('#contract-amount');
-            var $editAmountBtn = $('#edit-contract-amount');
-            var $saveAmountBtn = $('#save-contract-amount');
-            var $cancelAmountBtn = $('#cancel-contract-amount');
-            var initialContractAmount = $contractAmount.val();
-
-            $editAmountBtn.on('click', function () {
-                initialContractAmount = $contractAmount.val();
-                $contractAmount.prop('readonly', false);
-                $contractAmount.prop('disabled', false);
-                $editAmountBtn.hide();
-                $saveAmountBtn.show();
-                $cancelAmountBtn.show();
-            });
-
-            $cancelAmountBtn.on('click', function () {
-                $contractAmount.val(initialContractAmount);
-                $contractAmount.prop('readonly', true);
-                $contractAmount.prop('disabled', true);
-                $editAmountBtn.show();
-                $saveAmountBtn.hide();
-                $cancelAmountBtn.hide();
-                calculateAdvanceAmount();
-            });
-
-            $saveAmountBtn.on('click', function () {
-                var newValue = $contractAmount.val();
-                calculateAdvanceAmount();
-
-                $.ajax({
-                    url: `update-contract-amount`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: {
-                        new_amount: newValue
-                    },
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
-                            $contractAmount.prop('readonly', true);
-                            $contractAmount.prop('disabled', true);
-                            $editAmountBtn.show();
-                            $saveAmountBtn.hide();
-                            $cancelAmountBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            Swal.fire({
-                                title: 'Ошибка!',
-                                text: response.error,
-                                icon: 'error',
-                                confirmButtonText: 'OK'
-                            });
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        var responseJson = JSON.parse(xhr.responseText);
-                        var errorMessage = responseJson.error || 'Произошла ошибка при отправке запроса';
-                        // Убираем квадратные скобки и кавычки из сообщения
-                        if (typeof errorMessage === 'string') {
-                            errorMessage = errorMessage.replace(/[\[\]\"\']/g, '');
+                        let errorMessage = 'Произошла ошибка при отправке запроса';
+                        if (xhr.responseJSON && xhr.responseJSON.error) {
+                            errorMessage = xhr.responseJSON.error;
                         }
                         Swal.fire({
-                            title: 'Ошибка!',
-                            html: 'Вводите положительное число без пробелов и через точку.<br>' + errorMessage,
                             icon: 'error',
-                            confirmButtonText: 'OK'
+                            title: 'Ошибка',
+                            text: errorMessage,
                         });
                     }
                 });
-            });
-            
-            // Логика работы блока заполнения поля с посредником
-            
-            var $orderIntermediary = $('#order-intermediary');
-            var $editIntermediaryBtn = $('#edit-order-intermediary');
-            var $saveIntermediaryBtn = $('#save-order-intermediary');
-            var $cancelIntermediaryBtn = $('#cancel-order-intermediary');
-            var initialOrderIntermediary = $orderIntermediary.val();
-            var $orderIntermediarySelect = $('#order-intermediary-select')
-
-            $editIntermediaryBtn.on('click', function () {
-                initialOrderIntermediary = $orderIntermediary.val();
-                $orderIntermediary.hide();
-                $orderIntermediarySelect.show();
-                $orderIntermediary.focus();
-                $editIntermediaryBtn.hide();
-                $saveIntermediaryBtn.show();
-                $cancelIntermediaryBtn.show();
             });
 
             $('#id_intermediary').select2({
@@ -1493,152 +1306,218 @@
                     return m;
                 }
             });
-            
-            $cancelIntermediaryBtn.on('click', function () {
-                $orderIntermediary.val(initialOrderIntermediary);
-                $orderIntermediary.show();
-                $orderIntermediarySelect.hide();
-                $editIntermediaryBtn.show();
-                $saveIntermediaryBtn.hide();
-                $cancelIntermediaryBtn.hide();
-            });
 
-            $saveIntermediaryBtn.on('click', function () {
-                var formData = $orderIntermediarySelect.serialize(); // Получаем данные формы
+            function updateContractStatuses(contract) {
+                console.log('Updating contract statuses:', contract);
+                const $contractContainer = $('#contract-status-container');
 
-                $.ajax({
-                    url: `update-order-intermediary`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: formData,
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
-                            $orderIntermediary.val($('#id_intermediary option:selected').text());
-                            $orderIntermediary.show();
-                            $orderIntermediarySelect.hide();
-                            $editIntermediaryBtn.show();
-                            $saveIntermediaryBtn.hide();
-                            $cancelIntermediaryBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            alert('Произошла ошибка при обновлении посредника');
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        alert('Произошла ошибка при отправке запроса');
+                if (contract && contract.STATUS_CHOICES) {
+                    let statusListHtml = '<ul class="status-list" id="contract-status-list">';
+                    for (let [status, label] of Object.entries(contract.STATUS_CHOICES)) {
+                        statusListHtml += `
+                <li class="status-item" data-status="${status}">
+                    <input type="checkbox" class="status-checkbox me-2"
+                           style="display: none;"
+                           ${status === contract.contract_status ? 'checked' : ''}>
+                    <span class="status-text">${label}</span>
+                    <span class="status-icon"><i class="fas fa-check"></i></span>
+                </li>
+            `;
+                    }
+                    statusListHtml += '</ul>';
+
+                    console.log('New status HTML:', statusListHtml);
+                    $contractContainer.html(statusListHtml);
+
+                    // Обновляем отображение статуса
+                    updateStatusDisplay(contract.contract_status);
+
+                    // Показываем кнопку редактирования статуса
+                    $('#edit-contract-status').show();
+                } else {
+                    console.error('Contract or STATUS_CHOICES not found:', contract);
+                    $contractContainer.html('<p id="no-contract-message">Договор не создан</p>');
+                }
+
+                // Переинициализируем обработчики событий для статусов
+                setTimeout(initializeStatusEventListeners, 0);
+            }
+
+            function updateStatusDisplay(currentStatus) {
+                const $statusItems = $('.status-item');
+                let currentReached = false;
+
+                $statusItems.each(function () {
+                    const $item = $(this);
+                    const itemStatus = $item.data('status');
+                    $item.removeClass('status-current status-completed');
+
+                    if (itemStatus === currentStatus) {
+                        $item.addClass('status-current');
+                        currentReached = true;
+                    } else if (!currentReached) {
+                        $item.addClass('status-completed');
                     }
                 });
-            });
-            
-            // Логика работы блока заполнения поля с датой договора
-            
-            var $orderShipDate = $('#order-ship-date');
-            var $editShipDateBtn = $('#edit-order-ship-date');
-            var $saveShipDateBtn = $('#save-order-ship-date');
-            var $cancelShipDateBtn = $('#cancel-order-ship-date');
-            var initialOrderShipDate = $orderShipDate.val();
+            }
 
-            $editShipDateBtn.on('click', function () {
-                initialOrderShipDate = $orderShipDate.val();
-                $orderShipDate.prop('readonly', false);
-                $orderShipDate.prop('disabled', false);
-                $editShipDateBtn.hide();
-                $saveShipDateBtn.show();
-                $cancelShipDateBtn.show();
-            });
+            function resetStatusDisplay() {
+                const $statusItems = $('.status-item');
+                $statusItems.removeClass('status-current status-completed');
+            }
 
-            $cancelShipDateBtn.on('click', function () {
-                $orderShipDate.val(initialContractDate);
-                $orderShipDate.prop('readonly', true);
-                $orderShipDate.prop('disabled', true);
-                $editShipDateBtn.show();
-                $saveShipDateBtn.hide();
-                $cancelShipDateBtn.hide();
-            });
+            function initializeStatusEventListeners() {
+                const $editButton = $('#edit-contract-status');
+                const $saveButton = $('#save-contract-status');
+                const $cancelButton = $('#cancel-contract-status');
+                const $statusList = $('#contract-status-list');
+                const $statusActions = $('#status-actions');
+                const $statusCheckboxes = $statusList.find('.status-checkbox');
 
-            $saveShipDateBtn.on('click', function () {
-                var newValue = $orderShipDate.val();
-                var formData = $orderIntermediarySelect.serialize(); // Получаем данные формы
-
-                $.ajax({
-                    url: `update-order-ship-date`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: {
-                        new_ship_date: newValue
-                    },
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
-                            $orderShipDate.prop('readonly', true);
-                            $orderShipDate.prop('disabled', true);
-                            $editShipDateBtn.show();
-                            $saveShipDateBtn.hide();
-                            $cancelShipDateBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            alert('Произошла ошибка при обновлении срока отгрузки');
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        alert('Произошла ошибка при отправке запроса');
-                    }
+                $editButton.on('click', function () {
+                    resetStatusDisplay();
+                    $statusCheckboxes.show().prop('checked', false);
+                    $statusActions.show();
+                    $editButton.hide();
                 });
-            });
-            
-            // Логика работы блока заполнения поля с авансом
+
+                $cancelButton.on('click', function () {
+                    $statusCheckboxes.hide();
+                    $statusActions.hide();
+                    $editButton.show();
+                    updateStatusDisplay(currentStatus);
+                });
+
+                $saveButton.on('click', function () {
+                    const selectedStatus = $statusCheckboxes.filter(':checked').closest('.status-item').data('status');
+                    if (!selectedStatus) {
+                        alert('Пожалуйста, выберите статус');
+                        return;
+                    }
+
+                    $.ajax({
+                        url: 'update_contract_status',
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrftoken
+                        },
+                        data: JSON.stringify({
+                            new_status: selectedStatus
+                        }),
+                        contentType: 'application/json',
+                        success: function (data) {
+                            if (data.success) {
+                                $statusCheckboxes.hide();
+                                $statusActions.hide();
+                                $editButton.show();
+                                updateStatusDisplay(selectedStatus);
+                                currentStatus = selectedStatus;
+                            } else {
+                                alert('Не удалось обновить статус');
+                            }
+                        },
+                        error: function () {
+                            alert('Произошла ошибка при обновлении статуса');
+                        }
+                    });
+                });
+
+                $statusList.on('change', '.status-checkbox', function () {
+                    $statusCheckboxes.not(this).prop('checked', false);
+                });
+            }
+
+            let currentStatus = '{{ contract.contract_status }}';
+            if (currentStatus) {
+                updateStatusDisplay(currentStatus);
+            }
+
+            // Инициализация обработчиков событий при загрузке страницы
+            initializeStatusEventListeners();
+
+
+
+
+
+
+
+            // Логика работы блока "Условия договора"
             
             var $contractAdvancePercent = $('#contract-advance-percent');
-            var $editAdvancePercentBtn = $('#edit-contract-advance-percent');
-            var $saveAdvancePercentBtn = $('#save-contract-advance-percent');
-            var $cancelAdvancePercentBtn = $('#cancel-contract-advance-percent');
+            var $contractIntermediatePaymentPercent = $('#contract-intermediate-payment-percent');
+            var $contractPostPaymentPercent = $('#contract-post-payment-percent');
+            var $contractPaymentDeadline = $('#contract-payment-deadline');
+            
+            var $editConditionBtn = $('#edit-contract-condition');
+            var $saveConditionBtn = $('#save-contract-condition');
+            var $cancelConditionBtn = $('#cancel-contract-condition');
 
             // Переменная для хранения начального значения поля
             var initialContractAdvancePercent = $contractAdvancePercent.val();
+            var initialContractIntermediatePaymentPercent = $contractIntermediatePaymentPercent.val();
+            var initialContractPostPaymentPercent = $contractPostPaymentPercent.val();
+            var initialContractPaymentDeadline = $contractPaymentDeadline.val();
 
-            $editAdvancePercentBtn.on('click', function () {
+            $editConditionBtn.on('click', function () {
                 initialContractAdvancePercent = $contractAdvancePercent.val();
+                initialContractIntermediatePaymentPercent = $contractIntermediatePaymentPercent.val();
+                initialContractPostPaymentPercent = $contractPostPaymentPercent.val();
+                initialContractPaymentDeadline = $contractPaymentDeadline.val();
                 $contractAdvancePercent.prop('readonly', false);
                 $contractAdvancePercent.prop('disabled', false);
-                $editAdvancePercentBtn.hide();
-                $saveAdvancePercentBtn.show();
-                $cancelAdvancePercentBtn.show();
+                $contractIntermediatePaymentPercent.prop('readonly', false);
+                $contractIntermediatePaymentPercent.prop('disabled', false);
+                $contractPostPaymentPercent.prop('readonly', false);
+                $contractPostPaymentPercent.prop('disabled', false);
+                $contractPaymentDeadline.prop('readonly', false);
+                $contractPaymentDeadline.prop('disabled', false);
+                $editConditionBtn.hide();
+                $saveConditionBtn.show();
+                $cancelConditionBtn.show();
             });
 
-            $cancelAdvancePercentBtn.on('click', function () {
+            $cancelConditionBtn.on('click', function () {
                 $contractAdvancePercent.val(initialContractAdvancePercent);
                 $contractAdvancePercent.prop('readonly', true);
                 $contractAdvancePercent.prop('disabled', true);
-                $editAdvancePercentBtn.show();
-                $saveAdvancePercentBtn.hide();
-                $cancelAdvancePercentBtn.hide();
+                $contractIntermediatePaymentPercent.val(initialContractIntermediatePaymentPercent);
+                $contractIntermediatePaymentPercent.prop('readonly', true);
+                $contractIntermediatePaymentPercent.prop('disabled', true);
+                $contractPostPaymentPercent.val(initialContractPostPaymentPercent);
+                $contractPostPaymentPercent.prop('readonly', true);
+                $contractPostPaymentPercent.prop('disabled', true);
+                $contractPaymentDeadline.val(initialContractPaymentDeadline);
+                $contractPaymentDeadline.prop('readonly', true);
+                $contractPaymentDeadline.prop('disabled', true);
+                $editConditionBtn.show();
+                $saveConditionBtn.hide();
+                $cancelConditionBtn.hide();
                 calculateAdvanceAmount();
+                calculateIntermediatePaymentAmount();
+                calculatePostPaymentAmount();
 
             });
 
-            $saveAdvancePercentBtn.on('click', function () {
-                var newValue = $contractAdvancePercent.val();
+            $saveConditionBtn.on('click', function () {
+                var newAdvancePercent = $contractAdvancePercent.val();
                 calculateAdvanceAmount();
+                var newIntermediatePaymentPercent = $contractIntermediatePaymentPercent.val();
+                calculateIntermediatePaymentAmount();
+                var newPostPaymentPercent = $contractPostPaymentPercent.val();
+                calculatePostPaymentAmount();
+                var newPaymentDeadline = $contractPaymentDeadline.val();
 
                 $.ajax({
-                    url: `update-contract-advance`,
+                    url: `update-contract-condition`,
                     method: 'POST',
                     headers: {
                         'X-CSRFToken': csrftoken
                     },
                     data: {
-                        new_advance: newValue
+                        new_advance: newAdvancePercent,
+                        new_intermediate_payment: newIntermediatePaymentPercent,
+                        new_post_payment: newPostPaymentPercent,
+                        new_payment_deadline: newPaymentDeadline
                     },
                     success: function (response) {
                         console.log('Received response:', response);
@@ -1646,237 +1525,15 @@
                             console.log('Contract updated successfully');
                             $contractAdvancePercent.prop('readonly', true);
                             $contractAdvancePercent.prop('disabled', true);
-                            $editAdvancePercentBtn.show();
-                            $saveAdvancePercentBtn.hide();
-                            $cancelAdvancePercentBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Ошибка',
-                                text: response.error,
-                            });
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        let errorMessage = 'Произошла ошибка при отправке запроса';
-                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                            errorMessage = xhr.responseJSON.error;
-                        }
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Ошибка',
-                            text: errorMessage,
-                        });
-                    }
-                });
-            });
-
-            // Логика работы блока заполнения поля с оплатой перед отгрузкой
-
-            var $contractIntermediatePaymentPercent = $('#contract-intermediate-payment-percent');
-            var $editIntermediatePaymentPercentBtn = $('#edit-contract-intermediate-payment-percent');
-            var $saveIntermediatePaymentPercentBtn = $('#save-contract-intermediate-payment-percent');
-            var $cancelIntermediatePaymentPercentBtn = $('#cancel-contract-intermediate-payment-percent');
-
-            // Переменная для хранения начального значения поля
-            var initialContractIntermediatePaymentPercent = $contractIntermediatePaymentPercent.val();
-
-            $editIntermediatePaymentPercentBtn.on('click', function () {
-                initialContractIntermediatePaymentPercent = $contractIntermediatePaymentPercent.val();
-                $contractIntermediatePaymentPercent.prop('readonly', false);
-                $contractIntermediatePaymentPercent.prop('disabled', false);
-                $editIntermediatePaymentPercentBtn.hide();
-                $saveIntermediatePaymentPercentBtn.show();
-                $cancelIntermediatePaymentPercentBtn.show();
-            });
-
-            $cancelIntermediatePaymentPercentBtn.on('click', function () {
-                $contractIntermediatePaymentPercent.val(initialContractIntermediatePaymentPercent);
-                $contractIntermediatePaymentPercent.prop('readonly', true);
-                $contractIntermediatePaymentPercent.prop('disabled', true);
-                $editIntermediatePaymentPercentBtn.show();
-                $saveIntermediatePaymentPercentBtn.hide();
-                $cancelIntermediatePaymentPercentBtn.hide();
-                calculateIntermediatePaymentAmount();
-
-            });
-
-            $saveIntermediatePaymentPercentBtn.on('click', function () {
-                var newValue = $contractIntermediatePaymentPercent.val();
-                calculateIntermediatePaymentAmount();
-
-                $.ajax({
-                    url: `update-contract-intermediate-payment`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: {
-                        new_intermediate_payment: newValue
-                    },
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
                             $contractIntermediatePaymentPercent.prop('readonly', true);
                             $contractIntermediatePaymentPercent.prop('disabled', true);
-                            $editIntermediatePaymentPercentBtn.show();
-                            $saveIntermediatePaymentPercentBtn.hide();
-                            $cancelIntermediatePaymentPercentBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Ошибка',
-                                text: response.error,
-                            });
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        let errorMessage = 'Произошла ошибка при отправке запроса';
-                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                            errorMessage = xhr.responseJSON.error;
-                        }
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Ошибка',
-                            text: errorMessage,
-                        });
-                    }
-                });
-            });
-            
-            // Логика работы блока заполнения поля с постоплатой
-
-            var $contractPostPaymentPercent = $('#contract-post-payment-percent');
-            var $editPostPaymentPercentBtn = $('#edit-contract-post-payment-percent');
-            var $savePostPaymentPercentBtn = $('#save-contract-post-payment-percent');
-            var $cancelPostPaymentPercentBtn = $('#cancel-contract-post-payment-percent');
-
-            // Переменная для хранения начального значения поля
-            var initialContractPostPaymentPercent = $contractPostPaymentPercent.val();
-
-            $editPostPaymentPercentBtn.on('click', function () {
-                initialContractPostPaymentPercent = $contractPostPaymentPercent.val();
-                $contractPostPaymentPercent.prop('readonly', false);
-                $contractPostPaymentPercent.prop('disabled', false);
-                $editPostPaymentPercentBtn.hide();
-                $savePostPaymentPercentBtn.show();
-                $cancelPostPaymentPercentBtn.show();
-            });
-
-            $cancelPostPaymentPercentBtn.on('click', function () {
-                $contractPostPaymentPercent.val(initialContractPostPaymentPercent);
-                $contractPostPaymentPercent.prop('readonly', true);
-                $contractPostPaymentPercent.prop('disabled', true);
-                $editPostPaymentPercentBtn.show();
-                $savePostPaymentPercentBtn.hide();
-                $cancelPostPaymentPercentBtn.hide();
-                calculatePostPaymentAmount();
-
-            });
-
-            $savePostPaymentPercentBtn.on('click', function () {
-                var newValue = $contractPostPaymentPercent.val();
-                calculatePostPaymentAmount();
-
-                $.ajax({
-                    url: `update-contract-post-payment`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: {
-                        new_post_payment: newValue
-                    },
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
                             $contractPostPaymentPercent.prop('readonly', true);
                             $contractPostPaymentPercent.prop('disabled', true);
-                            $editPostPaymentPercentBtn.show();
-                            $savePostPaymentPercentBtn.hide();
-                            $cancelPostPaymentPercentBtn.hide();
-                        } else {
-                            console.error('Error updating contract:', response.error);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Ошибка',
-                                text: response.error,
-                            });
-                        }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('AJAX error:', status, error);
-                        console.log('Response text:', xhr.responseText);
-                        let errorMessage = 'Произошла ошибка при отправке запроса';
-                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                            errorMessage = xhr.responseJSON.error;
-                        }
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Ошибка',
-                            text: errorMessage,
-                        });
-                    }
-                });
-            });
-            
-            // Логика работы блока заполнения поля со сроком оплаты
-            
-            var $contractPaymentDeadline = $('#contract-payment-deadline');
-            var $editPaymentDeadlineBtn = $('#edit-contract-payment-deadline');
-            var $savePaymentDeadlineBtn = $('#save-contract-payment-deadline');
-            var $cancelPaymentDeadlineBtn = $('#cancel-contract-payment-deadline');
-            
-            // Переменная для хранения начального значения поля
-            var initialContractPaymentDeadline = $contractPaymentDeadline.val();
-            
-            $editPaymentDeadlineBtn.on('click', function () {
-                initialContractPaymentDeadline = $contractPaymentDeadline.val();
-                $contractPaymentDeadline.prop('readonly', false);
-                $contractPaymentDeadline.prop('disabled', false);
-                $editPaymentDeadlineBtn.hide();
-                $savePaymentDeadlineBtn.show();
-                $cancelPaymentDeadlineBtn.show();
-            });
-            
-            $cancelPaymentDeadlineBtn.on('click', function () {
-                $contractPaymentDeadline.val(initialContractPaymentDeadline);
-                $contractPaymentDeadline.prop('readonly', true);
-                $contractPaymentDeadline.prop('disabled', true);
-                $editPaymentDeadlineBtn.show();
-                $savePaymentDeadlineBtn.hide();
-                $cancelPaymentDeadlineBtn.hide();
-            });
-            
-            $savePaymentDeadlineBtn.on('click', function () {
-                var newValue = $contractPaymentDeadline.val();
-                
-                $.ajax({
-                    url: `update-contract-payment-deadline`,
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrftoken
-                    },
-                    data: {
-                        new_payment_deadline: newValue
-                    },
-                    success: function (response) {
-                        console.log('Received response:', response);
-                        if (response.success) {
-                            console.log('Contract updated successfully');
                             $contractPaymentDeadline.prop('readonly', true);
                             $contractPaymentDeadline.prop('disabled', true);
-                            $editPaymentDeadlineBtn.show();
-                            $savePaymentDeadlineBtn.hide();
-                            $cancelPaymentDeadlineBtn.hide();
+                            $editConditionBtn.show();
+                            $saveConditionBtn.hide();
+                            $cancelConditionBtn.hide();
                         } else {
                             console.error('Error updating contract:', response.error);
                             Swal.fire({
@@ -1901,6 +1558,7 @@
                     }
                 });
             });
+            
         });
     </script>
     
@@ -1949,107 +1607,7 @@
     </script>
     
     <!-- скрипт для отображения статуса оплаты договора -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const editButton = document.getElementById('edit-contract-status');
-            const saveButton = document.getElementById('save-contract-status');
-            const cancelButton = document.getElementById('cancel-contract-status');
-            const statusList = document.getElementById('contract-status-list');
-            const statusActions = document.getElementById('status-actions');
-            const statusCheckboxes = statusList.querySelectorAll('.status-checkbox');
-            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-            function updateStatusDisplay(currentStatus) {
-                const statusItems = statusList.querySelectorAll('.status-item');
-                let currentReached = false;
-
-                statusItems.forEach(item => {
-                    const itemStatus = item.dataset.status;
-                    item.classList.remove('status-current', 'status-completed');
-
-                    if (itemStatus === currentStatus) {
-                        item.classList.add('status-current');
-                        currentReached = true;
-                    } else if (!currentReached) {
-                        item.classList.add('status-completed');
-                    }
-                });
-            }
-
-            function resetStatusDisplay() {
-                const statusItems = statusList.querySelectorAll('.status-item');
-                statusItems.forEach(item => {
-                    item.classList.remove('status-current', 'status-completed');
-                });
-            }
-
-            updateStatusDisplay('{{ contract.contract_status }}');
-
-            editButton.addEventListener('click', function () {
-                resetStatusDisplay();
-                statusCheckboxes.forEach(cb => {
-                    cb.style.display = 'inline';
-                    cb.checked = false;
-                });
-                statusActions.style.display = 'block';
-                editButton.style.display = 'none';
-            });
-
-            cancelButton.addEventListener('click', function () {
-                statusCheckboxes.forEach(cb => cb.style.display = 'none');
-                statusActions.style.display = 'none';
-                editButton.style.display = 'inline';
-                updateStatusDisplay('{{ contract.contract_status }}');
-            });
-
-            saveButton.addEventListener('click', function () {
-                const selectedCheckbox = Array.from(statusCheckboxes).find(cb => cb.checked);
-                if (!selectedCheckbox) {
-                    Swal.fire({
-                        title: 'Ошибка!',
-                        text: 'Пожалуйста, выберите статус',
-                        icon: 'error',
-                        confirmButtonText: 'OK'
-                    });
-                    return;
-                }
-                const selectedStatus = selectedCheckbox.closest('.status-item').dataset.status;
-
-                fetch('update_contract_status', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': csrfToken
-                    },
-                    body: JSON.stringify({
-                        new_status: selectedStatus
-                    })
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            statusCheckboxes.forEach(cb => cb.style.display = 'none');
-                            statusActions.style.display = 'none';
-                            editButton.style.display = 'inline';
-                            updateStatusDisplay(selectedStatus);
-                        } else {
-                            alert('Не удалось обновить статус');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Произошла ошибка при обновлении статуса');
-                    });
-            });
-
-            statusList.addEventListener('change', function (event) {
-                if (event.target.type === 'checkbox') {
-                    statusCheckboxes.forEach(cb => cb.checked = false);
-                    event.target.checked = true;
-                }
-            });
-        });
-    </script>
 
     <script type="text/javascript">
         {#$(document).ready(function() {#}

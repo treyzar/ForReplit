@@ -1,0 +1,57 @@
+<div>
+    <div id="content-related">
+        <div id="recent-actions-module">
+            {% if history_with_diff_contract %}
+
+                <div class="timeline">
+                    {% for history in history_with_diff_contract %}
+                        <div>
+                            {% if history.history_type == '~' %}
+                                <i class="fas fa-edit bg-gray text-xs"></i>
+                            {% elif history.history_type == '-' %}
+                                <i class="fas fa-trash bg-danger text-xs"></i>
+                            {% elif history.history_type == '+' %}
+                                <i class="fas fa-plus-circle bg-success text-xs"></i>
+                            {% endif %}
+
+                            <div class="timeline-item">
+                                <span class="time"><i class="fas fa-clock"></i> {{ history.record.history_date }}</span>
+                                <h4 class="timeline-header no-border">
+                                    {% if history.changes %}
+                                        <span class="mini quiet">Изменены поля:</span>
+                                        <span class="fw-normal">
+                                            {% for change in history.changes %}
+                                                <li>{{ change.field }}: <br> c "{{ change.old }}" на "{{ change.new }}" </li>
+                                                <br>
+                                            {% endfor %}
+                                        </span>
+                                    {% elif history.history_type != '~' %}
+                                        <span class="mini quiet">Фиксация изменений:</span>
+                                    {% else %}
+                                        <span class="mini quiet">Поля не были изменены</span>
+                                    {% endif %}
+                                </h4>
+                                {% if history.history_type != '-' %}
+                                    <div class="timeline-body">
+                                        {% if history.history_type == '+' %}
+                                            <p> Первоначальная фиксация </p>
+                                        {% else %}
+                                            <ul style="list-style: none; padding: 0;">
+                                                <li class="text-sm-end">Кем: {{ history.record.history_user }}</li>
+                                            </ul>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <div>
+                        <i class="fa fa-clock bg-gray"></i>
+                    </div>
+                </div>
+            {% else %}
+                <p>Изменений не было</p>
+            {% endif %}
+        </div>
+    </div>
+</div>

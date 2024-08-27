@@ -650,3 +650,301 @@ height:150px;
     height: 24px;
     font-size: 1em;
 }
+
+/* Отрицательные горизонтальные отступы */
+.mx-n1 {
+    margin-left: -0.25rem !important;
+    margin-right: -0.25rem !important;
+}
+
+.mx-n2 {
+    margin-left: -0.5rem !important;
+    margin-right: -0.5rem !important;
+}
+
+.mx-n3 {
+    margin-left: -0.75rem !important;
+    margin-right: -0.75rem !important;
+}
+
+.mx-n4 {
+    margin-left: -1rem !important;
+    margin-right: -1rem !important;
+}
+
+.mx-n5 {
+    margin-left: -1.25rem !important;
+    margin-right: -1.25rem !important;
+}
+
+/* Отрицательные вертикальные отступы */
+.my-n1 {
+    margin-top: -0.25rem !important;
+    margin-bottom: -0.25rem !important;
+}
+
+.my-n2 {
+    margin-top: -0.5rem !important;
+    margin-bottom: -0.5rem !important;
+}
+
+.my-n3 {
+    margin-top: -0.75rem !important;
+    margin-bottom: -0.75rem !important;
+}
+
+.my-n4 {
+    margin-top: -1rem !important;
+    margin-bottom: -1rem !important;
+}
+
+.my-n5 {
+    margin-top: -1.25rem !important;
+    margin-bottom: -1.25rem !important;
+}
+
+/* Отрицательные отступы со всех сторон */
+.m-n1 {
+    margin: -0.25rem !important;
+}
+
+.m-n2 {
+    margin: -0.5rem !important;
+}
+
+.m-n3 {
+    margin: -0.75rem !important;
+}
+
+.m-n4 {
+    margin: -1rem !important;
+}
+
+.m-n5 {
+    margin: -1.25rem !important;
+}
+
+/* Отрицательные отступы сверху */
+.mt-n1 {
+    margin-top: -0.25rem !important;
+}
+
+.mt-n2 {
+    margin-top: -0.5rem !important;
+}
+
+.mt-n3 {
+    margin-top: -0.75rem !important;
+}
+
+.mt-n4 {
+    margin-top: -1rem !important;
+}
+
+.mt-n5 {
+    margin-top: -1.25rem !important;
+}
+
+/* Отрицательные отступы снизу */
+.mb-n1 {
+    margin-bottom: -0.25rem !important;
+}
+
+.mb-n2 {
+    margin-bottom: -0.5rem !important;
+}
+
+.mb-n3 {
+    margin-bottom: -0.75rem !important;
+}
+
+.mb-n4 {
+    margin-bottom: -1rem !important;
+}
+
+.mb-n5 {
+    margin-bottom: -1.25rem !important;
+}
+
+.custom-btn {
+    padding: 0;
+    text-decoration: none;
+    color: #6c757d;
+    transition: color 0.3s ease;
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    text-align: left;
+}
+
+.custom-btn:hover {
+    color: #ec583e;
+}
+
+.custom-btn::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -5px;
+    width: 100%;
+    height: 1px;
+    background-color: #e0e0e0;
+}
+
+.exit-btn {
+    color: #ec583e;
+}
+
+.exit-btn:hover {
+    color: #d04d36;
+}
+
+.accordion-button:not(.collapsed) {
+    color: #000;
+    background-color: #f8f9fa;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .125);
+}
+
+.accordion-button:focus {
+    box-shadow: none;
+    border-color: rgba(0, 0, 0, .125);
+}
+
+.order-number {
+    font-weight: bold;
+}
+
+.accordion-button {
+    display: flex;
+    justify-content: space-between; /* Распределяет пространство между элементами */
+    align-items: center; /* Вертикально центрирует элементы */
+}
+
+.order-info {
+    flex: 1; /* Занимает всё доступное пространство слева */
+}
+
+.contract-status {
+    font-size: 0.8em; /* Размер шрифта */
+    padding: 0.2em 0.5em; /* Внутренние отступы */
+    border: 1px solid #ccc; /* Граница */
+    border-radius: 5px; /* Скругленные края */
+    background-color: #f8f9fa; /* Фон прямоугольника */
+}
+
+.contract-status-not-paid {
+    background-color: #ffcccc; /* Светло-красный для статуса "Не оплачено" */
+    border-color: #ff6666;
+}
+
+.contract-status-advance-paid {
+    background-color: #ffebcc; /* Светло-оранжевый для статуса "Аванс оплачен" */
+    border-color: #ffcc66;
+}
+
+.contract-status-intermediate-payment-received {
+    background-color: #ffffcc; /* Светло-желтый для статуса "Промежуточная оплата поступила" */
+    border-color: #ffff66;
+}
+
+.contract-status-fully-paid {
+    background-color: #ccffcc; /* Светло-зеленый для статуса "Полностью оплачен" */
+    border-color: #66ff66;
+}
+
+.action-card {
+    width: 50px;
+    height: 50px;
+    border: 1px solid #343a40;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.action-card i {
+    color: #343a40;
+    font-size: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.action-card:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border-color: #ec583e;
+}
+
+.action-card:hover i {
+    color: #ec583e;
+}
+
+.tooltip {
+    font-size: 0.8rem;
+}
+
+#calendarContainer {
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+/* Настройка переменных CSS FullCalendar */
+:root {
+    --fc-small-font-size: .85em;
+    --fc-page-bg-color: #fff;
+    --fc-neutral-bg-color: rgba(208, 208, 208, 0.3);
+    --fc-neutral-text-color: #808080;
+    --fc-border-color: #ddd;
+
+    --fc-button-text-color: #fff;
+    --fc-button-bg-color: #2C3E50;
+    --fc-button-border-color: #2C3E50;
+    --fc-button-hover-bg-color: #1e2b37;
+    --fc-button-hover-border-color: #1a252f;
+    --fc-button-active-bg-color: #1a252f;
+    --fc-button-active-border-color: #151e27;
+
+    --fc-event-bg-color: #009100;
+    --fc-event-border-color: #009100;
+    --fc-event-text-color: #fff;
+    --fc-event-selected-overlay-color: rgba(0, 0, 0, 0.25);
+
+    --fc-more-link-bg-color: #d0d0d0;
+    --fc-more-link-text-color: inherit;
+
+    --fc-event-resizer-thickness: 8px;
+    --fc-event-resizer-dot-total-width: 8px;
+    --fc-event-resizer-dot-border-width: 1px;
+
+    --fc-non-business-color: rgba(215, 215, 215, 0.3);
+    --fc-bg-event-color: rgb(143, 223, 130);
+    --fc-bg-event-opacity: 0.3;
+    --fc-highlight-color: rgba(188, 232, 241, 0.3);
+    --fc-today-bg-color: rgba(215, 215, 215, 0.7);
+    --fc-now-indicator-color: red;
+}
+
+/* Убираем синий цвет и подчеркивание для всех ссылок в календаре */
+.fc a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.fc-toolbar-title {
+    font-size: 1.2em !important;
+}
+
+.fc-button {
+    font-size: 0.8em !important;
+}
+
+.fc-event {
+    font-size: 0.8em;
+    cursor: pointer;
+}
+
+#ordersList {
+    max-height: 300px;
+    overflow-y: auto;
+}

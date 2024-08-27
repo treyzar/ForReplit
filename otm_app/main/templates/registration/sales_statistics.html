@@ -1,0 +1,105 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block title %}
+    Статистика продаж
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid mt-4 pb-3">
+        <!-- <div class="row">
+            <div class="col">
+                <nav aria-label="breadcrumb" class="rounded-3 p-3 mb-4">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/">Главная</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Профиль {{ user.username }} </li>
+                    </ol>
+                </nav>
+            </div>
+        </div> -->
+
+        <div class="row">
+            <div class="col-1 mx-4">
+                <h4 class="mb-4"></h4>
+                <div class="d-flex flex-column align-items-center">
+                    <div class="d-flex flex-column align-items-center">
+                        <div class="action-card mb-3 mt-5" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Клиенты">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="action-card mb-3" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Показатели">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="action-card mb-3" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Маркетинг план">
+                            <i class="fas fa-bullseye"></i>
+                        </div>
+                        <div class="action-card mb-3" data-bs-toggle="tooltip" data-bs-placement="right"
+                             title="Финансы">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-8">
+                <h4 class="text-muted mb-4">Статистика продаж</h4>
+                <canvas id="salesChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="col-2">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body text-center">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" class="rounded-circle" style="width: 100px; height: 100px;"
+                                 alt="Avatar"/>
+                        {% else %}
+                            <img src="{% static "images/emblem.png" %}" class="rounded-circle"
+                                 style="width: 100px; height: 100px;"
+                                 alt="Avatar"/>
+                        {% endif %}
+                        <h5 class="my-3">{{ user.first_name }} {{ user.last_name }}</h5>
+                        <!--<p class="text-muted mb-0 text-end">{{ user.post_job }}</p>
+                        <p class="text-muted mb-0 text-end">{{ user.departament }}</p> -->
+                        <div class="d-flex flex-column align-items-start">
+                            <a href="{% url 'profile_info' %}" class="btn btn-link custom-btn mx-2 mt-3 mb-2">Открыть
+                                профиль</a>
+                            <a href="{% url 'account' %}" class="btn btn-link custom-btn mx-2 mb-2">Мои заказы</a>
+                            <a href="{% url 'sales_statistics' %}" class="btn btn-link custom-btn mx-2 mb-2">Статистика
+                                продаж</a>
+                            <a href="#" class="btn btn-link custom-btn mx-2 mb-2">Календарь</a>
+                            <a href="#" class="btn btn-link custom-btn exit-btn mx-2 mt-3 mb-2">Выйти</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var ctx = document.getElementById('salesChart').getContext('2d');
+        var salesChart = new Chart(ctx, {
+            type: 'bar',  // или 'line', если хотите график в виде линии
+            data: {
+                labels: {{ months|safe }},
+                datasets: [{
+                    label: 'Продажи',
+                    data: {{ sales_count|safe }},
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
