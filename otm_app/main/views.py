@@ -1749,21 +1749,16 @@ class DeviceTableView(BaseDatatableView):
             )
         return qs
 
+    # def get_initial_queryset(self):
+    #     return TerminalInOrder.objects.filter(order_number__order_number=self.kwargs.get('order_number')).select_related('terminal')
+
     def get_initial_queryset(self):
-        return TerminalInOrder.objects.filter(order_number__order_number=self.kwargs.get('order_number')).select_related('terminal')
+        return TerminalInOrder.objects.filter(
+            order_number__order_number=self.kwargs.get('order_number')
+        ).select_related('terminal').only(
+            'id', 'terminal_number', 'terminal__rza_name_rod', 'terminal__rza_code'
+        )
 
-    # def prepare_results(self, qs):
-    #     data = []
-    #     for item in qs:
-    #         data.append({
-    #             'id': item.id,
-    #             'terminal_number': item.terminal_number,
-    #             'terminal': f'Терминал {item.terminal.rza_name_rod} Бреслер-0107.{item.terminal.rza_code}'
-    #         })
-    #     return data
-
-
-    # Потестить на скорость загрузки!
     def prepare_results(self, qs):
         data = qs.values(
             'id',

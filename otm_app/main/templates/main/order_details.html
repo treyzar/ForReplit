@@ -2052,68 +2052,68 @@
     </script>
 
     <script type="text/javascript">
-        $(document).ready(function() {
-            let table = null;
-
-            function initDataTable() {
-                if (!$.fn.DataTable.isDataTable('#device_table')) {
-                    table = $('#device_table').DataTable({
-                        "processing": true,
-                        "serverSide": true,
-                        "ajax": "{% url 'order_device_info' order_number=order.order_number %}",
-                        "columns": [
-                            {"data": "id"},
-                            {"data": "terminal_number"},
-                            {"data": "terminal"},
-                        ],
-                        "language": {
-                            url: '{% static "json/datatables_ru.json" %}',
-                        },
-                        "searching": true,
-                        "paging": true,
-                        "ordering": true,
-                        {#"info": true,#}
-                        "autoWidth": false,
-                        "responsive": true,
-                    })
-                } else {
-                    table.ajax.reload();
-                }
-            }
-
-            $('#DeviceInfo-tab').on('show.bs.tab', function (e) {
-                initDataTable();
-            })
-
-            initDataTable();
-        })
-
         {#$(document).ready(function() {#}
-        {#    var table = $('#device_table').DataTable({#}
-        {#    "processing": true,#}
-        {#    "serverSide": true,#}
-        {#    "ajax": "{% url 'order_device_info' order_number=order.order_number %}",#}
-        {#    "columns": [#}
-        {#        {"data": "id"},#}
-        {#        {"data": "terminal_number"},#}
-        {#        {"data": "terminal"},#}
-        {#    ],#}
-        {#    "language": {#}
-        {#        url: '{% static "json/datatables_ru.json" %}',#}
-        {#    },#}
-        {#    "searching": true,#}
-        {#    "paging": true,#}
-        {#    "ordering": true,#}
-        {#    "info": true,#}
-        {#    "autoWidth": false,#}
-        {#    "responsive": true,#}
-        {#    });#}
-        {#    #}
-        {#    // Обновление таблицы#}
+        {#    let table = null;#}
+        {##}
+        {#    function initDataTable() {#}
+        {#        if (!$.fn.DataTable.isDataTable('#device_table')) {#}
+        {#            table = $('#device_table').DataTable({#}
+        {#                "processing": true,#}
+        {#                "serverSide": false,#}
+        {#                "ajax": "{% url 'order_device_info' order_number=order.order_number %}",#}
+        {#                "columns": [#}
+        {#                    {"data": "id"},#}
+        {#                    {"data": "terminal_number"},#}
+        {#                    {"data": "terminal"},#}
+        {#                ],#}
+        {#                "language": {#}
+        {#                    url: '{% static "json/datatables_ru.json" %}',#}
+        {#                },#}
+        {#                "searching": true,#}
+        {#                "paging": true,#}
+        {#                "ordering": true,#}
+                        {#"info": true,#}
+        {#                "autoWidth": false,#}
+        {#                "responsive": true,#}
+        {#            })#}
+        {#        } else {#}
+        {#            table.ajax.reload();#}
+        {#        }#}
+        {#    }#}
+        {##}
         {#    $('#DeviceInfo-tab').on('show.bs.tab', function (e) {#}
-        {#        table.ajax.url("{% url 'order_device_info' order_number=order.order_number %}").load();#}
-        {#    });#}
-        {#\});#}
+        {#        initDataTable();#}
+        {#    })#}
+        {##}
+        {#    initDataTable();#}
+        {#/})#}
+
+        $(document).ready(function() {
+            var table = $('#device_table').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "ajax": "{% url 'order_device_info' order_number=order.order_number %}",
+            "columns": [
+                {"data": "id"},
+                {"data": "terminal_number"},
+                {"data": "terminal"},
+            ],
+            "language": {
+                url: '{% static "json/datatables_ru.json" %}',
+            },
+            "searching": true,
+            "paging": true,
+            "ordering": true,
+            "info": true,
+            "autoWidth": false,
+            "responsive": true,
+            });
+
+            // Обновление таблицы
+            $('#DeviceInfo-tab').on('show.bs.tab', function (e) {
+                table.ajax.url("{% url 'order_device_info' order_number=order.order_number %}").load();
+            });
+        });
     </script>
 
 {% endblock %}

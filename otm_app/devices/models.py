@@ -1,6 +1,10 @@
 from django.db import models
 from treebeard.mp_tree import MP_Node
 
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+from django.core.exceptions import ValidationError
+
 from datetime import datetime
 from users.models import User
 
@@ -372,6 +376,7 @@ class Parameter(MP_Node):
     name = models.CharField(max_length=350, verbose_name='Название')
     _is_leaf = models.BooleanField(default=True, db_column='is_leaf', verbose_name='Is Leaf')
     depth = models.PositiveIntegerField(editable=False, verbose_name='Глубина дерева')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания') # для сортировки в будущем
 
     node_order_by = ['name']
 
@@ -398,6 +403,15 @@ class Parameter(MP_Node):
             self._is_leaf = not self.get_children().exists()
             Parameter.objects.filter(pk=self.pk).update(_is_leaf=self._is_leaf)
 
+    def delete(self, *args, **kwargs):
+        #удаляем всех потомков
+        descendants = self.get_descendants()
+        for descendant in descendants:
+            descendant.delete()
+
+        #удаляем сам объект
+        super(Parameter, self).delete(*args, **kwargs)
+
     @classmethod
     def add_root(cls, **kwargs):
         instance = super().add_root(**kwargs)
@@ -411,6 +425,14 @@ class Parameter(MP_Node):
         self._is_leaf = False
         self.save()
         return child
+
+
+@receiver(post_delete, sender=Parameter)
+def update_parent_is_leaf_on_delete(sender, instance, **kwargs):
+    parent = instance.get_parent()
+    if parent and not parent.get_children().exists():
+        parent._is_leaf = True
+        parent.save()
 
 
 class ParameterValue(models.Model):

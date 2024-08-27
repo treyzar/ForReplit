@@ -1,5 +1,8 @@
 from django.contrib import admin
 from django.utils.html import format_html
+from django.contrib import messages
+from django.urls import reverse
+from django.core.exceptions import ValidationError
 
 from treebeard.admin import TreeAdmin
 from treebeard.forms import movenodeform_factory
@@ -208,6 +211,19 @@ class ParameterForm(movenodeform_factory(Parameter)):
         model = Parameter
         fields = ['name', 'device_rza']  # Исключаем _is_leaf из полей формы
 
+    def clean(self):
+        cleaned_data = super().clean()
+        parent_id = self.data.get('_ref_node_id')
+        if parent_id:
+            try:
+                parent = Parameter.objects.get(id=parent_id)
+                if cleaned_data.get('device_rza') != parent.device_rza:
+                    raise ValidationError(
+                        f"Серия терминала не соответствует '{parent.name}'. Выберите устройство '{parent.device_rza}'.")
+            except Parameter.DoesNotExist:
+                raise ValidationError("Указанный родительский узел не существует.")
+        return cleaned_data
+
 
 @admin.register(Parameter)
 class ParameterAdmin(TreeAdmin):
@@ -216,10 +232,16 @@ class ParameterAdmin(TreeAdmin):
     list_filter = ('device_rza', '_is_leaf')
     search_fields = ('name', 'device_rza__rza_code')
 
+    ordering = ['path']
+    actions = ['delete_selected']
+
     class Media:
-        js = ('admin/js/treebeard/toggle_tree.js',)
+        js = (
+            'js/admin/treebeard/toggle_tree.js',
+            'js/admin/treebeard/disable_drag_and_drop.js' #временно убираю Drag and Drop, т.к. не настроен
+        )
         css = {
-            'all': ('admin/css/treebeard/toggle_tree.css',)
+            'all': ('css/admin/treebeard/toggle_tree.css',)
         }
 
     def get_fields(self, request, obj=None):
@@ -229,14 +251,29 @@ class ParameterAdmin(TreeAdmin):
         return fields
 
     def save_model(self, request, obj, form, change):
-        if not change:  # Если это новый объект
-            obj._is_leaf = True  # По умолчанию новый объект - лист
-        super().save_model(request, obj, form, change)
+        try:
+            super().save_model(request, obj, form, change)
+            if obj.get_parent():
+                parent = obj.get_parent()
+                parent._is_leaf = False
+                parent.save()
+        except ValidationError as e:
+            self.message_user(request, str(e), level=messages.ERROR)
+
+        # if not change:  # Если это новый объект
+        #     obj._is_leaf = True  # По умолчанию новый объект без потомков
+        #     super().save_model(request, obj, form, change)
+        #
+        #     # Перемещаем элемент в начало списка дочерних элементов
+        #     if obj.get_parent():
+        #         obj.move(obj.get_parent(), pos='sorted-child')
+        # else:
+        #     super().save_model(request, obj, form, change)
 
         # Обновляем is_leaf для родительского узла
         if obj.get_parent():
             parent = obj.get_parent()
-            parent._is_leaf = False
+            parent._is_leaf = not parent.get_children().exists()
             parent.save()
 
     def is_leaf(self, obj):
@@ -258,6 +295,15 @@ class ParameterAdmin(TreeAdmin):
             queryset |= item.get_descendants()  # get_descendants - метод treebeard для получения всех потомков
 
         return queryset.distinct(), use_distinct
+
+    def delete_selected(self, request, queryset):
+        # Удаляем выбранные элементы и их потомков
+        for obj in queryset:
+            obj.delete()
+
+        self.message_user(request, "Выбранные элементы были удалены.")
+
+    delete_selected.short_description = "Удалить выбранные элементы"
 
 
 @admin.register(ParameterValue)
