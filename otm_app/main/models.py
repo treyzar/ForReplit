@@ -295,7 +295,7 @@ class Contract(models.Model):
                                           verbose_name='Сумма договора')
     payment_deadline_days = models.PositiveIntegerField(verbose_name='Срок оплаты (дней)', blank=True, null=True,
                                                         validators=[
-        MinValueValidator(1)
+        MinValueValidator(0)
     ])
     history_contract = HistoricalRecords()
 

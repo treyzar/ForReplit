@@ -1589,20 +1589,20 @@ def update_contract_condition(request, order_number):
             new_post_payment = int(new_post_payment) if new_post_payment is not None else None
             new_payment_deadline = int(new_payment_deadline) if new_payment_deadline is not None else None
         except ValueError:
-            return JsonResponse({'success': False, 'error': 'Введите корректное число'}, status=400)
+            return JsonResponse({'success': False, 'error': 'Введите корректное число, если поле не заполнено'}, status=400)
 
         if new_advance is not None:
-            max_advance = 100 - contract.intermediate_payment - contract.post_payment
+            max_advance = 100 - new_intermediate_payment - new_post_payment
             if new_advance > max_advance or new_advance < 0:
                 return JsonResponse({'success': False, 'error': 'Неверное значение аванса'}, status=400)
 
         if new_intermediate_payment is not None:
-            max_intermediate_payment = 100 - contract.advance - contract.post_payment
+            max_intermediate_payment = 100 - new_advance - new_post_payment
             if new_intermediate_payment > max_intermediate_payment or new_intermediate_payment < 0:
                 return JsonResponse({'success': False, 'error': 'Неверное значение промежуточной оплаты'}, status=400)
 
         if new_post_payment is not None:
-            max_post_payment = 100 - contract.advance - contract.intermediate_payment
+            max_post_payment = 100 - new_advance - new_intermediate_payment
             if new_post_payment > max_post_payment or new_post_payment < 0:
                 return JsonResponse({'success': False, 'error': 'Неверное значение постоплаты'}, status=400)
 
@@ -1620,7 +1620,7 @@ def update_contract_condition(request, order_number):
             return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
 
         if new_payment_deadline is not None:
-            validators_deadline = [MinValueValidator(1)]
+            validators_deadline = [MinValueValidator(0)]
             try:
                 for validator in validators_deadline:
                     validator(new_payment_deadline)
