@@ -1,4 +1,6 @@
 import os
+from decimal import Decimal, InvalidOperation
+
 import paramiko
 import logging
 
@@ -1530,7 +1532,12 @@ def update_contract_main(request, order_number):
         if new_date:
             defaults['contract_date'] = new_date
         if new_amount:
-            defaults['contract_amount'] = new_amount
+            try:
+                # Преобразуем строку в Decimal, удаляя все пробелы и сохраняя все десятичные знаки
+                amount_decimal = Decimal(new_amount.replace(' ', ''))
+                defaults['contract_amount'] = amount_decimal.quantize(Decimal('.01'))
+            except InvalidOperation:
+                return JsonResponse({'success': False, 'error': 'Неверный формат суммы контракта'}, status=400)
 
         contract, created = Contract.objects.get_or_create(order=order, defaults=defaults)
 
@@ -1540,7 +1547,12 @@ def update_contract_main(request, order_number):
             if new_date:
                 contract.contract_date = new_date
             if new_amount:
-                contract.contract_amount = new_amount
+                try:
+                    # Преобразуем строку в Decimal, удаляя все пробелы и сохраняя все десятичные знаки
+                    amount_decimal = Decimal(new_amount.replace(' ', ''))
+                    contract.contract_amount = amount_decimal.quantize(Decimal('.01'))
+                except InvalidOperation:
+                    return JsonResponse({'success': False, 'error': 'Неверный формат суммы контракта'}, status=400)
             contract.save()
 
         if intermediary_form.is_valid():
@@ -1558,7 +1570,8 @@ def update_contract_main(request, order_number):
             'success': True,
             'contract': {
                 'STATUS_CHOICES': status_choices,
-                'contract_status': contract_status
+                'contract_status': contract_status,
+                'contract_amount': str(contract.contract_amount)  # Добавляем сумму контракта в ответ
             }
         }
 
