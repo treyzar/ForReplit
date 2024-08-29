@@ -1640,7 +1640,7 @@ def update_contract_condition(request, order_number):
             except ValidationError as e:
                 return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
 
-            contract.payment_deadline = new_payment_deadline
+            contract.payment_deadline_days = new_payment_deadline
 
         # Обновляем значения
         if new_advance is not None:
@@ -1649,7 +1649,7 @@ def update_contract_condition(request, order_number):
             contract.intermediate_payment = new_intermediate_payment
         if new_post_payment is not None:
             contract.post_payment = new_post_payment
-
+        
         contract.save()
 
         return JsonResponse({'success': True})
