@@ -54,29 +54,37 @@
     <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
         <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="/">Главная</a></li>
-                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="{% url 'products' %}">Продукты</a></li>
-                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="{% url 'orders' %}">Управление заказами</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Детали заказа №{{ order.order_number }} <span class="text-danger text-sm">&nbsp;&nbsp;&nbsp;&nbsp;Эти пользователи также на странице заказа: </span><span id="otherUsernamesList" class="text-danger text-sm"></span></li>
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="/">Главная</a>
+                </li>
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary"
+                                               href="{% url 'products' %}">Продукты</a></li>
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary"
+                                               href="{% url 'orders' %}">Управление заказами</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Детали заказа №{{ order.order_number }} <span
+                        class="text-danger text-sm">&nbsp;&nbsp;&nbsp;&nbsp;Эти пользователи также на странице заказа: </span><span
+                        id="otherUsernamesList" class="text-danger text-sm"></span></li>
             </ol>
         </nav>
 
         <ul class="nav nav-tabs card-header-tabs" id="myTab" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="MainInfo-tab" data-bs-toggle="tab" data-bs-target="#MainInfo"
-                        type="button" role="tab" aria-controls="home" aria-selected="true" style="border-bottom-color: transparent">
+                        type="button" role="tab" aria-controls="home" aria-selected="true"
+                        style="border-bottom-color: transparent">
                     Основная информация
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="CommercialInfo-tab" data-bs-toggle="tab" data-bs-target="#CommercialInfo"
-                        type="button" role="tab" aria-controls="profile" aria-selected="false" style="border-bottom-color: transparent">
+                        type="button" role="tab" aria-controls="profile" aria-selected="false"
+                        style="border-bottom-color: transparent">
                     Коммерческая информация
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="DeviceInfo-tab" data-bs-toggle="tab" data-bs-target="#DeviceInfo"
-                        type="button" role="tab" aria-controls="contact" aria-selected="false" style="border-bottom-color: transparent">
+                        type="button" role="tab" aria-controls="contact" aria-selected="false"
+                        style="border-bottom-color: transparent">
                     Техническая информация
                 </button>
             </li>
@@ -104,28 +112,35 @@
                                     </div>
                                     <div class="text-end">
                                         <div class="pb-2">
-                                            <button class="btn btn-primary btn-sm" hx-get="{% url 'order_edit' order.order_number %}"
+                                            <button class="btn btn-primary btn-sm"
+                                                    hx-get="{% url 'order_edit' order.order_number %}"
                                                     hx-target="#dialogEditOrder">
                                                 <i class="fa-regular fa-pen-to-square"></i> редактировать
                                             </button>
                                             <a class="btn btn-secondary btn-sm">
                                                 <i class="fa-solid fa-print"></i> печать
                                             </a>
-                                            <a class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#HistoryChangesOrder">
+                                            <a class="btn btn-secondary btn-sm" data-bs-toggle="modal"
+                                               data-bs-target="#HistoryChangesOrder">
                                                 <i class="fa-solid fa-clock-rotate-left"></i>
                                             </a>
                                         </div>
                                         <p class="mb-0">Дата
-                                            отправки в производство: {{ order.start_date | default_if_none:"не установлена" }} </p>
+                                            отправки в
+                                            производство: {{ order.start_date | default_if_none:"не установлена" }} </p>
                                     </div>
                                 </div>
 
                                 <ul id="progressbar-2"
                                     class="d-flex justify-content-between mx-0 mt-0 px-0 pt-0 pb-2">
-                                    <li class="step0 active text-center" id="step1" style="animation-direction: reverse;"></li>
-                                    <li class="step0 active text-center" id="step2" style="animation-direction: reverse;"></li>
-                                    <li class="step0 active text-center" id="step3" style="animation-direction: reverse;"></li>
-                                    <li class="step0 text-center text-muted text-end" id="step4" style="animation-direction: reverse;"></li>
+                                    <li class="step0 active text-center" id="step1"
+                                        style="animation-direction: reverse;"></li>
+                                    <li class="step0 active text-center" id="step2"
+                                        style="animation-direction: reverse;"></li>
+                                    <li class="step0 active text-center" id="step3"
+                                        style="animation-direction: reverse;"></li>
+                                    <li class="step0 text-center text-muted text-end" id="step4"
+                                        style="animation-direction: reverse;"></li>
                                 </ul>
 
                                 <div class="d-flex justify-content-between">
@@ -178,7 +193,9 @@
                                             <label class="col-sm-3 col-form-label">Филиалы:</label>
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
-                                                       aria-label="readonly input example" readonly>{% for affiliate in order.affiliates.all %}{{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for affiliate in order.affiliates.all %}
+                                                    {{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -186,7 +203,9 @@
                                             <label class="col-sm-3 col-form-label">Отделы:</label>
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example" readonly>{% for division in order.divisions.all %}{{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for division in order.divisions.all %}
+                                                    {{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -196,7 +215,9 @@
                                             <label class="col-sm-3 col-form-label">Объекты:</label>
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example" readonly>{% for object in order.objects_order.all %}{{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for object in order.objects_order.all %}
+                                                    {{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -206,7 +227,9 @@
                                             <label class="col-sm-3 col-form-label">Оборудование:</label>
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example" readonly>{% for equipment in order.equipments.all %}{{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for equipment in order.equipments.all %}
+                                                    {{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -214,7 +237,9 @@
                                             <label class="col-sm-3 col-form-label">Виды работ:</label>
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example" readonly>{% for work in order.works.all %}{{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for work in order.works.all %}
+                                                    {{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -232,7 +257,9 @@
                                             <label class="col-sm-3 col-form-label">Участники запроса:</label>
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example" readonly>{% for pq in order.pqs.all %}{{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for pq in order.pqs.all %}
+                                                    {{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -243,7 +270,7 @@
                                             <div class="col-sm-12">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example" readonly
-                                                            style="height:300px;">{{ order.note | default_if_none:"" }}
+                                                          style="height:300px;">{{ order.note | default_if_none:"" }}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -256,7 +283,8 @@
                 </div>
             </div>
 
-            <div class="tab-pane fade" id="CommercialInfo" role="tabpanel" aria-labelledby="CommercialInfo-tab" style="width:100%;">
+            <div class="tab-pane fade" id="CommercialInfo" role="tabpanel" aria-labelledby="CommercialInfo-tab"
+                 style="width:100%;">
                 <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
                     <div class="card card-stepper text-black" style="border-radius: 6px 6px 6px 6px">
                         <div class="card-body pt-3">
@@ -315,10 +343,11 @@
                                                 <div class="col-sm-9">
                                                     <div class="input-group">
                                                         <input id="contract-amount" class="form-control" type="text"
-                                                           step="0.01" min="0" max="10000000000000" placeholder="0.00"
-                                                           value="{{ contract.contract_amount | default_if_none:''|floatformat:2 }}"
-                                                           aria-label="disabled readonly input example" readonly
-                                                           disabled>
+                                                               step="0.01" min="0" max="10000000000000"
+                                                               placeholder="0.00"
+                                                               value="{{ contract.contract_amount | default_if_none:''|floatformat:2 }}"
+                                                               aria-label="disabled readonly input example" readonly
+                                                               disabled>
                                                         <span class="input-group-text">₽</span>
                                                     </div>
                                                 </div>
@@ -331,7 +360,7 @@
                                                            value="{{ order.intermediary | default_if_none:"" }}"
                                                            aria-label="readonly input example" readonly disabled>
                                                     <form id="order-intermediary-select" class="form-control"
-                                                            style="display: none;">
+                                                          style="display: none;">
                                                         {{ intermediary_form.intermediary|as_crispy_field }}
                                                     </form>
                                                 </div>
@@ -386,8 +415,10 @@
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <div class="input-group">
-                                                        <input id="contract-advance-amount" class="form-control" type="text"
-                                                               step="0.01" min="0" max="10000000000000" placeholder="0.00"
+                                                        <input id="contract-advance-amount" class="form-control"
+                                                               type="text"
+                                                               step="0.01" min="0" max="10000000000000"
+                                                               placeholder="0.00"
                                                                value="" aria-label="disabled readonly input example"
                                                                readonly disabled>
                                                         <span class="input-group-text">₽</span>
@@ -401,7 +432,8 @@
                                                 <label class="col-sm-3 col-form-label">Оплата перед отгрузкой:</label>
                                                 <div class="col-sm-3">
                                                     <div class="input-group">
-                                                        <input id="contract-intermediate-payment-percent" class="form-control"
+                                                        <input id="contract-intermediate-payment-percent"
+                                                               class="form-control"
                                                                type="number" min="0" max="100"
                                                                value="{{ contract.intermediate_payment | default_if_none:'' }}"
                                                                aria-label="disabled readonly input example" readonly
@@ -413,8 +445,10 @@
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <div class="input-group">
-                                                        <input id="contract-intermediate-payment-amount" class="form-control" type="text"
-                                                               step="0.01" min="0" max="10000000000000" placeholder="0.00"
+                                                        <input id="contract-intermediate-payment-amount"
+                                                               class="form-control" type="text"
+                                                               step="0.01" min="0" max="10000000000000"
+                                                               placeholder="0.00"
                                                                value="" aria-label="disabled readonly input example"
                                                                readonly disabled>
                                                         <span class="input-group-text">₽</span>
@@ -440,8 +474,10 @@
                                                 </div>
                                                 <div class="col-sm-4">
                                                     <div class="input-group">
-                                                        <input id="contract-post-payment-amount" class="form-control" type="text"
-                                                               step="0.01" min="0" max="10000000000000" placeholder="0.00"
+                                                        <input id="contract-post-payment-amount" class="form-control"
+                                                               type="text"
+                                                               step="0.01" min="0" max="10000000000000"
+                                                               placeholder="0.00"
                                                                value="" aria-label="disabled readonly input example"
                                                                readonly disabled>
                                                         <span class="input-group-text">₽</span>
@@ -460,7 +496,8 @@
                                                                value="{{ contract.payment_deadline_days | default_if_none:'' }}"
                                                                aria-label="disabled readonly input example" readonly
                                                                disabled>
-                                                        <span class="input-group-text"><i class="fa-regular fa-calendar"></i></span>
+                                                        <span class="input-group-text"><i
+                                                                class="fa-regular fa-calendar"></i></span>
                                                     </div>
                                                 </div>
                                                 <div class="col-sm-1 p-0">
@@ -563,7 +600,7 @@
                             <!-- Блок "Спецификация оборудования" -->
                             <h5 class="mt-1 pb-3 pt-3 border-bottom">
                                 <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
-                                   data-bs-target="#addNewDeviceToOrder">
+                                        data-bs-target="#addNewDeviceToOrder">
                                     <i class="fa-solid fa-plus"></i>
                                 </button>
                                 Спецификация оборудования
@@ -589,7 +626,11 @@
                                             <tr>
                                                 <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
                                                 <td>
-                                                   Шкаф {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}{% if not forloop.last %}, {% endif %}{% endfor %} Бреслер-0117{% for key in group.new_key %}{% for item in key %}{% if item not in "None" %}{% if "" != item %}.{{ item }}{% endif %}{% endif %}{% endfor %}{% endfor %}
+                                                    Шкаф {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}
+                                                    {% if not forloop.last %}, {% endif %}{% endfor %}
+                                                    Бреслер-0117{% for key in group.new_key %}{% for item in key %}
+                                                    {% if item not in "None" %}{% if "" != item %}.{{ item }}{% endif %}
+                                                    {% endif %}{% endfor %}{% endfor %}
                                                 </td>
                                                 <td class="text-center">
                                                     {{ group.cabinets|length }} шт.
@@ -616,33 +657,36 @@
                                         {% endfor %}
                                         {% regroup terminal_in_order by terminal.terminal.all.0 as terminal_groups %}
                                         {% for group in grouped_terminals %}
-                                            {% if group.terminal_in_cab not in "Y"%}
-                                            <tr>
-                                                <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
-                                                <td>
-                                                   Терминал {{ group.rza_names_rod }} Бреслер-0107.{{ group.key.0 }}{% if group.terminal_mod is not None %}.{{ group.terminal_mod }}{% endif %}</td>
-                                                <td class="text-center">
-                                                    {{ group.terminals|length }} шт.
-                                                </td>
-                                                <td class="text-center">
-                                                    {{ group.price_per_terminal|default_if_none:"0.00" }}
-                                                </td>
-                                                <td class="text-center">
-                                                    {{ group.total_price_terminal|default_if_none:"0.00" }}
-                                                </td>
-                                                <td>
-                                                    <a class="btn btn-sm btn btn-outline-dark text-center"
-                                                       title="Редактировать">
-                                                        <i class="fa-solid fa-pen-to-square"></i>
-                                                    </a>
-                                                </td>
-                                                <td>
-                                                    <a class="btn btn-sm btn btn-outline-dark text-center"
-                                                       title="Удалить">
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </a>
-                                                </td>
-                                            </tr>
+                                            {% if group.terminal_in_cab not in "Y" %}
+                                                <tr>
+                                                    <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
+                                                    <td>
+                                                        Терминал {{ group.rza_names_rod }}
+                                                        Бреслер-0107.{{ group.key.0 }}
+                                                        {% if group.terminal_mod is not None %}.
+                                                            {{ group.terminal_mod }}{% endif %}</td>
+                                                    <td class="text-center">
+                                                        {{ group.terminals|length }} шт.
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {{ group.price_per_terminal|default_if_none:"0.00" }}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {{ group.total_price_terminal|default_if_none:"0.00" }}
+                                                    </td>
+                                                    <td>
+                                                        <a class="btn btn-sm btn btn-outline-dark text-center"
+                                                           title="Редактировать">
+                                                            <i class="fa-solid fa-pen-to-square"></i>
+                                                        </a>
+                                                    </td>
+                                                    <td>
+                                                        <a class="btn btn-sm btn btn-outline-dark text-center"
+                                                           title="Удалить">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
                                             {% endif %}
                                         {% endfor %}
                                         {% regroup panel_in_order by panel.panel.all.0 as panel_groups %}
@@ -650,7 +694,12 @@
                                             <tr>
                                                 <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
                                                 <td>
-                                                   Панель {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}{% if not forloop.last %}, {% endif %}{% endfor %} Бреслер-0127{% for key in group.new_key %}{% for item in key %}{% if "" != item %}.{{ item }}{% endif %}{% endfor %}{% endfor %}
+                                                    Панель
+                                                    {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}
+                                                        {% if not forloop.last %}, {% endif %}{% endfor %} Бреслер-0127
+                                                    {% for key in group.new_key %}
+                                                        {% for item in key %}{% if "" != item %}.{{ item }}{% endif %}
+                                                        {% endfor %}{% endfor %}
                                                 </td>
                                                 <td class="text-center">
                                                     {{ group.panels|length }} шт.
@@ -700,7 +749,7 @@
                                                     <th style="width: 2%">№</th>
                                                     <th style="width: 10%">Номер терминала</th>
                                                     <th style="width: 50%">Название устройства</th>
-{#                                                    <th style="width: 5%"></th>#}
+                                                    <th style="width: 5%"></th>
                                                 </tr>
                                                 </thead>
                                                 <tbody>
@@ -742,13 +791,15 @@
     </div>
 
     <!-- Модальное окно истории изменений в заказе -->
-    <div class="modal fade" {% block modal-history %} id="HistoryChangesOrder" {% endblock modal-history %} tabindex="-1"
+    <div class="modal fade" {% block modal-history %} id="HistoryChangesOrder" {% endblock modal-history %}
+         tabindex="-1"
          aria-labelledby="HistoryChangesOrderModal" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="HistoryChangesOrderModal">
-                        {% block modal-title %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp; История изменений {% endblock modal-title %}
+                        {% block modal-title %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp; История
+                            изменений {% endblock modal-title %}
                     </h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -758,15 +809,17 @@
             </div>
         </div>
     </div>
-    
+
     <!-- Модальное окно истории изменений в контракте -->
-    <div class="modal fade" {% block modal-history-contract %} id="HistoryChangesContract" {% endblock modal-history-contract %} tabindex="-1"
+    <div class="modal fade" {% block modal-history-contract %}
+         id="HistoryChangesContract" {% endblock modal-history-contract %} tabindex="-1"
          aria-labelledby="HistoryChangesContractModal" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="HistoryChangesContractModal">
-                        {% block modal-title-contract %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp; История изменений {% endblock modal-title-contract %}
+                        {% block modal-title-contract %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp;
+                            История изменений {% endblock modal-title-contract %}
                     </h1>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -786,7 +839,8 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form action="{% url 'upload_file' order.order_number %}" method="post" enctype="multipart/form-data">
+                    <form action="{% url 'upload_file' order.order_number %}" method="post"
+                          enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="mb-3">
                             <label for="fileInput" class="form-label">Выберите файлы для загрузки:</label>
@@ -874,11 +928,11 @@
                     username: authenticatedUsername,
                 })
             );
-            
+
             // Отправка запроса на получение имен пользователей, которые уже находятся на странице редактирования заказа
             sendInitialUsernamesRequest();
         };
-        
+
         // Обработчик события при получении сообщения от сервера
         socket.onmessage = function (event) {
             const data = JSON.parse(event.data);
@@ -986,7 +1040,7 @@
             );
         });
     </script>
-    
+
     <!-- статус бар во вкладке "Основная информация" -->
     <script>
         function updateProgressBar(orderStatus) {
@@ -1075,11 +1129,43 @@
         const orderStatus = document.getElementById("order_status").dataset.orderStatus;
         updateProgressBar(orderStatus);
     </script>
-    
+
     <!-- заполнение полей в блоках "Договор" и "Условия оплаты" во вкладке Коммерческая информация -->
     <script>
         $(document).ready(function () {
             const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            $('#id_intermediary').select2({
+                theme: 'bootstrap-5',
+                width: "100%",
+                dropdownParent: $('#id_intermediary').parent(),
+                placeholder: 'Выберите Посредника... ',
+                minimumInputLength: 1,
+                allowClear: true,
+                ajax: {
+                    url: 'get_intermediary',
+                    dataType: 'json',
+                    type: "GET",
+                    delay: 250,
+                    processResults: function (data) {
+                        return {
+                            results: $.map(data, function (item) {
+                                return {id: item.id, text: item.intermediary};
+                            })
+                        };
+                    }
+                },
+                templateResult: function (data) {
+                    if (data.loading) {
+                        return "Loading...";
+                    }
+                    return data.text;
+                },
+                dropdownCssClass: "bigdrop",
+                escapeMarkup: function (m) {
+                    return m;
+                }
+            });
 
             // Логика работы блока расчёта суммы аванса, оплаты перед отгрузкой и постоплаты от числа процентов
 
@@ -1134,7 +1220,7 @@
 
             // Обработчики событий
             contractAmount.addEventListener('input', function () {
-            //    formatInputValue(this);
+                //    formatInputValue(this);
                 calculateAdvanceAmount();
                 calculateIntermediatePaymentAmount();
                 calculatePostPaymentAmount();
@@ -1149,6 +1235,9 @@
             calculateIntermediatePaymentAmount();
             calculatePostPaymentAmount();
 
+            // Глобальная переменная для отслеживания текущего статуса
+            var currentStatus = '{{ contract.contract_status }}';
+
             // Логика работы блока заполнения поля с номером договора
 
             var $contractNumber = $('#contract-number');
@@ -1159,7 +1248,7 @@
             var $editBtn = $('#edit-contract-main');
             var $saveBtn = $('#save-contract-main');
             var $cancelBtn = $('#cancel-contract-main');
-            
+
             // Переменная для хранения начального значения поля
             var initialContractNumber = $contractNumber.val();
             var initialContractDate = $contractDate.val();
@@ -1167,7 +1256,7 @@
             var initialOrderIntermediary = $orderIntermediary.val();
             var $orderIntermediarySelect = $('#order-intermediary-select')
             var initialOrderShipDate = $orderShipDate.val();
-            
+
             $editBtn.on('click', function () {
                 initialContractNumber = $contractNumber.val();
                 initialContractDate = $contractDate.val();
@@ -1216,7 +1305,7 @@
                 var data = {
                     new_number: $contractNumber.val(),
                     new_date: $contractDate.val(),
-                    new_amount: $contractAmount.val(),
+                    new_amount: parseFormattedNumber($contractAmount.val()).toString(), // Удаляем пробелы и преобразуем в строку
                     new_ship_date: $orderShipDate.val()
                 };
 
@@ -1225,7 +1314,7 @@
                 $.each(formDataArray, function () {
                     data[this.name] = this.value;
                 });
-                
+
                 $.ajax({
                     url: `update-contract-main`,
                     method: 'POST',
@@ -1252,11 +1341,26 @@
                             $saveBtn.hide();
                             $cancelBtn.hide();
 
+                            // Обновляем отображаемую сумму контракта
+                            if (response.contract.contract_amount) {
+                                $contractAmount.val(formatNumberWithSpaces(response.contract.contract_amount));
+                            }
+
                             // Обновляем статусы контракта
                             updateContractStatuses(response.contract);
+
+                            // Обновляем глобальную переменную currentStatus
+                            currentStatus = response.contract.contract_status;
+
+                            // Переинициализируем обработчики событий для статусов
+                            initializeStatusEventListeners();
                         } else {
                             console.error('Error updating contract:', response.error);
-                            alert('Произошла ошибка при обновлении договора');
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Ошибка',
+                                text: 'Произошла ошибка при обновлении договора',
+                            });
                         }
                     },
                     error: function (xhr, status, error) {
@@ -1273,38 +1377,6 @@
                         });
                     }
                 });
-            });
-
-            $('#id_intermediary').select2({
-                theme: 'bootstrap-5',
-                width: "100%",
-                dropdownParent: $('#id_intermediary').parent(),
-                placeholder: 'Выберите Посредника... ',
-                minimumInputLength: 1,
-                allowClear: true,
-                ajax: {
-                    url: 'get_intermediary',
-                    dataType: 'json',
-                    type: "GET",
-                    delay: 250,
-                    processResults: function (data) {
-                        return {
-                            results: $.map(data, function (item) {
-                                return {id: item.id, text: item.intermediary};
-                            })
-                        };
-                    }
-                },
-                templateResult: function (data) {
-                    if (data.loading) {
-                        return "Loading...";
-                    }
-                    return data.text;
-                },
-                dropdownCssClass: "bigdrop",
-                escapeMarkup: function (m) {
-                    return m;
-                }
             });
 
             function updateContractStatuses(contract) {
@@ -1374,6 +1446,12 @@
                 const $statusActions = $('#status-actions');
                 const $statusCheckboxes = $statusList.find('.status-checkbox');
 
+                // Удаляем предыдущие обработчики событий
+                $editButton.off('click');
+                $cancelButton.off('click');
+                $saveButton.off('click');
+                $statusList.off('change', '.status-checkbox');
+
                 $editButton.on('click', function () {
                     resetStatusDisplay();
                     $statusCheckboxes.show().prop('checked', false);
@@ -1390,8 +1468,13 @@
 
                 $saveButton.on('click', function () {
                     const selectedStatus = $statusCheckboxes.filter(':checked').closest('.status-item').data('status');
+                    console.log('Selected status:', selectedStatus);
                     if (!selectedStatus) {
-                        alert('Пожалуйста, выберите статус');
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Предупреждение',
+                            text: 'Пожалуйста выберите статус',
+                        });
                         return;
                     }
 
@@ -1413,11 +1496,19 @@
                                 updateStatusDisplay(selectedStatus);
                                 currentStatus = selectedStatus;
                             } else {
-                                alert('Не удалось обновить статус');
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Ошибка',
+                                    text: 'Не удалось обновить статус',
+                                });
                             }
                         },
                         error: function () {
-                            alert('Произошла ошибка при обновлении статуса');
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Ошибка',
+                                text: 'Произошла ошибка при обновлении статуса',
+                            });
                         }
                     });
                 });
@@ -1427,27 +1518,21 @@
                 });
             }
 
-            let currentStatus = '{{ contract.contract_status }}';
-            if (currentStatus) {
-                updateStatusDisplay(currentStatus);
-            }
-
             // Инициализация обработчиков событий при загрузке страницы
-            initializeStatusEventListeners();
-
-
-
-
-
-
+            $(document).ready(function () {
+                if (currentStatus) {
+                    updateStatusDisplay(currentStatus);
+                }
+                initializeStatusEventListeners();
+            });
 
             // Логика работы блока "Условия договора"
-            
+
             var $contractAdvancePercent = $('#contract-advance-percent');
             var $contractIntermediatePaymentPercent = $('#contract-intermediate-payment-percent');
             var $contractPostPaymentPercent = $('#contract-post-payment-percent');
             var $contractPaymentDeadline = $('#contract-payment-deadline');
-            
+
             var $editConditionBtn = $('#edit-contract-condition');
             var $saveConditionBtn = $('#save-contract-condition');
             var $cancelConditionBtn = $('#cancel-contract-condition');
@@ -1558,10 +1643,10 @@
                     }
                 });
             });
-            
+
         });
     </script>
-    
+
     <!-- таймер обратного отсчёта для срока оплаты -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -1605,7 +1690,7 @@
             updateRemainingDays();
         });
     </script>
-    
+
     <!-- скрипт для отображения статуса оплаты договора -->
 
 
