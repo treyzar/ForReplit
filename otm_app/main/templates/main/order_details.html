@@ -1657,9 +1657,7 @@
 
             function updateRemainingDays() {
                 const shipDate = new Date(shipDateInput.value);
-                console.log(shipDate);
                 const paymentDeadlineDays = parseInt(paymentDeadlineInput.value, 10);
-                console.log(paymentDeadlineDays);
 
                 if (!isNaN(shipDate.getTime()) && !isNaN(paymentDeadlineDays)) {
                     const paymentDate = new Date(shipDate);
