@@ -1,0 +1,362 @@
+{% extends 'main/base.html' %}
+{% block title %}
+    Подразделения филиалов
+{% endblock %}
+{% block content %}
+    {% load static %}
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+        <div class="d-flex justify-content-between align-items-center border-bottom">
+            <h2 class="pb-2">Подразделения филиалов</h2>
+            <div>
+                <button id="addDivisionBtn" class="btn btn-primary btn-sm">Добавить
+                </button>
+                <button id="deleteSelectedDivisionBtn" class="btn btn-danger btn-sm" style="display: none;">Удалить выбранные
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+            <table id="division_table" class="table table-striped table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                <thead class="table-dark table-primary">
+                <tr>
+                    <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallDivision"/></th>
+                    <th style="width: 5%">id</th>
+                    <th style="width: 63%">Подразделение</th>
+                    <th style="width: 20%">Филиал</th>
+                    <th style="width: 10%; text-align: center;"></th>
+                </tr>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Новое модальное окно для добавления подразделения -->
+    <div class="modal fade" id="addDivisionModal" tabindex="-1" aria-labelledby="addDivisionModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addDivisionModalLabel">Добавить новое подразделение</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addForm">
+                        <div class="mb-3">
+                            <label for="newDivisionName" class="form-label">Название подразделения</label>
+                            <input type="text" class="form-control" id="newDivisionName" name="division" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newDivisionAffiliate" class="form-label">Филиал</label>
+                            <select class="form-select" id="newDivisionAffiliate" name="affiliate">
+                                {% for affiliate in affiliates %}
+                                    <option value="{{ affiliate.id }}">{{ affiliate.affiliate }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveNewDivision">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для редактирования -->
+    <div class="modal fade" id="editDivision" tabindex="-1" aria-labelledby="editDivisionLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editDivisionLabel">Редактировать подразделение</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editDivisionForm">
+                        <input type="hidden" id="editDivisionId" name="id">
+                        <div class="mb-3">
+                            <label for="editDivisionName" class="form-label">Название подразделения</label>
+                            <input type="text" class="form-control" id="editDivisionName" name="division" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editDivisionAffiliate" class="form-label">Филиал</label>
+                            <select class="form-select" id="editDivisionAffiliate" name="affiliate">
+                                {% for affiliate in affiliates %}
+                                    <option value="{{ affiliate.id }}">{{ affiliate.affiliate }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveEditDivision">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% block extra_js %}
+        <script>
+            $(document).ready(function () {
+                var divisionTable = $('#division_table').DataTable({
+                    serverSide: true,
+                    processing: true,
+                    ajax: {
+                        url: 'directory_divisions/divisions_data',
+                        type: 'GET',
+                        data: function (d) {
+                            d.page = (d.start / d.length) + 1;
+                            d.length = d.length;
+                        }
+                    },
+                    columns: [
+                        {
+                            data: null,
+                            render: function (data, type, row) {
+                                return '<div style="text-align: center;"><input type="checkbox" class="division-checkbox" data-id="' + row.id + '"></div>';
+                            },
+                            orderable: false
+                        },
+                        {data: 'id'},
+                        {data: 'division'},
+                        {data: 'affiliate'},
+                        {
+                            data: null,
+                            render: function (data, type, row) {
+                                return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-division-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                    '<button class="btn btn-sm btn-outline-dark text-center delete-division-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
+                            }
+                        }
+                    ],
+                    order: [],
+                    select: true,
+                    autoWidth: false,
+                    dom: 'lBfrtip',
+                    "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                    "iDisplayLength": 10,
+                    language: {
+                        url: '{% static "json/datatables_ru.json" %}',
+                    },
+                });
+
+                // Обработчик для кнопки "Добавить"
+                $('#addDivisionBtn').click(function() {
+                    $('#addDivisionModal').modal('show');
+                });
+
+                // Обработка сохранения нового филиала
+                $('#saveNewDivision').click(function () {
+                    var formData = new FormData($('#addForm')[0]);
+                    fetch('/add-division-directory/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            $('#addDivisionModal').modal('hide');
+                            divisionTable.ajax.reload(null, false);
+                            Swal.fire(
+                                'Сохранено!',
+                                'Новое подразделение успешно добавлено.',
+                                'success'
+                            );
+                        } else {
+                            Swal.fire(
+                                'Ошибка!',
+                                data.error,
+                                'error'
+                            );
+                        }
+                    });
+                });
+                
+                // Функция для обновления видимости кнопки "Удалить выбранные"
+                function updateDeleteButtonDivisionVisibility() {
+                    var checkedBoxes = $('.division-checkbox:checked').length;
+                    $('#deleteSelectedDivisionBtn').toggle(checkedBoxes > 0);
+                }
+
+                // Обработчик для чекбокса "выбрать все"
+                $('#checkallDivision').on('click', function () {
+                    $('.division-checkbox').prop('checked', this.checked);
+                    updateDeleteButtonDivisionVisibility();
+                });
+
+                // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+                $('#division_table tbody').on('change', '.division-checkbox', function () {
+                    var allChecked = $('.division-checkbox:checked').length === $('.division-checkbox').length;
+                    $('#checkallDivision').prop('checked', allChecked);
+                    updateDeleteButtonDivisionVisibility();
+                });
+
+                // Обработчик для кнопки "Удалить выбранные"
+                $('#deleteSelectedDivisionBtn').on('click', function () {
+                    var selectedIds = $('.division-checkbox:checked').map(function () {
+                        return $(this).data('id');
+                    }).get();
+
+                    if (selectedIds.length > 0) {
+                        Swal.fire({
+                            title: 'Вы уверены?',
+                            text: "Вы собираетесь удалить " + selectedIds.length + " подразделения(ий). Это действие нельзя отменить!",
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#3085d6',
+                            cancelButtonColor: '#d33',
+                            confirmButtonText: 'Да, удалить!',
+                            cancelButtonText: 'Отмена'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                $.ajax({
+                                    url: '/delete-multiple-divisions/',
+                                    type: 'POST',
+                                    data: JSON.stringify({ids: selectedIds}),
+                                    contentType: 'application/json',
+                                    headers: {
+                                        'X-CSRFToken': getCookie('csrftoken')
+                                    },
+                                    success: function (response) {
+                                        if (response.success) {
+                                            Swal.fire(
+                                                'Удалено!',
+                                                'Выбранные подразделения были успешно удалены.',
+                                                'success'
+                                            );
+                                            divisionTable.ajax.reload();
+                                            updateDeleteButtonDivisionVisibility();
+                                        } else {
+                                            Swal.fire(
+                                                'Ошибка!',
+                                                response.error || 'Не удалось удалить выбранные подразделения, возможно они используются в заказах.',
+                                                'error'
+                                            );
+                                        }
+                                    },
+                                    error: function (xhr, status, error) {
+                                        var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                        if (xhr.responseJSON && xhr.responseJSON.error) {
+                                            errorMessage = xhr.responseJSON.error;
+                                        }
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            errorMessage,
+                                            'error'
+                                        );
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+
+                // Обработка кнопки редактирования
+                $('#division_table').on('click', '.edit-division-btn', function () {
+                    var divisionId = $(this).data('id');
+                    fetch(`/get-division/${divisionId}/`)
+                        .then(response => response.json())
+                        .then(data => {
+                            $('#editDivisionId').val(data.id);
+                            $('#editDivisionName').val(data.division);
+                            $('#editDivisionAffiliate').val(data.affiliate || '');
+                            new bootstrap.Modal(document.getElementById('editDivision')).show();
+                        });
+                });
+
+                // Обработка сохранения изменений
+                $('#saveEditDivision').click(function () {
+                    var formData = new FormData($('#editDivisionForm')[0]);
+                    fetch('/edit-division/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                $('#editDivision').modal('hide');
+                                divisionTable.ajax.reload(null, false);
+                                Swal.fire(
+                                    'Сохранено!',
+                                    'Изменения были успешно сохранены.',
+                                    'success'
+                                );
+                            } else {
+                                Swal.fire(
+                                    'Ошибка!',
+                                    data.error,
+                                    'error'
+                                );
+                            }
+                        });
+                });
+
+                // Обработка кнопки удаления
+                $('#division_table').on('click', '.delete-division-btn', function () {
+                    var divisionId = $(this).data('id');
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Удаление этого подразделения может повлиять на другие объекты!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            fetch(`/delete-division/${divisionId}/`, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                }
+                            })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        divisionTable.ajax.reload(null, false);
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Подразделение было успешно удалено.',
+                                            'success'
+                                        );
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            data.error,
+                                            'error'
+                                        );
+                                    }
+                                });
+                        }
+                    });
+                });
+
+                // Функция для получения CSRF токена
+                function getCookie(name) {
+                    let cookieValue = null;
+                    if (document.cookie && document.cookie !== '') {
+                        const cookies = document.cookie.split(';');
+                        for (let i = 0; i < cookies.length; i++) {
+                            const cookie = cookies[i].trim();
+                            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                                break;
+                            }
+                        }
+                    }
+                    return cookieValue;
+                }
+            });
+        </script>
+    {% endblock %}
+{% endblock %}

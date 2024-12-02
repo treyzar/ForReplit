@@ -10,27 +10,51 @@ class CountrySerializer(serializers.ModelSerializer):
 
 
 class CustomerSerializer(serializers.ModelSerializer):
+    country = serializers.SerializerMethodField()
+
     class Meta:
         model = Customer
-        fields = '__all__'
+        fields = ['id', 'customer', 'country']
+
+    def get_country(self, obj):
+        # ¬озвращаем название страны или пустую строку, если страна не указана
+        return obj.country.country if obj.country else ''
 
 
 class AffiliateSerializer(serializers.ModelSerializer):
+    customer = serializers.SerializerMethodField()
+
     class Meta:
         model = Affiliate
-        fields = '__all__'
+        fields = ['id','affiliate', 'customer']
+
+    def get_customer(self, obj):
+        # ¬озвращаем название заказчика или пустую строку, если заказчик не указан
+        return obj.customer.customer if obj.customer else ''
 
 
 class DivisionSerializer(serializers.ModelSerializer):
+    affiliate = serializers.SerializerMethodField()
+
     class Meta:
         model = Division
-        fields = '__all__'
+        fields = ['id','division', 'affiliate']
+
+    def get_affiliate(self, obj):
+        # ¬озвращаем название филиала или пустую строку, если филиал не указан
+        return obj.affiliate.affiliate if obj.affiliate else ''
 
 
 class ObjectSerializer(serializers.ModelSerializer):
+    division = serializers.SerializerMethodField()
+
     class Meta:
         model = Object
-        fields = '__all__'
+        fields = ['id','object', 'division']
+
+    def get_division(self, obj):
+        # ¬озвращаем название отдела или пустую строку, если отдел не указан
+        return obj.division.division if obj.division else ''
 
 
 class EquipmentSerializer(serializers.ModelSerializer):
