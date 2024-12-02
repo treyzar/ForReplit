@@ -194,8 +194,7 @@
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example"
-                                                          readonly>{% for affiliate in order.affiliates.all %}
-                                                    {{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          readonly>{% for affiliate in order.affiliates.all %}{{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -204,8 +203,7 @@
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example"
-                                                          readonly>{% for division in order.divisions.all %}
-                                                    {{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          readonly>{% for division in order.divisions.all %}{{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -216,8 +214,7 @@
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example"
-                                                          readonly>{% for object in order.objects_order.all %}
-                                                    {{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          readonly>{% for object in order.objects_order.all %}{{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -228,8 +225,7 @@
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example"
-                                                          readonly>{% for equipment in order.equipments.all %}
-                                                    {{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          readonly>{% for equipment in order.equipments.all %}{{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -238,8 +234,7 @@
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example"
-                                                          readonly>{% for work in order.works.all %}
-                                                    {{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          readonly>{% for work in order.works.all %}{{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -258,8 +253,7 @@
                                             <div class="col-sm-9">
                                                 <textarea class="form-control" type="text"
                                                           aria-label="readonly input example"
-                                                          readonly>{% for pq in order.pqs.all %}
-                                                    {{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                          readonly>{% for pq in order.pqs.all %}{{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
                                                 </textarea>
                                             </div>
                                         </div>
@@ -661,10 +655,7 @@
                                                 <tr>
                                                     <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
                                                     <td>
-                                                        Терминал {{ group.rza_names_rod }}
-                                                        Бреслер-0107.{{ group.key.0 }}
-                                                        {% if group.terminal_mod is not None %}.
-                                                            {{ group.terminal_mod }}{% endif %}</td>
+                                                        Терминал {{ group.rza_names_rod }} Бреслер-0107.{{ group.key.0 }}{% if group.terminal_mod is not None %}.{{ group.terminal_mod }}{% endif %}</td>
                                                     <td class="text-center">
                                                         {{ group.terminals|length }} шт.
                                                     </td>

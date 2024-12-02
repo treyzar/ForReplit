@@ -1,0 +1,75 @@
+{% extends 'main/base.html' %}
+
+{% block title %}
+Продукты
+{% endblock %}
+
+{% block content %}
+    {% load static %}
+    <div class="container-field ps-5 pe-5 py-3 py-3">
+        <section id="services" class="services">
+            <div class="container aos-init aos-animate" data-aos="fade-up">
+                <div class="row">
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch aos-init aos-animate" data-aos="zoom-in"
+                         data-aos-delay="100">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="{% url 'directory_customers' %}">
+                                Заказчики
+                            </a></h4>
+                            <p>...</p>
+                        </div>
+                    </div>
+
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 mt-md-0 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="200">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="{% url 'directory_affiliates' %}">
+                                Филиалы заказчика
+                            </a></h4>
+                            <p>...</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 mt-lg-0 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="300">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="{% url 'directory_divisions' %}">
+                                Подразделения филиалов заказчика
+                            </a></h4>
+                            <p>...</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="100">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="{% url 'directory_objects' %}">
+                                Объекты
+                            </a></h4>
+                            <p>...</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="200">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="{% url 'directory_intermediaries' %}">
+                                Контрагенты
+                            </a></h4>
+                            <p>...</p>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4 col-md-6 d-flex align-items-stretch mt-4 aos-init aos-animate"
+                         data-aos="zoom-in" data-aos-delay="300">
+                        <div class="icon-box" style="width:100%;">
+                            <h4><a class="link-underline link-underline-opacity-0" href="">Справочник</a></h4>
+                            <p>...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+{% endblock %}
