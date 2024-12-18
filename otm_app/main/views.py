@@ -8,7 +8,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db import transaction, IntegrityError
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
-from django.views import generic
+from django.views import generic, View
 # from rest_framework import generics, viewsets
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
@@ -28,7 +28,7 @@ import json
 from django.views.decorators.http import require_GET, require_POST
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
-    IntermediarySerializer
+    IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer
 from django.core.cache import cache
 from django.db.models import Q, ManyToManyField
 
@@ -768,6 +768,7 @@ def add_order(request, *args, **kwargs):
             #     ssh_client.close()
 
             #messages.success(request, "Заказ создан", extra_tags='add_order_success')
+
             return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
         else:
             errors = form.errors.as_json()
@@ -784,6 +785,7 @@ def add_order(request, *args, **kwargs):
 def order_details(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
     contract = Contract.objects.filter(order=order).first()
+    tco = TechnicalCommercialOffer.objects.filter(order=order).order_by('-version')
     form = OrderForm(instance=order)
     form_device_type = DeviceTypeForm(instance=order)
     form_terminal = TerminalInOrderForm(instance=order)  # вернуть потом, когда будет привязка к объекту (order=order)
@@ -809,6 +811,7 @@ def order_details(request, order_number):
     objects_order = order.objects_order.all()
     terminal_not_in_object = TerminalInOrder.objects.filter(terminal_in_object=None)
     intermediary_form = IntermediaryForm(instance=order)
+    pq_form = PqForm(instance=order)
 
 
     # # Создание словаря для хранения групп объектов
@@ -1094,6 +1097,14 @@ def order_details(request, order_number):
                 'history_type': record.history_type,
             })
 
+    # Получаем участников запроса, отсортированных по полю order_index
+    pq_list = (
+        order.pqs.through.objects.filter(order=order)
+        .select_related('pq')
+        .order_by('order_index')
+        .values('pq__id', 'pq__pq', 'order_index')
+    )
+
     context = {
         'form_device_type': form_device_type,
         'form_terminal': form_terminal,
@@ -1110,6 +1121,7 @@ def order_details(request, order_number):
         'form': form,
         'order': order,
         'contract': contract,
+        'tco': tco,
         'order_status': order.order_status,
         'actions': actions,
         'history_with_diff': history_with_diff,
@@ -1123,6 +1135,8 @@ def order_details(request, order_number):
         'grouped_powers': grouped_powers,
         # 'grouped_objects': grouped_objects,
         'intermediary_form': intermediary_form,
+        'pq_form': pq_form,
+        'pq_list': pq_list,
     }
 
     return render(request, 'main/order_details.html', context)
@@ -1395,6 +1409,538 @@ def main_page(request):
 
 def catalog(request):
     return render(request, 'main/catalog.html')
+
+
+def devices_relay_terminals(request, *args, **kwargs):
+    devices = DeviceRZA.objects.all().order_by('id')
+    device_categories = DeviceCategory.objects.all()
+    voltage_classes =VoltageClass.objects.all()
+    form = DeviceForm()
+    context = {
+        'form': form,
+        'devices': devices,
+        'device_categories': device_categories,
+        'voltage_classes': voltage_classes,
+    }
+    return render(request, 'main/devices_relay_terminals.html', context)
+
+
+def relay_terminals_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class")
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'rza_name', 'rza_short_name', 'rza_code', 'device_category__device_category', 'voltage_class__voltage_class']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class").order_by(order_field)
+        else:
+            terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class")
+    else:
+        terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class").order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        terminals = terminals.filter(
+            Q(rza_name__icontains=search_value) |
+            Q(rza_name_rod__icontains=search_value) |
+            Q(rza_short_name__icontains=search_value) |
+            Q(rza_code__icontains=search_value) |
+            Q(device_category__device_category__icontains=search_value) |
+            Q(voltage_class__voltage_class__icontains=search_value)
+
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_terminals = terminals
+        records_total = terminals.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(terminals, page_size)
+        try:
+            page_terminals = paginator.page(page_number)
+        except EmptyPage:
+            page_terminals = []
+        records_total = paginator.count
+
+    serializer = DeviceRzaSerializer(page_terminals, many=True)
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'id': order_data['id'],
+            'rza_name': order_data['rza_name'],
+            'rza_name_rod': order_data['rza_name_rod'],
+            'rza_short_name': order_data['rza_short_name'],
+            'rza_code': order_data['rza_code'],
+            'device_category': order_data.get('device_category', []),
+            'voltage_class': ', '.join(order_data.get('voltage_class', [])),
+        }
+        data.append(formatted_data)
+
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+def add_relay_terminal(request):
+    try:
+        rza_name = request.POST.get('rza_name')
+        rza_name_rod = request.POST.get('rza_name_rod')
+        rza_short_name = request.POST.get('rza_short_name')
+        rza_code = request.POST.get('rza_code')
+        device_category_id = request.POST.get('device_category')
+        voltage_class_ids = request.POST.getlist('voltage_classes')
+        device_category = DeviceCategory.objects.get(id=device_category_id)
+        device_type_ids = DeviceType.objects.filter(device_type__in=["Терминал", "Шкаф", "Панель"])
+        device_class_id = DeviceClass.objects.get(device_class="Устройство на базе терминала РЗА")
+
+
+        # Создаем объект DeviceRZA
+        terminal = DeviceRZA.objects.create(
+            rza_name=rza_name,
+            rza_name_rod=rza_name_rod,
+            rza_short_name=rza_short_name,
+            rza_code=rza_code,
+            device_category=device_category,
+            device_class=device_class_id,
+        )
+
+        terminal.device_type.set(device_type_ids)
+
+        # Связываем с VoltageClass
+        voltage_classes = VoltageClass.objects.filter(id__in=voltage_class_ids)
+        terminal.voltage_class.set(voltage_classes)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_relay_terminal(request, terminal_id):
+    terminal = get_object_or_404(DeviceRZA, id=terminal_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if TerminalInOrder.objects.filter(terminal=terminal).exists():
+                return JsonResponse({'success': False, 'error': 'Данное устройство привязано к устройствам в заказе.'})
+            terminal.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_relay_terminals(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление заказчиков
+        DeviceRZA.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'TerminalInOrder_terminal_id' in error_message:
+            error_message = "Невозможно удалить выбранные устройства, так как они привязаны к заказам."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_relay_terminal(request, terminal_id):
+    terminal = get_object_or_404(DeviceRZA, id=terminal_id)
+    return JsonResponse({
+        'id': terminal.id,
+        'rza_name': terminal.rza_name,
+        'rza_name_rod': terminal.rza_name_rod,
+        'rza_short_name': terminal.rza_short_name,
+        'rza_code': terminal.rza_code,
+        'device_category': terminal.device_category.id if terminal.device_category else None,
+        'voltage_class': list(terminal.voltage_class.values_list('id', flat=True)),
+    })
+
+
+@require_POST
+def edit_relay_terminal(request):
+    terminal_id = request.POST.get('id')
+    terminal = get_object_or_404(DeviceRZA, id=terminal_id)
+    try:
+        terminal.rza_name = request.POST.get('rza_name')
+        terminal.rza_name_rod = request.POST.get('rza_name_rod')
+        terminal.rza_short_name = request.POST.get('rza_short_name')
+        terminal.rza_code = request.POST.get('rza_code')
+        device_category_id = request.POST.get('device_category')
+        terminal.device_category = DeviceCategory.objects.get(id=device_category_id)
+
+        voltage_class_ids = request.POST.getlist('voltage_classes')
+
+        # Связываем с VoltageClass
+        voltage_classes = VoltageClass.objects.filter(id__in=voltage_class_ids)
+        terminal.voltage_class.set(voltage_classes)
+
+        terminal.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def devices_power_devices(request, *args, **kwargs):
+    devices = DevicePOWER.objects.all().order_by('id')
+    context = {
+        'devices': devices,
+    }
+    return render(request, 'main/devices_power_equipment.html', context)
+
+
+def power_devices_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    power_devices = DevicePOWER.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'power_name', 'power_short_name', 'power_mod']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            power_devices = DevicePOWER.objects.all().order_by(order_field)
+        else:
+            power_devices = DevicePOWER.objects.all()
+    else:
+        power_devices = DevicePOWER.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        power_devices = power_devices.filter(
+            Q(power_name__icontains=search_value) |
+            Q(power_name_rod__icontains=search_value) |
+            Q(power_short_name__icontains=search_value) |
+            Q(power_mod__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_power_devices = power_devices
+        records_total = power_devices.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(power_devices, page_size)
+        try:
+            page_power_devices = paginator.page(page_number)
+        except EmptyPage:
+            page_power_devices = []
+        records_total = paginator.count
+
+    serializer = DevicePowerSerializer(page_power_devices, many=True)
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'id': order_data['id'],
+            'power_name': order_data['power_name'],
+            'power_name_rod': order_data['power_name_rod'],
+            'power_short_name': order_data['power_short_name'],
+            'power_mod': order_data['power_mod'],
+        }
+        data.append(formatted_data)
+
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+def add_power_device(request):
+    try:
+        power_name = request.POST.get('power_name')
+        power_name_rod = request.POST.get('power_name_rod')
+        power_short_name = request.POST.get('power_short_name')
+        power_mod = request.POST.get('power_mod')
+
+
+        device_type_ids = DeviceType.objects.filter(device_type__in=["Силовое оборудование"])
+        device_class_id = DeviceClass.objects.get(device_class="Силовое оборудование")
+
+
+        # Создаем объект DeviceRZA
+        power_device= DevicePOWER.objects.create(
+            power_name=power_name,
+            power_name_rod=power_name_rod,
+            power_short_name=power_short_name,
+            power_mod=power_mod,
+            device_class=device_class_id,
+        )
+
+        power_device.device_type.set(device_type_ids)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_power_device(request, power_device_id):
+    power_device = get_object_or_404(DevicePOWER, id=power_device_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if PowerDeviceInOrder.objects.filter(power_device=power_device).exists():
+                return JsonResponse({'success': False, 'error': 'Данное устройство привязано к устройствам в заказе.'})
+            power_device.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_power_devices(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление устройств
+        DevicePOWER.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'PowerDeviceInOrder_power_device_id' in error_message:
+            error_message = "Невозможно удалить выбранные устройства, так как они привязаны к заказам."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_power_device(request, power_device_id):
+    power_device = get_object_or_404(DevicePOWER, id=power_device_id)
+    return JsonResponse({
+        'id': power_device.id,
+        'power_name': power_device.power_name,
+        'power_name_rod': power_device.power_name_rod,
+        'power_short_name': power_device.power_short_name,
+        'power_mod': power_device.power_mod,
+    })
+
+
+@require_POST
+def edit_power_device(request):
+    power_device_id = request.POST.get('id')
+    power_device = get_object_or_404(DevicePOWER, id=power_device_id)
+    try:
+        power_device.power_name = request.POST.get('power_name')
+        power_device.power_name_rod = request.POST.get('power_name_rod')
+        power_device.power_short_name = request.POST.get('power_short_name')
+        power_device.power_mod = request.POST.get('power_mod')
+
+        power_device.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def devices_nku_devices(request, *args, **kwargs):
+    devices = DeviceNKU.objects.all().order_by('id')
+    context = {
+        'devices': devices,
+    }
+    return render(request, 'main/devices_nku.html', context)
+
+
+def nku_devices_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    nku_devices = DeviceNKU.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'nku_name', 'nku_short_name', 'nku_mod']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            nku_devices = DeviceNKU.objects.all().order_by(order_field)
+        else:
+            nku_devices = DeviceNKU.objects.all()
+    else:
+        nku_devices = DeviceNKU.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        nku_devices = nku_devices.filter(
+            Q(nku_name__icontains=search_value) |
+            Q(nku_name_rod__icontains=search_value) |
+            Q(nku_short_name__icontains=search_value) |
+            Q(nku_mod__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_nku_devices = nku_devices
+        records_total = nku_devices.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(nku_devices, page_size)
+        try:
+            page_nku_devices = paginator.page(page_number)
+        except EmptyPage:
+            page_nku_devices = []
+        records_total = paginator.count
+
+    serializer = DeviceNkuSerializer(page_nku_devices, many=True)
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'id': order_data['id'],
+            'nku_name': order_data['nku_name'],
+            'nku_name_rod': order_data['nku_name_rod'],
+            'nku_short_name': order_data['nku_short_name'],
+            'nku_mod': order_data['nku_mod'],
+        }
+        data.append(formatted_data)
+
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+def add_nku_device(request):
+    try:
+        nku_name = request.POST.get('nku_name')
+        nku_name_rod = request.POST.get('nku_name_rod')
+        nku_short_name = request.POST.get('nku_short_name')
+        nku_mod = request.POST.get('nku_mod')
+
+
+        device_type_ids = DeviceType.objects.filter(device_type__in=["НКУ"])
+        device_class_id = DeviceClass.objects.get(device_class="НКУ")
+
+
+        # Создаем объект DeviceRZA
+        nku_device= DeviceNKU.objects.create(
+            nku_name=nku_name,
+            nku_name_rod=nku_name_rod,
+            nku_short_name=nku_short_name,
+            nku_mod=nku_mod,
+            device_class=device_class_id,
+        )
+
+        nku_device.device_type.set(device_type_ids)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_nku_device(request, nku_device_id):
+    nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if NkuInOrder.objects.filter(nku=nku_device).exists():
+                return JsonResponse({'success': False, 'error': 'Данное устройство привязано к устройствам в заказе.'})
+            nku_device.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_nku_devices(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление устройств
+        DeviceNKU.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'NkuInOrder_nku_device_id' in error_message:
+            error_message = "Невозможно удалить выбранные устройства, так как они привязаны к заказам."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_nku_device(request, nku_device_id):
+    nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
+    return JsonResponse({
+        'id': nku_device.id,
+        'nku_name': nku_device.nku_name,
+        'nku_name_rod': nku_device.nku_name_rod,
+        'nku_short_name': nku_device.nku_short_name,
+        'nku_mod': nku_device.nku_mod,
+    })
+
+
+@require_POST
+def edit_nku_device(request):
+    nku_device_id = request.POST.get('id')
+    nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
+    try:
+        nku_device.nku_name = request.POST.get('nku_name')
+        nku_device.nku_name_rod = request.POST.get('nku_name_rod')
+        nku_device.nku_short_name = request.POST.get('nku_short_name')
+        nku_device.nku_mod = request.POST.get('nku_mod')
+
+        nku_device.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
 
 
 def directories(request):
@@ -2183,16 +2729,6 @@ def upload_file(request, order_number):
     return render(request, 'main/order_details.html', {'form': form})
 
 
-def devices(request, *args, **kwargs):
-    devices = DeviceRZA.objects.all().order_by('id')
-    form = DeviceForm()
-    context = {
-        'form': form,
-        'devices': devices
-    }
-    return render(request, 'main/product_range.html', context)
-
-
 def track_modal_open(request):
     if request.method == 'POST':
         user = request.user
@@ -2361,3 +2897,84 @@ def update_contract_status(request, order_number):
         return JsonResponse({'success': False, 'error': 'Contract not found'}, status=404)
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+def check_tco(request, order_number, pq_id):
+    try:
+        order = Order.objects.get(order_number=order_number)
+        pq = PQ.objects.get(id=pq_id)
+        tco_list = TechnicalCommercialOffer.objects.filter(order=order, pq=pq)
+
+        if tco_list.exists():
+            tco_data = [
+                {
+                    'pq': str(tco.pq),
+                    'offer_number': tco.offer_number,
+                    'version': tco.version,
+                    'created_at': tco.created_at.strftime('%Y-%m-%d'),
+                    'expiration_days': tco.expiration_days,
+                    'manager': str(tco.manager)
+                }
+                for tco in tco_list
+            ]
+            return JsonResponse({
+                'exists': True,
+                'tco': tco_data
+            })
+        else:
+            return JsonResponse({'exists': False})
+    except Order.DoesNotExist:
+        return JsonResponse({'error': 'Order does not exist'})
+    except PQ.DoesNotExist:
+        return JsonResponse({'error': 'PQ does not exist'})
+
+
+def create_tco(request, order_number):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            order = Order.objects.get(order_number=data['order_number'])
+            pq = PQ.objects.get(id=data['pq_id'])
+
+            tco = TechnicalCommercialOffer.objects.create(
+                order=order,
+                pq=pq,
+            )
+
+            return JsonResponse({
+                'success': True,
+                'exists': True,
+                'tco': {
+                    'pq': str(tco.pq),
+                    'offer_number': tco.offer_number,
+                    'version': tco.version,
+                    'created_at': tco.created_at.strftime('%Y-%m-%d'),
+                    'expiration_days': tco.expiration_days,
+                    'manager': str(tco.manager)
+                }
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def update_pq(request, order_number):
+    if request.method == "POST":
+        data = json.loads(request.body)
+        order = Order.objects.get(order_number=data['order_number'])
+        pq = PQ.objects.get(id=data['pq_id'])
+        pq_exist = OrderPQ.objects.filter(order=order, pq=pq)
+
+        if not pq_exist.exists():
+            # Найти максимальный order_index для данного заказа
+            max_index = OrderPQ.objects.filter(order=order).aggregate(Max('order_index'))['order_index__max'] or 0
+
+            # Добавить участника с новым index
+            OrderPQ.objects.create(order=order, pq=pq, order_index=max_index + 1)
+
+            return JsonResponse({'success': True, 'pq_id': pq.id, 'order_number': order.order_number, 'pq_name': pq.pq})
+        else:
+            return JsonResponse({'success': False, 'message': 'Участник уже добавлен'})
+
+    return JsonResponse({'success': False, 'message': 'Некорректный запрос'})

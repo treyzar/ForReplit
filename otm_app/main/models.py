@@ -204,6 +204,15 @@ class FileOtm(models.Model):
         return f"{self.file_otm}"
 
 
+class OrderPQ(models.Model):
+    order = models.ForeignKey("Order", on_delete=models.CASCADE)
+    pq = models.ForeignKey("PQ", on_delete=models.CASCADE)
+    order_index = models.PositiveIntegerField(default=0)  # Поле для сохранения порядка добавления
+
+    class Meta:
+        ordering = ['order_index']
+
+
 def number():
     no = Order.objects.aggregate(Max('order_number'))
     if not no or no['order_number__max'] is None:
@@ -237,7 +246,7 @@ class Order(models.Model):
     divisions = models.ManyToManyField(Division, blank=True, null=True, verbose_name="Отделы филиала")
     objects_order = models.ManyToManyField(Object, blank=True, null=True, verbose_name="Объекты")
     equipments = models.ManyToManyField(Equipment, blank=True, null=True, verbose_name="Оборудование")
-    pqs = models.ManyToManyField(PQ, blank=True, null=True, verbose_name="Участники запроса")
+    pqs = models.ManyToManyField("PQ", through=OrderPQ, blank=True, null=True, related_name="orders", verbose_name="Участники запроса")
     works = models.ManyToManyField(TypeOfWork, blank=True, null=True, verbose_name="Типы работ")
     contacts = models.ManyToManyField(Contact, blank=True, null=True, verbose_name="Контакты")
     intermediary = models.ForeignKey(Intermediary, models.DO_NOTHING, blank=True, null=True, verbose_name="Фирма-контрагент")
@@ -307,6 +316,109 @@ class Contract(models.Model):
 
     def __str__(self):
         return self.contract_number
+
+
+class Specification(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True, verbose_name="Идентификатор спецификации")
+    created_at = models.DateField(auto_now_add=True, blank=True, null=True, verbose_name="Дата создания")
+    terminals = models.ManyToManyField('TerminalInOrder', blank=True, null=True, verbose_name="Оборудование")
+
+    class Meta:
+        db_table = 'Specification'
+        ordering = ["created_at"]
+        verbose_name = "Спецификация оборудования"
+        verbose_name_plural = "Спецификации оборудования"
+
+    def __str__(self):
+        return self.name
+
+
+class TechnicalCommercialOffer(models.Model):
+    DELIVERY_YES = 'Y'
+    DELIVERY_NO = 'N'
+
+    DELIVERY_CHOICES = [
+        (DELIVERY_YES, "Есть доставка"),
+        (DELIVERY_NO, "Без доставки"),
+    ]
+
+    order = models.ForeignKey(Order, models.DO_NOTHING, verbose_name="Заказ")
+    pq = models.ForeignKey(PQ, models.DO_NOTHING, verbose_name="Участник запроса")
+    offer_number = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name="Номер ТКП")
+    version = models.PositiveIntegerField(default=1, blank=True, null=True, verbose_name="Версия ТКП")
+    created_at = models.DateField(auto_now_add=True, blank=True, null=True, verbose_name="Дата создания")
+    expiration_days = models.PositiveIntegerField(default=30, blank=True, null=True, verbose_name="Срок действия (дней)")
+    manager = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                limit_choices_to={'groups__name': 'менеджер по региону'},
+                                verbose_name="Менеджер по региону")
+    specification = models.ManyToManyField(Specification, blank=True, null=True,
+                                      verbose_name="Спецификация оборудования")
+    spec_advance = models.PositiveIntegerField(verbose_name='Аванс (%)', blank=True, null=True, default=0, validators=[
+        MinValueValidator(0),
+        MaxValueValidator(100)
+    ])
+    spec_intermediate_payment = models.PositiveIntegerField(verbose_name='Промежуточная оплата (%)', default=0,
+                                                       blank=True, null=True, validators=[
+            MinValueValidator(0),
+            MaxValueValidator(100)
+    ])
+    spec_post_payment = models.PositiveIntegerField(verbose_name='Постоплата (%)', default=0, blank=True, null=True,
+                                               validators=[
+                                                   MinValueValidator(0),
+                                                   MaxValueValidator(100)
+                                               ])
+    spec_contract_amount = models.DecimalField(max_digits=20, decimal_places=2, blank=True, null=True,
+                                          verbose_name='Сумма договора')
+    spec_payment_deadline_days = models.PositiveIntegerField(verbose_name='Срок оплаты (дней)', blank=True, null=True,
+                                                        validators=[
+                                                            MinValueValidator(0)
+                                                        ])
+    spec_production_time = models.PositiveIntegerField(verbose_name='Срок изготовления (дней)', blank=True, null=True,
+                                                             validators=[
+                                                                 MinValueValidator(0)
+                                                             ])
+    spec_works = models.ManyToManyField(TypeOfWork, blank=True, null=True, verbose_name="Работы")
+    delivery = models.CharField(
+        max_length=1,
+        choices=DELIVERY_CHOICES,
+        default=DELIVERY_NO,
+        verbose_name="Доставка"
+    )
+    additional_conditions = models.TextField(blank=True, null=True, verbose_name="Дополнительные условия")
+    tax_rate = models.DecimalField(max_digits=5, decimal_places=2, verbose_name='Ставка НДС (%)', blank=True,
+                                   null=True, default=0, validators=[
+        MinValueValidator(0),
+        MaxValueValidator(100)
+    ])
+
+    class Meta:
+        db_table = 'TechnicalCommercialOffer'
+        ordering = ["offer_number"]
+        verbose_name = "Технико-коммерческое предложение"
+        verbose_name_plural = "Технико-коммерческие предложения"
+
+    def __str__(self):
+        return self.offer_number
+
+    def save(self, *args, **kwargs):
+        if not self.offer_number:
+            # Найти порядок участника запроса
+            pq_order = OrderPQ.objects.get(order=self.order, pq=self.pq).order_index
+
+            # Проверить существующие ТКП для того же заказа и участника
+            existing_tco = TechnicalCommercialOffer.objects.filter(order=self.order, pq=self.pq).order_by('-version')
+
+            if existing_tco.exists():
+                # Если уже есть ТКП, взять максимальную версию и увеличить её на 1
+                self.version = existing_tco.first().version + 1
+            else:
+                # Если нет существующих ТКП, установить версию по умолчанию
+                self.version = 1
+
+            # Формирование номера ТКП: XXXX/Y-Z
+            self.offer_number = f"{self.order.order_number}/{pq_order}-{self.version}"
+
+        super().save(*args, **kwargs)
 
 
 class TerminalInOrder(models.Model):
@@ -420,7 +532,7 @@ class PanelInOrder(models.Model):
         verbose_name_plural = "! База отгруженных ячеек/панелей"
 
     def __str__(self):
-        return f"{self.panel_number} {self.device_type} {self.panel}"
+        return f"{self.panel_number} {self.device_type} {self.terminal}"
 
     def save(self, *args, **kwargs):
         self.last_updated_dt = datetime.now()

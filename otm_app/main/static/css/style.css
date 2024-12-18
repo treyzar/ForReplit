@@ -954,3 +954,7 @@ section {
     max-height: 300px;
     overflow-y: auto;
 }
+
+#relay_terminals_table tbody tr {
+    cursor: pointer;
+}

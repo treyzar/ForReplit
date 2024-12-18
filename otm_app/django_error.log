@@ -391,3 +391,862 @@ Traceback (most recent call last):
     return func(request, *args, **kwargs)
 TypeError: get_intermediary() got an unexpected keyword argument 'intermediary_id'
 ERROR 2024-09-30 16:03:03,914 runserver HTTP GET /get-intermediary/354/ 500 [0.24, 127.0.0.1:53439]
+ERROR 2024-12-03 11:17:13,827 log Internal Server Error: /order/32555/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+psycopg2.errors.UndefinedTable: ОШИБКА:  отношение "TechnicalCommercialProposal" не существует
+LINE 1: ...s", "TechnicalCommercialProposal"."tax_rate" FROM "Technical...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 787, in order_details
+    tcp = TechnicalCommercialProposal.objects.filter(order=order).first()
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1057, in first
+    for obj in queryset[:1]:
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 398, in __iter__
+    self._fetch_all()
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1881, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 91, in __iter__
+    results = compiler.execute_sql(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 1562, in execute_sql
+    cursor.execute(sql, params)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\backends\utils.py", line 102, in execute
+    return super().execute(sql, params)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\backends\utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\backends\utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\backends\utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+django.db.utils.ProgrammingError: ОШИБКА:  отношение "TechnicalCommercialProposal" не существует
+LINE 1: ...s", "TechnicalCommercialProposal"."tax_rate" FROM "Technical...
+                                                             ^
+
+ERROR 2024-12-03 11:17:13,840 runserver HTTP GET /order/32555/ 500 [0.37, 127.0.0.1:52775]
+ERROR 2024-12-03 13:24:13,666 log Internal Server Error: /order/32555/check_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+TypeError: check_tcp() missing 1 required positional argument: 'pq_id'
+ERROR 2024-12-03 13:24:13,672 runserver HTTP GET /order/32555/check_tcp 500 [0.12, 127.0.0.1:62207]
+ERROR 2024-12-03 13:29:43,248 log Internal Server Error: /order/32555/check_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+TypeError: check_tcp() missing 1 required positional argument: 'pq_id'
+ERROR 2024-12-03 13:29:43,253 runserver HTTP GET /order/32555/check_tcp 500 [0.04, 127.0.0.1:63226]
+ERROR 2024-12-03 13:30:05,317 log Internal Server Error: /order/32555/check_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+TypeError: check_tcp() missing 1 required positional argument: 'pq_id'
+ERROR 2024-12-03 13:30:05,323 runserver HTTP GET /order/32555/check_tcp 500 [0.05, 127.0.0.1:63226]
+ERROR 2024-12-03 13:31:19,319 log Internal Server Error: /order/32555/5/check_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2370, in check_tcp
+    tcp = TechnicalCommercialProposal.objects.get(order_number=order_number, pq_id=pq_id)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 623, in get
+    clone = self._chain() if self.query.combinator else self.filter(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1436, in filter
+    return self._filter_or_exclude(False, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1461, in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1546, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1577, in _add_q
+    child_clause, needed_inner = self.build_filter(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1427, in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1237, in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1725, in names_to_path
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'order_number' into field. Choices are: additional_conditions, created_at, delivery, expiration_days, id, manager, manager_id, order, order_id, pq, pq_id, proposal_number, spec_advance, spec_contract_amount, spec_intermediate_payment, spec_payment_deadline_days, spec_post_payment, spec_production_time, spec_works, specification, tax_rate, version
+ERROR 2024-12-03 13:31:19,329 runserver HTTP GET /order/32555/5/check_tcp 500 [0.17, 127.0.0.1:63442]
+ERROR 2024-12-03 13:41:10,001 log Internal Server Error: /order/32555/check_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+TypeError: check_tcp() missing 1 required positional argument: 'pq_id'
+ERROR 2024-12-03 13:41:10,007 runserver HTTP GET /order/32555/check_tcp 500 [0.12, 127.0.0.1:64457]
+ERROR 2024-12-03 14:17:52,397 log Internal Server Error: /order/32555/create_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\utils\deprecation.py", line 152, in __acall__
+    response = await sync_to_async(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\middleware\common.py", line 108, in process_response
+    return self.response_redirect_class(self.get_full_path_with_slash(request))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\middleware\common.py", line 87, in get_full_path_with_slash
+    raise RuntimeError(
+RuntimeError: You called this URL via POST, but the URL doesn't end in a slash and you have APPEND_SLASH set. Django can't redirect to the slash URL while maintaining POST data. Change your form to point to 127.0.0.1:8000/order/32555/create_tcp/ (note the trailing slash), or set APPEND_SLASH=False in your Django settings.
+ERROR 2024-12-03 14:17:52,402 runserver HTTP POST /order/32555/create_tcp 500 [0.16, 127.0.0.1:52651]
+ERROR 2024-12-03 14:19:03,253 log Internal Server Error: /order/32555/create_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+TypeError: create_tcp() missing 1 required positional argument: 'pq_id'
+ERROR 2024-12-03 14:19:03,258 runserver HTTP POST /order/32555/create_tcp 500 [0.11, 127.0.0.1:52758]
+ERROR 2024-12-03 14:19:57,358 log Internal Server Error: /order/32555/create_tcp
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+TypeError: create_tcp() got an unexpected keyword argument 'order_number'
+ERROR 2024-12-03 14:19:57,364 runserver HTTP POST /order/32555/create_tcp 500 [0.12, 127.0.0.1:52862]
+ERROR 2024-12-04 13:52:08,316 log Internal Server Error: /order/32555/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1132, in order_details
+    return render(request, 'main/order_details.html', context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\shortcuts.py", line 24, in render
+    content = loader.render_to_string(template_name, context, request, using=using)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\loader.py", line 62, in render_to_string
+    return template.render(context, request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\backends\django.py", line 61, in render
+    return self.template.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 175, in render
+    return self._render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 167, in _render
+    return self.nodelist.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1005, in <listcomp>
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\loader_tags.py", line 157, in render
+    return compiled_parent._render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 167, in _render
+    return self.nodelist.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1005, in <listcomp>
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\loader_tags.py", line 63, in render
+    result = block.nodelist.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1005, in <listcomp>
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 1064, in render
+    output = self.filter_expression.resolve(context)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\template\base.py", line 742, in resolve
+    new_obj = func(obj, *arg_vals)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\crispy_forms\templatetags\crispy_forms_filters.py", line 99, in as_crispy_field
+    raise CrispyError("|as_crispy_field got passed an invalid or inexistent field")
+crispy_forms.exceptions.CrispyError: |as_crispy_field got passed an invalid or inexistent field
+ERROR 2024-12-04 13:52:08,330 runserver HTTP GET /order/32555/ 500 [0.98, 127.0.0.1:61412]
+ERROR 2024-12-04 14:08:43,059 log Internal Server Error: /order/32555/update_pq
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2430, in update_pq
+    pq = PQ.objects.get(pq=pq_name)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 637, in get
+    raise self.model.DoesNotExist(
+main.models.PQ.DoesNotExist: PQ matching query does not exist.
+ERROR 2024-12-04 14:08:43,067 runserver HTTP POST /order/32555/update_pq 500 [0.23, 127.0.0.1:53967]
+ERROR 2024-12-04 14:09:59,086 log Internal Server Error: /order/32555/update_pq
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2430, in update_pq
+    pq = PQ.objects.get(id=pq_id)
+NameError: name 'pq_id' is not defined
+ERROR 2024-12-04 14:09:59,093 runserver HTTP POST /order/32555/update_pq 500 [0.19, 127.0.0.1:60063]
+ERROR 2024-12-04 14:22:59,502 log Internal Server Error: /order/32555/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 813, in order_details
+    pq_form = PqForm(instance=order)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\forms.py", line 76, in __init__
+    self.fields['pqs'].required = False
+KeyError: 'pqs'
+ERROR 2024-12-04 14:22:59,510 runserver HTTP GET /order/32555/ 500 [0.40, 127.0.0.1:60398]
+ERROR 2024-12-06 10:41:01,144 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 10:41:01,155 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.33, 127.0.0.1:55401]
+ERROR 2024-12-06 10:41:01,909 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 10:41:01,915 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.14, 127.0.0.1:55401]
+ERROR 2024-12-06 10:41:03,386 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 10:41:03,392 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.14, 127.0.0.1:55401]
+ERROR 2024-12-06 10:41:08,681 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 10:41:08,688 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.13, 127.0.0.1:55401]
+ERROR 2024-12-06 10:41:11,557 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 10:41:11,564 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.15, 127.0.0.1:55401]
+ERROR 2024-12-06 10:56:43,370 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 10:56:43,381 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.32, 127.0.0.1:50607]
+ERROR 2024-12-06 11:02:04,655 log Internal Server Error: /order/32557/3/check_tco/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2383, in check_tco
+    tco = TechnicalCommercialOffer.objects.get(order=order, pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.TechnicalCommercialOffer.MultipleObjectsReturned: get() returned more than one TechnicalCommercialOffer -- it returned 2!
+ERROR 2024-12-06 11:02:04,663 runserver HTTP GET /order/32557/3/check_tco/ 500 [0.21, 127.0.0.1:58551]
+ERROR 2024-12-06 17:19:27,561 log Internal Server Error: /order/32557/update_pq
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2446, in update_pq
+    pq_temp = temp.get(pq=pq)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 640, in get
+    raise self.model.MultipleObjectsReturned(
+main.models.OrderPQ.MultipleObjectsReturned: get() returned more than one OrderPQ -- it returned 2!
+ERROR 2024-12-06 17:19:27,569 runserver HTTP POST /order/32557/update_pq 500 [0.28, 127.0.0.1:55134]
+ERROR 2024-12-06 17:29:26,107 log Internal Server Error: /order/32557/update_pq
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 2443, in update_pq
+    pq = PQ.objects.get(id=data['pq_id'])
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 637, in get
+    raise self.model.DoesNotExist(
+main.models.PQ.DoesNotExist: PQ matching query does not exist.
+ERROR 2024-12-06 17:29:26,115 runserver HTTP POST /order/32557/update_pq 500 [0.21, 127.0.0.1:59737]
+ERROR 2024-12-10 11:40:37,928 log Internal Server Error: /order/32560/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 807, in order_details
+    terminal_in_order = TerminalInOrder.objects.filter(order_number=order.id)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1436, in filter
+    return self._filter_or_exclude(False, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1461, in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1546, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1577, in _add_q
+    child_clause, needed_inner = self.build_filter(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1427, in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1237, in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1725, in names_to_path
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'order_number' into field. Choices are: cabinet_terminals, device_class, device_class_id, device_type, device_type_id, engineer, engineer_id, id, panel_terminals, price_per_terminal, specification, supply_voltage, supply_voltage_id, terminal, terminal_id, terminal_in_cab, terminal_in_object, terminal_in_object_id, terminal_mod, terminal_mod_id, terminal_number, terminal_port, terminal_size, terminal_size_id, total_price_terminal
+ERROR 2024-12-10 11:40:37,939 runserver HTTP GET /order/32560/ 500 [0.70, 127.0.0.1:51587]
+ERROR 2024-12-10 11:42:37,815 log Internal Server Error: /order/32560/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 807, in order_details
+    terminal_in_order = TerminalInOrder.objects.filter(order_number=order.id)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1436, in filter
+    return self._filter_or_exclude(False, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1461, in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1546, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1577, in _add_q
+    child_clause, needed_inner = self.build_filter(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1427, in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1237, in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1725, in names_to_path
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'order_number' into field. Choices are: cabinet_terminals, device_class, device_class_id, device_type, device_type_id, engineer, engineer_id, id, panel_terminals, price_per_terminal, specification, supply_voltage, supply_voltage_id, terminal, terminal_id, terminal_in_cab, terminal_in_object, terminal_in_object_id, terminal_mod, terminal_mod_id, terminal_number, terminal_port, terminal_size, terminal_size_id, total_price_terminal
+ERROR 2024-12-10 11:42:37,822 runserver HTTP GET /order/32560/ 500 [0.37, 127.0.0.1:49810]
+ERROR 2024-12-10 11:43:00,094 log Internal Server Error: /order/32560/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 807, in order_details
+    terminal_in_order = TerminalInOrder.objects.filter(order_number=order_number)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1436, in filter
+    return self._filter_or_exclude(False, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1461, in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1546, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1577, in _add_q
+    child_clause, needed_inner = self.build_filter(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1427, in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1237, in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1725, in names_to_path
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'order_number' into field. Choices are: cabinet_terminals, device_class, device_class_id, device_type, device_type_id, engineer, engineer_id, id, panel_terminals, price_per_terminal, specification, supply_voltage, supply_voltage_id, terminal, terminal_id, terminal_in_cab, terminal_in_object, terminal_in_object_id, terminal_mod, terminal_mod_id, terminal_number, terminal_port, terminal_size, terminal_size_id, total_price_terminal
+ERROR 2024-12-10 11:43:00,108 runserver HTTP GET /order/32560/ 500 [0.52, 127.0.0.1:52726]
+ERROR 2024-12-10 11:43:03,061 log Internal Server Error: /order/32560/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 807, in order_details
+    terminal_in_order = TerminalInOrder.objects.filter(order_number=order_number)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1436, in filter
+    return self._filter_or_exclude(False, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1461, in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1546, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1577, in _add_q
+    child_clause, needed_inner = self.build_filter(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1427, in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1237, in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1725, in names_to_path
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'order_number' into field. Choices are: cabinet_terminals, device_class, device_class_id, device_type, device_type_id, engineer, engineer_id, id, panel_terminals, price_per_terminal, specification, supply_voltage, supply_voltage_id, terminal, terminal_id, terminal_in_cab, terminal_in_object, terminal_in_object_id, terminal_mod, terminal_mod_id, terminal_number, terminal_port, terminal_size, terminal_size_id, total_price_terminal
+ERROR 2024-12-10 11:43:03,068 runserver HTTP GET /order/32560/ 500 [0.36, 127.0.0.1:52726]
+ERROR 2024-12-10 11:45:29,494 log Internal Server Error: /order/32560/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 807, in order_details
+    terminal_in_order = TerminalInOrder.objects.filter(order_number=order.id)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1436, in filter
+    return self._filter_or_exclude(False, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1461, in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1546, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1577, in _add_q
+    child_clause, needed_inner = self.build_filter(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1427, in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1237, in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\query.py", line 1725, in names_to_path
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'order_number' into field. Choices are: cabinet_terminals, device_class, device_class_id, device_type, device_type_id, engineer, engineer_id, id, panel_terminals, price_per_terminal, specification, supply_voltage, supply_voltage_id, terminal, terminal_id, terminal_in_cab, terminal_in_object, terminal_in_object_id, terminal_mod, terminal_mod_id, terminal_number, terminal_port, terminal_size, terminal_size_id, total_price_terminal
+ERROR 2024-12-10 11:45:29,505 runserver HTTP GET /order/32560/ 500 [0.53, 127.0.0.1:50613]
+ERROR 2024-12-10 16:40:54,159 log Internal Server Error: /directories/devices_relay_terminals/relay_terminals_data
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1481, in relay_terminals_data
+    'data': serializer.data,
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\rest_framework\serializers.py", line 768, in data
+    ret = super().data
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\rest_framework\serializers.py", line 253, in data
+    self._data = self.to_representation(self.instance)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\rest_framework\serializers.py", line 686, in to_representation
+    return [
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\rest_framework\serializers.py", line 686, in <listcomp>
+    return [
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\_collections_abc.py", line 1038, in __iter__
+    v = self[i]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\paginator.py", line 185, in __getitem__
+    self.object_list = list(self.object_list)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 398, in __iter__
+    self._fetch_all()
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 1881, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\query.py", line 91, in __iter__
+    results = compiler.execute_sql(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 1549, in execute_sql
+    sql, params = self.as_sql()
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 736, in as_sql
+    extra_select, order_by, group_by = self.pre_sql_setup(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 84, in pre_sql_setup
+    self.setup_query(with_col_aliases=with_col_aliases)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 73, in setup_query
+    self.select, self.klass_info, self.annotation_col_map = self.get_select(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 279, in get_select
+    related_klass_infos = self.get_related_selections(select, select_mask)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\db\models\sql\compiler.py", line 1367, in get_related_selections
+    raise FieldError(
+django.core.exceptions.FieldError: Invalid field name(s) given in select_related: 'voltage_class'. Choices are: device_class, device_category
+ERROR 2024-12-10 16:40:54,171 runserver HTTP GET /directories/devices_relay_terminals/relay_terminals_data 500 [0.36, 127.0.0.1:62040]
+ERROR 2024-12-11 09:40:00,301 log Internal Server Error: /catalog/devices_relay_terminals/relay_terminals_data
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1486, in relay_terminals_data
+    'voltage_class': ', '.join(order_data.get('voltage_class', [])),
+TypeError: sequence item 0: expected str instance, int found
+ERROR 2024-12-11 09:40:00,310 runserver HTTP GET /catalog/devices_relay_terminals/relay_terminals_data?draw=1&columns%5B0%5D%5Bdata%5D=&columns%5B0%5D%5Bname%5D=&columns%5B0%5D%5Bsearchable%5D=true&columns%5B0%5D%5Borderable%5D=false&columns%5B0%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B0%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B1%5D%5Bdata%5D=id&columns%5B1%5D%5Bname%5D=&columns%5B1%5D%5Bsearchable%5D=true&columns%5B1%5D%5Borderable%5D=true&columns%5B1%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B1%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B2%5D%5Bdata%5D=rza_name&columns%5B2%5D%5Bname%5D=&columns%5B2%5D%5Bsearchable%5D=true&columns%5B2%5D%5Borderable%5D=true&columns%5B2%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B2%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B3%5D%5Bdata%5D=rza_short_name&columns%5B3%5D%5Bname%5D=&columns%5B3%5D%5Bsearchable%5D=true&columns%5B3%5D%5Borderable%5D=true&columns%5B3%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B3%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B4%5D%5Bdata%5D=rza_code&columns%5B4%5D%5Bname%5D=&columns%5B4%5D%5Bsearchable%5D=true&columns%5B4%5D%5Borderable%5D=true&columns%5B4%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B4%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B5%5D%5Bdata%5D=device_category&columns%5B5%5D%5Bname%5D=&columns%5B5%5D%5Bsearchable%5D=true&columns%5B5%5D%5Borderable%5D=true&columns%5B5%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B5%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B6%5D%5Bdata%5D=voltage_class&columns%5B6%5D%5Bname%5D=&columns%5B6%5D%5Bsearchable%5D=true&columns%5B6%5D%5Borderable%5D=true&columns%5B6%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B6%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B7%5D%5Bdata%5D=&columns%5B7%5D%5Bname%5D=&columns%5B7%5D%5Bsearchable%5D=true&columns%5B7%5D%5Borderable%5D=true&columns%5B7%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B7%5D%5Bsearch%5D%5Bregex%5D=false&start=0&length=10&search%5Bvalue%5D=&search%5Bregex%5D=false&page=1&_=1733899199852 500 [0.34, 127.0.0.1:58344]
+ERROR 2024-12-11 09:41:18,163 log Internal Server Error: /catalog/devices_relay_terminals/relay_terminals_data
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1486, in relay_terminals_data
+    'voltage_class': ', '.join(order_data.get('voltage_class', [])),
+TypeError: sequence item 0: expected str instance, int found
+ERROR 2024-12-11 09:41:18,173 runserver HTTP GET /catalog/devices_relay_terminals/relay_terminals_data?draw=2&columns%5B0%5D%5Bdata%5D=&columns%5B0%5D%5Bname%5D=&columns%5B0%5D%5Bsearchable%5D=true&columns%5B0%5D%5Borderable%5D=false&columns%5B0%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B0%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B1%5D%5Bdata%5D=id&columns%5B1%5D%5Bname%5D=&columns%5B1%5D%5Bsearchable%5D=true&columns%5B1%5D%5Borderable%5D=true&columns%5B1%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B1%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B2%5D%5Bdata%5D=rza_name&columns%5B2%5D%5Bname%5D=&columns%5B2%5D%5Bsearchable%5D=true&columns%5B2%5D%5Borderable%5D=true&columns%5B2%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B2%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B3%5D%5Bdata%5D=rza_short_name&columns%5B3%5D%5Bname%5D=&columns%5B3%5D%5Bsearchable%5D=true&columns%5B3%5D%5Borderable%5D=true&columns%5B3%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B3%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B4%5D%5Bdata%5D=rza_code&columns%5B4%5D%5Bname%5D=&columns%5B4%5D%5Bsearchable%5D=true&columns%5B4%5D%5Borderable%5D=true&columns%5B4%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B4%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B5%5D%5Bdata%5D=device_category&columns%5B5%5D%5Bname%5D=&columns%5B5%5D%5Bsearchable%5D=true&columns%5B5%5D%5Borderable%5D=true&columns%5B5%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B5%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B6%5D%5Bdata%5D=voltage_class&columns%5B6%5D%5Bname%5D=&columns%5B6%5D%5Bsearchable%5D=true&columns%5B6%5D%5Borderable%5D=true&columns%5B6%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B6%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B7%5D%5Bdata%5D=&columns%5B7%5D%5Bname%5D=&columns%5B7%5D%5Bsearchable%5D=true&columns%5B7%5D%5Borderable%5D=true&columns%5B7%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B7%5D%5Bsearch%5D%5Bregex%5D=false&order%5B0%5D%5Bcolumn%5D=5&order%5B0%5D%5Bdir%5D=asc&start=0&length=10&search%5Bvalue%5D=&search%5Bregex%5D=false&page=1&_=1733899199853 500 [0.27, 127.0.0.1:57440]
+ERROR 2024-12-11 09:41:18,219 log Internal Server Error: /catalog/devices_relay_terminals/relay_terminals_data
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1486, in relay_terminals_data
+    'voltage_class': ', '.join(order_data.get('voltage_class', [])),
+TypeError: sequence item 0: expected str instance, int found
+ERROR 2024-12-11 09:41:18,226 runserver HTTP GET /catalog/devices_relay_terminals/relay_terminals_data?draw=3&columns%5B0%5D%5Bdata%5D=&columns%5B0%5D%5Bname%5D=&columns%5B0%5D%5Bsearchable%5D=true&columns%5B0%5D%5Borderable%5D=false&columns%5B0%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B0%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B1%5D%5Bdata%5D=id&columns%5B1%5D%5Bname%5D=&columns%5B1%5D%5Bsearchable%5D=true&columns%5B1%5D%5Borderable%5D=true&columns%5B1%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B1%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B2%5D%5Bdata%5D=rza_name&columns%5B2%5D%5Bname%5D=&columns%5B2%5D%5Bsearchable%5D=true&columns%5B2%5D%5Borderable%5D=true&columns%5B2%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B2%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B3%5D%5Bdata%5D=rza_short_name&columns%5B3%5D%5Bname%5D=&columns%5B3%5D%5Bsearchable%5D=true&columns%5B3%5D%5Borderable%5D=true&columns%5B3%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B3%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B4%5D%5Bdata%5D=rza_code&columns%5B4%5D%5Bname%5D=&columns%5B4%5D%5Bsearchable%5D=true&columns%5B4%5D%5Borderable%5D=true&columns%5B4%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B4%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B5%5D%5Bdata%5D=device_category&columns%5B5%5D%5Bname%5D=&columns%5B5%5D%5Bsearchable%5D=true&columns%5B5%5D%5Borderable%5D=true&columns%5B5%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B5%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B6%5D%5Bdata%5D=voltage_class&columns%5B6%5D%5Bname%5D=&columns%5B6%5D%5Bsearchable%5D=true&columns%5B6%5D%5Borderable%5D=true&columns%5B6%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B6%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B7%5D%5Bdata%5D=&columns%5B7%5D%5Bname%5D=&columns%5B7%5D%5Bsearchable%5D=true&columns%5B7%5D%5Borderable%5D=true&columns%5B7%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B7%5D%5Bsearch%5D%5Bregex%5D=false&order%5B0%5D%5Bcolumn%5D=5&order%5B0%5D%5Bdir%5D=desc&start=0&length=10&search%5Bvalue%5D=&search%5Bregex%5D=false&page=1&_=1733899199854 500 [0.25, 127.0.0.1:57438]
+ERROR 2024-12-11 13:20:40,407 log Internal Server Error: /add_relay_terminal
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\utils\deprecation.py", line 152, in __acall__
+    response = await sync_to_async(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\middleware\common.py", line 108, in process_response
+    return self.response_redirect_class(self.get_full_path_with_slash(request))
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\middleware\common.py", line 87, in get_full_path_with_slash
+    raise RuntimeError(
+RuntimeError: You called this URL via POST, but the URL doesn't end in a slash and you have APPEND_SLASH set. Django can't redirect to the slash URL while maintaining POST data. Change your form to point to 127.0.0.1:8000/add_relay_terminal/ (note the trailing slash), or set APPEND_SLASH=False in your Django settings.
+ERROR 2024-12-11 13:20:40,412 runserver HTTP POST /add_relay_terminal 500 [0.21, 127.0.0.1:58703]
+ERROR 2024-12-11 14:47:28,021 log Internal Server Error: /get_relay_terminal/1/
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1572, in get_relay_terminal
+    'voltage_class': terminal.voltage_class.id if terminal.voltage_class else None,
+AttributeError: 'ManyRelatedManager' object has no attribute 'id'
+ERROR 2024-12-11 14:47:28,028 runserver HTTP GET /get_relay_terminal/1/ 500 [0.25, 127.0.0.1:52830]
+ERROR 2024-12-18 12:03:19,921 log Internal Server Error: /catalog/devices_power_devices/power_devices_data
+Traceback (most recent call last):
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 534, in thread_handler
+    raise exc_info[1]
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\exception.py", line 42, in inner
+    response = await get_response(request)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\django\core\handlers\base.py", line 253, in _get_response_async
+    response = await wrapped_callback(
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 479, in __call__
+    ret: _R = await loop.run_in_executor(
+  File "C:\Users\ds955\AppData\Local\Programs\Python\Python310\lib\concurrent\futures\thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\venv\lib\site-packages\asgiref\sync.py", line 538, in thread_handler
+    return func(*args, **kwargs)
+  File "C:\Users\ds955\PycharmProjects\otm_app_django\otm_app\main\views.py", line 1677, in power_devices_data
+    'power_mod': order_data['power_code'],
+KeyError: 'power_code'
+ERROR 2024-12-18 12:03:19,930 runserver HTTP GET /catalog/devices_power_devices/power_devices_data?draw=2&columns%5B0%5D%5Bdata%5D=&columns%5B0%5D%5Bname%5D=&columns%5B0%5D%5Bsearchable%5D=true&columns%5B0%5D%5Borderable%5D=false&columns%5B0%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B0%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B1%5D%5Bdata%5D=id&columns%5B1%5D%5Bname%5D=&columns%5B1%5D%5Bsearchable%5D=true&columns%5B1%5D%5Borderable%5D=true&columns%5B1%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B1%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B2%5D%5Bdata%5D=power_name&columns%5B2%5D%5Bname%5D=&columns%5B2%5D%5Bsearchable%5D=true&columns%5B2%5D%5Borderable%5D=true&columns%5B2%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B2%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B3%5D%5Bdata%5D=power_short_name&columns%5B3%5D%5Bname%5D=&columns%5B3%5D%5Bsearchable%5D=true&columns%5B3%5D%5Borderable%5D=true&columns%5B3%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B3%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B4%5D%5Bdata%5D=power_mod&columns%5B4%5D%5Bname%5D=&columns%5B4%5D%5Bsearchable%5D=true&columns%5B4%5D%5Borderable%5D=true&columns%5B4%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B4%5D%5Bsearch%5D%5Bregex%5D=false&columns%5B5%5D%5Bdata%5D=&columns%5B5%5D%5Bname%5D=&columns%5B5%5D%5Bsearchable%5D=true&columns%5B5%5D%5Borderable%5D=true&columns%5B5%5D%5Bsearch%5D%5Bvalue%5D=&columns%5B5%5D%5Bsearch%5D%5Bregex%5D=false&start=0&length=10&search%5Bvalue%5D=&search%5Bregex%5D=false&page=1&_=1734512588664 500 [0.25, 127.0.0.1:50153]
