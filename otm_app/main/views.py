@@ -7,6 +7,7 @@ import logging
 # from django.core import serializers
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.db.models.functions import Concat
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 from django.views import generic
@@ -30,8 +31,7 @@ from django.views.decorators.http import require_GET, require_POST
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer
 from django.core.cache import cache
-from django.db.models import Q, ManyToManyField
-from django_datatables_view.base_datatable_view import BaseDatatableView
+from django.db.models import Q, F, Value, ManyToManyField
 
 
 # from silk.profiling.profiler import silk_profile
@@ -1641,7 +1641,7 @@ def update_contract_condition(request, order_number):
             except ValidationError as e:
                 return JsonResponse({'success': False, 'error': e.messages[0]}, status=400)
 
-            contract.payment_deadline = new_payment_deadline
+            contract.payment_deadline_days = new_payment_deadline
 
         # Обновляем значения
         if new_advance is not None:
@@ -1677,45 +1677,77 @@ def update_contract_status(request, order_number):
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
 
+def order_detail_data(request, order_number):
+    #Параметры из GET запроса
+    draw = int(request.GET.get('draw', 1))
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '0')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
 
-class DeviceTableView(BaseDatatableView):
-    model = TerminalInOrder
-    columns = ['id', 'terminal_number', 'terminal']
-    order_columns = ['id', 'terminal_number', 'terminal']
+    # Определяем отображаемые столбцы и соответствующие им поля модели
+    columns = {
+        '0': 'id',
+        '1': 'terminal_number',
+        '2': 'terminal_code',
+        '3': 'terminal_name',
+    }
 
-    def filter_queryset(self, qs):
-        search = self.request.GET.get('search[value]', None)
-        if search:
-            qs = qs.filter(
-                Q(id__icontains=search) |
-                Q(terminal_number__icontains=search) |
-                Q(terminal__rza_name_rod__icontains=search) |
-                Q(terminal__rza_code__icontains=search)
-            )
-        return qs
+    # Базовый querysetб фильтруем по order_number, аннотируем необходимые поля сразу
+    queryset = TerminalInOrder.objects.filter(
+        order_number__order_number=order_number
+    ).select_related('terminal').only(
+        'id', 'terminal_number', 'terminal__rza_code', 'terminal__rza_name_rod'
+    ).annotate(
+        terminal_code=Concat(Value('Бреслер-0107.'), F('terminal__rza_code')),
+        terminal_name=Concat(Value('Терминал '), F('terminal__rza_name_rod'))
+    )
 
-    # def get_initial_queryset(self):
-    #     return TerminalInOrder.objects.filter(order_number__order_number=self.kwargs.get('order_number')).select_related('terminal')
+    # Получаем общее количество записей до фильтрации
+    total_records = queryset.count()
 
-    def get_initial_queryset(self):
-        return TerminalInOrder.objects.filter(
-            order_number__order_number=self.kwargs.get('order_number')
-        ).select_related('terminal').only(
-            'id', 'terminal_number', 'terminal__rza_name_rod', 'terminal__rza_code'
+    # Применяем поисковый фильтр, если указан поисковый запрос
+    if search_value:
+        queryset = queryset.filter(
+            Q(id__icontains=search_value) |
+            Q(terminal_number__icontains=search_value) |
+            Q(terminal__rza_code__icontains=search_value) |
+            Q(terminal__rza_name_rod__icontains=search_value)
         )
 
-    def prepare_results(self, qs):
-        data = qs.values(
-            'id',
-            'terminal_number',
-            'terminal__rza_name_rod',
-            'terminal__rza_code'
-        )
-        results = []
-        for item in data:
-            results.append({
-                'id': item['id'],
-                'terminal_number': item['terminal_number'],
-                'terminal': f"Терминал {item['terminal__rza_name_rod']} Бреслер-0107.{item['terminal__rza_code']}"
-            })
-        return results
+    # Общее количество записей после фильтрации
+    total_filtered = queryset.count()
+
+    # Применяем сортировку
+    if order_column_index in columns:
+        order_column = columns[order_column_index]
+        if order_dir == 'desc':
+            order_column = '-' + order_column
+        queryset = queryset.order_by(order_column)
+
+    # Пагинация
+    paginator = Paginator(queryset, length)
+    page_number = start // length + 1
+    page_obj = paginator.get_page(page_number)
+
+    # Подготовка данных для отправки
+    data = [
+        {
+            'id': obj.id,
+            'terminal_number': obj.terminal_number,
+            'terminal_code': obj.terminal_code,
+            'terminal_name': obj.terminal_name
+        }
+        for obj in page_obj.object_list
+    ]
+
+    # Формирование ответа
+    response = {
+        'draw': draw,
+        'recordsTotal': total_records,
+        'recordsFiltered': total_filtered,
+        'data': data,
+    }
+
+    return JsonResponse(response)

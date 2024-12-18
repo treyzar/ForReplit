@@ -69,7 +69,6 @@ INSTALLED_APPS = [
 #    'silk',
 #    'debug_toolbar',
     'treebeard',
-    'django_datatables_view',
     'simple_history',
     'django_select2',
     'daphne',

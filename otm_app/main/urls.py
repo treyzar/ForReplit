@@ -76,7 +76,7 @@ urlpatterns = [
     path('orders/orders_data', views.orders_data, name='orders_data'),
     path('add_order', views.add_order, name='add_order'),
     path('order/<int:order_number>/', views.order_details, name='order_details'),
-    path('order/<int:order_number>/info', views.DeviceTableView.as_view(), name='order_device_info'),
+    path('order/<int:order_number>/order_detail_data', views.order_detail_data, name='order_detail_data'),
     path('order/<int:order_number>/order_edit', views.order_edit, name='order_edit'),
     #path('order/<int:order_number>/recent-actions', views.recent_actions, name='recent_actions'),
     path('order/<int:order_number>/order_history_view/', views.order_history_view, name='order_history_view'),
@@ -105,7 +105,7 @@ urlpatterns = [
 
     path('order/<int:order_number>/update_contract_status', views.update_contract_status, name='update_contract_status'),
 
-
+    path('devices/', include('devices.urls')),
 
 
 #    path('order/<str:order_id>', views.view_order, name='order'),

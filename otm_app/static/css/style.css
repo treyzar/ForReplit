@@ -102,6 +102,10 @@ body {
 	--bs-btn-disabled-border-color:#ec6a3e
 }
 
+.form-control::placeholder {
+  color: #fff;
+}
+
 .form-control:focus {
     border-color:#ec6a3e; !important;
     box-shadow: 0 0 0 0.15rem rgba(235, 106, 62, 0.23); !important;
@@ -799,7 +803,6 @@ height:150px;
     color: #d04d36;
 }
 
-
 .accordion-button:not(.collapsed) {
     color: #000;
     background-color: #f8f9fa;
@@ -852,7 +855,6 @@ height:150px;
     background-color: #ccffcc; /* Светло-зеленый для статуса "Полностью оплачен" */
     border-color: #66ff66;
 }
-
 
 .action-card {
     width: 50px;

@@ -64,7 +64,9 @@ class DeviceRZAAdmin(admin.ModelAdmin):
 class ModRZAAdmin(admin.ModelAdmin):
     search_fields = ('mod_code', 'mod_name', 'alter_mod_code', 'SEC_mod_code', 'device_rza')
     list_display = ('mod_code', 'mod_name', 'alter_mod_code', 'SEC_mod_code', 'device_rza')
+    list_filter = ('device_rza',)
     ordering = ('id',)
+    list_editable = ('mod_name',)
 
 
 @admin.register(DevicePOWER)
@@ -209,7 +211,17 @@ class CabinetDoorOptionAdmin(admin.ModelAdmin):
 class ParameterForm(movenodeform_factory(Parameter)):
     class Meta:
         model = Parameter
-        fields = ['name', 'device_rza']  # Исключаем _is_leaf из полей формы
+        fields = ['name', '_ref_node_id', '_position', 'comment']  # Исключаем _is_leaf из полей формы
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['_ref_node_id'].label = 'Вложить в'
+        self.fields['_ref_node_id'].help_text = 'Выберите куда вложить новый элемент'
+
+        # Принудительно устанавливаем выбор только "Вложенный" (position='sorted-child')
+        self.fields['_position'].initial = 'sorted-child'
+        self.fields['_position'].widget = forms.HiddenInput()  # Скрываем поле выбора позиции
 
     def clean(self):
         cleaned_data = super().clean()
@@ -217,9 +229,6 @@ class ParameterForm(movenodeform_factory(Parameter)):
         if parent_id:
             try:
                 parent = Parameter.objects.get(id=parent_id)
-                if cleaned_data.get('device_rza') != parent.device_rza:
-                    raise ValidationError(
-                        f"Серия терминала не соответствует '{parent.name}'. Выберите устройство '{parent.device_rza}'.")
             except Parameter.DoesNotExist:
                 raise ValidationError("Указанный родительский узел не существует.")
         return cleaned_data
@@ -228,15 +237,23 @@ class ParameterForm(movenodeform_factory(Parameter)):
 @admin.register(Parameter)
 class ParameterAdmin(TreeAdmin):
     form = ParameterForm
-    list_display = ('name', 'device_rza', 'is_leaf', 'depth')
-    list_filter = ('device_rza', '_is_leaf')
-    search_fields = ('name', 'device_rza__rza_code')
+    labels = {
+        'name': 'Название параметра',  # Переименование поля name
+        '_position': 'Позиция',
+        '_ref_node_id': 'Вставить в'
+    }
+
+    list_display = ('name', 'is_leaf', 'depth', 'comment', )
+    list_filter = ('_is_leaf', )
+    search_fields = ('name', 'comment', )
 
     ordering = ['path']
-    actions = ['delete_selected']
 
     class Media:
         js = (
+            'js/admin/checkbox.js',
+            'js/admin/clear_form.js',
+            'js/admin/save_and_add.js',
             'js/admin/treebeard/toggle_tree.js',
             'js/admin/treebeard/disable_drag_and_drop.js' #временно убираю Drag and Drop, т.к. не настроен
         )
@@ -260,16 +277,6 @@ class ParameterAdmin(TreeAdmin):
         except ValidationError as e:
             self.message_user(request, str(e), level=messages.ERROR)
 
-        # if not change:  # Если это новый объект
-        #     obj._is_leaf = True  # По умолчанию новый объект без потомков
-        #     super().save_model(request, obj, form, change)
-        #
-        #     # Перемещаем элемент в начало списка дочерних элементов
-        #     if obj.get_parent():
-        #         obj.move(obj.get_parent(), pos='sorted-child')
-        # else:
-        #     super().save_model(request, obj, form, change)
-
         # Обновляем is_leaf для родительского узла
         if obj.get_parent():
             parent = obj.get_parent()
@@ -282,7 +289,7 @@ class ParameterAdmin(TreeAdmin):
     is_leaf.boolean = True
     is_leaf.short_description = 'Конечный элемент в дереве?'
 
-    # Чтобы при поиске отображались как сами элементы, так и их дочерние элементы
+    # Чтобы при поиске отображались как сами элементы, так и их родительские и дочерние элементы
     def get_search_results(self, request, queryset, search_term):
         # Вызов стандартной логики поиска
         queryset, use_distinct = super().get_search_results(request, queryset, search_term)
@@ -294,27 +301,49 @@ class ParameterAdmin(TreeAdmin):
         for item in filtered_queryset:
             queryset |= item.get_descendants()  # get_descendants - метод treebeard для получения всех потомков
 
+            parent = item.get_parent()
+            while parent:
+                queryset |= Parameter.objects.filter(pk=parent.pk)
+                parent = parent.get_parent()
+
         return queryset.distinct(), use_distinct
 
-    def delete_selected(self, request, queryset):
-        # Удаляем выбранные элементы и их потомков
-        for obj in queryset:
-            obj.delete()
 
-        self.message_user(request, "Выбранные элементы были удалены.")
+@admin.register(DeviceRZAParameter)
+class DeviceRZAParameterAdmin(admin.ModelAdmin):
+    list_display = ('device_rza', 'parameter')
+    search_fields = ('device_rza__rza_code', 'parameter__name')
+    list_filter = ('device_rza',)
 
-    delete_selected.short_description = "Удалить выбранные элементы"
+@admin.register(ModRZAParameter)
+class ModRZAParameterAdmin(admin.ModelAdmin):
+    list_display = ('mod_rza', 'parameter')
+    search_fields = ('mod_rza__mod_code', 'parameter__name')
+    list_filter = ('mod_rza',)
+
+@admin.register(DeviceRZAParameterValue)
+class DeviceRZAParameterValueAdmin(admin.ModelAdmin):
+    list_display = ('device_rza_parameter', 'parameter_value')
+    search_fields = ('device_rza_parameter__device_rza__rza_code', 'parameter_value__value')
+    list_filter = ('device_rza_parameter__device_rza',)
+
+@admin.register(ModRZAParameterValue)
+class ModRZAParameterValueAdmin(admin.ModelAdmin):
+    list_display = ('mod_rza_parameter', 'parameter_value')
+    search_fields = ('mod_rza_parameter__mod_rza__mod_code', 'parameter_value__value')
+    list_filter = ('mod_rza_parameter__mod_rza',)
 
 
 @admin.register(ParameterValue)
 class ParameterValueAdmin(admin.ModelAdmin):
     list_display = ('parameter', 'value')
-    list_filter = ('parameter__device_rza__rza_code',)
     search_fields = ('parameter__name', 'value')
 
 
 @admin.register(TerminalParameter)
 class TerminalParameterAdmin(admin.ModelAdmin):
-    list_display = ('terminal', 'parameter_value')
+    list_display = ('terminal_number', 'rza_code', 'parameter', 'value',)
     list_filter = ('terminal__terminal__rza_code',)
-    search_fields = ('terminal__terminal_number', 'parameter_value__parameter__name')
+    search_fields = ('terminal__terminal_number',
+                     'parameter_value__parameter__name',
+                     'parameter_value__value', )
