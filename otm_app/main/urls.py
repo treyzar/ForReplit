@@ -88,7 +88,30 @@ urlpatterns = [
     path('order/<int:order_number>/add_new_device_to_order/', views.add_new_device_to_order, name='add_new_device_to_order'),
 
     path('catalog', views.catalog, name='catalog'),
-    path('product_range', views.devices, name='product_range'),
+    path('catalog/devices_relay_terminals', views.devices_relay_terminals, name='devices_relay_terminals'),
+    path('catalog/devices_relay_terminals/relay_terminals_data', views.relay_terminals_data, name='relay_terminals_data'),
+    path('add_relay_terminal', views.add_relay_terminal, name='add_relay_terminal'),
+    path('delete_relay_terminal/<int:terminal_id>/', views.delete_relay_terminal, name='delete_relay_terminal'),
+    path('delete_multiple_relay_terminals/', views.delete_multiple_relay_terminals, name='delete_multiple_relay_terminals'),
+    path('get_relay_terminal/<int:terminal_id>/', views.get_relay_terminal, name='get_relay_terminal'),
+    path('edit_relay_terminal/', views.edit_relay_terminal, name='edit_relay_terminal'),
+
+    path('catalog/devices_power_devices', views.devices_power_devices, name='devices_power_devices'),
+    path('catalog/devices_power_devices/power_devices_data', views.power_devices_data, name='power_devices_data'),
+    path('add_power_device', views.add_power_device, name='add_power_device'),
+    path('delete_power_device/<int:power_device_id>/', views.delete_power_device, name='delete_power_device'),
+    path('delete_multiple_power_devices/', views.delete_multiple_power_devices, name='delete_multiple_power_devices'),
+    path('get_power_device/<int:power_device_id>/', views.get_power_device, name='get_power_device'),
+    path('edit_power_device/', views.edit_power_device, name='edit_power_device'),
+    
+    path('catalog/devices_nku_devices', views.devices_nku_devices, name='devices_nku_devices'),
+    path('catalog/devices_nku_devices/nku_devices_data', views.nku_devices_data, name='nku_devices_data'),
+    path('add_nku_device', views.add_nku_device, name='add_nku_device'),
+    path('delete_nku_device/<int:nku_device_id>/', views.delete_nku_device, name='delete_nku_device'),
+    path('delete_multiple_nku_devices/', views.delete_multiple_nku_devices, name='delete_multiple_nku_devices'),
+    path('get_nku_device/<int:nku_device_id>/', views.get_nku_device, name='get_nku_device'),
+    path('edit_nku_device/', views.edit_nku_device, name='edit_nku_device'),
+
 
     path('products', views.products, name='products'),
     path('personal', views.personal, name='personal'),
@@ -140,13 +163,12 @@ urlpatterns = [
     path('sign_up', views.sign_up, name='sign_up'),
 
     path('order/<int:order_number>/update-contract-main', views.update_contract_main, name='update_contract_main'),
-
     path('order/<int:order_number>/update-contract-condition', views.update_contract_condition, name='update_contract_condition'),
-
     path('order/<int:order_number>/update_contract_status', views.update_contract_status, name='update_contract_status'),
 
-
-
+    path('order/<int:order_number>/<int:pq_id>/check_tco/', views.check_tco, name='check_tco'),
+    path('order/<int:order_number>/create_tco', views.create_tco, name='create_tco'),
+    path('order/<int:order_number>/update_pq', views.update_pq, name='update_pq'),
 
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order
