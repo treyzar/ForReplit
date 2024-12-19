@@ -5,6 +5,7 @@
 /otm_app/media/
 /otm_app/media/order_files
 /otm_app/.env
+/otm_app/django_error.log
 /otm_app/django_otm_dump
 /otm_app/docker-compose.dev.yml
 /otm_app/Dockerfile
