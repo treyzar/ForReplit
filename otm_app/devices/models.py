@@ -5,6 +5,7 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.core.exceptions import ValidationError
 
+
 from datetime import datetime
 from users.models import User
 
@@ -79,7 +80,7 @@ class DeviceRZA(models.Model):
     device_type = models.ManyToManyField(DeviceType)
     device_category = models.ForeignKey(DeviceCategory, models.DO_NOTHING, blank=True, null=True,
                                         verbose_name="Категория устройства", related_name='device_categories')
-    voltage_class = models.ManyToManyField(VoltageClass, blank=True, verbose_name="Класс напряжения")
+    voltage_class = models.ManyToManyField(VoltageClass, blank=True, null=True, verbose_name="Класс напряжения")
 
     class Meta:
         db_table = 'DeviceRZA'

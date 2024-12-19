@@ -1,0 +1,391 @@
+{% extends 'main/base.html' %}
+
+{% block title %}
+Силовое оборудование
+{% endblock %}
+
+{% block content %}
+    {% load static %}
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+        <div class="d-flex justify-content-between align-items-center border-bottom">
+            <h2 class="pb-2">Силовое оборудование</h2>
+            <div>
+                <button id="addPowerBtn" class="btn btn-primary btn-sm">Добавить
+                </button>
+                <button id="deleteSelectedPowerBtn" class="btn btn-danger btn-sm" style="display: none;">Удалить выбранные
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+            <table id="power_device_table" class="table table-hover" style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                <thead class="table-dark table-primary">
+                <tr>
+                    <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallTerminal"/></th>
+                    <th style="width: 3%">id</th>
+                    <th style="width: 40%">power_name</th>
+                    <th style="width: 10%">power_short_name</th>
+                    <th style="width: 7%">power_mod</th>
+                    <th style="width: 4%"></th>
+                </tr>
+                </thead>
+                <tbody>
+                
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Новое модальное окно для добавления устройства -->
+    <div class="modal fade" id="addPowerModal" tabindex="-1" aria-labelledby="addPowerModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPowerModalLabel">Добавить новое устройство</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addPowerForm">
+                        <div class="mb-3">
+                            <label for="newPowerName" class="form-label">Наименование устройства</label>
+                            <input type="text" class="form-control" id="newPowerName" name="power_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPowerNameRod" class="form-label">Наименование устройства (родительский падеж)</label>
+                            <input type="text" class="form-control" id="newPowerNameRod" name="power_name_rod" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPowerShortName" class="form-label">Сокращённое наименование устройства</label>
+                            <input type="text" class="form-control" id="newPowerShortName" name="power_short_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPowerMod" class="form-label">Модификация устройства</label>
+                            <input type="text" class="form-control" id="newPowerMod" name="power_mod" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveNewPower">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для редактирования -->
+    <div class="modal fade" id="editPower" tabindex="-1" aria-labelledby="editPowerLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editPowerLabel">Редактировать устройство</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editPowerForm">
+                        <input type="hidden" id="editPowerId" name="id">
+                        <div class="mb-3">
+                            <label for="editPowerName" class="form-label">Наименование устройства</label>
+                            <input type="text" class="form-control" id="editPowerName" name="power_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editPowerNameRod" class="form-label">Наименование устройства (родительский падеж)</label>
+                            <input type="text" class="form-control" id="editPowerNameRod" name="power_name_rod" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editPowerShortName" class="form-label">Сокращённое наименование устройства</label>
+                            <input type="text" class="form-control" id="editPowerShortName" name="power_short_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editPowerMod" class="form-label">Модификация устройства</label>
+                            <input type="text" class="form-control" id="editPowerMod" name="power_mod" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveEditPower">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        $(document).ready(function () {
+            var powerTable = $('#power_device_table').DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: 'devices_power_devices/power_devices_data',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;
+                        d.length = d.length;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"><input type="checkbox" class="power-checkbox" data-id="' + row.id + '"></div>';
+                        },
+                        orderable: false
+                    },
+                    {data: 'id'},
+                    {data: 'power_name'},
+                    {data: 'power_short_name'},
+                    {data: 'power_mod'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-power-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                '<button class="btn btn-sm btn-outline-dark text-center delete-power-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
+                        }
+                    }
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                dom: 'lfrtip',
+                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                "iDisplayLength": 10,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}',
+                },
+            });
+
+            // Обработчик клика по строке таблицы для перехода на страницу продукта
+            //$('#power_device_table tbody').on('click', 'tr', function (event) {
+            //    if (!$(event.target).closest('button, input').length) {
+            //        var data = powerTable.row(this).data();
+            //        if (data) {
+            //            window.location.href = '/devices_power_devices/' + data.id + '/edit';
+            //        }
+            //    }
+            //});
+            
+
+            // Обработчик для кнопки "Добавить"
+            $('#addPowerBtn').click(function() {
+                $('#addPowerModal').modal('show');
+            });
+
+            // Обработка сохранения нового заказчика
+            $('#saveNewPower').click(function () {
+                var formData = new FormData($('#addPowerForm')[0]);
+                fetch('/add_power_device', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#addPowerModal').modal('hide');
+                        powerTable.ajax.reload(null, false);
+                        Swal.fire(
+                            'Сохранено!',
+                            'Новое устройство успешно добавлено.',
+                            'success'
+                        );
+                    } else {
+                        Swal.fire(
+                            'Ошибка!',
+                            data.error,
+                            'error'
+                        );
+                    }
+                });
+            });
+            
+            // Функция для обновления видимости кнопки "Удалить выбранные"
+            function updateDeleteButtonPowerVisibility() {
+                var checkedBoxes = $('.power-checkbox:checked').length;
+                $('#deleteSelectedPowerBtn').toggle(checkedBoxes > 0);
+            }
+
+            // Обработчик для чекбокса "выбрать все"
+            $('#checkallPower').on('click', function () {
+                $('.power-checkbox').prop('checked', this.checked);
+                updateDeleteButtonPowerVisibility();
+            });
+
+            // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+            $('#power_device_table tbody').on('change', '.power-checkbox', function () {
+                var allChecked = $('.power-checkbox:checked').length === $('.power-checkbox').length;
+                $('#checkallPower').prop('checked', allChecked);
+                updateDeleteButtonPowerVisibility();
+            });
+
+            // Обработчик для кнопки "Удалить выбранные"
+            $('#deleteSelectedPowerBtn').on('click', function () {
+                var selectedIds = $('.power-checkbox:checked').map(function () {
+                    return $(this).data('id');
+                }).get();
+
+                if (selectedIds.length > 0) {
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Вы собираетесь удалить " + selectedIds.length + " устройств. Это действие нельзя отменить!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '/delete_multiple_power_devices/',
+                                type: 'POST',
+                                data: JSON.stringify({ids: selectedIds}),
+                                contentType: 'application/json',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                },
+                                success: function (response) {
+                                    if (response.success) {
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Выбранные устройства были успешно удалены.',
+                                            'success'
+                                        );
+                                        // Перезагрузка таблицы
+                                        powerTable.ajax.reload(function () {
+                                            // Снять отметки со всех чекбоксов после перезагрузки
+                                            $('.power-checkbox').prop('checked', false);
+                                            // Обновить видимость кнопки
+                                            updateDeleteButtonPowerVisibility();
+                                        });
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            response.error || 'Не удалось удалить выбранные устройства, возможно они используются в заказах.',
+                                            'error'
+                                        );
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                                        errorMessage = xhr.responseJSON.error;
+                                    }
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        errorMessage,
+                                        'error'
+                                    );
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Обработка кнопки редактирования
+            $('#power_device_table').on('click', '.edit-power-btn', function () {
+                var powerId = $(this).data('id');
+                fetch(`/get_power_device/${powerId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        
+                        $('#editPowerId').val(data.id);
+                        $('#editPowerName').val(data.power_name);
+                        $('#editPowerNameRod').val(data.power_name_rod);
+                        $('#editPowerShortName').val(data.power_short_name || '');
+                        $('#editPowerMod').val(data.power_mod);
+                        
+                        new bootstrap.Modal(document.getElementById('editPower')).show();
+                    });
+            });
+
+            // Обработка сохранения изменений
+            $('#saveEditPower').click(function () {
+                var formData = new FormData($('#editPowerForm')[0]);
+                fetch('/edit_power_device/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            $('#editPower').modal('hide');
+                            powerTable.ajax.reload(null, false);
+                            Swal.fire(
+                                'Сохранено!',
+                                'Изменения были успешно сохранены.',
+                                'success'
+                            );
+                        } else {
+                            Swal.fire(
+                                'Ошибка!',
+                                data.error,
+                                'error'
+                            );
+                        }
+                    });
+            });
+
+            // Обработка кнопки удаления
+            $('#power_device_table').on('click', '.delete-power-btn', function () {
+                var powerId = $(this).data('id');
+                Swal.fire({
+                    title: 'Вы уверены?',
+                    text: "Удаление этого устройства может повлиять на другие объекты, включая заказы!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Да, удалить!',
+                    cancelButtonText: 'Отмена'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch(`/delete_power_device/${powerId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCookie('csrftoken')
+                            }
+                        })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    powerTable.ajax.reload(null, false);
+                                    Swal.fire(
+                                        'Удалено!',
+                                        'Устройство было успешно удалено.',
+                                        'success'
+                                    );
+                                } else {
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        data.error,
+                                        'error'
+                                    );
+                                }
+                            });
+                    }
+                });
+            });
+
+            // Функция для получения CSRF токена
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
+{% endblock %}

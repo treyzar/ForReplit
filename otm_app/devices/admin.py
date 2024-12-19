@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from django.utils.html import format_html
 from django.contrib import messages
 from django.urls import reverse
@@ -10,7 +11,7 @@ from treebeard.forms import movenodeform_factory
 from .models import *
 from django import forms
 
-# admin.site.empty_value_display = format_html('<span style="color: lightblue;">(None)</span>')
+
 
 @admin.register(DeviceClass)
 class DeviceClassAdmin(admin.ModelAdmin):
@@ -42,11 +43,9 @@ class VoltageClassAdmin(admin.ModelAdmin):
 
 @admin.register(DeviceRZA)
 class DeviceRZAAdmin(admin.ModelAdmin):
-    search_fields = ('rza_name', 'rza_short_name', 'rza_code', 'first_code_mod', 'second_code_mod',
-                     'third_code_mod', 'fourth_code_mod', 'alter_code_mod', 'SEC_code_mod',
+    search_fields = ('rza_name', 'rza_short_name', 'rza_code',
                      'device_class__device_class', 'device_category__device_category')
-    list_display = ('id', 'rza_name', 'rza_short_name', 'rza_code', 'first_code_mod', 'second_code_mod',
-                    'third_code_mod', 'fourth_code_mod', 'alter_code_mod', 'SEC_code_mod', 'device_class',
+    list_display = ('id', 'rza_name', 'rza_short_name', 'rza_code', 'device_class',
                     'device_category', 'get_device_type', 'get_voltage_class')
     ordering = ('id',)
 
@@ -67,6 +66,7 @@ class ModRZAAdmin(admin.ModelAdmin):
     list_filter = ('device_rza',)
     ordering = ('id',)
     list_editable = ('mod_name',)
+
 
 
 @admin.register(DevicePOWER)
@@ -347,3 +347,6 @@ class TerminalParameterAdmin(admin.ModelAdmin):
     search_fields = ('terminal__terminal_number',
                      'parameter_value__parameter__name',
                      'parameter_value__value', )
+
+
+

@@ -1,0 +1,362 @@
+{% extends 'main/base.html' %}
+{% block title %}
+    Объекты
+{% endblock %}
+{% block content %}
+    {% load static %}
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+        <div class="d-flex justify-content-between align-items-center border-bottom">
+            <h2 class="pb-2">Объекты</h2>
+            <div>
+                <button id="addObjectBtn" class="btn btn-primary btn-sm">Добавить
+                </button>
+                <button id="deleteSelectedObjectBtn" class="btn btn-danger btn-sm" style="display: none;">Удалить выбранные
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+            <table id="object_table" class="table table-striped table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                <thead class="table-dark table-primary">
+                <tr>
+                    <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallObject"/></th>
+                    <th style="width: 5%">id</th>
+                    <th style="width: 63%">Объекты</th>
+                    <th style="width: 20%">Подразделения</th>
+                    <th style="width: 10%; text-align: center;"></th>
+                </tr>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Новое модальное окно для добавления объекта -->
+    <div class="modal fade" id="addObjectModal" tabindex="-1" aria-labelledby="addObjectModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addObjectModalLabel">Добавить новый объект</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addObjectForm">
+                        <div class="mb-3">
+                            <label for="newObjectName" class="form-label">Название объекта</label>
+                            <input type="text" class="form-control" id="newObjectName" name="object" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newObjectDivision" class="form-label">Подразделение</label>
+                            <select class="form-select" id="newObjectDivision" name="division">
+                                {% for division in divisions %}
+                                    <option value="{{ division.id }}">{{ division.division }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveNewObject">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для редактирования -->
+    <div class="modal fade" id="editObject" tabindex="-1" aria-labelledby="editObjectLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editObjectLabel">Редактировать объект</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editObjectForm">
+                        <input type="hidden" id="editObjectId" name="id">
+                        <div class="mb-3">
+                            <label for="editObjectName" class="form-label">Название объекта</label>
+                            <input type="text" class="form-control" id="editObjectName" name="object" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editObjectDivision" class="form-label">Подразделение</label>
+                            <select class="form-select" id="editObjectDivision" name="division">
+                                {% for division in divisions %}
+                                    <option value="{{ division.id }}">{{ division.division }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveEditObject">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% block extra_js %}
+        <script>
+            $(document).ready(function () {
+                var objectTable = $('#object_table').DataTable({
+                    serverSide: true,
+                    processing: true,
+                    ajax: {
+                        url: 'directory_objects/objects_data',
+                        type: 'GET',
+                        data: function (d) {
+                            d.page = (d.start / d.length) + 1;
+                            d.length = d.length;
+                        }
+                    },
+                    columns: [
+                        {
+                            data: null,
+                            render: function (data, type, row) {
+                                return '<div style="text-align: center;"><input type="checkbox" class="object-checkbox" data-id="' + row.id + '"></div>';
+                            },
+                            orderable: false
+                        },
+                        {data: 'id'},
+                        {data: 'object'},
+                        {data: 'division'},
+                        {
+                            data: null,
+                            render: function (data, type, row) {
+                                return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-object-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                    '<button class="btn btn-sm btn-outline-dark text-center delete-object-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
+                            }
+                        }
+                    ],
+                    order: [],
+                    select: true,
+                    autoWidth: false,
+                    dom: 'lfrtip',
+                    "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                    "iDisplayLength": 10,
+                    language: {
+                        url: '{% static "json/datatables_ru.json" %}',
+                    },
+                });
+
+                // Обработчик для кнопки "Добавить"
+                $('#addObjectBtn').click(function() {
+                    $('#addObjectModal').modal('show');
+                });
+
+                // Обработка сохранения нового филиала
+                $('#saveNewObject').click(function () {
+                    var formData = new FormData($('#addObjectForm')[0]);
+                    fetch('/add-object-directory/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            $('#addObjectModal').modal('hide');
+                            objectTable.ajax.reload(null, false);
+                            Swal.fire(
+                                'Сохранено!',
+                                'Новый объект успешно добавлен.',
+                                'success'
+                            );
+                        } else {
+                            Swal.fire(
+                                'Ошибка!',
+                                data.error,
+                                'error'
+                            );
+                        }
+                    });
+                });
+                
+                // Функция для обновления видимости кнопки "Удалить выбранные"
+                function updateDeleteButtonObjectVisibility() {
+                    var checkedBoxes = $('.object-checkbox:checked').length;
+                    $('#deleteSelectedObjectBtn').toggle(checkedBoxes > 0);
+                }
+
+                // Обработчик для чекбокса "выбрать все"
+                $('#checkallObject').on('click', function () {
+                    $('.object-checkbox').prop('checked', this.checked);
+                    updateDeleteButtonObjectVisibility();
+                });
+
+                // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+                $('#object_table tbody').on('change', '.object-checkbox', function () {
+                    var allChecked = $('.object-checkbox:checked').length === $('.object-checkbox').length;
+                    $('#checkallObject').prop('checked', allChecked);
+                    updateDeleteButtonObjectVisibility();
+                });
+
+                // Обработчик для кнопки "Удалить выбранные"
+                $('#deleteSelectedObjectBtn').on('click', function () {
+                    var selectedIds = $('.object-checkbox:checked').map(function () {
+                        return $(this).data('id');
+                    }).get();
+
+                    if (selectedIds.length > 0) {
+                        Swal.fire({
+                            title: 'Вы уверены?',
+                            text: "Вы собираетесь удалить " + selectedIds.length + " объектов(а). Это действие нельзя отменить!",
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#3085d6',
+                            cancelButtonColor: '#d33',
+                            confirmButtonText: 'Да, удалить!',
+                            cancelButtonText: 'Отмена'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                $.ajax({
+                                    url: '/delete-multiple-objects/',
+                                    type: 'POST',
+                                    data: JSON.stringify({ids: selectedIds}),
+                                    contentType: 'application/json',
+                                    headers: {
+                                        'X-CSRFToken': getCookie('csrftoken')
+                                    },
+                                    success: function (response) {
+                                        if (response.success) {
+                                            Swal.fire(
+                                                'Удалено!',
+                                                'Выбранные объекты были успешно удалены.',
+                                                'success'
+                                            );
+                                            objectTable.ajax.reload();
+                                            updateDeleteButtonObjectVisibility();
+                                        } else {
+                                            Swal.fire(
+                                                'Ошибка!',
+                                                response.error || 'Не удалось удалить выбранные объекты, возможно они используются в заказах.',
+                                                'error'
+                                            );
+                                        }
+                                    },
+                                    error: function (xhr, status, error) {
+                                        var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                        if (xhr.responseJSON && xhr.responseJSON.error) {
+                                            errorMessage = xhr.responseJSON.error;
+                                        }
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            errorMessage,
+                                            'error'
+                                        );
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+
+                // Обработка кнопки редактирования
+                $('#object_table').on('click', '.edit-object-btn', function () {
+                    var objectId = $(this).data('id');
+                    fetch(`/get-object/${objectId}/`)
+                        .then(response => response.json())
+                        .then(data => {
+                            $('#editObjectId').val(data.id);
+                            $('#editObjectName').val(data.object);
+                            $('#editObjectDivision').val(data.division || '');
+                            new bootstrap.Modal(document.getElementById('editObject')).show();
+                        });
+                });
+
+                // Обработка сохранения изменений
+                $('#saveEditObject').click(function () {
+                    var formData = new FormData($('#editObjectForm')[0]);
+                    fetch('/edit-object/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                $('#editObject').modal('hide');
+                                objectTable.ajax.reload(null, false);
+                                Swal.fire(
+                                    'Сохранено!',
+                                    'Изменения были успешно сохранены.',
+                                    'success'
+                                );
+                            } else {
+                                Swal.fire(
+                                    'Ошибка!',
+                                    data.error,
+                                    'error'
+                                );
+                            }
+                        });
+                });
+
+                // Обработка кнопки удаления
+                $('#object_table').on('click', '.delete-object-btn', function () {
+                    var objectId = $(this).data('id');
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Удаление этого объекта может повлиять на другие объекты в базе данных!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            fetch(`/delete-object/${objectId}/`, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                }
+                            })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        objectTable.ajax.reload(null, false);
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Объект был успешно удален.',
+                                            'success'
+                                        );
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            data.error,
+                                            'error'
+                                        );
+                                    }
+                                });
+                        }
+                    });
+                });
+
+                // Функция для получения CSRF токена
+                function getCookie(name) {
+                    let cookieValue = null;
+                    if (document.cookie && document.cookie !== '') {
+                        const cookies = document.cookie.split(';');
+                        for (let i = 0; i < cookies.length; i++) {
+                            const cookie = cookies[i].trim();
+                            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                                break;
+                            }
+                        }
+                    }
+                    return cookieValue;
+                }
+            });
+        </script>
+    {% endblock %}
+{% endblock %}

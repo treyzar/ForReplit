@@ -1,3 +1,5 @@
+from django.shortcuts import render
+
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST
@@ -36,6 +38,7 @@ def get_values_for_parameter(parameter, device_rza, mod_rza=None):
 def build_tree_with_values(parameters_qs, device_rza, mod_rza):
     # Предполагается, что parameters_qs – это QuerySet параметров, отселекченных для данного device_rza и mod_rza.
     # Можно получить аннотированный список с помощью встроенного метода django-treebeard или своего.
+
     annotated_parameters = Parameter.get_annotated_list_qs(parameters_qs)
 
     def recursive_build(nodes, level=0):
@@ -235,7 +238,7 @@ def save_terminal_data(request, terminal_id):
                     parameter_value=parameter_value
                 )
 
-        return JsonResponse({'status': 'success', 'message': 'Данные успешно сохранены'})
+        return JsonResponse({'status': 'success', 'message': '������ ������� ���������'})
 
     except ValidationError as e:
         error_message = ', '.join(e.messages)
@@ -250,4 +253,3 @@ def check_terminal_number_uniqueness(request):
 
     exists = TerminalInOrder.objects.filter(terminal_number=terminal_number).exclude(pk=current_terminal_id).exists()
     return JsonResponse({'exists': exists})
-

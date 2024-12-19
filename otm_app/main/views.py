@@ -1,16 +1,15 @@
-import os
 from decimal import Decimal, InvalidOperation
 
-import paramiko
 import logging
 
 # from django.core import serializers
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models.functions import Concat
+from django.db import transaction, IntegrityError
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
-from django.views import generic
+from django.views import generic, View
 # from rest_framework import generics, viewsets
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
@@ -29,7 +28,8 @@ from django.shortcuts import get_object_or_404
 import json
 from django.views.decorators.http import require_GET, require_POST
 # from rest_framework.decorators import api_view
-from .serializers import OrderSerializer
+from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
+    IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer
 from django.core.cache import cache
 from django.db.models import Q, F, Value, ManyToManyField
 
@@ -719,7 +719,7 @@ def orders_data(request):
             'pqs': ', '.join(order_data.get('pqs', [])),
             'tender_number': order_data['tender_number'],
             'order_status': order_data['order_status'],
-            'ship_date': order_data['ship_date']
+            'ship_date': order_data['ship_date'],
         }
         data.append(formatted_data)
 
@@ -769,6 +769,7 @@ def add_order(request, *args, **kwargs):
             #     ssh_client.close()
 
             #messages.success(request, "Заказ создан", extra_tags='add_order_success')
+
             return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
         else:
             errors = form.errors.as_json()
@@ -785,6 +786,7 @@ def add_order(request, *args, **kwargs):
 def order_details(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
     contract = Contract.objects.filter(order=order).first()
+    tco = TechnicalCommercialOffer.objects.filter(order=order).order_by('-version')
     form = OrderForm(instance=order)
     form_device_type = DeviceTypeForm(instance=order)
     form_terminal = TerminalInOrderForm(instance=order)  # вернуть потом, когда будет привязка к объекту (order=order)
@@ -810,6 +812,7 @@ def order_details(request, order_number):
     objects_order = order.objects_order.all()
     terminal_not_in_object = TerminalInOrder.objects.filter(terminal_in_object=None)
     intermediary_form = IntermediaryForm(instance=order)
+    pq_form = PqForm(instance=order)
 
 
     # # Создание словаря для хранения групп объектов
@@ -1095,6 +1098,14 @@ def order_details(request, order_number):
                 'history_type': record.history_type,
             })
 
+    # Получаем участников запроса, отсортированных по полю order_index
+    pq_list = (
+        order.pqs.through.objects.filter(order=order)
+        .select_related('pq')
+        .order_by('order_index')
+        .values('pq__id', 'pq__pq', 'order_index')
+    )
+
     context = {
         'form_device_type': form_device_type,
         'form_terminal': form_terminal,
@@ -1111,6 +1122,7 @@ def order_details(request, order_number):
         'form': form,
         'order': order,
         'contract': contract,
+        'tco': tco,
         'order_status': order.order_status,
         'actions': actions,
         'history_with_diff': history_with_diff,
@@ -1124,6 +1136,8 @@ def order_details(request, order_number):
         'grouped_powers': grouped_powers,
         # 'grouped_objects': grouped_objects,
         'intermediary_form': intermediary_form,
+        'pq_form': pq_form,
+        'pq_list': pq_list,
     }
 
     return render(request, 'main/order_details.html', context)
@@ -1398,6 +1412,1225 @@ def catalog(request):
     return render(request, 'main/catalog.html')
 
 
+def devices_relay_terminals(request, *args, **kwargs):
+    devices = DeviceRZA.objects.all().order_by('id')
+    device_categories = DeviceCategory.objects.all()
+    voltage_classes =VoltageClass.objects.all()
+    form = DeviceForm()
+    context = {
+        'form': form,
+        'devices': devices,
+        'device_categories': device_categories,
+        'voltage_classes': voltage_classes,
+    }
+    return render(request, 'main/devices_relay_terminals.html', context)
+
+
+def relay_terminals_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class")
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'rza_name', 'rza_short_name', 'rza_code', 'device_category__device_category', 'voltage_class__voltage_class']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class").order_by(order_field)
+        else:
+            terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class")
+    else:
+        terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class").order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        terminals = terminals.filter(
+            Q(rza_name__icontains=search_value) |
+            Q(rza_name_rod__icontains=search_value) |
+            Q(rza_short_name__icontains=search_value) |
+            Q(rza_code__icontains=search_value) |
+            Q(device_category__device_category__icontains=search_value) |
+            Q(voltage_class__voltage_class__icontains=search_value)
+
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_terminals = terminals
+        records_total = terminals.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(terminals, page_size)
+        try:
+            page_terminals = paginator.page(page_number)
+        except EmptyPage:
+            page_terminals = []
+        records_total = paginator.count
+
+    serializer = DeviceRzaSerializer(page_terminals, many=True)
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'id': order_data['id'],
+            'rza_name': order_data['rza_name'],
+            'rza_name_rod': order_data['rza_name_rod'],
+            'rza_short_name': order_data['rza_short_name'],
+            'rza_code': order_data['rza_code'],
+            'device_category': order_data.get('device_category', []),
+            'voltage_class': ', '.join(order_data.get('voltage_class', [])),
+        }
+        data.append(formatted_data)
+
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+def add_relay_terminal(request):
+    try:
+        rza_name = request.POST.get('rza_name')
+        rza_name_rod = request.POST.get('rza_name_rod')
+        rza_short_name = request.POST.get('rza_short_name')
+        rza_code = request.POST.get('rza_code')
+        device_category_id = request.POST.get('device_category')
+        voltage_class_ids = request.POST.getlist('voltage_classes')
+        device_category = DeviceCategory.objects.get(id=device_category_id)
+        device_type_ids = DeviceType.objects.filter(device_type__in=["Терминал", "Шкаф", "Панель"])
+        device_class_id = DeviceClass.objects.get(device_class="Устройство на базе терминала РЗА")
+
+
+        # Создаем объект DeviceRZA
+        terminal = DeviceRZA.objects.create(
+            rza_name=rza_name,
+            rza_name_rod=rza_name_rod,
+            rza_short_name=rza_short_name,
+            rza_code=rza_code,
+            device_category=device_category,
+            device_class=device_class_id,
+        )
+
+        terminal.device_type.set(device_type_ids)
+
+        # Связываем с VoltageClass
+        voltage_classes = VoltageClass.objects.filter(id__in=voltage_class_ids)
+        terminal.voltage_class.set(voltage_classes)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_relay_terminal(request, terminal_id):
+    terminal = get_object_or_404(DeviceRZA, id=terminal_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if TerminalInOrder.objects.filter(terminal=terminal).exists():
+                return JsonResponse({'success': False, 'error': 'Данное устройство привязано к устройствам в заказе.'})
+            terminal.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_relay_terminals(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление заказчиков
+        DeviceRZA.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'TerminalInOrder_terminal_id' in error_message:
+            error_message = "Невозможно удалить выбранные устройства, так как они привязаны к заказам."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_relay_terminal(request, terminal_id):
+    terminal = get_object_or_404(DeviceRZA, id=terminal_id)
+    return JsonResponse({
+        'id': terminal.id,
+        'rza_name': terminal.rza_name,
+        'rza_name_rod': terminal.rza_name_rod,
+        'rza_short_name': terminal.rza_short_name,
+        'rza_code': terminal.rza_code,
+        'device_category': terminal.device_category.id if terminal.device_category else None,
+        'voltage_class': list(terminal.voltage_class.values_list('id', flat=True)),
+    })
+
+
+@require_POST
+def edit_relay_terminal(request):
+    terminal_id = request.POST.get('id')
+    terminal = get_object_or_404(DeviceRZA, id=terminal_id)
+    try:
+        terminal.rza_name = request.POST.get('rza_name')
+        terminal.rza_name_rod = request.POST.get('rza_name_rod')
+        terminal.rza_short_name = request.POST.get('rza_short_name')
+        terminal.rza_code = request.POST.get('rza_code')
+        device_category_id = request.POST.get('device_category')
+        terminal.device_category = DeviceCategory.objects.get(id=device_category_id)
+
+        voltage_class_ids = request.POST.getlist('voltage_classes')
+
+        # Связываем с VoltageClass
+        voltage_classes = VoltageClass.objects.filter(id__in=voltage_class_ids)
+        terminal.voltage_class.set(voltage_classes)
+
+        terminal.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def devices_power_devices(request, *args, **kwargs):
+    devices = DevicePOWER.objects.all().order_by('id')
+    context = {
+        'devices': devices,
+    }
+    return render(request, 'main/devices_power_equipment.html', context)
+
+
+def power_devices_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    power_devices = DevicePOWER.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'power_name', 'power_short_name', 'power_mod']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            power_devices = DevicePOWER.objects.all().order_by(order_field)
+        else:
+            power_devices = DevicePOWER.objects.all()
+    else:
+        power_devices = DevicePOWER.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        power_devices = power_devices.filter(
+            Q(power_name__icontains=search_value) |
+            Q(power_name_rod__icontains=search_value) |
+            Q(power_short_name__icontains=search_value) |
+            Q(power_mod__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_power_devices = power_devices
+        records_total = power_devices.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(power_devices, page_size)
+        try:
+            page_power_devices = paginator.page(page_number)
+        except EmptyPage:
+            page_power_devices = []
+        records_total = paginator.count
+
+    serializer = DevicePowerSerializer(page_power_devices, many=True)
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'id': order_data['id'],
+            'power_name': order_data['power_name'],
+            'power_name_rod': order_data['power_name_rod'],
+            'power_short_name': order_data['power_short_name'],
+            'power_mod': order_data['power_mod'],
+        }
+        data.append(formatted_data)
+
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+def add_power_device(request):
+    try:
+        power_name = request.POST.get('power_name')
+        power_name_rod = request.POST.get('power_name_rod')
+        power_short_name = request.POST.get('power_short_name')
+        power_mod = request.POST.get('power_mod')
+
+
+        device_type_ids = DeviceType.objects.filter(device_type__in=["Силовое оборудование"])
+        device_class_id = DeviceClass.objects.get(device_class="Силовое оборудование")
+
+
+        # Создаем объект DeviceRZA
+        power_device= DevicePOWER.objects.create(
+            power_name=power_name,
+            power_name_rod=power_name_rod,
+            power_short_name=power_short_name,
+            power_mod=power_mod,
+            device_class=device_class_id,
+        )
+
+        power_device.device_type.set(device_type_ids)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_power_device(request, power_device_id):
+    power_device = get_object_or_404(DevicePOWER, id=power_device_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if PowerDeviceInOrder.objects.filter(power_device=power_device).exists():
+                return JsonResponse({'success': False, 'error': 'Данное устройство привязано к устройствам в заказе.'})
+            power_device.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_power_devices(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление устройств
+        DevicePOWER.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'PowerDeviceInOrder_power_device_id' in error_message:
+            error_message = "Невозможно удалить выбранные устройства, так как они привязаны к заказам."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_power_device(request, power_device_id):
+    power_device = get_object_or_404(DevicePOWER, id=power_device_id)
+    return JsonResponse({
+        'id': power_device.id,
+        'power_name': power_device.power_name,
+        'power_name_rod': power_device.power_name_rod,
+        'power_short_name': power_device.power_short_name,
+        'power_mod': power_device.power_mod,
+    })
+
+
+@require_POST
+def edit_power_device(request):
+    power_device_id = request.POST.get('id')
+    power_device = get_object_or_404(DevicePOWER, id=power_device_id)
+    try:
+        power_device.power_name = request.POST.get('power_name')
+        power_device.power_name_rod = request.POST.get('power_name_rod')
+        power_device.power_short_name = request.POST.get('power_short_name')
+        power_device.power_mod = request.POST.get('power_mod')
+
+        power_device.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def devices_nku_devices(request, *args, **kwargs):
+    devices = DeviceNKU.objects.all().order_by('id')
+    context = {
+        'devices': devices,
+    }
+    return render(request, 'main/devices_nku.html', context)
+
+
+def nku_devices_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    nku_devices = DeviceNKU.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'nku_name', 'nku_short_name', 'nku_mod']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            nku_devices = DeviceNKU.objects.all().order_by(order_field)
+        else:
+            nku_devices = DeviceNKU.objects.all()
+    else:
+        nku_devices = DeviceNKU.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        nku_devices = nku_devices.filter(
+            Q(nku_name__icontains=search_value) |
+            Q(nku_name_rod__icontains=search_value) |
+            Q(nku_short_name__icontains=search_value) |
+            Q(nku_mod__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_nku_devices = nku_devices
+        records_total = nku_devices.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(nku_devices, page_size)
+        try:
+            page_nku_devices = paginator.page(page_number)
+        except EmptyPage:
+            page_nku_devices = []
+        records_total = paginator.count
+
+    serializer = DeviceNkuSerializer(page_nku_devices, many=True)
+    data = []
+    for order_data in serializer.data:
+        formatted_data = {
+            'id': order_data['id'],
+            'nku_name': order_data['nku_name'],
+            'nku_name_rod': order_data['nku_name_rod'],
+            'nku_short_name': order_data['nku_short_name'],
+            'nku_mod': order_data['nku_mod'],
+        }
+        data.append(formatted_data)
+
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+def add_nku_device(request):
+    try:
+        nku_name = request.POST.get('nku_name')
+        nku_name_rod = request.POST.get('nku_name_rod')
+        nku_short_name = request.POST.get('nku_short_name')
+        nku_mod = request.POST.get('nku_mod')
+
+
+        device_type_ids = DeviceType.objects.filter(device_type__in=["НКУ"])
+        device_class_id = DeviceClass.objects.get(device_class="НКУ")
+
+
+        # Создаем объект DeviceRZA
+        nku_device= DeviceNKU.objects.create(
+            nku_name=nku_name,
+            nku_name_rod=nku_name_rod,
+            nku_short_name=nku_short_name,
+            nku_mod=nku_mod,
+            device_class=device_class_id,
+        )
+
+        nku_device.device_type.set(device_type_ids)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_nku_device(request, nku_device_id):
+    nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if NkuInOrder.objects.filter(nku=nku_device).exists():
+                return JsonResponse({'success': False, 'error': 'Данное устройство привязано к устройствам в заказе.'})
+            nku_device.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_nku_devices(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление устройств
+        DeviceNKU.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'NkuInOrder_nku_device_id' in error_message:
+            error_message = "Невозможно удалить выбранные устройства, так как они привязаны к заказам."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_nku_device(request, nku_device_id):
+    nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
+    return JsonResponse({
+        'id': nku_device.id,
+        'nku_name': nku_device.nku_name,
+        'nku_name_rod': nku_device.nku_name_rod,
+        'nku_short_name': nku_device.nku_short_name,
+        'nku_mod': nku_device.nku_mod,
+    })
+
+
+@require_POST
+def edit_nku_device(request):
+    nku_device_id = request.POST.get('id')
+    nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
+    try:
+        nku_device.nku_name = request.POST.get('nku_name')
+        nku_device.nku_name_rod = request.POST.get('nku_name_rod')
+        nku_device.nku_short_name = request.POST.get('nku_short_name')
+        nku_device.nku_mod = request.POST.get('nku_mod')
+
+        nku_device.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+
+def directories(request):
+    return render(request, 'main/directories.html')
+
+
+def directory_customers(request):
+    countries = Country.objects.all().order_by('country')
+    context = {
+        'countries': countries
+    }
+    return render(request, 'main/directory_customers.html', context)
+
+def customers_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    customers = Customer.objects.all().select_related('country')
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'customer', 'country__country']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            customers = Customer.objects.all().select_related("country").order_by(order_field)
+        else:
+            customers = Customer.objects.all().select_related("country")
+    else:
+        customers = Customer.objects.all().select_related("country").order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        customers = customers.filter(
+            Q(customer__icontains=search_value) |
+            Q(country__country__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_customers = customers
+        records_total = customers.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(customers, page_size)
+        try:
+            page_customers = paginator.page(page_number)
+        except EmptyPage:
+            page_customers = []
+        records_total = paginator.count
+
+    serializer = CustomerSerializer(page_customers, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+@require_POST
+def delete_customer(request, customer_id):
+    customer = get_object_or_404(Customer, id=customer_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Affiliate.objects.filter(customer=customer).exists():
+                return JsonResponse({'success': False, 'error': 'К данному заказчику уже привязаны филиалы.'})
+            customer.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_customers(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление заказчиков
+        Customer.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Affiliate_customer_id' in error_message:
+            error_message = "Невозможно удалить выбранных заказчиков, так как к ним привязаны филиалы."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_customer(request, customer_id):
+    customer = get_object_or_404(Customer, id=customer_id)
+    return JsonResponse({
+        'id': customer.id,
+        'customer': customer.customer,
+        'country': customer.country.id if customer.country else None
+    })
+
+@require_POST
+def edit_customer(request):
+    customer_id = request.POST.get('id')
+    customer = get_object_or_404(Customer, id=customer_id)
+    try:
+        customer.customer = request.POST.get('customer')
+        country_id = request.POST.get('country')
+        if country_id:
+            customer.country = get_object_or_404(Country, id=country_id)
+        else:
+            customer.country = None
+        customer.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_customer_directory(request):
+    try:
+        customer_name = request.POST.get('customer')
+        country_id = request.POST.get('country')
+
+        country = Country.objects.get(id=country_id)
+        customer = Customer.objects.create(customer=customer_name, country=country)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def directory_affiliates(request):
+    customers = Customer.objects.all().order_by('customer')
+    context = {
+        'customers': customers
+    }
+    return render(request, 'main/directory_affiliates.html', context)
+
+
+def affiliates_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    affiliates = Affiliate.objects.all().select_related('customer')
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id','affiliate', 'customer__customer']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            affiliates = Affiliate.objects.all().select_related('customer').order_by(order_field)
+        else:
+            affiliates = Affiliate.objects.all().select_related('customer')
+    else:
+        affiliates = Affiliate.objects.all().select_related('customer').order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        affiliates = affiliates.filter(
+            Q(affiliate__icontains=search_value) |
+            Q(customer__customer__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_affiliates = affiliates
+        records_total = affiliates.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(affiliates, page_size)
+        try:
+            page_affiliates = paginator.page(page_number)
+        except EmptyPage:
+            page_affiliates = []
+        records_total = paginator.count
+
+    serializer = AffiliateSerializer(page_affiliates, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+@require_POST
+def delete_affiliate(request, affiliate_id):
+    affiliate = get_object_or_404(Affiliate, id=affiliate_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Division.objects.filter(affiliate=affiliate).exists() or Order.objects.filter(affiliates=affiliate).exists():
+                return JsonResponse({'success': False, 'error': 'Этот филиал заказчика используется в заказах или к нему привязаны отделы и не может быть удален.'})
+            affiliate.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_affiliates(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление филиалов заказчиков
+        Affiliate.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Division_affiliate_id' in error_message:
+            error_message = "Невозможно удалить выбранные филиалы, так как к ним привязаны подразделения."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_affiliate(request, affiliate_id):
+    affiliate = get_object_or_404(Affiliate, id=affiliate_id)
+    return JsonResponse({
+        'id': affiliate.id,
+        'affiliate': affiliate.affiliate,
+        'customer': affiliate.customer.id if affiliate.customer else None,
+    })
+
+@require_POST
+def edit_affiliate(request):
+    affiliate_id = request.POST.get('id')
+    affiliate = get_object_or_404(Affiliate, id=affiliate_id)
+    try:
+        affiliate.affiliate = request.POST.get('affiliate')
+        customer_id = request.POST.get('customer')
+        if customer_id:
+            affiliate.customer = get_object_or_404(Customer, id=customer_id)
+        else:
+            affiliate.customer = None
+        affiliate.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_affiliate_directory(request):
+    try:
+        affiliate_name = request.POST.get('affiliate')
+        customer_id = request.POST.get('customer')
+
+        customer = Customer.objects.get(id=customer_id)
+        affiliate = Affiliate.objects.create(affiliate=affiliate_name, customer=customer)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def directory_divisions(request):
+    affiliates = Affiliate.objects.all().order_by('affiliate')
+    context = {
+        'affiliates': affiliates
+    }
+    return render(request, 'main/directory_divisions.html', context)
+
+
+def divisions_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    divisions = Division.objects.all().select_related('affiliate')
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id','division', 'affiliate__affiliate']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            divisions = Division.objects.all().select_related('affiliate').order_by(order_field)
+        else:
+            divisions = Division.objects.all().select_related('affiliate')
+    else:
+        divisions = Division.objects.all().select_related('affiliate').order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        divisions = divisions.filter(
+            Q(division__icontains=search_value) |
+            Q(affiliate__affiliate__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_divisions = divisions
+        records_total = divisions.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(divisions, page_size)
+        try:
+            page_divisions = paginator.page(page_number)
+        except EmptyPage:
+            page_divisions = []
+        records_total = paginator.count
+
+    serializer = DivisionSerializer(page_divisions, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+@require_POST
+def delete_division(request, division_id):
+    division = get_object_or_404(Division, id=division_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Object.objects.filter(division=division).exists() or Order.objects.filter(divisions=division).exists():
+                return JsonResponse({'success': False, 'error': 'Это подразделение филиала заказчика используется в заказах или к нему привязаны объекты.'})
+            division.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_divisions(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление филиалов заказчиков
+        Division.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Object_division_id' in error_message:
+            error_message = "Невозможно удалить выбранные подразделения, так как к ним привязаны объекты."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_division(request, division_id):
+    division = get_object_or_404(Division, id=division_id)
+    return JsonResponse({
+        'id': division.id,
+        'division': division.division,
+        'affiliate': division.affiliate.id if division.affiliate else None,
+    })
+
+
+@require_POST
+def edit_division(request):
+    division_id = request.POST.get('id')
+    division = get_object_or_404(Division, id=division_id)
+    try:
+        division.division = request.POST.get('division')
+        affiliate_id = request.POST.get('affiliate')
+        if affiliate_id:
+            division.affiliate = get_object_or_404(Affiliate, id=affiliate_id)
+        else:
+            division.affiliate = None
+        division.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_division_directory(request):
+    try:
+        division_name = request.POST.get('division')
+        affiliate_id = request.POST.get('affiliate')
+
+        affiliate = Affiliate.objects.get(id=affiliate_id)
+        division = Division.objects.create(division=division_name, affiliate=affiliate)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def directory_objects(request):
+    divisions = Division.objects.all().order_by('division')
+    context = {
+        'divisions': divisions
+    }
+    return render(request, 'main/directory_objects.html', context)
+
+
+def objects_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    objects = Object.objects.all().select_related('division')
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id','object', 'division__division']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            objects = Object.objects.all().select_related('division').order_by(order_field)
+        else:
+            objects = Object.objects.all().select_related('division')
+    else:
+        objects = Object.objects.all().select_related('division').order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        objects = objects.filter(
+            Q(object__icontains=search_value) |
+            Q(division__division__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_objects = objects
+        records_total = objects.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(objects, page_size)
+        try:
+            page_objects = paginator.page(page_number)
+        except EmptyPage:
+            page_objects = []
+        records_total = paginator.count
+
+    serializer = ObjectSerializer(page_objects, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+@require_POST
+def delete_object(request, object_id):
+    del_object = get_object_or_404(Object, id=object_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Order.objects.filter(objects_order=del_object).exists():
+                return JsonResponse({'success': False, 'error': 'Этот объект используется в заказах и не может быть удален.'})
+            del_object.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_objects(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление филиалов заказчиков
+        Object.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Order_object_id' in error_message:
+            error_message = "Невозможно удалить выбранные объекты, так как они связаны с заказами."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_object_dir(request, object_id):
+    dir_object = get_object_or_404(Object, id=object_id)
+    return JsonResponse({
+        'id': dir_object.id,
+        'object': dir_object.object,
+        'division': dir_object.division.id if dir_object.division else None,
+    })
+
+
+@require_POST
+def edit_object(request):
+    object_id = request.POST.get('id')
+    dir_object = get_object_or_404(Object, id=object_id)
+    try:
+        dir_object.object = request.POST.get('object')
+        division_id = request.POST.get('division')
+        if division_id:
+            dir_object.division = get_object_or_404(Division, id=division_id)
+        else:
+            dir_object.division = None
+        dir_object.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_object_directory(request):
+    try:
+        object_name = request.POST.get('object')
+        division_id = request.POST.get('division')
+
+        division = Division.objects.get(id=division_id)
+        dir_object = Object.objects.create(object=object_name, division=division)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def directory_intermediaries(request):
+    intermediaries = Intermediary.objects.all().order_by('intermediary')
+    context = {
+        'intermediaries': intermediaries
+    }
+    return render(request, 'main/directory_intermediaries.html', context)
+
+
+def intermediaries_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    intermediaries = Intermediary.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id','intermediary']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            intermediaries = Intermediary.objects.all().order_by(order_field)
+        else:
+            intermediaries = Intermediary.objects.all()
+    else:
+        intermediaries = Intermediary.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        intermediaries = intermediaries.filter(
+            Q(intermediary__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_intermediaries = intermediaries
+        records_total = intermediaries.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(intermediaries, page_size)
+        try:
+            page_intermediaries = paginator.page(page_number)
+        except EmptyPage:
+            page_intermediaries = []
+        records_total = paginator.count
+
+    serializer = IntermediarySerializer(page_intermediaries, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+@require_POST
+def delete_intermediary(request, intermediary_id):
+    intermediary = get_object_or_404(Intermediary, id=intermediary_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Order.objects.filter(intermediary=intermediary).exists():
+                return JsonResponse({'success': False, 'error': 'Этот контрагент используется в заказах.'})
+            intermediary.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_intermediaries(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление филиалов заказчиков
+        Intermediary.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Order_intermediary_id' in error_message:
+            error_message = "Невозможно удалить выбранных контрагентов, так как они используются в заказах."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_intermediary_dir(request, intermediary_id):
+    intermediary = get_object_or_404(Intermediary, id=intermediary_id)
+    return JsonResponse({
+        'id': intermediary.id,
+        'intermediary': intermediary.intermediary,
+    })
+
+
+@require_POST
+def edit_intermediary(request):
+    intermediary_id = request.POST.get('id')
+    intermediary = get_object_or_404(Intermediary, id=intermediary_id)
+    try:
+        intermediary.intermediary = request.POST.get('intermediary')
+        intermediary.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_intermediary_directory(request):
+    try:
+        intermediary_name = request.POST.get('intermediary')
+
+        intermediary = Intermediary.objects.create(intermediary=intermediary_name)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
 def products(request):
     return render(request, 'main/products.html')
 
@@ -1495,16 +2728,6 @@ def upload_file(request, order_number):
         form = FileUploadForm(initial={'order_number': order_number})  # Передаем номер заказа в форму
 
     return render(request, 'main/order_details.html', {'form': form})
-
-
-def devices(request, *args, **kwargs):
-    devices = DeviceRZA.objects.all().order_by('id')
-    form = DeviceForm()
-    context = {
-        'form': form,
-        'devices': devices
-    }
-    return render(request, 'main/product_range.html', context)
 
 
 def track_modal_open(request):
@@ -1675,6 +2898,87 @@ def update_contract_status(request, order_number):
         return JsonResponse({'success': False, 'error': 'Contract not found'}, status=404)
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
+
+
+def check_tco(request, order_number, pq_id):
+    try:
+        order = Order.objects.get(order_number=order_number)
+        pq = PQ.objects.get(id=pq_id)
+        tco_list = TechnicalCommercialOffer.objects.filter(order=order, pq=pq)
+
+        if tco_list.exists():
+            tco_data = [
+                {
+                    'pq': str(tco.pq),
+                    'offer_number': tco.offer_number,
+                    'version': tco.version,
+                    'created_at': tco.created_at.strftime('%Y-%m-%d'),
+                    'expiration_days': tco.expiration_days,
+                    'manager': str(tco.manager)
+                }
+                for tco in tco_list
+            ]
+            return JsonResponse({
+                'exists': True,
+                'tco': tco_data
+            })
+        else:
+            return JsonResponse({'exists': False})
+    except Order.DoesNotExist:
+        return JsonResponse({'error': 'Order does not exist'})
+    except PQ.DoesNotExist:
+        return JsonResponse({'error': 'PQ does not exist'})
+
+
+def create_tco(request, order_number):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            order = Order.objects.get(order_number=data['order_number'])
+            pq = PQ.objects.get(id=data['pq_id'])
+
+            tco = TechnicalCommercialOffer.objects.create(
+                order=order,
+                pq=pq,
+            )
+
+            return JsonResponse({
+                'success': True,
+                'exists': True,
+                'tco': {
+                    'pq': str(tco.pq),
+                    'offer_number': tco.offer_number,
+                    'version': tco.version,
+                    'created_at': tco.created_at.strftime('%Y-%m-%d'),
+                    'expiration_days': tco.expiration_days,
+                    'manager': str(tco.manager)
+                }
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)})
+
+    return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+def update_pq(request, order_number):
+    if request.method == "POST":
+        data = json.loads(request.body)
+        order = Order.objects.get(order_number=data['order_number'])
+        pq = PQ.objects.get(id=data['pq_id'])
+        pq_exist = OrderPQ.objects.filter(order=order, pq=pq)
+
+        if not pq_exist.exists():
+            # Найти максимальный order_index для данного заказа
+            max_index = OrderPQ.objects.filter(order=order).aggregate(Max('order_index'))['order_index__max'] or 0
+
+            # Добавить участника с новым index
+            OrderPQ.objects.create(order=order, pq=pq, order_index=max_index + 1)
+
+            return JsonResponse({'success': True, 'pq_id': pq.id, 'order_number': order.order_number, 'pq_name': pq.pq})
+        else:
+            return JsonResponse({'success': False, 'message': 'Участник уже добавлен'})
+
+    return JsonResponse({'success': False, 'message': 'Некорректный запрос'})
 
 
 def order_detail_data(request, order_number):

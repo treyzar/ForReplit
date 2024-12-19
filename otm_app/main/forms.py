@@ -34,6 +34,20 @@ class OrderForm(forms.ModelForm):
         self.fields['start_date'].required = False
         self.fields['ship_date'].required = False
 
+    def save(self, commit=True):
+        # Сохраняем заказ
+        order = super().save(commit=commit)
+
+        # Очищаем текущие связи, если они существуют
+        OrderPQ.objects.filter(order=order).delete()
+
+        # Перебираем участников запроса и добавляем их в промежуточную модель с индексами
+        if self.cleaned_data.get('pqs'):
+            for index, pq in enumerate(self.cleaned_data['pqs'], start=1):
+                OrderPQ.objects.create(order=order, pq=pq, order_index=index)
+
+        return order
+
 
 class OrderEditForm(forms.ModelForm):
     note = forms.CharField(widget=forms.Textarea, label=''),
@@ -64,6 +78,20 @@ class IntermediaryForm(forms.ModelForm):
         super(IntermediaryForm, self).__init__(*args, **kwargs)
         self.fields['intermediary'].required = False
         self.fields['intermediary'].label = False
+
+
+class PqForm(forms.ModelForm):
+    class Meta:
+        model = PQ
+        fields = ['pq',]
+        widgets = {
+            'pq': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super(PqForm, self).__init__(*args, **kwargs)
+        self.fields['pq'].required = False
+        self.fields['pq'].label = False
 
 
 class TerminalInOrderForm(forms.ModelForm):

@@ -159,6 +159,7 @@ table.dataTable thead .sorting_desc_disabled::after {
 }
 
 .select2-container {
+    "max-width: 400px;"
     min-width: 200px;
 }
 

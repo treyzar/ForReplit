@@ -89,24 +89,87 @@ urlpatterns = [
     path('order/<int:order_number>/add_new_device_to_order/', views.add_new_device_to_order, name='add_new_device_to_order'),
 
     path('catalog', views.catalog, name='catalog'),
-    path('product_range', views.devices, name='product_range'),
+    path('catalog/devices_relay_terminals', views.devices_relay_terminals, name='devices_relay_terminals'),
+    path('catalog/devices_relay_terminals/relay_terminals_data', views.relay_terminals_data, name='relay_terminals_data'),
+    path('add_relay_terminal', views.add_relay_terminal, name='add_relay_terminal'),
+    path('delete_relay_terminal/<int:terminal_id>/', views.delete_relay_terminal, name='delete_relay_terminal'),
+    path('delete_multiple_relay_terminals/', views.delete_multiple_relay_terminals, name='delete_multiple_relay_terminals'),
+    path('get_relay_terminal/<int:terminal_id>/', views.get_relay_terminal, name='get_relay_terminal'),
+    path('edit_relay_terminal/', views.edit_relay_terminal, name='edit_relay_terminal'),
+
+    path('catalog/devices_power_devices', views.devices_power_devices, name='devices_power_devices'),
+    path('catalog/devices_power_devices/power_devices_data', views.power_devices_data, name='power_devices_data'),
+    path('add_power_device', views.add_power_device, name='add_power_device'),
+    path('delete_power_device/<int:power_device_id>/', views.delete_power_device, name='delete_power_device'),
+    path('delete_multiple_power_devices/', views.delete_multiple_power_devices, name='delete_multiple_power_devices'),
+    path('get_power_device/<int:power_device_id>/', views.get_power_device, name='get_power_device'),
+    path('edit_power_device/', views.edit_power_device, name='edit_power_device'),
+
+    path('catalog/devices_nku_devices', views.devices_nku_devices, name='devices_nku_devices'),
+    path('catalog/devices_nku_devices/nku_devices_data', views.nku_devices_data, name='nku_devices_data'),
+    path('add_nku_device', views.add_nku_device, name='add_nku_device'),
+    path('delete_nku_device/<int:nku_device_id>/', views.delete_nku_device, name='delete_nku_device'),
+    path('delete_multiple_nku_devices/', views.delete_multiple_nku_devices, name='delete_multiple_nku_devices'),
+    path('get_nku_device/<int:nku_device_id>/', views.get_nku_device, name='get_nku_device'),
+    path('edit_nku_device/', views.edit_nku_device, name='edit_nku_device'),
+
 
     path('products', views.products, name='products'),
     path('personal', views.personal, name='personal'),
 
+    path('directories', views.directories, name='directories'),
+
+    path('directories/customer_directory', views.directory_customers, name='directory_customers'),
+    path('directories/directory_customers/customers_data', views.customers_data, name='customers_data'),
+    path('delete-customer/<int:customer_id>/', views.delete_customer, name='delete_customer'),
+    path('delete-multiple-customers/', views.delete_multiple_customers, name='delete_multiple_customers'),
+    path('get-customer/<int:customer_id>/', views.get_customer, name='get_customer'),
+    path('edit-customer/', views.edit_customer, name='edit_customer'),
+    path('add-customer-directory/', views.add_customer_directory, name='add_customer_directory'),
+
+    path('directories/directory_affiliates', views.directory_affiliates, name='directory_affiliates'),
+    path('directories/directory_affiliates/affiliates_data', views.affiliates_data, name='affiliates_data'),
+    path('delete-affiliate/<int:affiliate_id>/', views.delete_affiliate, name='delete_affiliate'),
+    path('delete-multiple-affiliates/', views.delete_multiple_affiliates, name='delete_multiple_affiliates'),
+    path('get-affiliate/<int:affiliate_id>/', views.get_affiliate, name='get_affiliate'),
+    path('edit-affiliate/', views.edit_affiliate, name='edit_affiliate'),
+    path('add-affiliate-directory/', views.add_affiliate_directory, name='add_affiliate_directory'),
+
+    path('directories/directory_divisions', views.directory_divisions, name='directory_divisions'),
+    path('directories/directory_divisions/divisions_data', views.divisions_data, name='divisions_data'),
+    path('delete-division/<int:division_id>/', views.delete_division, name='delete_division'),
+    path('delete-multiple-divisions/', views.delete_multiple_divisions, name='delete_multiple_divisions'),
+    path('get-division/<int:division_id>/', views.get_division, name='get_division'),
+    path('edit-division/', views.edit_division, name='edit_division'),
+    path('add-division-directory/', views.add_division_directory, name='add_division_directory'),
+
+    path('directories/directory_objects', views.directory_objects, name='directory_objects'),
+    path('directories/directory_objects/objects_data', views.objects_data, name='objects_data'),
+    path('delete-object/<int:object_id>/', views.delete_object, name='delete_object'),
+    path('delete-multiple-objects/', views.delete_multiple_objects, name='delete_multiple_objects'),
+    path('get-object/<int:object_id>/', views.get_object_dir, name='get_object'),
+    path('edit-object/', views.edit_object, name='edit_object'),
+    path('add-object-directory/', views.add_object_directory, name='add_object_directory'),
+
+    path('directories/directory_intermediaries', views.directory_intermediaries, name='directory_intermediaries'),
+    path('directories/directory_intermediaries/intermediaries_data', views.intermediaries_data, name='intermediaries_data'),
+    path('delete-intermediary/<int:intermediary_id>/', views.delete_intermediary, name='delete_intermediary'),
+    path('delete-multiple-intermediaries/', views.delete_multiple_intermediaries, name='delete_multiple_intermediaries'),
+    path('get-intermediary/<int:intermediary_id>/', views.get_intermediary_dir, name='get_intermediary'),
+    path('edit-intermediary/', views.edit_intermediary, name='edit_intermediary'),
+    path('add-intermediary-directory/', views.add_intermediary_directory, name='add_intermediary_directory'),
 
     path('faq', views.faq, name='faq'),
     path('about', views.about, name='about'),
     path('sign_up', views.sign_up, name='sign_up'),
 
     path('order/<int:order_number>/update-contract-main', views.update_contract_main, name='update_contract_main'),
-
     path('order/<int:order_number>/update-contract-condition', views.update_contract_condition, name='update_contract_condition'),
-
     path('order/<int:order_number>/update_contract_status', views.update_contract_status, name='update_contract_status'),
 
-    path('devices/', include('devices.urls')),
-
+    path('order/<int:order_number>/<int:pq_id>/check_tco/', views.check_tco, name='check_tco'),
+    path('order/<int:order_number>/create_tco', views.create_tco, name='create_tco'),
+    path('order/<int:order_number>/update_pq', views.update_pq, name='update_pq'),
 
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order
