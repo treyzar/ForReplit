@@ -10,29 +10,29 @@ function saveAndAdd() {
         saveAndAddButton.addEventListener('click', () => {
             const formData = new FormData(form);
             formData.forEach((value, key) => {
-                sessionStorage.setItem(key, value); // Сохраняем все данные формы в sessionStorage
+                sessionStorage.setItem(key, value); // РЎРѕС…СЂР°РЅСЏРµРј РІСЃРµ РґР°РЅРЅС‹Рµ С„РѕСЂРјС‹ РІ sessionStorage
             });
         });
     }
 
-    // При загрузке формы восстанавливаем значения из sessionStorage
+    // РџСЂРё Р·Р°РіСЂСѓР·РєРµ С„РѕСЂРјС‹ РІРѕСЃСЃС‚Р°РЅР°РІР»РёРІР°РµРј Р·РЅР°С‡РµРЅРёСЏ РёР· sessionStorage
     form.querySelectorAll('input, select, textarea').forEach(input => {
        if (sessionStorage.getItem(input.name)) {
            input.value = sessionStorage.getItem(input.name);
        }
     });
 
-    // Очищаем sessionStorage при нажатии на другие кнопки
+    // РћС‡РёС‰Р°РµРј sessionStorage РїСЂРё РЅР°Р¶Р°С‚РёРё РЅР° РґСЂСѓРіРёРµ РєРЅРѕРїРєРё
     const clearStorageOnClick = (button) => {
         if (button) {
             button.addEventListener('click', () => {
                 sessionStorage.clear();
-                console.log('SessionStorage очищен!')
+                console.log('SessionStorage РѕС‡РёС‰РµРЅ!')
             })
         }
     }
 
-    // Добавляем обработчики для кнопок
+    // Р”РѕР±Р°РІР»СЏРµРј РѕР±СЂР°Р±РѕС‚С‡РёРєРё РґР»СЏ РєРЅРѕРїРѕРє
     clearStorageOnClick(saveButton);
     clearStorageOnClick(continueButton);
 }

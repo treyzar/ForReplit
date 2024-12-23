@@ -31,18 +31,18 @@ function addToggleIndicators(table) {
 
         if (childrens.length === 0) return;
 
-        row._childrens = childrens; // Сохраняем дочерние элементы прямо в объекте строки
+        row._childrens = childrens; // РЎРѕС…СЂР°РЅСЏРµРј РґРѕС‡РµСЂРЅРёРµ СЌР»РµРјРµРЅС‚С‹ РїСЂСЏРјРѕ РІ РѕР±СЉРµРєС‚Рµ СЃС‚СЂРѕРєРё
 
         const indicator = document.createElement('img');
         indicator.classList.add('toggle-indicator');
-        indicator.src = '/static/svg/arrow-drop-down-big-svgrepo-com.svg';  // Путь к SVG
-        indicator.style.transform = 'rotate(180deg)'; // Начальная позиция (раскрытое состояние)
+        indicator.src = '/static/svg/arrow-drop-down-big-svgrepo-com.svg';  // РџСѓС‚СЊ Рє SVG
+        indicator.style.transform = 'rotate(180deg)'; // РќР°С‡Р°Р»СЊРЅР°СЏ РїРѕР·РёС†РёСЏ (СЂР°СЃРєСЂС‹С‚РѕРµ СЃРѕСЃС‚РѕСЏРЅРёРµ)
 
         const fieldName = row.querySelector('.field-name');
         fieldName.insertAdjacentElement('beforeend', indicator);
         row._indicator = indicator;
 
-        // Изначально дочерние элементы раскрыты
+        // РР·РЅР°С‡Р°Р»СЊРЅРѕ РґРѕС‡РµСЂРЅРёРµ СЌР»РµРјРµРЅС‚С‹ СЂР°СЃРєСЂС‹С‚С‹
         childrens.forEach(child => {
             child.classList.add('child-row');
         });
@@ -54,20 +54,20 @@ function toggleSubtree(row) {
     if (!childrens) return;
 
     const indicator = row._indicator;
-    const isCollapsed = indicator.style.transform === 'rotate(0deg)'; // Если стрелка вверх, значит поддерево скрыто
-    indicator.style.transform = isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';  // Меняем ориентацию стрелки
+    const isCollapsed = indicator.style.transform === 'rotate(0deg)'; // Р•СЃР»Рё СЃС‚СЂРµР»РєР° РІРІРµСЂС…, Р·РЅР°С‡РёС‚ РїРѕРґРґРµСЂРµРІРѕ СЃРєСЂС‹С‚Рѕ
+    indicator.style.transform = isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';  // РњРµРЅСЏРµРј РѕСЂРёРµРЅС‚Р°С†РёСЋ СЃС‚СЂРµР»РєРё
 
     childrens.forEach(child => {
         if (isCollapsed) {
             child.classList.remove('collapsed');
             setTimeout(() => {
                 child.classList.remove('hidden');
-            }, 300);  // Задержка должна совпадать с временем анимации CSS
+            }, 300);  // Р—Р°РґРµСЂР¶РєР° РґРѕР»Р¶РЅР° СЃРѕРІРїР°РґР°С‚СЊ СЃ РІСЂРµРјРµРЅРµРј Р°РЅРёРјР°С†РёРё CSS
         } else {
             child.classList.add('collapsed');
             setTimeout(() => {
                 child.classList.add('hidden');
-            }, 300);  // Задержка должна совпадать с временем анимации CSS
+            }, 300);  // Р—Р°РґРµСЂР¶РєР° РґРѕР»Р¶РЅР° СЃРѕРІРїР°РґР°С‚СЊ СЃ РІСЂРµРјРµРЅРµРј Р°РЅРёРјР°С†РёРё CSS
         }
     });
 }
@@ -77,10 +77,10 @@ document.addEventListener('DOMContentLoaded', () => {
     addToggleIndicators(table);
 
     table.addEventListener('mousedown', event => {
-        // Проверяем, что клик был на элементе с классом .toggle-indicator или внутри .field-name, но не на ссылке
+        // РџСЂРѕРІРµСЂСЏРµРј, С‡С‚Рѕ РєР»РёРє Р±С‹Р» РЅР° СЌР»РµРјРµРЅС‚Рµ СЃ РєР»Р°СЃСЃРѕРј .toggle-indicator РёР»Рё РІРЅСѓС‚СЂРё .field-name, РЅРѕ РЅРµ РЅР° СЃСЃС‹Р»РєРµ
         if (event.target.classList.contains('toggle-indicator') ||
             (event.target.classList.contains('field-name') && event.target.tagName !== 'A')) {
-            event.preventDefault(); // Предотвращает выделение текста при быстром клике
+            event.preventDefault(); // РџСЂРµРґРѕС‚РІСЂР°С‰Р°РµС‚ РІС‹РґРµР»РµРЅРёРµ С‚РµРєСЃС‚Р° РїСЂРё Р±С‹СЃС‚СЂРѕРј РєР»РёРєРµ
         }
     });
 

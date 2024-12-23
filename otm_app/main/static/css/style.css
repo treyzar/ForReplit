@@ -108,6 +108,10 @@ body {
     --bs-btn-disabled-border-color: #ec6a3e
 }
 
+.form-control::placeholder {
+  color: #fff;
+}
+
 .form-control:focus {
     border-color: #ec6a3e;
 !important;

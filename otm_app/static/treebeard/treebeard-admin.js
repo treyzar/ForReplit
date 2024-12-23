@@ -24,6 +24,7 @@
                 } );
             };
         } )(),
+    
 
         enableSelection: function() {
             return this.off( ".ui-disableSelection" );

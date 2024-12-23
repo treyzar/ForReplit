@@ -1,26 +1,26 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // Создаем кнопку "Очистить форму"
+    // РЎРѕР·РґР°РµРј РєРЅРѕРїРєСѓ "РћС‡РёСЃС‚РёС‚СЊ С„РѕСЂРјСѓ"
     var clearButton = document.createElement('input');
     clearButton.type = 'button';
-    clearButton.value = 'Очистить форму';
+    clearButton.value = 'РћС‡РёСЃС‚РёС‚СЊ С„РѕСЂРјСѓ';
     clearButton.className = 'btn btn-warning form-control';
 
-    // Создаем новый div для кнопки
+    // РЎРѕР·РґР°РµРј РЅРѕРІС‹Р№ div РґР»СЏ РєРЅРѕРїРєРё
     var clearButtonDiv = document.createElement('div');
     clearButtonDiv.className = 'form-group';
     clearButtonDiv.appendChild(clearButton);
 
-    // Добавляем новый div в начало блока действий
+    // Р”РѕР±Р°РІР»СЏРµРј РЅРѕРІС‹Р№ div РІ РЅР°С‡Р°Р»Рѕ Р±Р»РѕРєР° РґРµР№СЃС‚РІРёР№
     var actionBlock = document.querySelector('#jazzy-actions > div');
     if (actionBlock) {
         actionBlock.insertBefore(clearButtonDiv, actionBlock.firstChild);
     }
 
-    // Обработчик клика по кнопке
+    // РћР±СЂР°Р±РѕС‚С‡РёРє РєР»РёРєР° РїРѕ РєРЅРѕРїРєРµ
     clearButton.addEventListener('click', function(e) {
         e.preventDefault();
 
-        // Очищаем все поля формы, кроме select
+        // РћС‡РёС‰Р°РµРј РІСЃРµ РїРѕР»СЏ С„РѕСЂРјС‹, РєСЂРѕРјРµ select
         var formInputs = document.querySelectorAll('form input, form textarea');
         formInputs.forEach(function(input) {
             if (input.type !== 'button' && input.type !== 'submit' && input.type !== 'reset' && input.type !== 'hidden') {
@@ -32,27 +32,27 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // Обрабатываем select поля
+        // РћР±СЂР°Р±Р°С‚С‹РІР°РµРј select РїРѕР»СЏ
         document.querySelectorAll('form select').forEach(function(select) {
             if (select.options.length > 0) {
-                select.selectedIndex = 0;  // Выбираем первый элемент
+                select.selectedIndex = 0;  // Р’С‹Р±РёСЂР°РµРј РїРµСЂРІС‹Р№ СЌР»РµРјРµРЅС‚
 
-                // Обновляем Select2, если он используется
+                // РћР±РЅРѕРІР»СЏРµРј Select2, РµСЃР»Рё РѕРЅ РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ
                 if (select.classList.contains('select2-hidden-accessible')) {
                     var firstOptionText = select.options[0].text;
                     var firstOptionValue = select.options[0].value;
 
-                    // Если доступен глобальный объект django
+                    // Р•СЃР»Рё РґРѕСЃС‚СѓРїРµРЅ РіР»РѕР±Р°Р»СЊРЅС‹Р№ РѕР±СЉРµРєС‚ django
                     if (typeof django !== 'undefined' && django.jQuery) {
                         django.jQuery(select).val(firstOptionValue).trigger('change');
                     }
 
-                    // Если доступен глобальный объект Select2
+                    // Р•СЃР»Рё РґРѕСЃС‚СѓРїРµРЅ РіР»РѕР±Р°Р»СЊРЅС‹Р№ РѕР±СЉРµРєС‚ Select2
                     if (typeof Select2 !== 'undefined') {
                         Select2(select).val(firstOptionValue).trigger('change');
                     }
 
-                    // Обновляем визуальное представление
+                    // РћР±РЅРѕРІР»СЏРµРј РІРёР·СѓР°Р»СЊРЅРѕРµ РїСЂРµРґСЃС‚Р°РІР»РµРЅРёРµ
                     var selectSpan = select.nextElementSibling;
                     if (selectSpan && selectSpan.classList.contains('select2-container')) {
                         var selectSpanText = selectSpan.querySelector('.select2-selection__rendered');
@@ -65,15 +65,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // Очищаем SessionStorage
+        // РћС‡РёС‰Р°РµРј SessionStorage
         sessionStorage.clear();
 
-        // Сбрасываем любые сообщения об ошибках
+        // РЎР±СЂР°СЃС‹РІР°РµРј Р»СЋР±С‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ РѕР± РѕС€РёР±РєР°С…
         document.querySelectorAll('.alert-danger, .errorlist').forEach(function(errorList) {
             errorList.remove();
         });
 
-        // Опционально: прокрутка страницы вверх
+        // РћРїС†РёРѕРЅР°Р»СЊРЅРѕ: РїСЂРѕРєСЂСѓС‚РєР° СЃС‚СЂР°РЅРёС†С‹ РІРІРµСЂС…
         window.scrollTo(0, 0);
     });
 });

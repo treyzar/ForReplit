@@ -31,7 +31,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
     IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer
 from django.core.cache import cache
-from django.db.models import Q, F, Value, ManyToManyField
+from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case
 
 
 # from silk.profiling.profiler import silk_profile
@@ -2998,13 +2998,25 @@ def order_detail_data(request, order_number):
         '3': 'terminal_name',
     }
 
-    # Базовый querysetб фильтруем по order_number, аннотируем необходимые поля сразу
+    # Базовый queryset, фильтруем по order_number, аннотируем необходимые поля сразу
     queryset = TerminalInOrder.objects.filter(
         order_number__order_number=order_number
-    ).select_related('terminal').only(
-        'id', 'terminal_number', 'terminal__rza_code', 'terminal__rza_name_rod'
+    ).select_related('terminal', 'terminal_mod').only(
+        'id', 'terminal_number', 'terminal__rza_code', 'terminal__rza_name_rod', 'terminal_mod__mod_code'
     ).annotate(
-        terminal_code=Concat(Value('Бреслер-0107.'), F('terminal__rza_code')),
+        terminal_code=Case(
+            When(
+                Q(terminal_mod__isnull=True) | Q(terminal_mod__mod_code='00'),
+                then=Concat(Value('Бреслер-0107.'), F('terminal__rza_code'))
+            ),
+            default=Concat(
+                Value('Бреслер-0107.'),
+                F('terminal__rza_code'),
+                Value('.'),
+                F('terminal_mod__mod_code')
+            ),
+            output_field=CharField()
+        ),
         terminal_name=Concat(Value('Терминал '), F('terminal__rza_name_rod'))
     )
 
@@ -3017,6 +3029,7 @@ def order_detail_data(request, order_number):
             Q(id__icontains=search_value) |
             Q(terminal_number__icontains=search_value) |
             Q(terminal__rza_code__icontains=search_value) |
+            Q(terminal_mod__mod_code__icontains=search_value) |
             Q(terminal__rza_name_rod__icontains=search_value)
         )
 
