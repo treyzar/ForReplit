@@ -22,7 +22,7 @@
 
     - name: Run migrations
       community.general.django_manage:
-        command: migrate
+        command: migrate devices 0003_remove_devicerza_sec_code_mod_and_more --fake
         project_path: "/home/marketing/sites/marketing/otm_app"
         virtualenv: "/home/marketing/sites/marketing/venv"
     
