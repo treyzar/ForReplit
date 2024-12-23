@@ -114,7 +114,6 @@ LOGOUT_REDIRECT_URL = '/'
 INSTALLED_APPS = [
 #    'silk',
 #    'debug_toolbar',
-    'treebeard',
     'simple_history',
     'django_select2',
     'daphne',
@@ -240,7 +239,7 @@ LANGUAGE_CODE = 'ru'
 TIME_ZONE = 'Europe/Moscow'
 
 USE_I18N = True
-USE_L10N = True
+
 USE_TZ = True
 
 LANGUAGES = DJANGO_LANGUAGES

@@ -1,11 +1,4 @@
 from django.db import models
-from treebeard.mp_tree import MP_Node
-
-from django.db.models.signals import post_delete
-from django.dispatch import receiver
-from django.core.exceptions import ValidationError
-
-
 from datetime import datetime
 from users.models import User
 
@@ -75,6 +68,17 @@ class DeviceRZA(models.Model):
     rza_short_name = models.CharField(max_length=250, blank=True, null=True,
                                       verbose_name='Сокращенное наименование устройства')
     rza_code = models.CharField(max_length=350, blank=True, null=True, verbose_name='Функциональный код устройства')
+    first_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                      verbose_name='Первая часть числа модификации (первая цифра)')
+    second_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                       verbose_name='Вторая часть числа модификации (вторая цифра)')
+    third_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                      verbose_name='Третья часть числа модификации (третья цифра)')
+    fourth_code_mod = models.CharField(max_length=500, blank=True, null=True,
+                                       verbose_name='Четвертая часть числа модификации (четвертая цифра)')
+    alter_code_mod = models.CharField(max_length=1000, blank=True, null=True,
+                                      verbose_name='Альтернативный шифр модификации')
+    SEC_code_mod = models.CharField(max_length=500, blank=True, null=True, verbose_name='Шифр модификации согласно ШЭТ')
     device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
                                      verbose_name='Вид устройства', related_name='rza_names')
     device_type = models.ManyToManyField(DeviceType)
@@ -101,8 +105,7 @@ class ModRZA(models.Model):
     alter_mod_code = models.CharField(max_length=1000, blank=True, null=True,
                                       verbose_name='Альтернативный код модификации')
     SEC_mod_code = models.CharField(max_length=500, blank=True, null=True, verbose_name='Код модификации согласно ШЭТ')
-    device_rza = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name='Устройство РЗА',
-                                   related_name='mod_rza')
+    device_rza = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name='Устройство РЗА')
 
     class Meta:
         db_table = 'ModRZA'
@@ -111,7 +114,7 @@ class ModRZA(models.Model):
         verbose_name_plural = 'Модификации устройств РЗА'
 
     def __str__(self):
-        return f"{self.device_rza.rza_code}.{self.mod_code}"
+        return f"{self.mod_code}"
 
 
 class DevicePOWER(models.Model):
@@ -360,302 +363,3 @@ class CabinetDoorOption(models.Model):
 
     def __str__(self):
         return f"{self.cabinet_door_option}"
-
-
-class Parameter(MP_Node):
-    name = models.CharField(max_length=350, verbose_name='Название')
-    _is_leaf = models.BooleanField(default=True, db_column='is_leaf', verbose_name='Is Leaf')
-    depth = models.PositiveIntegerField(editable=False, verbose_name='Глубина дерева')
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания') # для сортировки в будущем
-    comment = models.TextField(null=True, blank=True, verbose_name='Примечание')
-
-
-    node_order_by = ['name']
-
-    class Meta:
-        db_table = 'Parameter'
-        ordering = ['id']
-        verbose_name = 'Параметр'
-        verbose_name_plural = 'Params. Параметры'
-
-    def __str__(self):
-        return f"{self.name}"
-
-    def is_leaf(self):
-        return self._is_leaf
-
-    def save(self, *args, **kwargs):
-        is_new = self.pk is None
-        explicitly_set_non_leaf = is_new and not self._is_leaf
-        super().save(*args, **kwargs)
-        if not is_new or explicitly_set_non_leaf:
-            self._is_leaf = not self.get_children().exists()
-            Parameter.objects.filter(pk=self.pk).update(_is_leaf=self._is_leaf)
-
-    def delete(self, *args, **kwargs):
-        #удаляем всех потомков
-        descendants = self.get_descendants()
-        for descendant in descendants:
-            descendant.delete()
-
-        #удаляем сам объект
-        super(Parameter, self).delete(*args, **kwargs)
-
-    @classmethod
-    def add_root(cls, **kwargs):
-        instance = super().add_root(**kwargs)
-        if not kwargs.get('_is_leaf', True):
-            instance._is_leaf = False
-            instance.save()
-        return instance
-
-    def add_child(self, **kwargs):
-        child = super().add_child(**kwargs)
-        self._is_leaf = False
-        self.save()
-        return child
-
-
-@receiver(post_delete, sender=Parameter)
-def update_parent_is_leaf_on_delete(sender, instance, **kwargs):
-    parent = instance.get_parent()
-    if parent and not parent.get_children().exists():
-        parent._is_leaf = True
-        parent.save()
-
-
-class ParameterValue(models.Model):
-    parameter = models.ForeignKey(Parameter, models.DO_NOTHING, related_name='values', verbose_name='Параметры')
-    value = models.CharField(max_length=350, blank=True, null=True, verbose_name='Значение')
-
-    class Meta:
-        db_table = 'ParameterValue'
-        ordering = ['id']
-        verbose_name = 'Значение параметра'
-        verbose_name_plural = 'Params. Значения параметров'
-
-    def __str__(self):
-        return f"{self.parameter.name}: {self.value}"
-
-
-class DeviceRZAParameter(models.Model):
-    device_rza = models.ForeignKey(DeviceRZA, on_delete=models.CASCADE, related_name='device_parameters')
-    parameter = models.ForeignKey(Parameter, on_delete=models.CASCADE, related_name='device_rza_assignments')
-
-    class Meta:
-        db_table = 'DeviceRZAParameter'
-        unique_together = ('device_rza', 'parameter')
-        verbose_name = 'Связь параметра с серией'
-        verbose_name_plural = 'Params. Параметры для серий'
-
-    def __str__(self):
-        return f"{self.device_rza} - {self.parameter.name}"
-
-
-class ModRZAParameter(models.Model):
-    mod_rza = models.ForeignKey(ModRZA, on_delete=models.CASCADE, related_name='mod_parameters')
-    parameter = models.ForeignKey(Parameter, on_delete=models.CASCADE, related_name='mod_rza_assignments')
-
-    class Meta:
-        db_table = 'ModRZAParameter'
-        unique_together = ('mod_rza', 'parameter')
-        verbose_name = 'Связь параметра с модификацией'
-        verbose_name_plural = 'Params. Параметры для модификаций'
-
-    def __str__(self):
-        return f"{self.mod_rza} - {self.parameter.name}"
-
-
-class DeviceRZAParameterValue(models.Model):
-    device_rza_parameter = models.ForeignKey(DeviceRZAParameter, on_delete=models.CASCADE, related_name='allowed_values')
-    parameter_value = models.ForeignKey(ParameterValue, on_delete=models.CASCADE)
-
-    class Meta:
-        db_table = 'DeviceRZAParameterValue'
-        unique_together = ('device_rza_parameter', 'parameter_value')
-        verbose_name = 'Доступное значение параметра для серии'
-        verbose_name_plural = 'Params. Значения параметров для серий'
-
-    def __str__(self):
-        return f"{self.device_rza_parameter} - {self.parameter_value.value}"
-
-class ModRZAParameterValue(models.Model):
-    mod_rza_parameter = models.ForeignKey(ModRZAParameter, on_delete=models.CASCADE, related_name='allowed_values')
-    parameter_value = models.ForeignKey(ParameterValue, on_delete=models.CASCADE)
-
-    class Meta:
-        db_table = 'ModRZAParameterValue'
-        unique_together = ('mod_rza_parameter', 'parameter_value')
-        verbose_name = 'Доступное значение параметра для модификации'
-        verbose_name_plural = 'Params. Значения параметров для модификаций'
-
-    def __str__(self):
-        return f"{self.mod_rza_parameter} - {self.parameter_value.value}"
-
-
-class TerminalParameter(models.Model):
-    terminal = models.ForeignKey('main.TerminalInOrder', models.DO_NOTHING, related_name='parameters', verbose_name='Терминал')
-    parameter_value = models.ForeignKey(ParameterValue, models.DO_NOTHING, related_name='terminal', verbose_name='Параметры')
-
-    class Meta:
-        unique_together = ('terminal', 'parameter_value')
-        db_table = 'TerminalParameter'
-        ordering = ['id']
-        verbose_name = 'Параметры терминала'
-        verbose_name_plural = 'Params. База параметров заказанных терминалов'
-
-    def __str__(self):
-        return f"{self.terminal.terminal_number} - {self.parameter_value} ({self.terminal.terminal.rza_code})"
-
-    def terminal_number(self):
-        return self.terminal.terminal_number
-
-    terminal_number.short_description = 'Номер терминала'
-    terminal_number.admin_order_field = 'terminal__terminal_number'
-
-    def rza_code(self):
-        return self.parameter_value.parameter.device_rza.rza_code
-
-    rza_code.short_description = 'Серия терминала'
-    rza_code.admin_order_field = 'parameter_value__parameter__device_rza__rza_code'
-
-    def parameter(self):
-        return self.parameter_value.parameter.name
-
-    parameter.short_description = 'Параметры'
-    parameter.admin_order_field = 'parameter_value__parameter__name'
-
-    def value(self):
-        return self.parameter_value.value
-
-    value.short_description = 'Значение'
-    value.admin_order_field = 'parameter_value__value'
-
-
-class DeviceComponent(models.Model):
-    """Модель компонентов терминала (универсальная)"""
-    BLOCK_TYPES = [
-        ("PowerSupply", "Блок питания"),
-        ("ProcessorBlock", "Блок процессора"),
-        ("DiscreteInputsBlock", "Блок дискретных входов"),
-        ("DiscreteOutputsBlock", "Блок дискретных выходов"),
-        ("AnalogInputsBlock", "Блок аналоговых входов"),
-        ("CombinedBlock", "Блок комбинированный"),
-        ("MilliampereInputsBlock", "Блок миллиамперных входов"),
-        ("Bus", "Шина"),
-        ("FrontPanel", "Лицевая плата"),
-        ("FrontCover", "Лицевая плёнка"),
-        ("Enclosure", "Корпус"),
-    ]
-
-    component_name = models.CharField(max_length=500, unique=True, verbose_name='Наименование компонента')
-    component_type = models.CharField(max_length=150, choices=BLOCK_TYPES, verbose_name='Тип компонента')
-    is_active = models.BooleanField(default=True, verbose_name='Статус')
-    additional_data = models.JSONField(blank=True, null=True, verbose_name='Дополнительные данные')
-
-    def __str__(self):
-        return f"{self.component_name} ({self.get_component_type_display()})"
-
-    class Meta:
-        db_table = 'DeviceComponent'
-        ordering = ["component_name"]
-        verbose_name = 'Компонент терминала'
-        verbose_name_plural = 'Компоненты терминала'
-        indexes = [
-            models.Index(fields=["component_type", "is_active"]),
-        ]
-
-
-class Bus(models.Model):
-    """Шина"""
-    name = models.CharField(max_length=250, unique=True, verbose_name="Название шины")
-    additional_data = models.JSONField(blank=True, null=True, verbose_name="Дополнительные данные")
-
-    def __str__(self):
-        return self.name
-
-    class Meta:
-        db_table = 'Bus'
-        ordering = ["name"]
-        verbose_name = 'Шина'
-        verbose_name_plural = 'Шины'
-
-
-class Case(models.Model):
-    """Корпус"""
-    name = models.CharField(max_length=250, unique=True, verbose_name="Название корпуса")
-    buses = models.ManyToManyField(Bus, through="CaseBus", verbose_name="Доступные шины", related_name="cases")
-    additional_data = models.JSONField(blank=True, null=True, verbose_name="Дополнительные данные")
-
-    def __str__(self):
-        return self.name
-
-    class Meta:
-        db_table = 'Case'
-        ordering = ["name"]
-        verbose_name = 'Корпус'
-        verbose_name_plural = 'Корпуса'
-
-
-class CaseBus(models.Model):
-    """Промежуточная модель, связывающая корпус и шину"""
-    case = models.ForeignKey(Case, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на корпус")
-    bus = models.ForeignKey(Bus, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на шину")
-    max_slots = models.PositiveIntegerField(verbose_name="Количество слотов для плат") # Максимальное количество слотов под платы в корпусе с этой шиной
-
-    def __str__(self):
-        return f"{self.case.name}({self.bus.name}): {self.max_slots} слотов"
-
-    class Meta:
-        db_table = 'CaseBus'
-        ordering = ["case"]
-
-
-class SlotAllocationRule(models.Model):
-    """Модель описывает правила распределения слотов"""
-    component = models.ForeignKey(DeviceComponent, on_delete=models.DO_NOTHING, related_name="slot_rules",
-                                  verbose_name="Ссылка на блок(плату)")
-    case_bus = models.ForeignKey(CaseBus, on_delete=models.DO_NOTHING, related_name="slot_rules",
-                                 verbose_name="Ссылка на комбинацию корпуса и шины")
-    slots_required = models.PositiveIntegerField(default=1, verbose_name="Количество слотов, которое занимает блок")
-    conditions = models.JSONField(blank=True, null=True, verbose_name="Дополнительные параметры")
-
-    def __str__(self):
-        return f"{self.component.component_name} in {self.case_bus}: {self.slots_required} slots"
-
-    class Meta:
-        db_table = 'SlotAllocationRule'
-        ordering = ["component", "case_bus"]
-
-
-class CompatibilityRuleComponent(models.Model):
-    """Модель для универсальных условий совместимости компонентов(плат)"""
-    component = models.ForeignKey(DeviceComponent, on_delete=models.DO_NOTHING, related_name="compatibility_rules")
-    mod_rza = models.ForeignKey(ModRZA, on_delete=models.DO_NOTHING, related_name="compatibility_rules")
-    conditions = models.JSONField(blank=True, null=True, verbose_name="Дополнительные правила")
-
-    def __str__(self):
-        return f"Правило для {self.component.component_name} -> {self.mod_rza.mod_name}"
-
-    class Meta:
-        db_table = 'CompatibilityRuleComponent'
-        ordering = ["component"]
-        verbose_name = 'Условие совместимости'
-        verbose_name_plural = 'Условия совместимости'
-        unique_together = ("component", "mod_rza")   # Условие для уникальности пары блок-терминал
-
-
-class ConfigurationRuleComponent(models.Model):
-    """Модель описывает правила конфигурации терминалов"""
-    mod_rza = models.ForeignKey(ModRZA, on_delete=models.DO_NOTHING, related_name="configuration_rules")
-    conditions = models.JSONField(blank=True, null=True) # Выбранный блок
-    impact = models.JSONField(blank=True, null=True) # Влияние выбора блока на другие компоненты
-
-    def __str__(self):
-        return f"Конфигурация для {self.mod_rza.mod_name}"
-
-    class Meta:
-        db_table = 'ConfigurationRuleComponent'
-        ordering = ["mod_rza"]
-        verbose_name = 'Правило конфигурации'
-        verbose_name_plural = 'Правила конфигурации'
