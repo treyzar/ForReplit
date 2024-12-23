@@ -461,36 +461,10 @@ class ModRZAParameter(models.Model):
         unique_together = ('mod_rza', 'parameter')
         verbose_name = 'Связь параметра с модификацией'
         verbose_name_plural = 'Params. Параметры для модификаций'
+        unique_together = ('mod_rza', 'parameter')
 
     def __str__(self):
         return f"{self.mod_rza} - {self.parameter.name}"
-
-
-class DeviceRZAParameterValue(models.Model):
-    device_rza_parameter = models.ForeignKey(DeviceRZAParameter, on_delete=models.CASCADE, related_name='allowed_values')
-    parameter_value = models.ForeignKey(ParameterValue, on_delete=models.CASCADE)
-
-    class Meta:
-        db_table = 'DeviceRZAParameterValue'
-        unique_together = ('device_rza_parameter', 'parameter_value')
-        verbose_name = 'Доступное значение параметра для серии'
-        verbose_name_plural = 'Params. Значения параметров для серий'
-
-    def __str__(self):
-        return f"{self.device_rza_parameter} - {self.parameter_value.value}"
-
-class ModRZAParameterValue(models.Model):
-    mod_rza_parameter = models.ForeignKey(ModRZAParameter, on_delete=models.CASCADE, related_name='allowed_values')
-    parameter_value = models.ForeignKey(ParameterValue, on_delete=models.CASCADE)
-
-    class Meta:
-        db_table = 'ModRZAParameterValue'
-        unique_together = ('mod_rza_parameter', 'parameter_value')
-        verbose_name = 'Доступное значение параметра для модификации'
-        verbose_name_plural = 'Params. Значения параметров для модификаций'
-
-    def __str__(self):
-        return f"{self.mod_rza_parameter} - {self.parameter_value.value}"
 
 
 class TerminalParameter(models.Model):
@@ -514,10 +488,16 @@ class TerminalParameter(models.Model):
     terminal_number.admin_order_field = 'terminal__terminal_number'
 
     def rza_code(self):
-        return self.parameter_value.parameter.device_rza.rza_code
+        return self.terminal.terminal.rza_code
 
     rza_code.short_description = 'Серия терминала'
-    rza_code.admin_order_field = 'parameter_value__parameter__device_rza__rza_code'
+    rza_code.admin_order_field = 'terminal__terminal__rza_code'
+
+    def mod_rza(self):
+        return self.terminal.terminal_mod.mod_code
+
+    mod_rza.short_description = 'Модификация'
+    mod_rza.admin_order_field = 'terminal__terminal_mod__mod_code'
 
     def parameter(self):
         return self.parameter_value.parameter.name
@@ -566,7 +546,7 @@ class DeviceComponent(models.Model):
         ]
 
 
-class Bus(models.Model):
+class BusTerminal(models.Model):
     """Шина"""
     name = models.CharField(max_length=250, unique=True, verbose_name="Название шины")
     additional_data = models.JSONField(blank=True, null=True, verbose_name="Дополнительные данные")
@@ -575,23 +555,23 @@ class Bus(models.Model):
         return self.name
 
     class Meta:
-        db_table = 'Bus'
+        db_table = 'BusTerminal'
         ordering = ["name"]
         verbose_name = 'Шина'
         verbose_name_plural = 'Шины'
 
 
-class Case(models.Model):
+class CaseTerminal(models.Model):
     """Корпус"""
     name = models.CharField(max_length=250, unique=True, verbose_name="Название корпуса")
-    buses = models.ManyToManyField(Bus, through="CaseBus", verbose_name="Доступные шины", related_name="cases")
+    buses = models.ManyToManyField(BusTerminal, through="CaseBus", verbose_name="Доступные шины", related_name="cases")
     additional_data = models.JSONField(blank=True, null=True, verbose_name="Дополнительные данные")
 
     def __str__(self):
         return self.name
 
     class Meta:
-        db_table = 'Case'
+        db_table = 'CaseTerminal'
         ordering = ["name"]
         verbose_name = 'Корпус'
         verbose_name_plural = 'Корпуса'
@@ -599,8 +579,8 @@ class Case(models.Model):
 
 class CaseBus(models.Model):
     """Промежуточная модель, связывающая корпус и шину"""
-    case = models.ForeignKey(Case, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на корпус")
-    bus = models.ForeignKey(Bus, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на шину")
+    case = models.ForeignKey(CaseTerminal, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на корпус")
+    bus = models.ForeignKey(BusTerminal, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на шину")
     max_slots = models.PositiveIntegerField(verbose_name="Количество слотов для плат") # Максимальное количество слотов под платы в корпусе с этой шиной
 
     def __str__(self):

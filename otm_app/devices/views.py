@@ -5,193 +5,142 @@ from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 
-from .models import Parameter, ParameterValue, TerminalParameter, ModRZAParameter, DeviceRZAParameter
+from .models import (
+    ModRZA,
+    Parameter,
+    ParameterValue,
+    TerminalParameter,
+    ModRZAParameter,
+    DeviceRZAParameter
+)
 from main.models import TerminalInOrder
 import json
 
 from django.db.models import Prefetch
 
 
-def get_values_for_parameter(parameter, device_rza, mod_rza=None):
-    """Определяем допустимые значения для параметра по приоритету: mod_rza > device_rza > global."""
+def get_values_for_parameter(parameter, mod_rza=None):
+    """Получаем допустимые значения параметра."""
 
-    # Проверка модификации
-    if mod_rza:
-        mrp = ModRZAParameter.objects.filter(mod_rza=mod_rza, parameter=parameter).first()
-        if mrp:
-            mod_values = mrp.allowed_values.all()
-            if mod_values.exists():
-                return [v.parameter_value.value for v in mod_values]
-
-    # Если нет или пусто у модификации, проверяем серию
-    drp = DeviceRZAParameter.objects.filter(device_rza=device_rza, parameter=parameter).first()
-    if drp:
-        device_values = drp.allowed_values.all()
-        if device_values.exists():
-            return [v.parameter_value.value for v in device_values]
-
-    # Если ни модификация, ни серия не задали значений, используем глобальные
     global_values = parameter.values.all()
     return [gv.value for gv in global_values]
 
 
-def build_tree_with_values(parameters_qs, device_rza, mod_rza):
-    # Предполагается, что parameters_qs – это QuerySet параметров, отселекченных для данного device_rza и mod_rza.
-    # Можно получить аннотированный список с помощью встроенного метода django-treebeard или своего.
+def build_tree_with_values(parameters_qs, mod_rza):
+    """
+    Строим дерево параметров с учётом того, что все нужные параметры уже есть в parameters_qs
+    (ModRZAParameter). Параметры и подпараметры берём из глобальной модели Parameter,
+    загружая потомков по path.
+    """
+    annotated_parameters = []
+    # Сортировка по path, чтобы дерево шло в порядке
+    for p in parameters_qs.order_by('path'):
+        annotated_parameters.append((p, {'level': p.get_depth(), 'path': p.path}))
 
-    annotated_parameters = Parameter.get_annotated_list_qs(parameters_qs)
-
-    def recursive_build(nodes, level=0):
+    def recursive_build(nodes, parent_path=None, parent_level=None):
         tree = []
+        if parent_level is None:
+            min_level = min(info['level'] for p, info in nodes) if nodes else 0
+            current_level = min_level
+        else:
+            current_level = parent_level + 1
+
         for parameter, info in nodes:
-            if info['level'] == level:
-                # Получаем значения параметра, учитывая приоритеты
-                values = get_values_for_parameter(parameter, device_rza, mod_rza)
-                node = {
-                    'id': parameter.id,
-                    'name': parameter.name,
-                    'level': info['level'],
-                    'values': values,
-                    'children': []
-                }
-                # Рекурсивно добавим детей
-                children = [n for n in nodes if n[1]['level'] > level and n[1]['path'].startswith(info['path'])]
-                node['children'] = recursive_build(children, level + 1)
-                tree.append(node)
+            if parent_path is None:
+                if info['level'] == current_level:
+                    values = get_values_for_parameter(parameter, mod_rza)
+                    children = [n for n in nodes
+                                if n[1]['level'] > current_level and
+                                n[1]['path'].startswith(info['path'])]
+                    node = {
+                        'id': parameter.id,
+                        'name': parameter.name,
+                        'level': info['level'],
+                        'values': values if parameter.is_leaf() else [],
+                        'children': recursive_build(children, info['path'], info['level']) if children else []
+                    }
+                    tree.append(node)
+            else:
+                if (info['level'] == current_level
+                        and info['path'].startswith(parent_path)
+                        and info['path'] != parent_path):
+                    values = get_values_for_parameter(parameter, mod_rza)
+                    children = [n for n in nodes
+                                if n[1]['level'] > current_level and
+                                n[1]['path'].startswith(info['path'])]
+                    node = {
+                        'id': parameter.id,
+                        'name': parameter.name,
+                        'level': info['level'],
+                        'values': values if parameter.is_leaf() else [],
+                        'children': recursive_build(children, info['path'], info['level']) if children else []
+                    }
+                    tree.append(node)
         return tree
 
-    # annotated_parameters – список кортежей (parameter, info)
-    # info обычно содержит 'level' и 'path'.
-    # Нам нужно взять корневые элементы (level=1 или 0 в зависимости от настройки) и рекурсивно построить дерево.
-    if not annotated_parameters:
-        return []
-    # Определим минимальный уровень (обычно это 1)
-    min_level = min(info['level'] for p, info in annotated_parameters)
-    return recursive_build(annotated_parameters, min_level)
+        # Конец recursive_build
+
+    return recursive_build(annotated_parameters)
 
 
 def get_terminal_data(request, terminal_id):
+    """
+    Получаем набор параметров, связанный с модификацией терминала.
+    Если terminal_mod не указана, предполагаем, что она = "00".
+    """
     try:
-        terminal_data = TerminalInOrder.objects.select_related('terminal', 'terminal_mod').get(id=terminal_id)
-        device_rza = terminal_data.terminal
-        mod_rza = terminal_data.terminal_mod
+        terminal = get_object_or_404(TerminalInOrder, id=terminal_id)
 
-        # Находим параметры, доступные для серии:
-        device_params = Parameter.objects.filter(device_rza_assignments__device_rza=device_rza).distinct()
+        # Если terminal_mod=None, на практике вы можете либо:
+        # 1. В момент сохранения TerminalInOrder установить terminal_mod="00".
+        # 2. Или сделать это здесь, "на лету".
+        if not terminal.terminal_mod:
+            # Например, автоматически берем базовую:
+            mod_00 = ModRZA.objects.get(device_rza=terminal.terminal, mod_code="00")
+            terminal.terminal_mod = mod_00
+            terminal.save()
 
-        # Если есть модификация, добавляем параметры модификации (если они расширяют или изменяют набор):
-        if mod_rza:
-            mod_params = Parameter.objects.filter(mod_rza_assignments__mod_rza=mod_rza)
-            # Объединяем оба QS. Если нужно пересечение – используйте intersection,
-            # но чаще всего нужна именно логика union, так как модификация может добавлять новые параметры.
-            all_params = device_params.union(mod_params)
-        else:
-            all_params = device_params
+        mod_rza = terminal.terminal_mod
 
-        # Строим дерево параметров с учётом доступных значений
-        parameters = build_tree_with_values(all_params, device_rza, mod_rza)
+        # 1. Получаем идентификаторы параметров, связанных с данной модификацией
+        mod_param_ids = ModRZAParameter.objects.filter(mod_rza=mod_rza)\
+                                               .values_list('parameter_id', flat=True)
 
-        # Текущие выбранные значения параметров терминала
-        terminal_parameters = TerminalParameter.objects.filter(
-            terminal=terminal_data
-        ).select_related('parameter_value__parameter')
+        # 2. Загружаем их из глобальной модели Parameter
+        base_params = Parameter.objects.filter(id__in=mod_param_ids)
 
+        # 3. Если параметры имеют подпараметры (вложенность treebeard), подгружаем потомков
+        all_ids = set(base_params.values_list('id', flat=True))
+        for p in base_params:
+            descendants = p.get_descendants()
+            if descendants.exists():
+                all_ids.update(descendants.values_list('id', flat=True))
+
+        all_params = Parameter.objects.filter(id__in=all_ids)
+
+        # 4. Строим дерево (build_tree_with_values)
+        parameters = build_tree_with_values(all_params, mod_rza=mod_rza)
+
+        # 5. Считываем уже выбранные пользователем значения
+        terminal_parameters = TerminalParameter.objects.filter(terminal=terminal)\
+                                                      .select_related('parameter_value__parameter')
         terminal_param_values = {
             tp.parameter_value.parameter.id: tp.parameter_value.value
             for tp in terminal_parameters
         }
 
         data = {
-            'id': terminal_data.id,
-            'rza_code': terminal_data.terminal.rza_code,
-            'terminal_number': terminal_data.terminal_number,
+            'id': terminal.id,
+            'rza_code': (terminal.terminal.rza_code if terminal.terminal else None),
+            'terminal_number': terminal.terminal_number,
             'parameters': parameters,
             'terminal_param_values': terminal_param_values
         }
-
         return JsonResponse({'data': data})
-    except TerminalInOrder.DoesNotExist:
-        return JsonResponse({'error': 'Terminal not found'}, status=404)
+
     except Exception as e:
-        print(f"Error in get_terminal_data: {str(e)}")
+        print(f"Ошибка в функции get_terminal_data: {str(e)}")
         return JsonResponse({'error': 'Internal server error'}, status=500)
-
-
-
-
-
-# def build_tree(annotated_list):
-#     if not annotated_list:
-#         return []
-#
-#     level_dict = {0: []}  # Начальный уровень (корень)
-#
-#     for parameter, info in annotated_list:
-#         node = {
-#             'id': parameter.id,
-#             'name': parameter.name,
-#             'level': info['level'],
-#             'values': [pv.value for pv in parameter.values.all()],
-#             'children': []
-#         }
-#
-#         parent_level = info['level'] - 1
-#         if parent_level in level_dict and level_dict[parent_level]:
-#             # Добавляем текущий узел в список детей родительского узла
-#             level_dict[parent_level][-1]['children'].append(node)
-#
-#         # Обновляем или добавляем узел текущего уровня
-#         level_dict.setdefault(info['level'], []).append(node)
-#
-#     return level_dict[0]  # Возвращаем список корневых узлов
-#
-#
-# def get_terminal_data(request, terminal_id):
-#     try:
-#         terminal_data = TerminalInOrder.objects.select_related('terminal', 'terminal_mod').get(id=terminal_id)
-#
-#         parameters = []
-#         terminal_param_values = {}
-#
-#         if terminal_data.terminal:
-#
-#             # Получаем текущие модификации терминала
-#             terminal_modifications = terminal_data.terminal_mod.all()
-#
-#             parameters_qs = Parameter.objects.filter(
-#                 device_rza=terminal_data.terminal,
-#                 mod_rza=terminal_data.terminal_mod
-#             ).distinct()
-#
-#             # Получаем аннотированный список параметров
-#             annotated_parameters = Parameter.get_annotated_list_qs(parameters_qs)
-#
-#             # Строим древовидную структуру
-#             parameters = build_tree(annotated_parameters)
-#
-#             # Получаем текущие значения параметров для терминала
-#             terminal_parameters = TerminalParameter.objects.filter(terminal=terminal_data).select_related('parameter_value__parameter')
-#             terminal_param_values = {
-#                 tp.parameter_value.parameter.id: tp.parameter_value.value
-#                 for tp in terminal_parameters
-#             }
-#
-#         data = {
-#             'id': terminal_data.id,
-#             'rza_code': f"{terminal_data.terminal.rza_code}."
-#                         "{', '.join([mod.mod_code for mod in terminal_data.terminal.mod_rza.all()])}"
-#                         if terminal_data.terminal.mod_rza.exists() else terminal_data.terminal.rza_code,
-#             'terminal_number': terminal_data.terminal_number,
-#             'parameters': parameters,
-#             'terminal_param_values': terminal_param_values
-#         }
-#
-#         return JsonResponse({'data': data})
-#     except TerminalInOrder.DoesNotExist:
-#         return JsonResponse({'error': 'Terminal not found'}, status=404)
-#     except Exception as e:
-#         print(f"Error in get_terminal_data: {str(e)}")
-#         return JsonResponse({'error': 'Internal server error'}, status=500)
 
 
 @require_POST
@@ -202,7 +151,7 @@ def save_terminal_data(request, terminal_id):
 
         new_terminal_number = data.get('terminal_number')
         if new_terminal_number:
-            if int(terminal.terminal_number) != int(new_terminal_number):
+            if str(terminal.terminal_number) != str(new_terminal_number):
                 terminal.terminal_number = new_terminal_number
                 terminal.save()
 
@@ -214,12 +163,10 @@ def save_terminal_data(request, terminal_id):
             if str(existing_param.parameter_value.parameter.pk) not in parameter_data:
                 existing_param.delete()
 
-        # Обрабатываем новые/измененные параметры
+        # Добавляем или обновляем параметры
         for param_id, selected_value in parameter_data.items():
             parameter = Parameter.objects.get(pk=param_id)
-            parameter_value = ParameterValue.objects.filter(parameter=parameter, value=selected_value).first()
-            if not parameter_value:
-                parameter_value = ParameterValue.objects.create(parameter=parameter, value=selected_value)
+            parameter_value, created = ParameterValue.objects.get_or_create(parameter=parameter, value=selected_value)
 
             terminal_parameter = TerminalParameter.objects.filter(
                 terminal=terminal,
@@ -227,18 +174,16 @@ def save_terminal_data(request, terminal_id):
             ).first()
 
             if terminal_parameter:
-                # Обновляем только если значение поменялось
                 if terminal_parameter.parameter_value.value != selected_value:
                     terminal_parameter.parameter_value = parameter_value
                     terminal_parameter.save()
             else:
-                # Создаем новый параметр для терминала
                 TerminalParameter.objects.create(
                     terminal=terminal,
                     parameter_value=parameter_value
                 )
 
-        return JsonResponse({'status': 'success', 'message': '������ ������� ���������'})
+        return JsonResponse({'status': 'success', 'message': 'Данные успешно сохранены'})
 
     except ValidationError as e:
         error_message = ', '.join(e.messages)

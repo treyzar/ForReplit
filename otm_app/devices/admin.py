@@ -321,18 +321,6 @@ class ModRZAParameterAdmin(admin.ModelAdmin):
     search_fields = ('mod_rza__mod_code', 'parameter__name')
     list_filter = ('mod_rza',)
 
-@admin.register(DeviceRZAParameterValue)
-class DeviceRZAParameterValueAdmin(admin.ModelAdmin):
-    list_display = ('device_rza_parameter', 'parameter_value')
-    search_fields = ('device_rza_parameter__device_rza__rza_code', 'parameter_value__value')
-    list_filter = ('device_rza_parameter__device_rza',)
-
-@admin.register(ModRZAParameterValue)
-class ModRZAParameterValueAdmin(admin.ModelAdmin):
-    list_display = ('mod_rza_parameter', 'parameter_value')
-    search_fields = ('mod_rza_parameter__mod_rza__mod_code', 'parameter_value__value')
-    list_filter = ('mod_rza_parameter__mod_rza',)
-
 
 @admin.register(ParameterValue)
 class ParameterValueAdmin(admin.ModelAdmin):
@@ -342,7 +330,7 @@ class ParameterValueAdmin(admin.ModelAdmin):
 
 @admin.register(TerminalParameter)
 class TerminalParameterAdmin(admin.ModelAdmin):
-    list_display = ('terminal_number', 'rza_code', 'parameter', 'value',)
+    list_display = ('terminal_number', 'rza_code', 'mod_rza', 'parameter', 'value',)
     list_filter = ('terminal__terminal__rza_code',)
     search_fields = ('terminal__terminal_number',
                      'parameter_value__parameter__name',
