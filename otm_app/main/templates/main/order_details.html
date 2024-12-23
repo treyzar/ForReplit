@@ -1,9 +1,6 @@
 {% extends 'main/base.html' %}
 {% load static %}
 
-{% block extra_styles %}
-    <link rel="stylesheet" href={% static 'css/order_details.css' %}>
-{% endblock %}
 
 {% load crispy_forms_filters %}
 {% load crispy_forms_tags %}
@@ -343,7 +340,7 @@
                                             </div>
                                             <div id="tco-main-info" style="display: none;">
                                                 <div class="shadow-sm accordion" id="tco-accordion">
-
+                                                    
                                                 </div>
                                             </div>
                                             <div id="tco-was-found" style="display: none;">
@@ -359,7 +356,7 @@
                     </div>
                 </div>
             </div>
-
+            
             <div class="tab-pane fade" id="CommercialInfo" role="tabpanel" aria-labelledby="CommercialInfo-tab"
                  style="width:100%;">
                 <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
@@ -825,7 +822,7 @@
                             <div id="deviceTableCollapse" class="accordion-collapse collapse show" aria-labelledby="deviceHeading">
                                 <div class="accordion-body">
                                     <!-- Таблица DataTables -->
-
+                                    
                                             <div class="row d-flex">
                                                 <div class="col-12">
                                                     <div class="card card-stepper text-black" style="border-radius: 6px 6px 6px 6px">
@@ -847,7 +844,7 @@
                                                                         </tr>
                                                                         </thead>
                                                                         <tbody>
-
+                
                                                                         </tbody>
                                                                     </table>
                                                                 </div>
@@ -859,8 +856,8 @@
                                         </div>
                                     </div>
                         </div>
-
-
+            
+                
                         <div class="accordion-item">
                             <!-- Заголовок аккордеона -->
                             <h2 class="accordion-header" id="cabinetsHeading">
@@ -909,8 +906,8 @@
                     </div>
                  </div>
              </div>
-
-
+                                     
+            
         </div>
     </div>
 
@@ -1026,6 +1023,8 @@
         </div>
     </div>
 
+    
+
 
     {% for message in messages %}
         {% if 'order_edit_success' in message.tags %}
@@ -1072,8 +1071,8 @@
             </button>
         </div>
     </div>
-
-
+    
+    
     <!-- Модальное окно изменения заказа -->
     <script>
         const modal = new bootstrap.Modal(document.getElementById("modalEditOrder"))
@@ -1855,9 +1854,7 @@
 
             function updateRemainingDays() {
                 const shipDate = new Date(shipDateInput.value);
-                console.log(shipDate);
                 const paymentDeadlineDays = parseInt(paymentDeadlineInput.value, 10);
-                console.log(paymentDeadlineDays);
 
                 if (!isNaN(shipDate.getTime()) && !isNaN(paymentDeadlineDays)) {
                     const paymentDate = new Date(shipDate);
@@ -1927,7 +1924,7 @@
                     return m;
                 }
             });
-
+            
             const addPqButton = document.getElementById('add-pq');
             const tcoPqSelectForm = document.getElementById('tco-pq-select');
             const participantList = document.getElementById('participant-list');
@@ -1991,7 +1988,7 @@
             });
         });
     </script>
-
+    
     <!-- обработчики проверки и создания ТКП -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
@@ -2012,13 +2009,13 @@
                     if (button) {
                         const pqId = button.getAttribute('data-pq-id');
                         const orderNumber = button.getAttribute('data-order-id');
-
+                        
 
                         // Настроим кнопку создания ТКП, чтобы передать туда атрибуты с id участника и номер заказа
                         const createTcoButton = document.getElementById('create-tco');
                         createTcoButton.setAttribute('data-selected-pq-id', pqId);
                         createTcoButton.setAttribute('data-selected-order-number', orderNumber);
-
+                        
                         // Настроим кнопку ещё создания ТКП, чтобы передать туда атрибуты с id участника и номер заказа
                         const createTcoMoreButton = document.getElementById('create-tco-more');
                         createTcoMoreButton.setAttribute('data-selected-pq-id', pqId);
@@ -2111,7 +2108,7 @@
                         alert('2. Ошибка при создании ТКП');
                     });
             });
-
+            
             // Обработчик создания нового ТКП по доп. кнопке
             document.getElementById('create-tco-more').addEventListener('click', function () {
                 const selectedPqId = this.getAttribute('data-selected-pq-id');
@@ -2225,10 +2222,10 @@
                     accordionTCO.insertAdjacentHTML('beforeend', accordionItem);
                 });
             }
-
+            
         });
     </script>
-
+    
     <!-- Скрипты для Технической информации -->
     <script type="text/javascript">
         $(document).ready(function() {
@@ -2792,6 +2789,6 @@
         });
     </script>
 
-
+    
 {% endblock %}
 

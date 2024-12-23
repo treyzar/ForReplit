@@ -104,7 +104,7 @@ urlpatterns = [
     path('delete_multiple_power_devices/', views.delete_multiple_power_devices, name='delete_multiple_power_devices'),
     path('get_power_device/<int:power_device_id>/', views.get_power_device, name='get_power_device'),
     path('edit_power_device/', views.edit_power_device, name='edit_power_device'),
-
+    
     path('catalog/devices_nku_devices', views.devices_nku_devices, name='devices_nku_devices'),
     path('catalog/devices_nku_devices/nku_devices_data', views.nku_devices_data, name='nku_devices_data'),
     path('add_nku_device', views.add_nku_device, name='add_nku_device'),

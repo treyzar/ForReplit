@@ -1,26 +1,26 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // РЎРѕР·РґР°РµРј РєРЅРѕРїРєСѓ "РћС‡РёСЃС‚РёС‚СЊ С„РѕСЂРјСѓ"
+    // Создаем кнопку "Очистить форму"
     var clearButton = document.createElement('input');
     clearButton.type = 'button';
-    clearButton.value = 'РћС‡РёСЃС‚РёС‚СЊ С„РѕСЂРјСѓ';
+    clearButton.value = 'Очистить форму';
     clearButton.className = 'btn btn-warning form-control';
 
-    // РЎРѕР·РґР°РµРј РЅРѕРІС‹Р№ div РґР»СЏ РєРЅРѕРїРєРё
+    // Создаем новый div для кнопки
     var clearButtonDiv = document.createElement('div');
     clearButtonDiv.className = 'form-group';
     clearButtonDiv.appendChild(clearButton);
 
-    // Р”РѕР±Р°РІР»СЏРµРј РЅРѕРІС‹Р№ div РІ РЅР°С‡Р°Р»Рѕ Р±Р»РѕРєР° РґРµР№СЃС‚РІРёР№
+    // Добавляем новый div в начало блока действий
     var actionBlock = document.querySelector('#jazzy-actions > div');
     if (actionBlock) {
         actionBlock.insertBefore(clearButtonDiv, actionBlock.firstChild);
     }
 
-    // РћР±СЂР°Р±РѕС‚С‡РёРє РєР»РёРєР° РїРѕ РєРЅРѕРїРєРµ
+    // Обработчик клика по кнопке
     clearButton.addEventListener('click', function(e) {
         e.preventDefault();
 
-        // РћС‡РёС‰Р°РµРј РІСЃРµ РїРѕР»СЏ С„РѕСЂРјС‹, РєСЂРѕРјРµ select
+        // Очищаем все поля формы, кроме select
         var formInputs = document.querySelectorAll('form input, form textarea');
         formInputs.forEach(function(input) {
             if (input.type !== 'button' && input.type !== 'submit' && input.type !== 'reset' && input.type !== 'hidden') {
@@ -32,27 +32,27 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // РћР±СЂР°Р±Р°С‚С‹РІР°РµРј select РїРѕР»СЏ
+        // Обрабатываем select поля
         document.querySelectorAll('form select').forEach(function(select) {
             if (select.options.length > 0) {
-                select.selectedIndex = 0;  // Р’С‹Р±РёСЂР°РµРј РїРµСЂРІС‹Р№ СЌР»РµРјРµРЅС‚
+                select.selectedIndex = 0;  // Выбираем первый элемент
 
-                // РћР±РЅРѕРІР»СЏРµРј Select2, РµСЃР»Рё РѕРЅ РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ
+                // Обновляем Select2, если он используется
                 if (select.classList.contains('select2-hidden-accessible')) {
                     var firstOptionText = select.options[0].text;
                     var firstOptionValue = select.options[0].value;
 
-                    // Р•СЃР»Рё РґРѕСЃС‚СѓРїРµРЅ РіР»РѕР±Р°Р»СЊРЅС‹Р№ РѕР±СЉРµРєС‚ django
+                    // Если доступен глобальный объект django
                     if (typeof django !== 'undefined' && django.jQuery) {
                         django.jQuery(select).val(firstOptionValue).trigger('change');
                     }
 
-                    // Р•СЃР»Рё РґРѕСЃС‚СѓРїРµРЅ РіР»РѕР±Р°Р»СЊРЅС‹Р№ РѕР±СЉРµРєС‚ Select2
+                    // Если доступен глобальный объект Select2
                     if (typeof Select2 !== 'undefined') {
                         Select2(select).val(firstOptionValue).trigger('change');
                     }
 
-                    // РћР±РЅРѕРІР»СЏРµРј РІРёР·СѓР°Р»СЊРЅРѕРµ РїСЂРµРґСЃС‚Р°РІР»РµРЅРёРµ
+                    // Обновляем визуальное представление
                     var selectSpan = select.nextElementSibling;
                     if (selectSpan && selectSpan.classList.contains('select2-container')) {
                         var selectSpanText = selectSpan.querySelector('.select2-selection__rendered');
@@ -65,15 +65,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // РћС‡РёС‰Р°РµРј SessionStorage
+        // Очищаем SessionStorage
         sessionStorage.clear();
 
-        // РЎР±СЂР°СЃС‹РІР°РµРј Р»СЋР±С‹Рµ СЃРѕРѕР±С‰РµРЅРёСЏ РѕР± РѕС€РёР±РєР°С…
+        // Сбрасываем любые сообщения об ошибках
         document.querySelectorAll('.alert-danger, .errorlist').forEach(function(errorList) {
             errorList.remove();
         });
 
-        // РћРїС†РёРѕРЅР°Р»СЊРЅРѕ: РїСЂРѕРєСЂСѓС‚РєР° СЃС‚СЂР°РЅРёС†С‹ РІРІРµСЂС…
+        // Опционально: прокрутка страницы вверх
         window.scrollTo(0, 0);
     });
 });
