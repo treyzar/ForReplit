@@ -33,11 +33,9 @@ class VoltageClassAdmin(admin.ModelAdmin):
 
 @admin.register(DeviceRZA)
 class DeviceRZAAdmin(admin.ModelAdmin):
-    search_fields = ('rza_name', 'rza_short_name', 'rza_code', 'first_code_mod', 'second_code_mod',
-                     'third_code_mod', 'fourth_code_mod', 'alter_code_mod', 'SEC_code_mod',
+    search_fields = ('rza_name', 'rza_short_name', 'rza_code',
                      'device_class__device_class', 'device_category__device_category')
-    list_display = ('id', 'rza_name', 'rza_short_name', 'rza_code', 'first_code_mod', 'second_code_mod',
-                    'third_code_mod', 'fourth_code_mod', 'alter_code_mod', 'SEC_code_mod', 'device_class',
+    list_display = ('id', 'rza_name', 'rza_short_name', 'rza_code', 'device_class',
                     'device_category', 'get_device_type', 'get_voltage_class')
     ordering = ('id',)
 

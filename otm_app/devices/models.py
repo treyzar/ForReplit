@@ -68,17 +68,6 @@ class DeviceRZA(models.Model):
     rza_short_name = models.CharField(max_length=250, blank=True, null=True,
                                       verbose_name='Сокращенное наименование устройства')
     rza_code = models.CharField(max_length=350, blank=True, null=True, verbose_name='Функциональный код устройства')
-    first_code_mod = models.CharField(max_length=500, blank=True, null=True,
-                                      verbose_name='Первая часть числа модификации (первая цифра)')
-    second_code_mod = models.CharField(max_length=500, blank=True, null=True,
-                                       verbose_name='Вторая часть числа модификации (вторая цифра)')
-    third_code_mod = models.CharField(max_length=500, blank=True, null=True,
-                                      verbose_name='Третья часть числа модификации (третья цифра)')
-    fourth_code_mod = models.CharField(max_length=500, blank=True, null=True,
-                                       verbose_name='Четвертая часть числа модификации (четвертая цифра)')
-    alter_code_mod = models.CharField(max_length=1000, blank=True, null=True,
-                                      verbose_name='Альтернативный шифр модификации')
-    SEC_code_mod = models.CharField(max_length=500, blank=True, null=True, verbose_name='Шифр модификации согласно ШЭТ')
     device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
                                      verbose_name='Вид устройства', related_name='rza_names')
     device_type = models.ManyToManyField(DeviceType)
