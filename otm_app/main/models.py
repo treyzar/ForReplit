@@ -432,7 +432,7 @@ class TerminalInOrder(models.Model):
 
     order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
     terminal_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
-    terminal_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Номер терминала")
+    terminal_number = models.PositiveIntegerField(blank=True, null=True, db_index=True, verbose_name="Номер терминала")
     terminal = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Терминал")
     terminal_mod = models.ForeignKey(ModRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Модификация терминала")
     device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
@@ -462,6 +462,14 @@ class TerminalInOrder(models.Model):
         return f"{self.terminal_number} {self.device_type} {self.terminal}"
 
     def save(self, *args, **kwargs):
+        # Проверяем, изменился ли номер терминала
+        if self.pk:     # Проверяем, если объект уже существует
+            old_terminal = TerminalInOrder.objects.filter(pk=self.pk).first()
+            if old_terminal and old_terminal.terminal_number != self.terminal_number:
+                # Проверяем, если новый номер уже существует в другом терминале
+                if TerminalInOrder.objects.filter(terminal_number=self.terminal_number).exists():
+                    raise ValidationError(f"Терминал с номером {self.terminal_number} уже существует.")
+
         self.last_updated_dt = datetime.now()
         super().save(*args, **kwargs)
 
