@@ -1,6 +1,9 @@
 {% extends 'main/base.html' %}
 {% load static %}
 
+{% block extra_styles %}
+    <link rel="stylesheet" href={% static 'css/order_details.css' %}>
+{% endblock %}
 
 {% load crispy_forms_filters %}
 {% load crispy_forms_tags %}
@@ -805,55 +808,107 @@
             </div>
 
             <div class="tab-pane fade" id="DeviceInfo" role="tabpanel" aria-labelledby="DeviceInfo-tab">
-                <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
-                    <div class="row d-flex">
-                        <div class="col-12">
-                            <div class="card card-stepper text-black" style="border-radius: 6px 6px 6px 6px">
-                                <div class="card-body p-5 pt-3">
-                                    <div class="col">
-                                        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
-                                            <table id="device_table" class="table table-striped table-hover"
-                                                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
-                                                <thead class="table-dark table-primary">
-                                                <tr>
-                                                    <!-- <th><input type="checkbox" id="checkall" /></th> -->
-                                                    <th style="width: 2%">№</th>
-                                                    <th style="width: 10%">Номер терминала</th>
-                                                    <th style="width: 50%">Название устройства</th>
-                                                    <th style="width: 5%"></th>
-                                                </tr>
-                                                </thead>
-                                                <tbody>
-                                                {% for terminal in terminal_in_order %}
-                                                    <tr>
-                                                        <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
-                                                        <td class="text-center">
-                                                            {{ forloop.counter }}
-                                                        </td>
-                                                        <td class="text-center">
-                                                            {{ terminal.terminal_number }}
-                                                        </td>
-                                                        <td>
-                                                            Терминал {{ terminal.terminal.rza_name_rod }}
-                                                            Бреслер-0107.{{ terminal.terminal.rza_code }}.{{ terminal.terminal_mod.mod_code }}</td>
-                                                        <td>
-                                                            <a class="btn btn-sm btn btn-outline-dark text-center"
-                                                               title="Удалить">
-                                                                <i class="fas fa-trash-alt"></i>
-                                                            </a>
-                                                        </td>
-                                                    </tr>
-                                                {% endfor %}
-                                                </tbody>
-                                            </table>
+                <div class="tab-pane fade show active" id="MainInfo" role="tabpanel"
+                                     aria-labelledby="MainInfo-tab">
+                    <!-- Обёртка аккордеона -->
+                    <div class="accordion" id="deviceAccordion">
+                        <!-- Элемент аккордеона -->
+                        <div class="accordion-item">
+                            <!-- Заголовок аккордеона -->
+                            <h2 class="accordion-header" id="deviceHeading">
+                                <button class="accordion-button custom-accordion-button" type="button" data-bs-toggle="collapse"
+                                        data-bs-target="#deviceTableCollapse" aria-expanded="true" aria-controls="deviceTableCollapse">
+                                    Терминалы РЗА
+                                </button>
+                            </h2>
+                            <!-- Контейнер содержимого аккордеона -->
+                            <div id="deviceTableCollapse" class="accordion-collapse collapse show" aria-labelledby="deviceHeading">
+                                <div class="accordion-body">
+                                    <!-- Таблица DataTables -->
+
+                                            <div class="row d-flex">
+                                                <div class="col-12">
+                                                    <div class="card card-stepper text-black" style="border-radius: 6px 6px 6px 6px">
+                                                        <div class="card-body p-5 pt-3 card-container">
+                                                            <div class="col">
+                                                                <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+                                                                    <table id="device_table" class="table table-striped table-hover"
+                                                                           style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                                                                        <thead class="table-dark table-primary">
+                                                                        <tr>
+                                                                            <th style="width: 1%;text-align: left;"><input
+                                                                                    type="checkbox" name="checkbox-group"
+                                                                                    class="order-checkbox header-checkbox"></th>
+                                                                            <th style="width: 6%;text-align: left;">Номер терминала</th>
+                                                                            <th style="width: 7%;text-align: left;">Функциональный код
+                                                                            </th>
+                                                                            <th style="width: 30%">Наименование устройства</th>
+                                                                            <th style="width: 4%">Действия</th>
+                                                                        </tr>
+                                                                        </thead>
+                                                                        <tbody>
+
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                        </div>
+
+
+                        <div class="accordion-item">
+                            <!-- Заголовок аккордеона -->
+                            <h2 class="accordion-header" id="cabinetsHeading">
+                                <button class="accordion-button collapsed custom-accordion-button" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#cabinetsTableCollapse" aria-expanded="false"
+                                        aria-controls="cabinetsTableCollapse">
+                                    Шкафы РЗА
+                                </button>
+                            </h2>
+                            <!-- Контейнер содержимого аккордеона -->
+                            <div id="cabinetsTableCollapse" class="accordion-collapse collapse" aria-labelledby="cabinetsHeading">
+                                <div class="accordion-body">
+                                    <!-- Таблица DataTables -->
+                                    <div class="tab-pane" id="CabinetsInfo" role="tabpanel" aria-labelledby="CabinetsInfo-tab">
+                                        <div class="row fade show">
+                                            <div class="col-12">
+                                                <div class="card text-black" style="border-radius: 6px;">
+                                                    <div class="card-body p-3">
+                                                        <div class="table-responsive py-3">
+                                                            <table id="cabinets_table" class="table table-striped table-hover"
+                                                                   style="width:100%; font-size: small;">
+                                                                <thead class="table-dark">
+                                                                <tr>
+                                                                    <th style="width: 1%;text-align: left;"><input type="checkbox"
+                                                                                                                   name="checkbox-group"
+                                                                                                                   class="order-checkbox header-checkbox">
+                                                                    </th>
+                                                                    <th style="width: 6%;text-align: left;">Номер шкафа</th>
+                                                                    <th style="width: 7%;text-align: left;">Функциональный код</th>
+                                                                    <th style="width: 30%">Наименование устройства</th>
+                                                                    <th style="width: 5%">Действия</th>
+                                                                </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                 </div>
+             </div>
         </div>
     </div>
 
@@ -935,6 +990,39 @@
             </div>
         </div>
     </div>
+    
+    <!-- Модальное окно редактирования терминала в заказе -->
+    <div class="modal fade" id="editTerminalModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+         aria-labelledby="editTerminalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="editTerminalLabel">Редактировать терминал</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-terminal-form">
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="terminalNumber" name="terminal_number"
+                                   placeholder=" ">
+                            <label for="terminalNumber">Номер Терминала</label>
+                        </div>
+
+                        <!-- Кнопка для сворачивания/разворачивания всех параметров -->
+                        <button id="toggleAllParameters" class="btn btn-secondary mb-3">Свернуть все</button>
+
+                        <div id="parameters-container">
+                            <!-- Динамически будут добавлены корневые и дочерние элементы -->
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveTerminalButton">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     {% for message in messages %}
         {% if 'order_edit_success' in message.tags %}
@@ -949,6 +1037,38 @@
             </script>
         {% endif %}
     {% endfor %}
+    
+    <div class="toast-container position-fixed bottom-0 p-3" style="z-index: 11">
+        <!-- Здесь будут появляться toast-уведомления -->
+    </div>
+
+    <div id="floatingActionBar" class="floating-action-bar" style="display: none;">
+        <div class="action-bar-left">
+            <button id="closeActionBar" class="action-button">
+                <i class="fas fa-times"></i>
+            </button>
+            <span id="selectedCount"></span>
+        </div>
+        <div class="action-bar-right">
+            <button id="moreActions" class="action-button">
+                <i class="fas fa-ellipsis-h"></i>
+            </button>
+            {#            <button id="sendSelected" class="action-button">#}
+            {#                <i class="fas fa-paper-plane"></i>#}
+            {#            </button>#}
+            <button id="printSelected" class="action-button">
+                <i class="fas fa-print"></i>
+            </button>
+            <button id="editSelected" class="action-button">
+                <i class="fas fa-edit"></i>
+
+            </button>
+            <button id="deleteSelected" class="action-button delete-button">
+                <i class="fas fa-trash-alt"></i>
+                Удалить
+            </button>
+        </div>
+    </div>
     
     <!-- Модальное окно изменения заказа -->
     <script>
@@ -2100,6 +2220,569 @@
                 });
             }
             
+        });
+    </script>
+    
+    <!-- Скрипты для Технической информации -->
+    <script type="text/javascript">
+        $(document).ready(function() {
+            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            let table = $('#device_table').DataTable({
+            processing: false,
+            serverSide: true,
+            stateSave: true,
+            ajax: "{% url 'order_detail_data' order_number=order.order_number %}",
+            columnDefs: [
+                {
+                    data: "id",
+                    targets: 0,
+                    orderable: false,
+                    render: function(data, type, row) {
+                        return `<input type="checkbox" name="checkbox-group" class="order-checkbox row-checkbox">`;
+                    }
+                },
+                {
+                    data: "terminal_number",
+                    targets: 1
+                },
+                {
+                    data: "terminal_code",
+                    targets: 2
+                },
+                {
+                    data: "terminal_name",
+                    targets: 3
+                },
+                {
+                    data: null,
+                    targets: -1,
+                    orderable: false,
+                    render: function(data, type, row) {
+                        return `
+                            <button id="order-button-edit" class="order-button order-button-edit" data-id="${row.id}" data-bs-toggle="modal" data-bs-target="#editTerminalModal">
+                                <img src="{% static 'svg/edit_24dp.svg' %}" alt="Редактировать" class="icon-svg">
+                            </button>
+                            `;
+                            {#<button id="order-button-delete" class="order-button order-button-delete" data-id="${row.id}">#}
+                            {#    <img src="{% static 'svg/delete_24dp.svg' %}" alt="Удалить" class="icon-svg">#}
+                            {#</button>#}
+                    }
+                }
+            ],
+            language: {
+                url: '{% static "json/datatables_ru.json" %}',
+            },
+            searching: true,
+            paging: true,
+            ordering: true,
+            info: true,
+            autoWidth: false,
+            responsive: true,
+            });
+
+            // Обновление таблицы
+            $('#DeviceInfo-tab').on('show.bs.tab', function (e) {
+                table.ajax.url("{% url 'order_detail_data' order_number=order.order_number %}").load();
+            });
+
+            // Обновление размеров таблицы после разворачивания аккордеона
+            $('#deviceTableCollapse').on('shown.bs.collapse', function () {
+                table.columns.adjust().draw();
+            });
+
+            // Обработчик для чекбокса в заголовке таблицы
+            $('#device_table thead').on('change', '.header-checkbox', function() {
+                const isChecked = $(this).is(':checked');
+                $('#device_table tbody .row-checkbox').prop('checked', isChecked);
+            });
+
+            // Обработчик для чекбоксов в строках таблицы
+            $('#device_table tbody').on('change', '.row-checkbox', function() {
+                const totalCheckboxes = $('#device_table tbody .row-checkbox').length;
+                const checkedCheckboxes = $('#device_table tbody .row-checkbox:checked').length;
+                $('#device_table thead .header-checkbox').prop('checked', totalCheckboxes === checkedCheckboxes);
+            });
+
+            // При перерисовке таблицы обновляем состояние кнопок
+            table.on('draw', function() {
+                // Сбросить чекбокс в заголовке
+                $('#device_table thead .header-checkbox').prop('checked', false);
+                // Сбросить все чекбоксы в теле таблицы
+                $('#device_table tbody .row-checkbox').prop('checked', false);
+            });
+
+            // Сбрасываем выбор при сворачивании/разворачивании аккордеона
+            $('#deviceTableCollapse').on('hide.bs.collapse show.bs.collapse', function () {
+                resetSelection();
+            });
+
+            // Функция для сброса состояния чекбоксов и кнопок
+            function resetSelection() {
+                // Сбросить чекбокс в заголовке
+                $('#device_table thead .header-checkbox').prop('checked', false);
+                // Сбросить все чекбоксы в теле таблицы
+                $('#device_table tbody .row-checkbox').prop('checked', false);
+            }
+
+
+            // Обработчик на кнопку "Редактировать" терминал
+            $(document).on('click', '.order-button-edit', function () {
+                let terminalId = $(this).data('id');
+                console.log(terminalId);
+
+                $.ajax({
+                    url: `/devices/get_terminal_data/${terminalId}/`,
+                    type: 'GET',
+                    success: function (data) {
+                        console.log(data);
+                        let rzaCode = data.data.rza_code;
+                        let rzaCodeNumber = parseInt(rzaCode, 10);
+                        let terminalNumberInput = $('#terminalNumber');
+
+                        terminalNumberInput.val(data.data.terminal_number);
+                        if (!terminalNumberInput.attr('data-rza-code')) {
+                            terminalNumberInput.attr('data-rza-code', data.data.rza_code);
+                        }
+
+                        let parametersContainer = $('#parameters-container');
+                        parametersContainer.empty();
+
+                        // Достаем текущие значения параметров
+                        let selectedValues = data.data.terminal_param_values;
+
+                        function createParameterGroup(param, level = 0) {
+                            let groupDiv = $('<div>').addClass(`parameter-group level-${level} mb-3`).attr('data-param-id', param.id);
+                            let headerDiv = $('<div>').addClass('parameter-header d-flex align-items-center cursor-pointer bg-light p-2 rounded');
+
+                            let toggleIcon = $('<i>').addClass('fas fa-chevron-down me-2');
+                            let headerText = $('<span>').addClass('fw-bold').text(param.name);
+
+                            headerDiv.append(toggleIcon).append(headerText);
+                            groupDiv.append(headerDiv);
+
+                            let contentDiv = $('<div>').addClass('parameter-content mt-2 ms-4');
+                            if (level > 0) {
+                                contentDiv.hide();
+                                toggleIcon.removeClass('fa-chevron-down').addClass('fa-chevron-right');
+                            }
+
+                            if (param.children.length > 0) {
+                                param.children.forEach(child => {
+                                    contentDiv.append(createParameterGroup(child, level + 1));
+                                });
+                            } else if (param.values.length > 0) {
+                                let checkboxGroup = $('<div>').addClass('d-flex flex-wrap gap-2');
+                                param.values.forEach(value => {
+                                    let label = $('<label>').addClass('btn btn-outline-secondary');
+                                    let checkbox = $('<input>').attr({
+                                        type: 'checkbox',
+                                        name: `param-${param.id}`,
+                                        value: value,
+                                        id: `param-${param.id}-${value}`,
+                                        'data-param-id': param.id,
+                                        'data-level': level
+                                    }).addClass('btn-check parameter-checkbox');
+
+                                    // Отмечаем чекбокс, если значение совпадает с уже выбранным
+                                    if (selectedValues[param.id] === value) {
+                                        checkbox.prop('checked', true).attr('data-selected-before', true);
+                                        label.addClass('active');
+                                    }
+
+                                    label.append(checkbox).append(value);
+                                    checkboxGroup.append(label);
+                                });
+                                contentDiv.append(checkboxGroup);
+                            }
+
+                            groupDiv.append(contentDiv);
+
+                            headerDiv.on('click', function(e) {
+                                e.stopPropagation();
+                                toggleIcon.toggleClass('fa-chevron-right fa-chevron-down');
+                                contentDiv.slideToggle();
+                            });
+
+                            return groupDiv;
+                        }
+
+                        data.data.parameters.forEach(function (param) {
+                            parametersContainer.append(createParameterGroup(param));
+                        });
+
+                        // Обработчик для чекбоксов
+                        parametersContainer.on('change', '.parameter-checkbox', function() {
+                            let $this = $(this);
+                            let paramId = $this.data('param-id');
+                            let $rootGroup = $this.closest('.parameter-group.level-0');
+
+                            // Снимаем выделение со всех чекбоксов в корневой группе
+                            $rootGroup.find('.parameter-checkbox').not(this).prop('checked', false).closest('label').removeClass('active');
+
+                            if ($this.is(':checked')) {
+                                $this.closest('label').addClass('active');
+                            } else {
+                                $this.closest('label').removeClass('active');
+                            }
+
+                            // Обновляем состояние родительских групп
+                            updateParentGroups($rootGroup);
+                        });
+
+                        function updateParentGroups($group) {
+                            let $parentGroup = $group.parent().closest('.parameter-group');
+                            if ($parentGroup.length) {
+                                let hasChecked = $group.find('.parameter-checkbox:checked').length > 0;
+                                $parentGroup.find('> .parameter-header .parameter-checkbox').prop('checked', hasChecked).closest('label').toggleClass('active', hasChecked);
+                                updateParentGroups($parentGroup);
+                            }
+                        }
+
+                        // Сохранение данных для дальнейшего использования
+                        $('#parameters-container').data('parameters', data.data.parameters);
+
+                        // Добавляем валидацию поля terminalNumber
+                        terminalNumberInput.off('input').on('input', function () {
+                            let terminalNumber = terminalNumberInput.val();
+                            let errorMessage = $('#terminal-number-error');
+
+                            // Если сообщение об ошибке еще не существует, создаем его
+                            if (errorMessage.length === 0) {
+                                errorMessage = $('<div>')
+                                    .attr('id', 'terminal-number-error')
+                                    .addClass('invalid-feedback')
+                                    .text(`Номер терминала должен иметь следующий формат: ${rzaCodeNumber}XXXX, где XXXX - 4 цифры. Например: "${rzaCodeNumber}0001".`);
+                                terminalNumberInput.after(errorMessage);
+                            } else {
+                                // Обновляем текст ошибки для каждого терминала
+                                errorMessage.text(`Номер терминала должен иметь следующий формат: ${rzaCodeNumber}XXXX, где XXXX - 4 цифры. Например: "${rzaCodeNumber}0001".`);
+                            }
+
+                            // Проверяем, начинается ли номер с rza_code и имеет ли длину 7 символов
+                            let isValid = terminalNumber.startsWith(rzaCodeNumber.toString()) && terminalNumber.length === 7 && /^\d{7}$/.test(terminalNumber);
+
+                            if (!isValid) {
+                                terminalNumberInput.addClass('is-invalid');
+                                errorMessage.show();
+                            } else {
+                                terminalNumberInput.removeClass('is-invalid');
+                                errorMessage.hide();
+
+                                $.ajax({
+                                    url: `/devices/check_terminal_number_uniqueness/`,
+                                    type: 'GET',
+                                    data: {
+                                        terminal_number: terminalNumber,
+                                        current_terminal_id: terminalId     // ID текущего редактируемого терминала, чтобы исключить его из проверки
+                                    },
+                                    success: function(response) {
+                                        if (response.exists) {
+                                            terminalNumberInput.addClass('is-invalid');
+                                            errorMessage.text(`Терминал с номером ${terminalNumber} уже существует.`).show();
+                                        } else {
+                                            terminalNumberInput.removeClass('is-invalid');
+                                            errorMessage.hide();
+                                        }
+                                    },
+                                    error: function() {
+                                        console.error('Ошибка при проверке уникальности номера терминала.');
+                                    }
+                                });
+                            }
+                        });
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Ошибка при загрузке данных терминала:', error);
+                        showToast('Ошибка при загрузке данных терминала: ' + error, false);
+                    }
+                });
+
+                // Сброс ошибок и полей при закрытии модального окна
+                $('#editTerminalModal').on('hidden.bs.modal', function () {
+                    // Сброс ошибки валидации номера терминала
+                    $('#saveTerminalButton').popover('dispose');
+                    if (popoverTimeout) {
+                        console.log('Вижу таймаут')
+                        clearTimeout(popoverTimeout);
+                        popoverTimeout = null;
+                    }
+                    $('#terminalNumber').removeClass('is-invalid');
+                    $('#terminal-number-error').hide();
+
+                    // Сброс кнопки "Свернуть/развернуть все"
+                    areParametersCollapsed = false;
+                    $('#toggleAllParameters').text('Свернуть все');
+
+                    {#// Очищаем поля формы (при необходимости)#}
+                    {#$('#terminalNumber').val('');#}
+                    {#$('#parameters-container').empty();#}
+                });
+
+                // Обработчик для кнопки "Сохранить" в модальном окне редактирования терминала
+                $('#saveTerminalButton').off('click').on('click', function() {
+                    saveTerminal(terminalId);
+                });
+            });
+
+            // Функция для создания и отображения toast-уведомления
+            function showToast(message, isSuccess = true) {
+                const toastContainer = $('.toast-container');
+                const toastId = 'toast-' + Date.now();
+                const toastHTML = `
+                    <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header ${isSuccess ? 'bg-success' : 'bg-danger'} text-white">
+                            <strong class="me-auto">${isSuccess ? 'Успешно' : 'Ошибка'}</strong>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Закрыть"></button>
+                        </div>
+                        <div class="toast-body">
+                            ${message}
+                        </div>
+                    </div>
+                `;
+                toastContainer.append(toastHTML);
+                const toastElement = $(`#${toastId}`);
+                const toast = new bootstrap.Toast(toastElement[0], {
+                    autohide: true,
+                    delay: 2500
+                });
+                toast.show();
+
+                // Удаляем toast из DOM после того, как он исчезнет
+                toastElement.on('hidden.bs.toast', function () {
+                    $(this).remove();
+                });
+            }
+
+            // Функция для показа Popover с ошибкой
+            let popoverTimeout = null;  // Переменная для хранения таймера Popover
+            function showValidationPopover(selector, message) {
+                // Удаляем существующий Popover, если он есть
+                $(selector).popover('dispose');
+
+                // Очищаем предыдущий таймер, если он существует
+                if (popoverTimeout) {
+                    clearTimeout(popoverTimeout);
+                    popoverTimeout = null;
+                }
+
+                // Создаем Popover
+                $(selector).popover({
+                    content: message,
+                    placement: 'top',
+                    trigger: 'manual',
+                    template: '<div class="popover bs-popover-right" role="tooltip"><div class="popover-arrow"></div><div class="popover-body text-danger"></div></div>'
+                }).popover('show');
+
+                // Скрываем Popover через 3 секунды
+                popoverTimeout = setTimeout(function() {
+                    $(selector).popover('dispose');
+                    popoverTimeout = null;  // Обнуляем таймер после завершения
+                }, 3000);
+            }
+
+            // Функция для сохранения параметров терминала
+            function saveTerminal(terminalId) {
+                console.log(terminalId);
+                let terminalNumberInput = $('#terminalNumber');
+                let terminalNumber = terminalNumberInput.val();
+                let rzaCodeNumber = terminalNumberInput.attr('data-rza-code');
+
+                // Проверка валидации номера терминала
+                let isValid = terminalNumber.startsWith(rzaCodeNumber.toString()) && terminalNumber.length === 7 && /^\d{7}$/.test(terminalNumber);
+
+                if (!isValid) {
+                    // Если номер терминала не прошел валидацию, показываем Popover с ошибкой
+                    showValidationPopover('#saveTerminalButton', `Номер терминала должен иметь следующий формат: ${rzaCodeNumber}XXXX, где XXXX - 4 цифры.`);
+                    return;  // Отменяем сохранение
+                }
+
+                let formData = {
+                    terminal_number: terminalNumber,
+                    parameters: {}
+                };
+
+                $('.parameter-checkbox:checked').each(function() {
+                    let $this = $(this);
+                    let paramId = $this.data('param-id');
+                    formData.parameters[paramId] = $this.val();
+                });
+
+                console.log('Данные для отправки:', formData);
+                $.ajax({
+                    url: `/devices/save_terminal_data/${terminalId}/`,
+                    type: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken
+                    },
+                    data: JSON.stringify(formData),
+                    contentType: 'application/json',
+                    success: function(response) {
+                        if (response.status === 'success') {
+                            console.log('Данные успешно сохранены');
+                            $('#editTerminalModal').modal('hide');  // Закрываем модальное окно
+                            table.ajax.reload(null, false);
+                            showToast(`Терминал ${terminalNumber} успешно сохранен`, true);
+                        } else {
+                            console.error('Ошибка:', response.message);
+                            showValidationPopover('#saveTerminalButton', response.message || 'Произошла ошибка при сохранении терминала');
+                            {#showToast(response.message || 'Произошла ошибка при сохранении терминала', false);#}
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Ошибка при сохранении данных терминала:', error);
+                        console.log(xhr.responseText);
+                        showToast(xhr.responseText || 'Произошла ошибка при сохранении терминала', false);
+                    }
+                });
+            };
+
+            // Переменная для отслеживания состояния
+            let areParametersCollapsed = false;
+
+            // Обработчик для кнопки "Свернуть/Развернуть все"
+            $('#toggleAllParameters').off('click').on('click', function (e) {
+                e.preventDefault();
+                const $button = $(this);
+                const $parameterContents = $('.parameter-content');
+                const $toggleIcons = $('.parameter-header i');
+
+                if (areParametersCollapsed) {
+                    // Если параметры свернуты, развернем их
+                    $parameterContents.slideDown();
+                    $toggleIcons.removeClass('fa-chevron-right').addClass('fa-chevron-down');
+                    $button.text('Свернуть все');
+                    areParametersCollapsed = false;
+                } else {
+                    // Если параметры развернуты, свернем их
+                    $parameterContents.slideUp();
+                    $toggleIcons.removeClass('fa-chevron-down').addClass('fa-chevron-right');
+                    $button.text('Развернуть все');
+                    areParametersCollapsed = true;
+                }
+            });
+
+
+
+
+            // Функция для обновления плавающей панели действий
+            const $deviceTable = $('#device_table');
+            const $deviceAccordion = $('#deviceTableCollapse .accordion-body');
+            const $floatingActionBar = $('#floatingActionBar');
+
+            function updateFloatingActionBar() {
+                const selectedCount = $deviceTable.find('tbody .row-checkbox:checked').length;
+                if (selectedCount > 0) {
+                    $('#selectedCount').text(selectedCount + ' выбрано');
+                    $floatingActionBar.fadeIn();
+
+                    // Позиционирование панели относительно таблицы
+                    const tableBottom = $deviceTable.offset().top + $deviceTable.outerHeight();
+                    const windowBottom = $(window).scrollTop() + $(window).height();
+                    const barTop = Math.min(tableBottom, windowBottom) - $floatingActionBar.outerHeight() - 20;
+
+                    $floatingActionBar.css({
+                        position: 'absolute',
+                        top: barTop,
+                        bottom: 'auto'
+                    });
+                } else {
+                    $floatingActionBar.fadeOut();
+                }
+            }
+
+            // Обработчик для чекбокса в заголовке таблицы
+            $deviceTable.find('thead').on('change', '.header-checkbox', function() {
+                const isChecked = $(this).is(':checked');
+                $deviceTable.find('tbody .row-checkbox').prop('checked', isChecked);
+                updateFloatingActionBar();
+            });
+
+            // Обработчик для чекбоксов в строках таблицы
+            $deviceTable.find('tbody').on('change', '.row-checkbox', function() {
+                const totalCheckboxes = $deviceTable.find('tbody .row-checkbox').length;
+                const checkedCheckboxes = $deviceTable.find('tbody .row-checkbox:checked').length;
+                $deviceTable.find('thead .header-checkbox').prop('checked', totalCheckboxes === checkedCheckboxes);
+                updateFloatingActionBar();
+            });
+
+            table.on('draw', function() {
+                updateFloatingActionBar();
+            });
+
+
+            // Обработчик для кнопки закрытия
+            $('#closeActionBar').on('click', function() {
+                $deviceTable.find('.row-checkbox, .header-checkbox').prop('checked', false);
+                updateFloatingActionBar();
+            });
+
+            // Обработчики для остальных кнопок
+            $('#moreActions').on('click', function() {
+                console.log('Нажата кнопка "Ещё"');
+            });
+
+            $('#printSelected').on('click', function() {
+                console.log('Нажата кнопка "Печать"');
+            });
+
+            $('#editSelected').on('click', function() {
+                console.log('Нажата кнопка "Редактировать"');
+                // Здесь можно добавить логику для редактирования выбранных элементов
+            });
+
+            $('#deleteSelected').on('click', function() {
+                console.log('Нажата кнопка "Удалить"');
+                // Здесь можно добавить логику для удаления выбранных элементов
+            });
+
+            // Обновление позиции при прокрутке
+            $(window).on('scroll', updateFloatingActionBar);
+
+            // Обновление при изменении размеров окна
+            $(window).on('resize', updateFloatingActionBar);
+
+            // Обновление размеров таблицы после разворачивания аккордеона
+            $('#deviceTableCollapse').on('shown.bs.collapse', updateFloatingActionBar);
+
+            // Сбрасываем выбор при сворачивании/разворачивании аккордеона
+            $('#deviceTableCollapse').on('hide.bs.collapse show.bs.collapse', function () {
+                $deviceTable.find('.row-checkbox, .header-checkbox').prop('checked', false);
+                updateFloatingActionBar();
+            });
+
+
+
+            // Таблица шкафов
+            let cabinetsTableInitialized = false;
+            $('#cabinetsTableCollapse').on('shown.bs.collapse', function () {
+                if (!cabinetsTableInitialized) {
+                    let cabinet_table = $('#cabinets_table').DataTable({
+                        processing: false,
+                        initComplete: function(settings, json) {
+                            // Плавно отображаем таблицу
+                            $('#cabinets_table').css('opacity', '1');
+                        },
+                        language: {
+                            url: '{% static "json/datatables_ru.json" %}',
+                        },
+                        searching: true,
+                        paging: true,
+                        ordering: true,
+                        info: true,
+                        autoWidth: false,
+                        responsive: true,
+
+                    })
+                    cabinetsTableInitialized = true; // предотвращаем повторную инициализацию
+
+                    // Принудительно пересчитываем размеры столбцов
+                    cabinetsTable.columns.adjust().draw();
+                } else {
+                    // Если таблица уже инициализирована, просто пересчитываем размеры при каждом открытии
+                    $('#cabinets_table').DataTable().columns.adjust().draw();
+                }
+            });
         });
     </script>
     

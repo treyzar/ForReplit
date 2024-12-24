@@ -1,0 +1,37 @@
+.toggle-tree-btn {
+    margin-bottom: 10px;
+    padding: 5px 10px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.toggle-tree-btn:hover {
+    background-color: #0056b3;
+}
+
+.toggle-indicator {
+    width: 20px;  /* Ширина SVG иконки */
+    height: 20px; /* Высота SVG иконки */
+    transition: transform 0.3s ease;  /* Плавный поворот */
+    cursor: pointer;
+    margin-left: 8px;  /* Отступ для выравнивания */
+}
+
+.child-row {
+    overflow: hidden;
+    max-height: 100px;  /* Значение должно быть достаточным для отображения дочерних элементов */
+    transition: max-height 0.3s ease, opacity 0.3s ease;
+    opacity: 1;
+}
+
+.child-row.collapsed {
+    max-height: 0;
+    opacity: 0;
+}
+
+.hidden {
+    display: none;
+}
