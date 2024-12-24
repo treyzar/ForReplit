@@ -12,3 +12,4 @@ __pycache__/
 /otm_app/db.sqlite3
 /otm_app/deploy_tools/ansible_files/logs
 /otm_app/deploy_tools_for_marketing_2024.05.23/ansible_files/logs
+/otm_app/django_error.log
