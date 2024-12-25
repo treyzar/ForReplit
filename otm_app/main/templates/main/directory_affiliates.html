@@ -98,74 +98,195 @@
             </div>
         </div>
     </div>
-
-    {% block extra_js %}
-        <script>
-            $(document).ready(function () {
-                var affiliateTable = $('#affiliate_table').DataTable({
-                    serverSide: true,
-                    processing: true,
-                    ajax: {
-                        url: 'directory_affiliates/affiliates_data',
-                        type: 'GET',
-                        data: function (d) {
-                            d.page = (d.start / d.length) + 1;
-                            d.length = d.length;
-                        }
-                    },
-                    columns: [
-                        {
-                            data: null,
-                            render: function (data, type, row) {
-                                return '<div style="text-align: center;"><input type="checkbox" class="affiliate-checkbox" data-id="' + row.id + '"></div>';
-                            },
-                            orderable: false
+    
+    <script>
+        $(document).ready(function () {
+            var affiliateTable = $('#affiliate_table').DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: 'directory_affiliates/affiliates_data',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;
+                        d.length = d.length;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"><input type="checkbox" class="affiliate-checkbox" data-id="' + row.id + '"></div>';
                         },
-                        {data: 'id'},
-                        {data: 'affiliate'},
-                        {data: 'customer'},
-                        {
-                            data: null,
-                            render: function (data, type, row) {
-                                return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-affiliate-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
-                                    '<button class="btn btn-sm btn-outline-dark text-center delete-affiliate-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
-                            }
-                        }
-                    ],
-                    order: [],
-                    select: true,
-                    autoWidth: false,
-                    dom: 'lfrtip',
-                    "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                    "iDisplayLength": 10,
-                    language: {
-                        url: '{% static "json/datatables_ru.json" %}',
+                        orderable: false
                     },
-                });
-
-                // Обработчик для кнопки "Добавить"
-                $('#addAffiliateBtn').click(function() {
-                    $('#addAffiliateModal').modal('show');
-                });
-
-                // Обработка сохранения нового филиала
-                $('#saveNewAffiliate').click(function () {
-                    var formData = new FormData($('#addForm')[0]);
-                    fetch('/add-affiliate-directory/', {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-CSRFToken': getCookie('csrftoken')
+                    {data: 'id'},
+                    {data: 'affiliate'},
+                    {data: 'customer'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-affiliate-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                '<button class="btn btn-sm btn-outline-dark text-center delete-affiliate-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
                         }
-                    })
+                    }
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                dom: 'lfrtip',
+                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                "iDisplayLength": 10,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}',
+                },
+            });
+
+            // Обработчик для кнопки "Добавить"
+            $('#addAffiliateBtn').click(function() {
+                $('#addAffiliateModal').modal('show');
+            });
+
+            // Обработка сохранения нового филиала
+            $('#saveNewAffiliate').click(function () {
+                var formData = new FormData($('#addForm')[0]);
+                fetch('/add-affiliate-directory/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#addAffiliateModal').modal('hide');
+                        affiliateTable.ajax.reload(null, false);
+                        Swal.fire(
+                            'Сохранено!',
+                            'Новый филиал успешно добавлен.',
+                            'success'
+                        );
+                    } else {
+                        Swal.fire(
+                            'Ошибка!',
+                            data.error,
+                            'error'
+                        );
+                    }
+                });
+            });
+            
+            // Функция для обновления видимости кнопки "Удалить выбранные"
+            function updateDeleteButtonAffiliateVisibility() {
+                var checkedBoxes = $('.affiliate-checkbox:checked').length;
+                $('#deleteSelectedAffiliateBtn').toggle(checkedBoxes > 0);
+            }
+
+            // Обработчик для чекбокса "выбрать все"
+            $('#checkallAffiliate').on('click', function () {
+                $('.affiliate-checkbox').prop('checked', this.checked);
+                updateDeleteButtonAffiliateVisibility();
+            });
+
+            // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+            $('#affiliate_table tbody').on('change', '.affiliate-checkbox', function () {
+                var allChecked = $('.affiliate-checkbox:checked').length === $('.affiliate-checkbox').length;
+                $('#checkallAffiliate').prop('checked', allChecked);
+                updateDeleteButtonAffiliateVisibility();
+            });
+
+            // Обработчик для кнопки "Удалить выбранные"
+            $('#deleteSelectedAffiliateBtn').on('click', function () {
+                var selectedIds = $('.affiliate-checkbox:checked').map(function () {
+                    return $(this).data('id');
+                }).get();
+
+                if (selectedIds.length > 0) {
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Вы собираетесь удалить " + selectedIds.length + " филиала(ов). Это действие нельзя отменить!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '/delete-multiple-affiliates/',
+                                type: 'POST',
+                                data: JSON.stringify({ids: selectedIds}),
+                                contentType: 'application/json',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                },
+                                success: function (response) {
+                                    if (response.success) {
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Выбранные филиалы были успешно удалены.',
+                                            'success'
+                                        );
+                                        affiliateTable.ajax.reload();
+                                        updateDeleteButtonAffiliateVisibility();
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            response.error || 'Не удалось удалить выбранные филиалы, возможно они используются в заказах.',
+                                            'error'
+                                        );
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                                        errorMessage = xhr.responseJSON.error;
+                                    }
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        errorMessage,
+                                        'error'
+                                    );
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Обработка кнопки редактирования
+            $('#affiliate_table').on('click', '.edit-affiliate-btn', function () {
+                var affiliateId = $(this).data('id');
+                fetch(`/get-affiliate/${affiliateId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        $('#editAffiliateId').val(data.id);
+                        $('#editAffiliateName').val(data.affiliate);
+                        $('#editAffiliateCustomer').val(data.customer || '');
+                        new bootstrap.Modal(document.getElementById('editAffiliate')).show();
+                    });
+            });
+
+            // Обработка сохранения изменений
+            $('#saveEditAffiliate').click(function () {
+                var formData = new FormData($('#editAffiliateForm')[0]);
+                fetch('/edit-affiliate/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {
-                            $('#addAffiliateModal').modal('hide');
+                            $('#editAffiliate').modal('hide');
                             affiliateTable.ajax.reload(null, false);
                             Swal.fire(
                                 'Сохранено!',
-                                'Новый филиал успешно добавлен.',
+                                'Изменения были успешно сохранены.',
                                 'success'
                             );
                         } else {
@@ -176,187 +297,64 @@
                             );
                         }
                     });
-                });
-                
-                // Функция для обновления видимости кнопки "Удалить выбранные"
-                function updateDeleteButtonAffiliateVisibility() {
-                    var checkedBoxes = $('.affiliate-checkbox:checked').length;
-                    $('#deleteSelectedAffiliateBtn').toggle(checkedBoxes > 0);
-                }
-
-                // Обработчик для чекбокса "выбрать все"
-                $('#checkallAffiliate').on('click', function () {
-                    $('.affiliate-checkbox').prop('checked', this.checked);
-                    updateDeleteButtonAffiliateVisibility();
-                });
-
-                // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
-                $('#affiliate_table tbody').on('change', '.affiliate-checkbox', function () {
-                    var allChecked = $('.affiliate-checkbox:checked').length === $('.affiliate-checkbox').length;
-                    $('#checkallAffiliate').prop('checked', allChecked);
-                    updateDeleteButtonAffiliateVisibility();
-                });
-
-                // Обработчик для кнопки "Удалить выбранные"
-                $('#deleteSelectedAffiliateBtn').on('click', function () {
-                    var selectedIds = $('.affiliate-checkbox:checked').map(function () {
-                        return $(this).data('id');
-                    }).get();
-
-                    if (selectedIds.length > 0) {
-                        Swal.fire({
-                            title: 'Вы уверены?',
-                            text: "Вы собираетесь удалить " + selectedIds.length + " филиала(ов). Это действие нельзя отменить!",
-                            icon: 'warning',
-                            showCancelButton: true,
-                            confirmButtonColor: '#3085d6',
-                            cancelButtonColor: '#d33',
-                            confirmButtonText: 'Да, удалить!',
-                            cancelButtonText: 'Отмена'
-                        }).then((result) => {
-                            if (result.isConfirmed) {
-                                $.ajax({
-                                    url: '/delete-multiple-affiliates/',
-                                    type: 'POST',
-                                    data: JSON.stringify({ids: selectedIds}),
-                                    contentType: 'application/json',
-                                    headers: {
-                                        'X-CSRFToken': getCookie('csrftoken')
-                                    },
-                                    success: function (response) {
-                                        if (response.success) {
-                                            Swal.fire(
-                                                'Удалено!',
-                                                'Выбранные филиалы были успешно удалены.',
-                                                'success'
-                                            );
-                                            affiliateTable.ajax.reload();
-                                            updateDeleteButtonAffiliateVisibility();
-                                        } else {
-                                            Swal.fire(
-                                                'Ошибка!',
-                                                response.error || 'Не удалось удалить выбранные филиалы, возможно они используются в заказах.',
-                                                'error'
-                                            );
-                                        }
-                                    },
-                                    error: function (xhr, status, error) {
-                                        var errorMessage = 'Произошла ошибка при попытке удаления.';
-                                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                                            errorMessage = xhr.responseJSON.error;
-                                        }
-                                        Swal.fire(
-                                            'Ошибка!',
-                                            errorMessage,
-                                            'error'
-                                        );
-                                    }
-                                });
-                            }
-                        });
-                    }
-                });
-
-                // Обработка кнопки редактирования
-                $('#affiliate_table').on('click', '.edit-affiliate-btn', function () {
-                    var affiliateId = $(this).data('id');
-                    fetch(`/get-affiliate/${affiliateId}/`)
-                        .then(response => response.json())
-                        .then(data => {
-                            $('#editAffiliateId').val(data.id);
-                            $('#editAffiliateName').val(data.affiliate);
-                            $('#editAffiliateCustomer').val(data.customer || '');
-                            new bootstrap.Modal(document.getElementById('editAffiliate')).show();
-                        });
-                });
-
-                // Обработка сохранения изменений
-                $('#saveEditAffiliate').click(function () {
-                    var formData = new FormData($('#editAffiliateForm')[0]);
-                    fetch('/edit-affiliate/', {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-CSRFToken': getCookie('csrftoken')
-                        }
-                    })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                $('#editAffiliate').modal('hide');
-                                affiliateTable.ajax.reload(null, false);
-                                Swal.fire(
-                                    'Сохранено!',
-                                    'Изменения были успешно сохранены.',
-                                    'success'
-                                );
-                            } else {
-                                Swal.fire(
-                                    'Ошибка!',
-                                    data.error,
-                                    'error'
-                                );
-                            }
-                        });
-                });
-
-                // Обработка кнопки удаления
-                $('#affiliate_table').on('click', '.delete-affiliate-btn', function () {
-                    var affiliateId = $(this).data('id');
-                    Swal.fire({
-                        title: 'Вы уверены?',
-                        text: "Удаление этого филиала может повлиять на другие объекты!",
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Да, удалить!',
-                        cancelButtonText: 'Отмена'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            fetch(`/delete-affiliate/${affiliateId}/`, {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRFToken': getCookie('csrftoken')
-                                }
-                            })
-                                .then(response => response.json())
-                                .then(data => {
-                                    if (data.success) {
-                                        affiliateTable.ajax.reload(null, false);
-                                        Swal.fire(
-                                            'Удалено!',
-                                            'Филиал был успешно удален.',
-                                            'success'
-                                        );
-                                    } else {
-                                        Swal.fire(
-                                            'Ошибка!',
-                                            data.error,
-                                            'error'
-                                        );
-                                    }
-                                });
-                        }
-                    });
-                });
-
-                // Функция для получения CSRF токена
-                function getCookie(name) {
-                    let cookieValue = null;
-                    if (document.cookie && document.cookie !== '') {
-                        const cookies = document.cookie.split(';');
-                        for (let i = 0; i < cookies.length; i++) {
-                            const cookie = cookies[i].trim();
-                            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                                break;
-                            }
-                        }
-                    }
-                    return cookieValue;
-                }
             });
-        </script>
-    {% endblock %}
+
+            // Обработка кнопки удаления
+            $('#affiliate_table').on('click', '.delete-affiliate-btn', function () {
+                var affiliateId = $(this).data('id');
+                Swal.fire({
+                    title: 'Вы уверены?',
+                    text: "Удаление этого филиала может повлиять на другие объекты!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Да, удалить!',
+                    cancelButtonText: 'Отмена'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch(`/delete-affiliate/${affiliateId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCookie('csrftoken')
+                            }
+                        })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    affiliateTable.ajax.reload(null, false);
+                                    Swal.fire(
+                                        'Удалено!',
+                                        'Филиал был успешно удален.',
+                                        'success'
+                                    );
+                                } else {
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        data.error,
+                                        'error'
+                                    );
+                                }
+                            });
+                    }
+                });
+            });
+
+            // Функция для получения CSRF токена
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
 {% endblock %}
