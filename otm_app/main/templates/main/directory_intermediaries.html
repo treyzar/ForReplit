@@ -81,73 +81,193 @@
             </div>
         </div>
     </div>
-
-    {% block extra_js %}
-        <script>
-            $(document).ready(function () {
-                var intermediaryTable = $('#intermediary_table').DataTable({
-                    serverSide: true,
-                    processing: true,
-                    ajax: {
-                        url: 'directory_intermediaries/intermediaries_data',
-                        type: 'GET',
-                        data: function (d) {
-                            d.page = (d.start / d.length) + 1;
-                            d.length = d.length;
-                        }
-                    },
-                    columns: [
-                        {
-                            data: null,
-                            render: function (data, type, row) {
-                                return '<div style="text-align: center;"><input type="checkbox" class="intermediary-checkbox" data-id="' + row.id + '"></div>';
-                            },
-                            orderable: false
+    
+    <script>
+        $(document).ready(function () {
+            var intermediaryTable = $('#intermediary_table').DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: 'directory_intermediaries/intermediaries_data',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;
+                        d.length = d.length;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"><input type="checkbox" class="intermediary-checkbox" data-id="' + row.id + '"></div>';
                         },
-                        {data: 'id'},
-                        {data: 'intermediary'},
-                        {
-                            data: null,
-                            render: function (data, type, row) {
-                                return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-intermediary-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
-                                    '<button class="btn btn-sm btn-outline-dark text-center delete-intermediary-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
-                            }
-                        }
-                    ],
-                    order: [],
-                    select: true,
-                    autoWidth: false,
-                    dom: 'lfrtip',
-                    "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                    "iDisplayLength": 10,
-                    language: {
-                        url: '{% static "json/datatables_ru.json" %}',
+                        orderable: false
                     },
-                });
-
-                // Обработчик для кнопки "Добавить"
-                $('#addIntermediaryBtn').click(function() {
-                    $('#addIntermediaryModal').modal('show');
-                });
-
-                // Обработка сохранения нового филиала
-                $('#saveNewIntermediary').click(function () {
-                    var formData = new FormData($('#addIntermediaryForm')[0]);
-                    fetch('/add-intermediary-directory/', {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-CSRFToken': getCookie('csrftoken')
+                    {data: 'id'},
+                    {data: 'intermediary'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-intermediary-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                '<button class="btn btn-sm btn-outline-dark text-center delete-intermediary-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
                         }
-                    })
+                    }
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                dom: 'lfrtip',
+                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                "iDisplayLength": 10,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}',
+                },
+            });
+
+            // Обработчик для кнопки "Добавить"
+            $('#addIntermediaryBtn').click(function() {
+                $('#addIntermediaryModal').modal('show');
+            });
+
+            // Обработка сохранения нового филиала
+            $('#saveNewIntermediary').click(function () {
+                var formData = new FormData($('#addIntermediaryForm')[0]);
+                fetch('/add-intermediary-directory/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#addIntermediaryModal').modal('hide');
+                        intermediaryTable.ajax.reload(null, false);
+                        Swal.fire(
+                            'Сохранено!',
+                            'Новый контрагент успешно добавлен.',
+                            'success'
+                        );
+                    } else {
+                        Swal.fire(
+                            'Ошибка!',
+                            data.error,
+                            'error'
+                        );
+                    }
+                });
+            });
+            
+            // Функция для обновления видимости кнопки "Удалить выбранные"
+            function updateDeleteButtonIntermediaryVisibility() {
+                var checkedBoxes = $('.intermediary-checkbox:checked').length;
+                $('#deleteSelectedIntermediaryBtn').toggle(checkedBoxes > 0);
+            }
+
+            // Обработчик для чекбокса "выбрать все"
+            $('#checkallIntermediary').on('click', function () {
+                $('.intermediary-checkbox').prop('checked', this.checked);
+                updateDeleteButtonIntermediaryVisibility();
+            });
+
+            // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+            $('#intermediary_table tbody').on('change', '.intermediary-checkbox', function () {
+                var allChecked = $('.intermediary-checkbox:checked').length === $('.intermediary-checkbox').length;
+                $('#checkallIntermediary').prop('checked', allChecked);
+                updateDeleteButtonIntermediaryVisibility();
+            });
+
+            // Обработчик для кнопки "Удалить выбранные"
+            $('#deleteSelectedIntermediaryBtn').on('click', function () {
+                var selectedIds = $('.intermediary-checkbox:checked').map(function () {
+                    return $(this).data('id');
+                }).get();
+
+                if (selectedIds.length > 0) {
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Вы собираетесь удалить " + selectedIds.length + " контрагентов(а). Это действие нельзя отменить!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '/delete-multiple-intermediaries/',
+                                type: 'POST',
+                                data: JSON.stringify({ids: selectedIds}),
+                                contentType: 'application/json',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                },
+                                success: function (response) {
+                                    if (response.success) {
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Выбранные подразделения были успешно удалены.',
+                                            'success'
+                                        );
+                                        intermediaryTable.ajax.reload();
+                                        updateDeleteButtonIntermediaryVisibility();
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            response.error || 'Не удалось удалить выбранных контрагентов, возможно они используются в заказах.',
+                                            'error'
+                                        );
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                                        errorMessage = xhr.responseJSON.error;
+                                    }
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        errorMessage,
+                                        'error'
+                                    );
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Обработка кнопки редактирования
+            $('#intermediary_table').on('click', '.edit-intermediary-btn', function () {
+                var intermediaryId = $(this).data('id');
+                fetch(`/get-intermediary/${intermediaryId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        $('#editIntermediaryId').val(data.id);
+                        $('#editIntermediaryName').val(data.intermediary);
+                        new bootstrap.Modal(document.getElementById('editIntermediary')).show();
+                    });
+            });
+
+            // Обработка сохранения изменений
+            $('#saveEditIntermediary').click(function () {
+                var formData = new FormData($('#editIntermediaryForm')[0]);
+                fetch('/edit-intermediary/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {
-                            $('#addIntermediaryModal').modal('hide');
+                            $('#editIntermediary').modal('hide');
                             intermediaryTable.ajax.reload(null, false);
                             Swal.fire(
                                 'Сохранено!',
-                                'Новый контрагент успешно добавлен.',
+                                'Изменения были успешно сохранены.',
                                 'success'
                             );
                         } else {
@@ -158,186 +278,64 @@
                             );
                         }
                     });
-                });
-                
-                // Функция для обновления видимости кнопки "Удалить выбранные"
-                function updateDeleteButtonIntermediaryVisibility() {
-                    var checkedBoxes = $('.intermediary-checkbox:checked').length;
-                    $('#deleteSelectedIntermediaryBtn').toggle(checkedBoxes > 0);
-                }
-
-                // Обработчик для чекбокса "выбрать все"
-                $('#checkallIntermediary').on('click', function () {
-                    $('.intermediary-checkbox').prop('checked', this.checked);
-                    updateDeleteButtonIntermediaryVisibility();
-                });
-
-                // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
-                $('#intermediary_table tbody').on('change', '.intermediary-checkbox', function () {
-                    var allChecked = $('.intermediary-checkbox:checked').length === $('.intermediary-checkbox').length;
-                    $('#checkallIntermediary').prop('checked', allChecked);
-                    updateDeleteButtonIntermediaryVisibility();
-                });
-
-                // Обработчик для кнопки "Удалить выбранные"
-                $('#deleteSelectedIntermediaryBtn').on('click', function () {
-                    var selectedIds = $('.intermediary-checkbox:checked').map(function () {
-                        return $(this).data('id');
-                    }).get();
-
-                    if (selectedIds.length > 0) {
-                        Swal.fire({
-                            title: 'Вы уверены?',
-                            text: "Вы собираетесь удалить " + selectedIds.length + " контрагентов(а). Это действие нельзя отменить!",
-                            icon: 'warning',
-                            showCancelButton: true,
-                            confirmButtonColor: '#3085d6',
-                            cancelButtonColor: '#d33',
-                            confirmButtonText: 'Да, удалить!',
-                            cancelButtonText: 'Отмена'
-                        }).then((result) => {
-                            if (result.isConfirmed) {
-                                $.ajax({
-                                    url: '/delete-multiple-intermediaries/',
-                                    type: 'POST',
-                                    data: JSON.stringify({ids: selectedIds}),
-                                    contentType: 'application/json',
-                                    headers: {
-                                        'X-CSRFToken': getCookie('csrftoken')
-                                    },
-                                    success: function (response) {
-                                        if (response.success) {
-                                            Swal.fire(
-                                                'Удалено!',
-                                                'Выбранные подразделения были успешно удалены.',
-                                                'success'
-                                            );
-                                            intermediaryTable.ajax.reload();
-                                            updateDeleteButtonIntermediaryVisibility();
-                                        } else {
-                                            Swal.fire(
-                                                'Ошибка!',
-                                                response.error || 'Не удалось удалить выбранных контрагентов, возможно они используются в заказах.',
-                                                'error'
-                                            );
-                                        }
-                                    },
-                                    error: function (xhr, status, error) {
-                                        var errorMessage = 'Произошла ошибка при попытке удаления.';
-                                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                                            errorMessage = xhr.responseJSON.error;
-                                        }
-                                        Swal.fire(
-                                            'Ошибка!',
-                                            errorMessage,
-                                            'error'
-                                        );
-                                    }
-                                });
-                            }
-                        });
-                    }
-                });
-
-                // Обработка кнопки редактирования
-                $('#intermediary_table').on('click', '.edit-intermediary-btn', function () {
-                    var intermediaryId = $(this).data('id');
-                    fetch(`/get-intermediary/${intermediaryId}/`)
-                        .then(response => response.json())
-                        .then(data => {
-                            $('#editIntermediaryId').val(data.id);
-                            $('#editIntermediaryName').val(data.intermediary);
-                            new bootstrap.Modal(document.getElementById('editIntermediary')).show();
-                        });
-                });
-
-                // Обработка сохранения изменений
-                $('#saveEditIntermediary').click(function () {
-                    var formData = new FormData($('#editIntermediaryForm')[0]);
-                    fetch('/edit-intermediary/', {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-CSRFToken': getCookie('csrftoken')
-                        }
-                    })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                $('#editIntermediary').modal('hide');
-                                intermediaryTable.ajax.reload(null, false);
-                                Swal.fire(
-                                    'Сохранено!',
-                                    'Изменения были успешно сохранены.',
-                                    'success'
-                                );
-                            } else {
-                                Swal.fire(
-                                    'Ошибка!',
-                                    data.error,
-                                    'error'
-                                );
-                            }
-                        });
-                });
-
-                // Обработка кнопки удаления
-                $('#intermediary_table').on('click', '.delete-intermediary-btn', function () {
-                    var intermediaryId = $(this).data('id');
-                    Swal.fire({
-                        title: 'Вы уверены?',
-                        text: "Удаление этого контрагента может повлиять на другие объекты в базе данных!",
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#3085d6',
-                        cancelButtonColor: '#d33',
-                        confirmButtonText: 'Да, удалить!',
-                        cancelButtonText: 'Отмена'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            fetch(`/delete-intermediary/${intermediaryId}/`, {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRFToken': getCookie('csrftoken')
-                                }
-                            })
-                                .then(response => response.json())
-                                .then(data => {
-                                    if (data.success) {
-                                        intermediaryTable.ajax.reload(null, false);
-                                        Swal.fire(
-                                            'Удалено!',
-                                            'Контрагент был успешно удалён.',
-                                            'success'
-                                        );
-                                    } else {
-                                        Swal.fire(
-                                            'Ошибка!',
-                                            data.error,
-                                            'error'
-                                        );
-                                    }
-                                });
-                        }
-                    });
-                });
-
-                // Функция для получения CSRF токена
-                function getCookie(name) {
-                    let cookieValue = null;
-                    if (document.cookie && document.cookie !== '') {
-                        const cookies = document.cookie.split(';');
-                        for (let i = 0; i < cookies.length; i++) {
-                            const cookie = cookies[i].trim();
-                            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                                break;
-                            }
-                        }
-                    }
-                    return cookieValue;
-                }
             });
-        </script>
-    {% endblock %}
+
+            // Обработка кнопки удаления
+            $('#intermediary_table').on('click', '.delete-intermediary-btn', function () {
+                var intermediaryId = $(this).data('id');
+                Swal.fire({
+                    title: 'Вы уверены?',
+                    text: "Удаление этого контрагента может повлиять на другие объекты в базе данных!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Да, удалить!',
+                    cancelButtonText: 'Отмена'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch(`/delete-intermediary/${intermediaryId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCookie('csrftoken')
+                            }
+                        })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    intermediaryTable.ajax.reload(null, false);
+                                    Swal.fire(
+                                        'Удалено!',
+                                        'Контрагент был успешно удалён.',
+                                        'success'
+                                    );
+                                } else {
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        data.error,
+                                        'error'
+                                    );
+                                }
+                            });
+                    }
+                });
+            });
+
+            // Функция для получения CSRF токена
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
 {% endblock %}

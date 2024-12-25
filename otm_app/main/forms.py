@@ -68,6 +68,43 @@ class OrderEditForm(forms.ModelForm):
         self.fields['note'].required = False
         self.fields['start_date'].required = False
 
+    def save(self, commit=True):
+        # Получаем заказ, который редактируется (если это редактирование)
+        order = self.instance
+
+        # Получаем текущие связи участников запроса с заказом (до сохранения формы)
+        existing_order_pqs = OrderPQ.objects.filter(order=order)
+
+        # Определяем текущий максимальный индекс
+        max_index = existing_order_pqs.aggregate(models.Max('order_index'))['order_index__max'] or 0
+        print("Максимальный индекс до изменений:", max_index)
+
+        # Создаем множество ID существующих участников
+        existing_pq_ids = set(existing_order_pqs.values_list('pq_id', flat=True))
+        print("Существующие участники запроса до сохранения формы:", existing_pq_ids)
+
+        # Получаем список участников из формы
+        new_pqs = self.cleaned_data.get('pqs', [])
+        new_pq_ids = {pq.id for pq in new_pqs}
+        print("Участники запроса из формы:", new_pq_ids)
+
+        # Добавляем новых участников, которых еще нет в базе
+        for pq in new_pqs:
+            if pq.id not in existing_pq_ids:
+                max_index += 1
+                print(f"Добавляем нового участника {pq.id} с индексом {max_index}")
+                OrderPQ.objects.create(order=order, pq=pq, order_index=max_index)
+
+        # Удаляем записи, которых нет в новом списке
+        for opq in existing_order_pqs:
+            if opq.pq.id not in new_pq_ids:
+                print(f"Удаляем участника {opq.pq.id}")
+                opq.delete()
+
+        # Сохраняем заказ
+        order = super().save(commit=commit)
+        return order
+
 
 class IntermediaryForm(forms.ModelForm):
     class Meta:
