@@ -90,15 +90,22 @@ def get_terminal_data(request, terminal_id):
     """
     try:
         terminal = get_object_or_404(TerminalInOrder, id=terminal_id)
+        mod_00_created = False  # <-- флажок, что мы создали "00" в этом вызове
 
-        # Если terminal_mod=None, на практике вы можете либо:
-        # 1. В момент сохранения TerminalInOrder установить terminal_mod="00".
-        # 2. Или сделать это здесь, "на лету".
         if not terminal.terminal_mod:
-            # Например, автоматически берем базовую:
-            mod_00 = ModRZA.objects.get(device_rza=terminal.terminal, mod_code="00")
+            # Создаем/берем базовую:
+            mod_00, created = ModRZA.objects.get_or_create(
+                device_rza=terminal.terminal,
+                mod_code="00",
+                defaults={
+                    "mod_name": f"Базовая модификация {terminal.terminal}"
+                }
+            )
             terminal.terminal_mod = mod_00
             terminal.save()
+
+            if created:
+                mod_00_created = True   # Отмечаем, что мы только что создали запись
 
         mod_rza = terminal.terminal_mod
 
@@ -134,7 +141,8 @@ def get_terminal_data(request, terminal_id):
             'rza_code': (terminal.terminal.rza_code if terminal.terminal else None),
             'terminal_number': terminal.terminal_number,
             'parameters': parameters,
-            'terminal_param_values': terminal_param_values
+            'terminal_param_values': terminal_param_values,
+            'mod_00_created': mod_00_created
         }
         return JsonResponse({'data': data})
 

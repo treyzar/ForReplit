@@ -107,6 +107,7 @@ class ModRZA(models.Model):
         ordering = ["id"]
         verbose_name = 'Модификации устройств РЗА'
         verbose_name_plural = 'Модификации устройств РЗА'
+        unique_together = ('device_rza', 'mod_code')
 
     def __str__(self):
         return f"{self.mod_code}"
