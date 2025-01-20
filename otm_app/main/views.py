@@ -376,7 +376,16 @@ def check_pq(request):
 
 @require_POST
 def add_pq(request):
-    new_pq = request.POST.get('pq')
+    # Проверяем источник данных в зависимости от типа запроса (если application/json, то это в скрипте для order_detail
+    # "добавление нового участника запроса и обновления списка участников"
+    if request.content_type == 'application/json':
+        data = json.loads(request.body)
+        new_pq = data.get('pq_name')
+        pq = PQ.objects.create(pq=new_pq)
+        return JsonResponse({'success': True, 'pq_id': pq.id, 'pq_name': pq.pq})
+    else:
+        new_pq = request.POST.get('pq')
+
     if new_pq:
         pq = PQ.objects.create(pq=new_pq)
         data = {
@@ -385,7 +394,7 @@ def add_pq(request):
         }
         return JsonResponse(data)
     else:
-        return JsonResponse({'error': 'Invalid pq data'}, status=400)
+        return JsonResponse({'success': False, 'error': 'Invalid pq data'}, status=400)
 
 
 @require_GET
