@@ -179,7 +179,12 @@
                     {data: 'works'},
                     {data: 'tender_number'},
                     {data: 'order_status'},
-                    {data: 'ship_date'},
+                    {   
+                        data: 'ship_date',
+                        render: function (data) {
+                            return data ? data.split('-').reverse().join('.') : '';
+                            }
+                    },
                 ],
                 order: [],
                 select: true,
