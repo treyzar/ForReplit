@@ -170,6 +170,7 @@ urlpatterns = [
     path('order/<int:order_number>/<int:pq_id>/check_tco/', views.check_tco, name='check_tco'),
     path('order/<int:order_number>/create_tco', views.create_tco, name='create_tco'),
     path('order/<int:order_number>/update_pq', views.update_pq, name='update_pq'),
+    path('order/<int:order_number>/delete_pq', views.delete_pq, name='delete_pq'),
 
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order

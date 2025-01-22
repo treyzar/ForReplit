@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     
     function updateTcoList(tcoList) {
-        console.log(tcoList);
+        console.log("tcoList", tcoList);
         // Очищаем предыдущие данные
         accordionTCO.innerHTML = '';
         

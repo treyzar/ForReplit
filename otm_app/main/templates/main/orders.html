@@ -156,6 +156,7 @@
             var orderTable = $('#order_table').DataTable({
                 serverSide: true,
                 processing: true,
+                searchHighlight: true,
                 ajax: {
                     url: 'orders_data',
                     type: 'GET',
@@ -227,6 +228,13 @@
                 "initComplete": function (settings, json) {
                     htmx.process('#order_table');
                 },
+            });
+            
+            orderTable.on( 'draw', function () {
+                var body = $( orderTable.table().body() );
+                
+                body.unhighlight();
+                body.highlight(orderTable.search());
             });
 
             document.body.addEventListener("OrderListChanged", function (evt) {

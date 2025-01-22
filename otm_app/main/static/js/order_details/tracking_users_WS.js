@@ -11,7 +11,7 @@ socket.onopen = function (event) {
     console.log('WebSocket connection established');
     
     // Отправка имени авторизованного пользователя на сервер WebSocket
-    const authenticatedUsername = '{{ request.user.username }}'; // Получение имени пользователя из Django
+    const authenticatedUsername = document.getElementById('orderDetailAuthenticatedUsername').getAttribute('data-key'); // Получение имени пользователя из Django
     console.log('Sending username:', authenticatedUsername);
     socket.send(
         JSON.stringify({

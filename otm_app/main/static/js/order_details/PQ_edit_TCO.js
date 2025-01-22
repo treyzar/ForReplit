@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function () {
         })
             .then(response => response.json())
             .then(data => {
-                console.log(data)
+                console.log("update_pq", data)
                 if (data.success) {
                     // Скрыть форму
                     tcoPqSelectForm.style.display = 'none';
@@ -166,7 +166,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     newButton.className = 'list-group-item list-group-item-action tco-participant';
                     newButton.setAttribute('data-pq-id', data.pq_id);
                     newButton.setAttribute('data-order-id', data.order_number);
-                    newButton.textContent = `${participantList.children.length + 1}. ${data.pq_name}`;
+                    newButton.textContent = `${data.new_index}. ${data.pq_name}`;
+                    // newButton.textContent = `${participantList.children.length + 1}. ${data.pq_name}`;
                     participantList.appendChild(newButton);
                     
                     // Очистить форму
@@ -186,4 +187,120 @@ document.addEventListener('DOMContentLoaded', function () {
         tcoPqSelectForm.style.display = 'none'; // Скрыть форму
         tcoPqSelectForm.reset(); // Очистить форму
     });
+    
+    const removePqButton = document.getElementById('remove-pq');
+    const cancelRemovePqButton = document.getElementById('cancel-remove-pq');
+    
+    removePqButton.addEventListener('click', function () {
+        const participants = document.querySelectorAll('.tco-participant');
+        
+        cancelRemovePqButton.style.display = 'block';
+        
+        participants.forEach(participant => {
+            const pqId = participant.getAttribute('data-pq-id');
+            // Проверяем, есть ли уже кнопка delete-pq внутри участника
+            if (!participant.querySelector('#delete-pq')) {
+                // Создаем новую кнопку delete-pq
+                const deleteBtn = document.createElement('a');
+                deleteBtn.type = 'button';
+                deleteBtn.id = 'delete-pq';
+                deleteBtn.className = 'btn btn-danger btn-sm';
+                deleteBtn.style.position = 'absolute';
+                deleteBtn.style.right = '10px';
+                deleteBtn.style.top = '50%';
+                deleteBtn.style.transform = 'translateY(-50%)';
+                deleteBtn.textContent = 'удалить';
+    
+                // Добавляем кнопку в текущего участника
+                participant.appendChild(deleteBtn);
+    
+                // Добавляем обработчик для кнопки удаления
+                deleteBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    Swal.fire({
+                        title: 'Предупреждение',
+                        text: 'Для данного участника могут быть уже созданы ТКП. Вы уверены, что хотите удалить?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Да, удалить',
+                        cancelButtonText: 'Отмена',
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            fetch('delete_pq', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken'),
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({pq_id: pqId, order_number: orderNumber}),
+                            })
+                                .then(response => response.json())
+                                .then(data => {
+                                    console.log(data)
+                                    if (data.success) {
+                                        
+                                        // Проверяем, является ли удаляемая кнопка активной
+                                        if (participant.classList.contains('active')) {
+                                            // Сбрасываем контент, связанный с активной кнопкой
+                                            resetActiveContent();
+                                        }
+                                        
+                                        participant.remove(); // Удаляем участника при нажатии на "удалить"
+                                    } else {
+                                        console.error('Error:', data.error);
+                                        alert('Ошибка при добавлении участника. Участник уже добавлен');
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Error:', error);
+                                    alert('Произошла ошибка');
+                                });
+                        }
+                    });
+                    
+                });
+            }
+        });
+    });
+    
+    cancelRemovePqButton.addEventListener('click', function () {
+        const participants = document.querySelectorAll('.tco-participant');
+        
+        cancelRemovePqButton.style.display = 'none';
+        
+        participants.forEach(participant => {
+            const deleteBtn = participant.querySelector('#delete-pq');
+            if (deleteBtn) {
+                deleteBtn.remove();
+            }
+        });
+    });
+    
+    // Функция сброса активного контента
+    function resetActiveContent() {
+        const accordionTCO = document.getElementById('tco-accordion');
+        const tcoContent = document.getElementById('tco-content');
+        const tcoNotFound = document.getElementById('tco-not-found');
+        const tcoMainInfo = document.getElementById('tco-main-info');
+        const tcoWasFound = document.getElementById('tco-was-found');
+        const createTcoButton = document.getElementById('create-tco');
+        const createTcoMoreButton = document.getElementById('create-tco-more');
+        
+        // Сбрасываем атрибуты кнопок создания ТКП
+        createTcoButton.removeAttribute('data-selected-pq-id');
+        createTcoButton.removeAttribute('data-selected-order-number');
+        createTcoMoreButton.removeAttribute('data-selected-pq-id');
+        createTcoMoreButton.removeAttribute('data-selected-order-number');
+        
+        // Очищаем предыдущие данные
+        accordionTCO.innerHTML = '';
+        console.log("очистили")
+        
+        // Скрываем контент и сбрасываем данные
+        tcoContent.style.display = 'block';
+        tcoNotFound.style.display = 'none';
+        tcoMainInfo.style.display = 'none';
+        tcoWasFound.style.display = 'none';
+    }
 });

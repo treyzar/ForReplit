@@ -2969,6 +2969,7 @@ def create_tco(request, order_number):
     return JsonResponse({'error': 'Method not allowed'}, status=405)
 
 
+@require_POST
 def update_pq(request, order_number):
     if request.method == "POST":
         data = json.loads(request.body)
@@ -2979,15 +2980,61 @@ def update_pq(request, order_number):
         if not pq_exist.exists():
             # Найти максимальный order_index для данного заказа
             max_index = OrderPQ.objects.filter(order=order).aggregate(Max('order_index'))['order_index__max'] or 0
+            new_index = max_index + 1
 
             # Добавить участника с новым index
             OrderPQ.objects.create(order=order, pq=pq, order_index=max_index + 1)
 
-            return JsonResponse({'success': True, 'pq_id': pq.id, 'order_number': order.order_number, 'pq_name': pq.pq})
+            # Проверить наличие связанных ТКП и обновить их offer_number
+            related_tcos = TechnicalCommercialOffer.objects.filter(order=order, pq=pq)
+            for tco in related_tcos:
+                # Пример замены: 32566/23-1 → 32566/5-1
+                updated_offer_number = f"{order.order_number}/{new_index}-{tco.version}"
+                tco.offer_number = updated_offer_number
+                tco.save()
+
+            return JsonResponse({'success': True, 'pq_id': pq.id, 'order_number': order.order_number, 'pq_name': pq.pq, 'new_index': new_index})
         else:
             return JsonResponse({'success': False, 'message': 'Участник уже добавлен'})
 
     return JsonResponse({'success': False, 'message': 'Некорректный запрос'})
+
+
+@require_POST
+def delete_pq(request, order_number):
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+            order = Order.objects.get(order_number=data['order_number'])
+            pq = PQ.objects.get(id=data['pq_id'])
+
+            # Проверяем, есть ли связанные TCO
+            # tco_exists = TechnicalCommercialOffer.objects.filter(order=order, pq=pq).exists()
+
+            # Проверяем существование связи между заказом и участником
+            pq_exist = OrderPQ.objects.filter(order=order, pq=pq)
+            if pq_exist.exists():
+                # Обновляем offer_number для связанных TCO
+                related_tcos = TechnicalCommercialOffer.objects.filter(order=order, pq=pq)
+                for tco in related_tcos:
+                    # Пример замены: 32566/4-1 → 32566/{pq.id}-1
+                    updated_offer_number = f"{order.order_number}/{pq.id}-{tco.version}-old"
+                    tco.offer_number = updated_offer_number
+                    tco.save()
+                # Удаляем связь между заказом и участником
+                pq_exist.delete()  # Удаляем связь
+
+                return JsonResponse({'success': True})
+            else:
+                return JsonResponse({'success': False, 'message': 'Участник уже удалён'})
+
+        except Order.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Заказ не найден'}, status=404)
+        except PQ.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Участник запроса не найден'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'Ошибка: {str(e)}'}, status=500)
+
 
 
 def order_detail_data(request, order_number):
