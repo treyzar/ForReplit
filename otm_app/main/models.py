@@ -6,6 +6,7 @@
 #   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
 # Feel free to rename the models, but don't rename db_table values or field names.
 import os
+from dataclasses import field
 
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
@@ -457,20 +458,34 @@ class TerminalInOrder(models.Model):
         ordering = ["id"]
         verbose_name = "Терминал"
         verbose_name_plural = "! База отгруженных терминалов"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['terminal', 'terminal_number'],
+                name='unique_terminal_number_per_device'
+            )
+        ]
 
     def __str__(self):
         return f"{self.terminal_number} {self.device_type} {self.terminal}"
 
-    def save(self, *args, **kwargs):
-        # Проверяем, изменился ли номер терминала
-        if self.pk:     # Проверяем, если объект уже существует
-            old_terminal = TerminalInOrder.objects.filter(pk=self.pk).first()
-            if old_terminal and old_terminal.terminal_number != self.terminal_number:
-                # Проверяем, если новый номер уже существует в другом терминале
-                if TerminalInOrder.objects.filter(terminal_number=self.terminal_number).exists():
-                    raise ValidationError(f"Терминал с номером {self.terminal_number} уже существует.")
+    def clean(self):
+        # Проверка уникальности перед сохранением
+        if self.terminal and self.terminal_number:
+            qs = TerminalInOrder.objects.filter(
+                terminal=self.terminal,
+                terminal_number=self.terminal_number
+            )
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
 
-        self.last_updated_dt = datetime.now()
+            if qs.exists():
+                raise ValidationError(
+                    f"Терминал {self.terminal} уже имеет номер {self.terminal_number}"
+                )
+        super().clean()
+
+    def save(self, *args, **kwargs):
+        self.full_clean()   # Вызываем полную валидацию
         super().save(*args, **kwargs)
 
 

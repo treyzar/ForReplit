@@ -18,9 +18,20 @@ $(document).ready(function () {
                 }
             },
             {
-                data: "terminal_number",
+                data: null,
                 targets: 1,
-                className: "terminal-number"
+                className: "terminal-number",
+                render: function (data, type, row) {
+                    // Если номер терминала отсутствует, возвращаем пустую строку
+                    if (!row.terminal_number) return '';
+
+                    // Извлекаем числовую часть RZA_CODE после последней точки
+                    const rzaCode = row.terminal_code?.split('.').pop() || ''; // "Бреслер-0107.200" → "200"
+
+                    // Форматируем номер: RZA_CODE + 4 цифры с ведущими нулями
+                    const paddedNumber = String(row.terminal_number).padStart(4, '0');
+                    return `${rzaCode}${paddedNumber}`;
+                }
             },
             {
                 data: "terminal_code",
@@ -105,13 +116,14 @@ $(document).ready(function () {
     // Обработчик на кнопку "Редактировать" терминал
     $(document).on('click', '#order-button-edit', function () {
         let terminalId = $(this).data('id');
+        const terminalNumberInput = $('#terminalNumber');
         console.log(terminalId);
         
         let terminalRow = $(this).closest('tr');
         console.log(terminalRow);
         let terminalNumber = terminalRow.find('.terminal-number').text().trim();
         console.log(terminalNumber);
-        
+
         // Сбрасываем содержимое модального окна перед открытием
         resetModal();
         
@@ -141,9 +153,12 @@ $(document).ready(function () {
             success: function (data) {
                 console.log(data);
                 let rzaCode = data.data.rza_code;
-                let rzaCodeNumber = parseInt(rzaCode, 10);
-                let terminalNumberInput = $('#terminalNumber');
+
+                let terminalFullNumber = $('#terminalFullNumber');
                 let modalBody = $('#editTerminalModal .modal-body');
+
+                // Сохраняем terminal_device_id в атрибут
+                terminalNumberInput.attr('data-terminal-device-id', data.data.terminal_device_id);
                 
                 // Если была создана базовая модификация "00"
                 if (data.data.mod_00_created) {
@@ -163,6 +178,16 @@ $(document).ready(function () {
                 terminalNumberInput.val(data.data.terminal_number);
                 if (!terminalNumberInput.attr('data-rza-code')) {
                     terminalNumberInput.attr('data-rza-code', data.data.rza_code);
+                }
+
+                // Обновляем поле "Полный номер терминала"
+                const inputValue = terminalNumberInput.val().trim();
+                if (inputValue === '') {
+                    terminalFullNumber.val(''); // Пустое значение, если номер не указан
+                } else {
+                    const paddedNumber = inputValue.padStart(4, '0');
+                    const fullNumber = rzaCode + paddedNumber;
+                    terminalFullNumber.val(fullNumber);
                 }
                 
                 let parametersContainer = $('#parameters-container');
@@ -264,52 +289,75 @@ $(document).ready(function () {
                 
                 // Добавляем валидацию поля terminalNumber
                 terminalNumberInput.off('input').on('input', function () {
-                    let terminalNumber = terminalNumberInput.val();
-                    let errorMessage = $('#terminal-number-error');
-                    
-                    // Если сообщение об ошибке еще не существует, создаем его
-                    if (errorMessage.length === 0) {
-                        errorMessage = $('<div>')
-                            .attr('id', 'terminal-number-error')
-                            .addClass('invalid-feedback')
-                            .text(`Номер терминала должен иметь следующий формат: ${rzaCodeNumber}XXXX, где XXXX - 4 цифры. Например: "${rzaCodeNumber}0001".`);
-                        terminalNumberInput.after(errorMessage);
-                    } else {
-                        // Обновляем текст ошибки для каждого терминала
-                        errorMessage.text(`Номер терминала должен иметь следующий формат: ${rzaCodeNumber}XXXX, где XXXX - 4 цифры. Например: "${rzaCodeNumber}0001".`);
-                    }
-                    
-                    // Проверяем, начинается ли номер с rza_code и имеет ли длину 7 символов
-                    let isValid = terminalNumber.startsWith(rzaCodeNumber.toString()) && terminalNumber.length === 7 && /^\d{7}$/.test(terminalNumber);
-                    
-                    if (!isValid) {
-                        terminalNumberInput.addClass('is-invalid');
-                        errorMessage.show();
-                    } else {
+                    const terminalNumberInput = $(this);
+                    const terminalFullNumber = $('#terminalFullNumber');
+                    const rzaCode = terminalNumberInput.attr('data-rza-code')
+                    const terminalDeviceId = terminalNumberInput.attr('data-terminal-device-id'); // ID устройства (DeviceRZA)
+                    const maxDigits = 4  // Количество цифр после RZA_CODE
+
+                    // Получаем введеное значение
+                    let inputValue = terminalNumberInput.val().trim().replace(/^0+/, ''); // Удаляем ведущие нули
+
+                    // Сбрасываем ошибки если поле пустое
+                    if (inputValue === "") {
                         terminalNumberInput.removeClass('is-invalid');
-                        errorMessage.hide();
-                        
-                        $.ajax({
-                            url: `/devices/check_terminal_number_uniqueness/`,
-                            type: 'GET',
-                            data: {
-                                terminal_number: terminalNumber,
-                                current_terminal_id: terminalId     // ID текущего редактируемого терминала, чтобы исключить его из проверки
-                            },
-                            success: function (response) {
-                                if (response.exists) {
-                                    terminalNumberInput.addClass('is-invalid');
-                                    errorMessage.text(`Терминал с номером ${terminalNumber} уже существует.`).show();
-                                } else {
-                                    terminalNumberInput.removeClass('is-invalid');
-                                    errorMessage.hide();
-                                }
-                            },
-                            error: function () {
-                                console.error('Ошибка при проверке уникальности номера терминала.');
-                            }
-                        });
+                        $('#terminalNumberError').hide();
+                        terminalFullNumber.val('');
+                        return;
                     }
+
+                    // Запрещаем ввод 0 и нечисловых символов
+                    if (!/^[1-9]\d*$/.test(inputValue)) {
+                        terminalNumberInput.addClass('is-invalid');
+                        $('#terminalNumberError').text('Номер должен быть положительным числом (например: 1, 2, 100).').show();
+                        terminalFullNumber.val('');
+                        return;
+                    }
+
+                    // Проверяем, что число не превышает допустимое количество цифр
+                    if (inputValue.length > maxDigits) {
+                        terminalNumberInput.addClass('is-invalid');
+                        $('#terminalNumberError').text(`Номер должен содержать не более ${maxDigits} цифр.`).show();
+                        terminalFullNumber.val('');
+                        return;
+                    }
+
+                    // Обновляем значение в поле (удалив ведущие нули)
+                    terminalNumberInput.val(inputValue);
+
+                    // Если все в порядке, убираем ошибку
+                    terminalNumberInput.removeClass('is-invalid');
+                    $('#terminalNumberError').hide();
+
+                    // Дополняем введенное число нулями до 4 цифр
+                    const paddedNumber = inputValue.padStart(maxDigits, '0');
+
+                    // Формируем полный номер терминала
+                    const fullNumber = rzaCode + paddedNumber;
+                    terminalFullNumber.val(fullNumber);
+
+                    // Проверка уникальности номера терминала через AJAX
+                    $.ajax({
+                        url: `/devices/check_terminal_number_uniqueness/`,
+                        type: 'GET',
+                        data: {
+                            terminal_number: inputValue, // Проверяем уникальность номера
+                            terminal_device_id: terminalDeviceId, // ID устройства (DeviceRZA)
+                            current_terminal_id: terminalId // ID текущего редактируемого терминала, чтобы исключить его из проверки
+                        },
+                        success: function (response) {
+                            if (response.exists) {
+                                terminalNumberInput.addClass('is-invalid');
+                                $('#terminalNumberError').text(`Терминал с номером ${fullNumber} уже существует.`).show();
+                            } else {
+                                terminalNumberInput.removeClass('is-invalid');
+                                $('#terminalNumberError').hide();
+                            }
+                        },
+                        error: function () {
+                            console.error('Ошибка при проверке уникальности номера терминала.');
+                        }
+                    });
                 });
             },
             error: function (xhr, status, error) {
@@ -350,7 +398,9 @@ $(document).ready(function () {
     // Функция для сброса модального окна
     function resetModal() {
         // Очистка полей формы
-        $('#terminalNumber').val('').removeClass('is-invalid');
+        const terminalNumberInput = $('#terminalNumber');
+        terminalNumberInput.val('').removeClass('is-invalid');
+        terminalNumberInput.removeAttr('data-rza-code');
         $('#terminal-number-error').hide();
         $('#parameters-container').empty();
         $('#parameters-container').data('parameters', null);
@@ -414,31 +464,36 @@ $(document).ready(function () {
     
     // Функция для сохранения параметров терминала
     function saveTerminal(terminalId) {
-        console.log(terminalId);
-        let terminalNumberInput = $('#terminalNumber');
-        let terminalNumber = terminalNumberInput.val();
-        let rzaCodeNumber = terminalNumberInput.attr('data-rza-code');
-        
-        // Проверка валидации номера терминала
-        let isValid = terminalNumber.startsWith(rzaCodeNumber.toString()) && terminalNumber.length === 7 && /^\d{7}$/.test(terminalNumber);
-        
-        if (!isValid) {
-            // Если номер терминала не прошел валидацию, показываем Popover с ошибкой
-            showValidationPopover('#saveTerminalButton', `Номер терминала должен иметь следующий формат: ${rzaCodeNumber}XXXX, где XXXX - 4 цифры.`);
-            return;  // Отменяем сохранение
+        const terminalNumberInput = $('#terminalNumber');
+        const inputValue = terminalNumberInput.val().trim(); // Берем значение из первого поля
+
+        // Преобразуем в число или null, если поле пустое
+        const terminalNumber = inputValue ? parseInt(inputValue, 10) : null;
+
+        // Валидация только если значение не пустое
+        if (inputValue !== "") {
+            const maxDigits = 4;
+            if (isNaN(terminalNumber) || terminalNumber < 1 || inputValue.length > maxDigits) {
+                showValidationPopover(
+                    '#saveTerminalButton',
+                    `Номер должен быть положительным числом (1-${'9'.repeat(maxDigits)}).`
+                );
+                return;
+            }
         }
-        
+
+        // Формируем данные для отправки
         let formData = {
-            terminal_number: terminalNumber,
+            terminal_number: terminalNumber, // Используем номер из первого поля
             parameters: {}
         };
-        
+
         $('.parameter-checkbox:checked').each(function () {
             let $this = $(this);
             let paramId = $this.data('param-id');
             formData.parameters[paramId] = $this.val();
         });
-        
+
         console.log('Данные для отправки:', formData);
         $.ajax({
             url: `/devices/save_terminal_data/${terminalId}/`,
@@ -453,20 +508,19 @@ $(document).ready(function () {
                     console.log('Данные успешно сохранены');
                     $('#editTerminalModal').modal('hide');  // Закрываем модальное окно
                     table.ajax.reload(null, false);
-                    showToast(`Терминал ${terminalNumber} успешно сохранен`, true);
+                    showToast(`Терминал успешно сохранен`, true);
                 } else {
                     console.error('Ошибка:', response.message);
                     showValidationPopover('#saveTerminalButton', response.message || 'Произошла ошибка при сохранении терминала');
-                    // showToast(response.message || 'Произошла ошибка при сохранении терминала', false);
                 }
             },
             error: function (xhr, status, error) {
                 console.error('Ошибка при сохранении данных терминала:', error);
                 console.log(xhr.responseText);
-                showToast(xhr.responseText || 'Произошла ошибка при сохранении терминала', false);
+                showToast('Произошла ошибка при сохранении терминала', false);
             }
         });
-    };
+    }
     
     // Переменная для отслеживания состояния
     let areParametersCollapsed = false;
