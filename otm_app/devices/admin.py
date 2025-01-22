@@ -65,8 +65,6 @@ class ModRZAAdmin(admin.ModelAdmin):
     list_display = ('mod_code', 'mod_name', 'alter_mod_code', 'SEC_mod_code', 'device_rza')
     list_filter = ('device_rza',)
     ordering = ('id',)
-    list_editable = ('mod_name',)
-
 
 
 @admin.register(DevicePOWER)

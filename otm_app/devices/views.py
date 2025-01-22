@@ -139,6 +139,7 @@ def get_terminal_data(request, terminal_id):
         data = {
             'id': terminal.id,
             'rza_code': (terminal.terminal.rza_code if terminal.terminal else None),
+            'terminal_device_id': terminal.terminal.id if terminal.terminal else None,
             'terminal_number': terminal.terminal_number,
             'parameters': parameters,
             'terminal_param_values': terminal_param_values,
@@ -161,6 +162,7 @@ def save_terminal_data(request, terminal_id):
         if new_terminal_number:
             if str(terminal.terminal_number) != str(new_terminal_number):
                 terminal.terminal_number = new_terminal_number
+                terminal.full_clean()  # Валидация модели
                 terminal.save()
 
         parameter_data = data.get('parameters', {})
@@ -194,15 +196,30 @@ def save_terminal_data(request, terminal_id):
         return JsonResponse({'status': 'success', 'message': 'Данные успешно сохранены'})
 
     except ValidationError as e:
-        error_message = ', '.join(e.messages)
-        return JsonResponse({'status': 'error', 'message': error_message})
+        return JsonResponse(
+            {'status': 'error', 'message': e.message_dict},
+            status=400
+        )
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+        return JsonResponse(
+            {'status': 'error', 'message': str(e)},
+            status=400
+        )
 
 
 def check_terminal_number_uniqueness(request):
     terminal_number = request.GET.get('terminal_number')
     current_terminal_id = request.GET.get('current_terminal_id')
+    terminal_device_id = request.GET.get('terminal_device_id')
 
-    exists = TerminalInOrder.objects.filter(terminal_number=terminal_number).exclude(pk=current_terminal_id).exists()
-    return JsonResponse({'exists': exists})
+    try:
+        # Проверка уникальности
+        exists = TerminalInOrder.objects.filter(
+            terminal_id=terminal_device_id,
+            terminal_number=terminal_number
+        ).exclude(pk=current_terminal_id).exists()
+
+        return JsonResponse({'exists': exists})
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=400)
