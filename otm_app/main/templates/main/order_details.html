@@ -971,23 +971,61 @@
                 </div>
                 <div class="modal-body">
                     <form id="edit-terminal-form">
-                        <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="terminalNumber" name="terminal_number"
-                                   placeholder=" ">
-                            <label for="terminalNumber">Номер Терминала</label>
+                        <div class="row mb-3">
+                            <!-- Поле для ввода номера терминала -->
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="terminalNumber" 
+                                        name="terminal_number" 
+                                        placeholder=" "
+                                        inputmode="numeric"
+                                        pattern="[1-9][0-9]*"
+                                    >
+                                    <label for="terminalNumber">
+                                        <i class="fas fa-terminal text-primary me-2"></i>Номер терминала
+                                    </label>
+                                    <div class="invalid-feedback" id="terminalNumberError">
+                                        Номер должен быть положительным числом (например: 1, 2, 100).
+                                    </div>
+                                </div>
+                            </div>
+                        
+                            <!-- Поле для отображения полного номера терминала -->
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <div class="form-floating flex-grow-1">
+                                        <input type="text" 
+                                               class="form-control border-0 bg-light" 
+                                               id="terminalFullNumber" 
+                                               readonly 
+                                               placeholder=" " 
+                                               style="cursor: text; box-shadow: none;">
+                                        <label for="terminalFullNumber">
+                                            <i class="fas fa-hashtag text-secondary me-2"></i>Полный номер терминала
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Кнопка для сворачивания/разворачивания всех параметров -->
                         <button id="toggleAllParameters" class="btn btn-secondary mb-3">Свернуть все</button>
 
-                        <div id="parameters-container">
+                        <div id="parameters-container" class="border rounded p-3 bg-light">
                             <!-- Динамически будут добавлены корневые и дочерние элементы -->
                         </div>
                     </form>
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-                    <button type="button" class="btn btn-primary" id="saveTerminalButton">Сохранить</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Отмена
+                    </button>
+                    <button type="button" class="btn btn-primary" id="saveTerminalButton">
+                        <i class="fas fa-save me-2"></i>Сохранить
+                    </button>
                 </div>
             </div>
         </div>
