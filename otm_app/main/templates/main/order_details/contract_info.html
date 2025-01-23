@@ -1,0 +1,445 @@
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+<div class="card card-stepper text-black" style="border-radius: 6px 6px 6px 6px">
+    <div class="card-body pt-3">
+        <div class="d-flex justify-content-end mb-3">
+            <a class="btn btn-secondary btn-sm" data-bs-toggle="modal"
+               data-bs-target="#HistoryChangesContract">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </a>
+        </div>
+        <div class="row">
+            <!-- Левая колонка -->
+            <div class="col-md-8">
+                <!-- Блок "Договор" -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>Договор</h5>
+                        <div>
+                            <a id="edit-contract-main" class="btn-sm btn-primary mt-n1 m-1"
+                               type="button">
+                                <i class="fa-solid fa-pen" style="color: grey;"></i>
+                            </a>
+                            <a id="save-contract-main" class="btn-sm btn-primary mt-n1 m-1"
+                               type="button" style="display: none;">
+                                <i class="fa-solid fa-check fa-lg" style="color: green;"></i>
+                            </a>
+                            <a id="cancel-contract-main" class="btn-sm btn-primary mt-n1 m-2"
+                               type="button" style="display: none;">
+                                <i class="fa-solid fa-xmark fa-lg" style="color: red;"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Номер договора -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Номер договора:</label>
+                            <div class="col-sm-9">
+                                <input id="contract-number" class="form-control" type="text"
+                                       value="{{ contract.contract_number | default_if_none:'' }}"
+                                       aria-label="disabled readonly input example" readonly
+                                       disabled>
+                            </div>
+                        </div>
+                        <!-- Дата заключения -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Дата заключения:</label>
+                            <div class="col-sm-9">
+                                <input id="contract-date" class="form-control" type="date"
+                                       value="{{ contract.contract_date | default_if_none:'' | date:'Y-m-d' }}"
+                                       aria-label="disabled readonly input example" readonly
+                                       disabled>
+                            </div>
+                        </div>
+                        <!-- Сумма по договору -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Сумма по договору:</label>
+                            <div class="col-sm-9">
+                                <div class="input-group">
+                                    <input id="contract-amount" class="form-control" type="text"
+                                           step="0.01" min="0" max="10000000000000"
+                                           placeholder="0.00"
+                                           value="{{ contract.contract_amount | default_if_none:''|floatformat:2 }}"
+                                           aria-label="disabled readonly input example" readonly
+                                           disabled>
+                                    <span class="input-group-text">₽</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Контрагент -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Контрагент:</label>
+                            <div class="col-sm-9">
+                                <input id="order-intermediary" class="form-control" type="text"
+                                       value="{{ order.intermediary | default_if_none:"" }}"
+                                       aria-label="readonly input example" readonly disabled>
+                                <form id="order-intermediary-select" class="form-control"
+                                      style="display: none;">
+                                    {{ intermediary_form.intermediary|as_crispy_field }}
+                                </form>
+                            </div>
+                        </div>
+                        <!-- Срок отгрузки -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Срок отгрузки:</label>
+                            <div class="col-sm-9">
+                                <input id="order-ship-date" class="form-control" type="date"
+                                       value="{{ order.ship_date |date:'Y-m-d' }}"
+                                       aria-label="disabled readonly input example" readonly
+                                       disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Блок "Условия оплаты" -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>Условия оплаты</h5>
+                        <div>
+                            <a id="edit-contract-condition" class="btn-sm btn-primary mt-n1 m-1"
+                               type="button">
+                                <i class="fa-solid fa-pen" style="color: grey;"></i>
+                            </a>
+                            <a id="save-contract-condition" class="btn-sm btn-primary mt-n1 m-1"
+                               type="button" style="display: none;">
+                                <i class="fa-solid fa-check fa-lg" style="color: green;"></i>
+                            </a>
+                            <a id="cancel-contract-condition" class="btn-sm btn-primary mt-n1 m-2"
+                               type="button" style="display: none;">
+                                <i class="fa-solid fa-xmark fa-lg" style="color: red;"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Аванс -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Аванс:</label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input id="contract-advance-percent" class="form-control"
+                                           type="number" min="0" max="100"
+                                           value="{{ contract.advance | default_if_none:'' }}"
+                                           aria-label="disabled readonly input example" readonly
+                                           disabled>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="input-group">
+                                    <input id="contract-advance-amount" class="form-control"
+                                           type="text"
+                                           step="0.01" min="0" max="10000000000000"
+                                           placeholder="0.00"
+                                           value="" aria-label="disabled readonly input example"
+                                           readonly disabled>
+                                    <span class="input-group-text">₽</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                        </div>
+                        <!-- Опата перед отгрузкой -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Оплата перед отгрузкой:</label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input id="contract-intermediate-payment-percent"
+                                           class="form-control"
+                                           type="number" min="0" max="100"
+                                           value="{{ contract.intermediate_payment | default_if_none:'' }}"
+                                           aria-label="disabled readonly input example" readonly
+                                           disabled>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="input-group">
+                                    <input id="contract-intermediate-payment-amount"
+                                           class="form-control" type="text"
+                                           step="0.01" min="0" max="10000000000000"
+                                           placeholder="0.00"
+                                           value="" aria-label="disabled readonly input example"
+                                           readonly disabled>
+                                    <span class="input-group-text">₽</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                        </div>
+                        <!-- Постоплата -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Постоплата:</label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input id="contract-post-payment-percent" class="form-control"
+                                           type="number" min="0" max="100"
+                                           value="{{ contract.post_payment | default_if_none:'' }}"
+                                           aria-label="disabled readonly input example" readonly
+                                           disabled>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="input-group">
+                                    <input id="contract-post-payment-amount" class="form-control"
+                                           type="text"
+                                           step="0.01" min="0" max="10000000000000"
+                                           placeholder="0.00"
+                                           value="" aria-label="disabled readonly input example"
+                                           readonly disabled>
+                                    <span class="input-group-text">₽</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                        </div>
+                        <!-- Срок оплаты -->
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Срок оплаты (дней):</label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input id="contract-payment-deadline" class="form-control"
+                                           type="number" min="1"
+                                           value="{{ contract.payment_deadline_days | default_if_none:'' }}"
+                                           aria-label="disabled readonly input example" readonly
+                                           disabled>
+                                    <span class="input-group-text"><i
+                                            class="fa-regular fa-calendar"></i></span>
+                                </div>
+                            </div>
+                            <div class="col-sm-1 p-0">
+                            </div>
+                            <div class="col-sm-4 p-1 mx-2">
+                                <span id="remaining-days"> </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Правая колонка -->
+            <div class="col-md-4">
+                <!-- Вертикальный статус бар -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>Статус оплаты</h5>
+                        <div>
+                            <a id="edit-contract-status" class="btn-sm btn-primary mt-n1 m-1"
+                               type="button">
+                                <i class="fa-solid fa-pen" style="color: grey"></i>
+                            </a>
+                            <div class="mt-n1 m-1" id="status-actions"
+                                 style="display: none; justify-content: space-around;">
+                                <a id="save-contract-status" class="btn-sm btn-primary px-1"
+                                   type="button">
+                                    <i class="fa-solid fa-check fa-lg" style="color: green"></i>
+                                </a>
+                                <a id="cancel-contract-status" class="btn-sm btn-primary px-1"
+                                   type="button">
+                                    <i class="fa-solid fa-xmark fa-lg" style="color: red"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="contract-status-container">
+                            {% if contract %}
+                                <ul class="status-list" id="contract-status-list">
+                                    {% for status, label in contract.STATUS_CHOICES %}
+                                        <li class="status-item" data-status="{{ status }}">
+                                            <input type="checkbox" class="status-checkbox me-2"
+                                                   style="display: none;"
+                                                   {% if status == contract.contract_status %}checked{% endif %}>
+                                            <span class="status-text">{{ label }}</span>
+                                            <span class="status-icon"><i
+                                                    class="fas fa-check"></i></span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p>Договор не создан</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Блок "Файлы к заказу" -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex align-items-center">
+                        <button type="button" class="mb-2 btn btn-sm btn-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#UploadFileOtmModal">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                        <h5 class="px-2">Файлы по заказу</h5>
+                    </div>
+                    <div style="min-height: 270px; max-height: 270px; overflow: scroll;">
+                        <table id="files_otm_table" class="table">
+                            <tbody>
+                            {% for file in files %}
+                                <tr>
+                                    <td class="text-center">
+                                        <a href="{{ file.url }}" download target="_blank">
+                                            <i class="fa-solid fa-download"
+                                               style="color: #6c757d;"></i>
+                                        </a>
+                                    </td>
+                                    <td style="font-size: 12px; vertical-align: middle">{{ file.name }}</td>
+                                    <td class="text-center"
+                                        style="font-size: 12px; vertical-align: middle ">{{ file.time }}</td>
+                                    <td class="text-center"
+                                        style="font-size: 12px; vertical-align: middle ">{{ file.size|filesizeformat }}</td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Удалить">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Блок "Спецификация оборудования" -->
+        <h5 class="mt-1 pb-3 pt-3 border-bottom">
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                    data-bs-target="#addNewDeviceToOrder">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+            Спецификация оборудования
+        </h5>
+        <div class="col">
+            <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+                <table id="сommercial_table" class="table table-striped table-hover"
+                       style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                    <thead class="table-dark table-primary">
+                    <tr>
+                        <!-- <th><input type="checkbox" id="checkall" /></th> -->
+                        <th style="width: 67%">Наименование товара</th>
+                        <th style="width: 5%">Кол-во</th>
+                        <th style="width: 12%">Цена за ед., руб.</th>
+                        <th style="width: 12%">Сумма, руб.</th>
+                        <th style="width: 2%"></th>
+                        <th style="width: 2%"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% regroup cabinet_in_order by cabinet.cabinet.all.0 as cabinet_groups %}
+                    {% for group in grouped_cabinets %}
+                        <tr>
+                            <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
+                            <td>
+                                Шкаф {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}
+                                {% if not forloop.last %}, {% endif %}{% endfor %}
+                                Бреслер-0117{% for key in group.new_key %}{% for item in key %}
+                                {% if item not in "None" %}{% if "" != item %}.{{ item }}{% endif %}
+                                {% endif %}{% endfor %}{% endfor %}
+                            </td>
+                            <td class="text-center">
+                                {{ group.cabinets|length }} шт.
+                            </td>
+                            <td class="text-center">
+                                {{ group.price_per_cabinet|default_if_none:"0.00" }}
+                            </td>
+                            <td class="text-center">
+                                {{ group.total_price_cabinet|default_if_none:"0.00" }}
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn btn-outline-dark text-center"
+                                   title="Редактировать">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn btn-outline-dark text-center"
+                                   title="Удалить">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    {% regroup terminal_in_order by terminal.terminal.all.0 as terminal_groups %}
+                    {% for group in grouped_terminals %}
+                        {% if group.terminal_in_cab not in "Y" %}
+                            <tr>
+                                <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
+                                <td>
+                                    Терминал {{ group.rza_names_rod }} Бреслер-0107.{{ group.key.0 }}
+                                        {% if group.terminal_mod is not None %}.{{ group.terminal_mod }}{% endif %}</td>
+                                <td class="text-center">
+                                    {{ group.terminals|length }} шт.
+                                </td>
+                                <td class="text-center">
+                                    {{ group.price_per_terminal|default_if_none:"0.00" }}
+                                </td>
+                                <td class="text-center">
+                                    {{ group.total_price_terminal|default_if_none:"0.00" }}
+                                </td>
+                                <td>
+                                    <a class="btn btn-sm btn btn-outline-dark text-center"
+                                       title="Редактировать">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </a>
+                                </td>
+                                <td>
+                                    <a class="btn btn-sm btn btn-outline-dark text-center"
+                                       title="Удалить">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                    {% regroup panel_in_order by panel.panel.all.0 as panel_groups %}
+                    {% for group in grouped_panels %}
+                        <tr>
+                            <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
+                            <td>
+                                Панель
+                                {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}
+                                    {% if not forloop.last %}, {% endif %}{% endfor %} Бреслер-0127
+                                {% for key in group.new_key %}
+                                    {% for item in key %}{% if "" != item %}.{{ item }}{% endif %}
+                                    {% endfor %}{% endfor %}
+                            </td>
+                            <td class="text-center">
+                                {{ group.panels|length }} шт.
+                            </td>
+                            <td class="text-center">
+                                {{ group.price_per_panel|default_if_none:"0.00" }}
+                            </td>
+                            <td class="text-center">
+                                {{ group.total_price_panel|default_if_none:"0.00" }}
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn btn-outline-dark text-center"
+                                   title="Редактировать">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn btn-outline-dark text-center"
+                                   title="Удалить">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

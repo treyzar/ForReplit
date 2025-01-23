@@ -220,6 +220,14 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <input class="form-control" type="text" value="${tco.manager}" readonly disabled>
                                     </div>
                                 </div>
+                                <!-- Блок со списком спецификаций -->
+                                <h5 class="mt-1 pb-3 pt-3 border-bottom">
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                            data-bs-target="#addNewDeviceToOrder">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </button>
+                                    Спецификация оборудования
+                                </h5>
                             </div>
                         </div>
                     </div>
