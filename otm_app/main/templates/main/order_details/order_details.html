@@ -1,0 +1,348 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href={% static 'css/order_details.css' %}>
+{% endblock %}
+
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+
+{% block title %}
+    Детали заказа №{{ order.order_number }}
+{% endblock %}
+
+{% block content %}
+    {% csrf_token %}
+    <span id="order_status" data-order-status="{{ order.order_status }}"></span>
+    
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+        <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="/main/static">Главная</a>
+                </li>
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary"
+                                               href="{% url 'products' %}">Продукты</a></li>
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary"
+                                               href="{% url 'orders' %}">Управление заказами</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Детали заказа №{{ order.order_number }} <span
+                        class="text-danger text-sm">&nbsp;&nbsp;&nbsp;&nbsp;Эти пользователи также на странице заказа: </span><span
+                        id="otherUsernamesList" class="text-danger text-sm"></span></li>
+            </ol>
+        </nav>
+
+        <ul class="nav nav-tabs card-header-tabs" id="myTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="MainInfo-tab" data-bs-toggle="tab" data-bs-target="#MainInfo"
+                        type="button" role="tab" aria-controls="home" aria-selected="true"
+                        style="border-bottom-color: transparent">
+                    Основная информация
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="TechnicalCommercialOffer-tab" data-bs-toggle="tab" data-bs-target="#TechnicalCommercialOffer"
+                        type="button" role="tab" aria-controls="profile" aria-selected="false"
+                        style="border-bottom-color: transparent">
+                    ТКП
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="CommercialInfo-tab" data-bs-toggle="tab" data-bs-target="#CommercialInfo"
+                        type="button" role="tab" aria-controls="profile" aria-selected="false"
+                        style="border-bottom-color: transparent">
+                    Коммерческая информация
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="DeviceInfo-tab" data-bs-toggle="tab" data-bs-target="#DeviceInfo"
+                        type="button" role="tab" aria-controls="contact" aria-selected="false"
+                        style="border-bottom-color: transparent">
+                    Техническая информация
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
+                {% include 'main/order_details/main_info.html' %}
+            </div>
+
+            <div class="tab-pane fade" id="TechnicalCommercialOffer" role="tabpanel"
+                 aria-labelledby="TechnicalCommercialOffer-tab"
+                 style="width:100%;">
+                <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
+                    {% include 'main/order_details/TCO_info.html' %}
+                </div>
+            </div>
+            
+            <div class="tab-pane fade" id="CommercialInfo" role="tabpanel" aria-labelledby="CommercialInfo-tab"
+                 style="width:100%;">
+                <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
+                    {% include 'main/order_details/contract_info.html' %}
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="DeviceInfo" role="tabpanel" aria-labelledby="DeviceInfo-tab"
+                style="width:100%;">
+                <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
+                    {% include 'main/order_details/device_info.html' %}
+                 </div>
+             </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования основной информации -->
+    <div id="modalEditOrder" class="modal fade">
+        <div id="dialogEditOrder" class="modal-dialog modal-xl" hx-target="this"></div>
+    </div>
+
+    <!-- Модальное окно истории изменений в заказе -->
+    <div class="modal fade" {% block modal-history %} id="HistoryChangesOrder" {% endblock modal-history %}
+         tabindex="-1"
+         aria-labelledby="HistoryChangesOrderModal" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="HistoryChangesOrderModal">
+                        {% block modal-title %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp; История
+                            изменений {% endblock modal-title %}
+                    </h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="container mt-4">
+                    {% include 'main/order_history.html' %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно истории изменений в контракте -->
+    <div class="modal fade" {% block modal-history-contract %}
+         id="HistoryChangesContract" {% endblock modal-history-contract %} tabindex="-1"
+         aria-labelledby="HistoryChangesContractModal" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="HistoryChangesContractModal">
+                        {% block modal-title-contract %} <i class="fa-solid fa-clock-rotate-left"></i>&nbsp;&nbsp;
+                            История изменений {% endblock modal-title-contract %}
+                    </h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="container mt-4">
+                    {% include 'main/contract_history.html' %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно с формой загрузки файлов -->
+    <div class="modal fade" id="UploadFileOtmModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="uploadModalLabel">Загрузка файлов</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form action="{% url 'upload_file' order.order_number %}" method="post"
+                          enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="fileInput" class="form-label">Выберите файлы для загрузки:</label>
+                            <input type="file" class="form-control" id="fileInput" name="file_otm" multiple>
+                        </div>
+                        <input type="hidden" name="order_number" value="{{ order.order_number }}">
+                        <button type="submit" class="btn btn-primary">Загрузить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления нового устройства в заказ -->
+    <div class="modal fade" {% block modal-add %} id="addNewDeviceToOrder" {% endblock modal-add %} tabindex="-1"
+         aria-labelledby="addNewDeviceToOrderModal" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                {% include 'main/add_new_device_to_order.html' %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно редактирования терминала в заказе -->
+    <div class="modal fade" id="editTerminalModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+         aria-labelledby="editTerminalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="editTerminalLabel">Редактировать терминал</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-terminal-form">
+                        <div class="row mb-3">
+                            <!-- Поле для ввода номера терминала -->
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="terminalNumber" 
+                                        name="terminal_number" 
+                                        placeholder=" "
+                                        inputmode="numeric"
+                                        pattern="[1-9][0-9]*"
+                                    >
+                                    <label for="terminalNumber">
+                                        <i class="fas fa-terminal text-primary me-2"></i>Номер терминала
+                                    </label>
+                                    <div class="invalid-feedback" id="terminalNumberError">
+                                        Номер должен быть положительным числом (например: 1, 2, 100).
+                                    </div>
+                                </div>
+                            </div>
+                        
+                            <!-- Поле для отображения полного номера терминала -->
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <div class="form-floating flex-grow-1">
+                                        <input type="text" 
+                                               class="form-control border-0 bg-light" 
+                                               id="terminalFullNumber" 
+                                               readonly 
+                                               placeholder=" " 
+                                               style="cursor: text; box-shadow: none;">
+                                        <label for="terminalFullNumber">
+                                            <i class="fas fa-hashtag text-secondary me-2"></i>Полный номер терминала
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Кнопка для сворачивания/разворачивания всех параметров -->
+                        <button id="toggleAllParameters" class="btn btn-secondary mb-3">Свернуть все</button>
+
+                        <div id="parameters-container" class="border rounded p-3 bg-light">
+                            <!-- Динамически будут добавлены корневые и дочерние элементы -->
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Отмена
+                    </button>
+                    <button type="button" class="btn btn-primary" id="saveTerminalButton">
+                        <i class="fas fa-save me-2"></i>Сохранить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% for message in messages %}
+        {% if 'order_edit_success' in message.tags %}
+            <script>
+                var m = "{{ message|escapejs }}";
+                Swal.fire({
+                    icon: 'success',
+                    title: m,
+                    showConfirmButton: false,
+                    timer: 2000
+                });
+            </script>
+        {% endif %}
+    {% endfor %}
+    
+    <div class="toast-container position-fixed bottom-0 p-3" style="z-index: 11">
+        <!-- Здесь будут появляться toast-уведомления -->
+    </div>
+
+    <div id="floatingActionBar" class="floating-action-bar" style="display: none;">
+        <div class="action-bar-left">
+            <button id="closeActionBar" class="action-button">
+                <i class="fas fa-times"></i>
+            </button>
+            <span id="selectedCount"></span>
+        </div>
+        <div class="action-bar-right">
+            <button id="moreActions" class="action-button">
+                <i class="fas fa-ellipsis-h"></i>
+            </button>
+            {#            <button id="sendSelected" class="action-button">#}
+            {#                <i class="fas fa-paper-plane"></i>#}
+            {#            </button>#}
+            <button id="printSelected" class="action-button">
+                <i class="fas fa-print"></i>
+            </button>
+            <button id="editSelected" class="action-button">
+                <i class="fas fa-edit"></i>
+
+            </button>
+            <button id="deleteSelected" class="action-button delete-button">
+                <i class="fas fa-trash-alt"></i>
+                Удалить
+            </button>
+        </div>
+    </div>
+
+    <!-- URL для передачи в JS код -->
+    <div>
+        <!-- Получение номера заказа из Django-->
+        <div
+          id="orderDetailOrderNumber"
+          data-key="{{ order.order_number }}">
+        </div>
+        <!-- Получение имени авторизованного пользователя из Django -->
+        <div
+          id="orderDetailAuthenticatedUsername"
+          data-key="{{ request.user.username }}">
+        </div>
+        
+        <div
+          id="orderDetailDeviceDatatableDataUrl"
+          data-url="{% url 'order_detail_data' order_number=order.order_number %}">
+        </div>
+
+        <div
+          id="orderDetailDeviceDatatableLang"
+          data-url="{% static "json/datatables_ru.json" %}">
+        </div>
+    </div>
+    
+{% endblock %}
+
+{% block extra_js %}
+    <!-- Отображение активной вкладки -->
+    <script src="{% static "js/order_details/show_active_tab.js" %}"></script>
+    
+    <!-- статус бар во вкладке "Основная информация" -->
+    <script src="{% static "js/order_details/order_status_bar.js" %}"></script>
+    
+    <!-- Модальное окно изменения заказа -->
+    <script src="{% static "js/order_details/order_edit_modal_open.js" %}"></script>
+    
+    <!-- Отслеживание пользователей на странице редактирования заказа через WebSocket -->
+    <script src="{% static "js/order_details/tracking_users_WS.js" %}"></script>
+    
+    <!-- отображение формы добавления нового участника запроса и обновления списка участников -->
+    <script src="{% static "js/order_details/PQ_edit_TCO.js" %}"></script>
+    
+    <!-- обработчики проверки и создания ТКП -->
+     <script src="{% static "js/order_details/TCO_info.js" %}"></script>
+    
+    <!-- заполнение полей в блоках "Договор" и "Условия оплаты" во вкладке Коммерческая информация -->
+    <script src="{% static "js/order_details/contract.js" %}"></script>
+    
+    <!-- таймер обратного отсчёта для срока оплаты -->
+    <script src="{% static "js/order_details/timer_contract_payment.js" %}"></script>
+    
+    <!-- Инициализация таблицы спецификации с экспортом данных и локализацией через DataTables -->
+    <script src="{% static "js/order_details/init_specification_datatable.js" %}"></script>
+    
+    <!-- Отображение данных вкладки Техническая информация -->
+    <script src="{% static "js/order_details/technical_info.js" %}"></script>
+    
+{% endblock %}

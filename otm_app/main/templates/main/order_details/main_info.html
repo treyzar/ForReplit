@@ -1,0 +1,192 @@
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+<div class="row d-flex">
+    <div class="col-12">
+        <div class="card card-stepper text-black" style="border-radius: 0 6px 6px 6px">
+            <div class="card-body p-5 pt-3">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <p>Связанные заказы:
+                            {% for related_order in order.related_orders.all %}
+                                <a href="{% url 'order_details' related_order.order_number %}">{{ related_order.order_number }}</a>
+                                {% if not forloop.last %};{% endif %}
+                            {% endfor %}
+                        </p>
+                        <p>Менеджер: {% if order.manager %}
+                            {{ order.manager.first_name }} {{ order.manager.last_name }}
+                        {% else %}
+                            не выбран
+                        {% endif %}</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="pb-2">
+                            <button class="btn btn-primary btn-sm"
+                                    hx-get="{% url 'order_edit' order.order_number %}"
+                                    hx-target="#dialogEditOrder">
+                                <i class="fa-regular fa-pen-to-square"></i> редактировать
+                            </button>
+                            <a class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-print"></i> печать
+                            </a>
+                            <a class="btn btn-secondary btn-sm" data-bs-toggle="modal"
+                               data-bs-target="#HistoryChangesOrder">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                            </a>
+                        </div>
+                        <p class="mb-0">Дата
+                            отправки в
+                            производство: {{ order.start_date | default_if_none:"не установлена" }} </p>
+                    </div>
+                </div>
+                
+                <ul id="progressbar-2"
+                    class="d-flex justify-content-between mx-0 mt-0 px-0 pt-0 pb-2">
+                    <li class="step0 active text-center" id="step1"
+                        style="animation-direction: reverse;"></li>
+                    <li class="step0 active text-center" id="step2"
+                        style="animation-direction: reverse;"></li>
+                    <li class="step0 active text-center" id="step3"
+                        style="animation-direction: reverse;"></li>
+                    <li class="step0 text-center text-muted text-end" id="step4"
+                        style="animation-direction: reverse;"></li>
+                </ul>
+                
+                <div class="d-flex justify-content-between">
+                    <div class="d-lg-flex align-items-center">
+                        <i class="fas fa-clipboard-list fa-2x me-lg-4 mb-3 mb-lg-0"></i>
+                        <div>
+                            <p class="fw-bold mb-0">Создан</p>
+                        </div>
+                    </div>
+                    <div class="d-lg-flex align-items-center">
+                        <i class="fas fa-industry fa-2x me-lg-4 mb-3 mb-lg-0"></i>
+                        <div>
+                            <p class="fw-bold mb-0">Производство</p>
+                        </div>
+                    </div>
+                    <div class="d-lg-flex align-items-center">
+                        <i class="fas fa-box fa-2x me-lg-4 mb-3 mb-lg-0"></i>
+                        <div>
+                            <p class="fw-bold mb-0">Собран</p>
+                        </div>
+                    </div>
+                    <div class="d-lg-flex align-items-center">
+                        <i class="fas fa-shipping-fast fa-2x me-lg-4 mb-3 mb-lg-0"></i>
+                        <div>
+                            <p class="fw-bold mb-0">Отгружен</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col">
+                        <h5 class="mt-5 pb-3 pt-3 border-bottom">Сведения о заказчике</h5>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Страна:</label>
+                            <div class="col-sm-9">
+                                <input class="form-control" type="text"
+                                       value="{{ order.country | default_if_none:"" }}"
+                                       aria-label="readonly input example" readonly>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Заказчик:</label>
+                            <div class="col-sm-9">
+                                <input class="form-control" type="text"
+                                       value="{{ order.customer | default_if_none:"" }}"
+                                       aria-label="readonly input example" readonly>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Филиалы:</label>
+                            <div class="col-sm-9">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for affiliate in order.affiliates.all %}
+                                                    {{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                </textarea>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Отделы:</label>
+                            <div class="col-sm-9">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for division in order.divisions.all %}
+                                                    {{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                </textarea>
+                            </div>
+                        </div>
+                        
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения об объекте</h5>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Объекты:</label>
+                            <div class="col-sm-9">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for object in order.objects_order.all %}
+                                                    {{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                </textarea>
+                            </div>
+                        </div>
+                        
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения об оборудовании и работах</h5>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Оборудование:</label>
+                            <div class="col-sm-9">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for equipment in order.equipments.all %}
+                                                    {{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                </textarea>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Виды работ:</label>
+                            <div class="col-sm-9">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for work in order.works.all %}
+                                                    {{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                </textarea>
+                            </div>
+                        </div>
+                        
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения о закупке</h5>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Номер тендера:</label>
+                            <div class="col-sm-9">
+                                <input class="form-control" type="text"
+                                       value="{{ order.tender_number | default_if_none:"" }}"
+                                       aria-label="readonly input example" readonly>
+                            </div>
+                        </div>
+                        <div class="mb-3 row">
+                            <label class="col-sm-3 col-form-label">Участники запроса:</label>
+                            <div class="col-sm-9">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example"
+                                                          readonly>{% for pq in order.pqs.all %}
+                                                    {{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                                </textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h5 class="mt-5 pb-3 pt-3 border-bottom">Дополнительные сведения</h5>
+                        <div class="mb-3 row">
+                            <div class="col-sm-12">
+                                                <textarea class="form-control" type="text"
+                                                          aria-label="readonly input example" readonly
+                                                          style="height:300px;">{{ order.note | default_if_none:"" }}
+                                                </textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+        </div>
+    </div>
+</div>

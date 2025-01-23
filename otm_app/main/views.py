@@ -1149,7 +1149,7 @@ def order_details(request, order_number):
         'pq_list': pq_list,
     }
 
-    return render(request, 'main/order_details.html', context)
+    return render(request, 'main/order_details/order_details.html', context)
 
 
 logger = logging.getLogger(__name__)
@@ -2736,7 +2736,7 @@ def upload_file(request, order_number):
     else:
         form = FileUploadForm(initial={'order_number': order_number})  # Передаем номер заказа в форму
 
-    return render(request, 'main/order_details.html', {'form': form})
+    return render(request, 'main/order_details/order_details.html', {'form': form})
 
 
 def track_modal_open(request):
