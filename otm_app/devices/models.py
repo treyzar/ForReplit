@@ -107,7 +107,9 @@ class ModRZA(models.Model):
         ordering = ["id"]
         verbose_name = 'Модификации устройств РЗА'
         verbose_name_plural = 'Модификации устройств РЗА'
-        unique_together = ('device_rza', 'mod_code')
+        constraints = [
+            models.UniqueConstraint(fields=['device_rza', 'mod_code'], name='unique_mod_code_for_rza')
+        ]
 
     def __str__(self):
         return f"{self.mod_code}"
@@ -587,6 +589,9 @@ class CaseBus(models.Model):
     class Meta:
         db_table = 'CaseBus'
         ordering = ["case"]
+        constraints = [
+            models.UniqueConstraint(fields=['case', 'bus'], name='unique_bus_for_case')
+        ]
 
 
 class SlotAllocationRule(models.Model):
@@ -620,20 +625,10 @@ class CompatibilityRuleComponent(models.Model):
         ordering = ["component"]
         verbose_name = 'Условие совместимости'
         verbose_name_plural = 'Условия совместимости'
-        unique_together = ("component", "mod_rza")   # Условие для уникальности пары блок-терминал
-
-
-class ConfigurationRuleComponent(models.Model):
-    """Модель описывает правила конфигурации терминалов"""
-    mod_rza = models.ForeignKey(ModRZA, on_delete=models.DO_NOTHING, related_name="configuration_rules")
-    conditions = models.JSONField(blank=True, null=True) # Выбранный блок
-    impact = models.JSONField(blank=True, null=True) # Влияние выбора блока на другие компоненты
-
-    def __str__(self):
-        return f"Конфигурация для {self.mod_rza.mod_name}"
-
-    class Meta:
-        db_table = 'ConfigurationRuleComponent'
-        ordering = ["mod_rza"]
-        verbose_name = 'Правило конфигурации'
-        verbose_name_plural = 'Правила конфигурации'
+        constraints = [
+            # Уникальность пары component + mod_rza
+            models.UniqueConstraint(
+                fields=['component', 'mod_rza'],
+                name='unique_component_modrza'
+            )
+        ]
