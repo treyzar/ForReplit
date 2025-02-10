@@ -505,6 +505,7 @@ class TechnicalCommercialOffer(models.Model):
     manager = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
                                 limit_choices_to={'groups__name': 'менеджер по региону'},
                                 verbose_name="Менеджер по региону")
+    note = models.TextField(blank=True, null=True, verbose_name="Примечание")
     specification = models.ManyToManyField(Specification, blank=True, null=True,
                                       verbose_name="Спецификация оборудования")
     spec_advance = models.PositiveIntegerField(verbose_name='Аванс (%)', blank=True, null=True, default=0, validators=[

@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <h2 class="accordion-header" id="${headerId}">
                     <button class="accordion-button" type="button" data-bs-toggle="collapse"
                             data-bs-target="#${accordionId}" aria-expanded="true" aria-controls="${accordionId}">
-                        ТКП №${tco.offer_number || 'не указан'}
+                        <b>ТКП №${tco.offer_number || 'не указан'} от ${moment(tco.created_at, 'YYYY-MM-DD').format('DD.MM.YYYY')}. Примечание: ${tco.note}</b>
                     </button>
                 </h2>
                 <div id="${accordionId}" class="accordion-collapse collapse"
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <div class="mb-3 row">
                                 <label class="col-sm-3 col-form-label">Участник запроса:</label>
                                 <div class="col-sm-9">
-                                    <input class="form-control" type="text" value="${tco.pq}" readonly disabled>
+                                    <input class="form-control" type="text" value='${tco.pq}' readonly disabled>
                                 </div>
                             </div>
                             <div class="mb-3 row">
@@ -203,15 +203,15 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <div class="col-sm-4">
                                     <input class="form-control" type="text" value="${tco.offer_number}" readonly disabled>
                                 </div>
-                                <label class="col-sm-1 col-form-label">Версия:</label>
+                                <label class="col-sm-1 col-form-label">Дата:</label>
                                 <div class="col-sm-4">
-                                    <input class="form-control" type="text" value="${tco.version}" readonly disabled>
+                                    <input class="form-control" type="date" value="${tco.created_at}" readonly disabled>
                                 </div>
                             </div>
                             <div class="mb-3 row">
-                                <label class="col-sm-3 col-form-label">Дата:</label>
+                                <label class="col-sm-3 col-form-label">Примечание:</label>
                                 <div class="col-sm-9">
-                                    <input class="form-control" type="date" value="${tco.created_at}" readonly disabled>
+                                    <input class="form-control" type="text" value="${tco.note}" readonly disabled>
                                 </div>
                             </div>
                             <div class="mb-3 row">
