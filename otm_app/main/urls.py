@@ -172,6 +172,10 @@ urlpatterns = [
     path('order/<int:order_number>/update_pq', views.update_pq, name='update_pq'),
     path('order/<int:order_number>/delete_pq', views.delete_pq, name='delete_pq'),
 
+    path('order/<int:order_number>/specification_data', views.specification_data, name='specification_data'),
+    path('get_device_types/', views.get_device_types, name='get_device_types'),
+    path('get_existing_specifications/', views.get_existing_specifications, name='get_existing_specifications'),
+
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order
 #    path('edit_order', views.edit_order, name='edit_order'),

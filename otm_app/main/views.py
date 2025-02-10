@@ -31,7 +31,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
     IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer
 from django.core.cache import cache
-from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case
+from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum
 
 
 # from silk.profiling.profiler import silk_profile
@@ -1384,7 +1384,7 @@ def add_new_device_to_order(request, order_number):
             'form_cabinet': form_cabinet,
             'order': order
         }
-        return render(request, 'main/add_new_device_to_order.html', context)
+        return render(request, 'main/order_details/add_new_device_to_order.html', context)
 
 
 # def country_autocomplete(request):
@@ -2913,24 +2913,28 @@ def check_tco(request, order_number, pq_id):
     try:
         order = Order.objects.get(order_number=order_number)
         pq = PQ.objects.get(id=pq_id)
-        tco_list = TechnicalCommercialOffer.objects.filter(order=order, pq=pq)
+        tco_list = TechnicalCommercialOffer.objects.filter(order=order, pq=pq).prefetch_related('specification')
 
         if tco_list.exists():
-            tco_data = [
-                {
+            tco_data = []
+            for tco in tco_list:
+                tco_item = {
                     'pq': str(tco.pq),
                     'offer_number': tco.offer_number,
                     'version': tco.version,
                     'created_at': tco.created_at.strftime('%Y-%m-%d'),
                     'expiration_days': tco.expiration_days,
-                    'manager': str(tco.manager)
+                    'manager': str(tco.manager),
+                    'specifications': [
+                        {
+                            'id': spec.id,
+                            'name': spec.name
+                        }
+                        for spec in tco.specification.all()
+                    ]
                 }
-                for tco in tco_list
-            ]
-            return JsonResponse({
-                'exists': True,
-                'tco': tco_data
-            })
+                tco_data.append(tco_item)
+            return JsonResponse({'exists': True, 'tco': tco_data})
         else:
             return JsonResponse({'exists': False})
     except Order.DoesNotExist:
@@ -3124,3 +3128,189 @@ def order_detail_data(request, order_number):
     }
 
     return JsonResponse(response)
+
+def specification_data(request, order_number):
+    specification_id = request.GET.get('specification_id')
+    search_value = request.GET.get('search[value]', '').strip()
+
+    # Выбираем шкафы по спецификации с предвыборкой связанных терминалов
+    cabinets = CabinetInSpecification.objects.filter(
+        specification_id=specification_id
+    ).prefetch_related(
+        'specification_terminals',
+        'specification_terminals__terminal',
+        'specification_terminals__terminal_mod'
+    )
+
+    # Выбираем терминалы, которые не прикреплены к шкафу
+    terminals = TerminalInSpecification.objects.filter(
+        specification_id=specification_id,
+        cabinet__isnull=True,
+        terminal_in_cab=TerminalInSpecification.NOT_IN
+    ).distinct().prefetch_related('terminal', 'terminal_mod')
+
+    # Создаем словарь групп по объектам. Ключ – id объекта или 'none'
+    object_groups = {}
+
+    # Функция для получения ключа объекта
+    def get_obj_key(obj):
+        return obj.id if obj else 'none'
+
+    # Обработка шкафов
+    for cabinet in cabinets:
+        obj = cabinet.cabinet_in_object
+        obj_key = get_obj_key(obj)
+        if obj_key not in object_groups:
+            object_groups[obj_key] = {
+                'object': obj,
+                'devices': []  # сюда будем складывать сгруппированные устройства
+            }
+        # Для каждого шкафа формируем группирующий ключ по его характеристикам (как было раньше)
+        terminals_in_cabinet = cabinet.specification_terminals.all()
+        rza_codes = [t.terminal.rza_code for t in terminals_in_cabinet if t.terminal]
+        rza_mods = [t.terminal_mod.mod_code if t.terminal_mod else None for t in terminals_in_cabinet]
+        unique_codes = set()
+        key = []
+        for code, mod in zip(rza_codes, rza_mods):
+            if code not in unique_codes:
+                key.append((code, mod))
+                unique_codes.add(code)
+            else:
+                key.append(('', mod))
+        key.append(str(cabinet.price_per_cabinet))
+        key = tuple(key)
+
+        # Проверяем, существует ли уже группа для данного шкафа в рамках объекта
+        group_found = None
+        for device_group in object_groups[obj_key]['devices']:
+            if device_group['type'] == 'cabinet' and device_group['key'] == key:
+                group_found = device_group
+                break
+
+        if group_found:
+            group_found['count'] += 1
+            group_found['cabinet_objects'].append(cabinet)
+        else:
+            object_groups[obj_key]['devices'].append({
+                'type': 'cabinet',
+                'key': key,
+                'count': 1,
+                'price': cabinet.price_per_cabinet,
+                'cabinet_objects': [cabinet],
+                'representative': cabinet  # используем для получения full_name
+            })
+
+    # Обработка терминалов
+    for terminal in terminals:
+        obj = terminal.terminal_in_object
+        obj_key = get_obj_key(obj)
+        if obj_key not in object_groups:
+            object_groups[obj_key] = {
+                'object': obj,
+                'devices': []
+            }
+        key = (
+            terminal.terminal.rza_code if terminal.terminal else None,
+            terminal.terminal_mod.mod_code if terminal.terminal_mod else None,
+            str(terminal.price_per_terminal)
+        )
+        group_found = None
+        for device_group in object_groups[obj_key]['devices']:
+            if device_group['type'] == 'terminal' and device_group['key'] == key:
+                group_found = device_group
+                break
+
+        if group_found:
+            group_found['count'] += 1
+            group_found['terminals'].append(terminal)
+        else:
+            object_groups[obj_key]['devices'].append({
+                'type': 'terminal',
+                'key': key,
+                'count': 1,
+                'price': terminal.price_per_terminal,
+                'terminals': [terminal],
+                'representative': terminal
+            })
+
+    # Формирование итогового списка данных для таблицы
+    data = []
+    # Для упорядочивания можно отсортировать объекты по имени или id
+    for obj_key in sorted(object_groups.keys(), key=lambda k: k if k != 'none' else 0):
+        group = object_groups[obj_key]
+        # Добавляем строку-заголовок с названием объекта
+        # Если объекта нет, выводим «Без объекта»
+        object_name = (group['object'].object if group['object'] and hasattr(group['object'], 'object')
+                       else "Без объекта")
+        data.append({
+            'id': '',  # пустой id, чтобы понять, что это строка с названием объекта
+            'spec_index': '',
+            'full_name': object_name,
+            'count': '',
+            'price': '',
+            'total': '',
+            'is_object_header': True  # можно использовать на клиенте для оформления строки как заголовка
+        })
+        # Теперь добавляем сгруппированные устройства этого объекта
+        for device_group in group['devices']:
+            if device_group['type'] == 'cabinet':
+                representative = device_group['representative']
+                spec_index_value = representative.spec_index if representative.spec_index is not None else ""
+                data.append({
+                    'id': ', '.join(str(c.id) for c in device_group['cabinet_objects']),
+                    'spec_index': spec_index_value,
+                    'full_name': representative.get_full_name(),
+                    'count': device_group['count'],
+                    'price': device_group['price'],
+                    'total': device_group['count'] * device_group['price'],
+                    'is_object_header': False
+                })
+            else:  # тип 'terminal'
+                representative = device_group['representative']
+                spec_index_value = representative.spec_index if representative.spec_index is not None else ""
+                data.append({
+                    'id': ', '.join(str(t.id) for t in device_group['terminals']),
+                    'spec_index': spec_index_value,
+                    'full_name': representative.get_full_name(),
+                    'count': device_group['count'],
+                    'price': device_group['price'],
+                    'total': device_group['count'] * device_group['price'],
+                    'is_object_header': False
+                })
+
+    # Применяем поиск по наименованию (если требуется, при этом можно учитывать и заголовки объектов)
+    if search_value:
+        data = [row for row in data if search_value.lower() in row['full_name'].lower()]
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+    paginated_data = data[start:start + length]
+
+    return JsonResponse({
+        'data': paginated_data,
+        'recordsTotal': len(data),
+        'recordsFiltered': len(data)
+    })
+
+
+@require_GET
+def get_existing_specifications(request):
+    specifications = Specification.objects.all()
+    return JsonResponse({
+        'specifications': [
+            {'id': spec.id, 'name': spec.name}
+            for spec in specifications
+        ]
+    })
+
+
+@require_GET
+def get_device_types(request):
+    device_types = DeviceType.objects.all()
+    return JsonResponse({
+        'device_types': [
+            {'id': dt.id, 'device_type': dt.device_type}
+            for dt in device_types
+        ]
+    })

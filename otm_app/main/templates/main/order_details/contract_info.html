@@ -322,121 +322,21 @@
         </h5>
         <div class="col">
             <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
-                <table id="сommercial_table" class="table table-striped table-hover"
+                <table id="сommercial_table_test" class="table table-striped table-hover"
                        style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
                     <thead class="table-dark table-primary">
                     <tr>
-                        <!-- <th><input type="checkbox" id="checkall" /></th> -->
-                        <th style="width: 67%">Наименование товара</th>
-                        <th style="width: 5%">Кол-во</th>
-                        <th style="width: 12%">Цена за ед., руб.</th>
-                        <th style="width: 12%">Сумма, руб.</th>
-                        <th style="width: 2%"></th>
-                        <th style="width: 2%"></th>
+                        <th style="width: 5%"><input type="checkbox" id="checkallSpecificationDevice" /></th>
+                        <th style="width: 5%">id</th>
+                        <th style="width: 50%">full_name</th>
+                        <th>cabinet_count</th>
+                        <th>price_per_cabinet</th>
+                        <th>total_price</th>
+                        <th style="width: 5%"></th>
                     </tr>
                     </thead>
                     <tbody>
-                    {% regroup cabinet_in_order by cabinet.cabinet.all.0 as cabinet_groups %}
-                    {% for group in grouped_cabinets %}
-                        <tr>
-                            <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
-                            <td>
-                                Шкаф {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}
-                                {% if not forloop.last %}, {% endif %}{% endfor %}
-                                Бреслер-0117{% for key in group.new_key %}{% for item in key %}
-                                {% if item not in "None" %}{% if "" != item %}.{{ item }}{% endif %}
-                                {% endif %}{% endfor %}{% endfor %}
-                            </td>
-                            <td class="text-center">
-                                {{ group.cabinets|length }} шт.
-                            </td>
-                            <td class="text-center">
-                                {{ group.price_per_cabinet|default_if_none:"0.00" }}
-                            </td>
-                            <td class="text-center">
-                                {{ group.total_price_cabinet|default_if_none:"0.00" }}
-                            </td>
-                            <td>
-                                <a class="btn btn-sm btn btn-outline-dark text-center"
-                                   title="Редактировать">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </a>
-                            </td>
-                            <td>
-                                <a class="btn btn-sm btn btn-outline-dark text-center"
-                                   title="Удалить">
-                                    <i class="fas fa-trash-alt"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    {% regroup terminal_in_order by terminal.terminal.all.0 as terminal_groups %}
-                    {% for group in grouped_terminals %}
-                        {% if group.terminal_in_cab not in "Y" %}
-                            <tr>
-                                <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
-                                <td>
-                                    Терминал {{ group.rza_names_rod }} Бреслер-0107.{{ group.key.0 }}
-                                        {% if group.terminal_mod is not None %}.{{ group.terminal_mod }}{% endif %}</td>
-                                <td class="text-center">
-                                    {{ group.terminals|length }} шт.
-                                </td>
-                                <td class="text-center">
-                                    {{ group.price_per_terminal|default_if_none:"0.00" }}
-                                </td>
-                                <td class="text-center">
-                                    {{ group.total_price_terminal|default_if_none:"0.00" }}
-                                </td>
-                                <td>
-                                    <a class="btn btn-sm btn btn-outline-dark text-center"
-                                       title="Редактировать">
-                                        <i class="fa-solid fa-pen-to-square"></i>
-                                    </a>
-                                </td>
-                                <td>
-                                    <a class="btn btn-sm btn btn-outline-dark text-center"
-                                       title="Удалить">
-                                        <i class="fas fa-trash-alt"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                        {% endif %}
-                    {% endfor %}
-                    {% regroup panel_in_order by panel.panel.all.0 as panel_groups %}
-                    {% for group in grouped_panels %}
-                        <tr>
-                            <!-- <td><input type="checkbox" class="checkthis" /></td>  -->
-                            <td>
-                                Панель
-                                {% for rza_name_rod in group.rza_names_rod %}{{ rza_name_rod }}
-                                    {% if not forloop.last %}, {% endif %}{% endfor %} Бреслер-0127
-                                {% for key in group.new_key %}
-                                    {% for item in key %}{% if "" != item %}.{{ item }}{% endif %}
-                                    {% endfor %}{% endfor %}
-                            </td>
-                            <td class="text-center">
-                                {{ group.panels|length }} шт.
-                            </td>
-                            <td class="text-center">
-                                {{ group.price_per_panel|default_if_none:"0.00" }}
-                            </td>
-                            <td class="text-center">
-                                {{ group.total_price_panel|default_if_none:"0.00" }}
-                            </td>
-                            <td>
-                                <a class="btn btn-sm btn btn-outline-dark text-center"
-                                   title="Редактировать">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </a>
-                            </td>
-                            <td>
-                                <a class="btn btn-sm btn btn-outline-dark text-center"
-                                   title="Удалить">
-                                    <i class="fas fa-trash-alt"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    {% endfor %}
+                    
                     </tbody>
                 </table>
             </div>

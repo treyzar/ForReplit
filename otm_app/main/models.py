@@ -322,7 +322,6 @@ class Contract(models.Model):
 class Specification(models.Model):
     name = models.CharField(max_length=255, blank=True, null=True, verbose_name="Идентификатор спецификации")
     created_at = models.DateField(auto_now_add=True, blank=True, null=True, verbose_name="Дата создания")
-    terminals = models.ManyToManyField('TerminalInOrder', blank=True, null=True, verbose_name="Оборудование")
 
     class Meta:
         db_table = 'Specification'
@@ -332,6 +331,160 @@ class Specification(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class TerminalInSpecification(models.Model):
+    IN = 'Y'
+    NOT_IN = 'N'
+
+    in_cab = [
+        (IN, "да"),
+        (NOT_IN, "нет")
+    ]
+
+    spec_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс терминала в спецификации")
+    cabinet = models.ForeignKey("CabinetInSpecification", on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='specification_terminals', verbose_name="Шкаф")
+    specification = models.ForeignKey(Specification, on_delete=models.CASCADE, related_name='terminals',
+                                      verbose_name="Спецификация")
+    terminal_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    terminal_number = models.PositiveIntegerField(blank=True, null=True, db_index=True, verbose_name="Номер терминала")
+    terminal = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Терминал")
+    terminal_mod = models.ForeignKey(ModRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Модификация терминала")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='terminal_in_specifications')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала')
+    terminal_size = models.ForeignKey(TerminalSize, models.DO_NOTHING, blank=True, null=True,
+                                      verbose_name='Габариты терминала')
+    terminal_port = models.ManyToManyField(TerminalPort, blank=True, null=True, verbose_name='Порты терминала')
+    terminal_in_cab = models.CharField(blank=True, null=True, max_length=1, choices=in_cab,
+                                       verbose_name="В составе шкафа")
+    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                 verbose_name="Ответственный за подготовку файлов", related_name='specification_engineers')
+    price_per_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                             verbose_name="Цена за единицу")
+    total_price_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                               verbose_name="Цена")
+
+    class Meta:
+        db_table = 'TerminalInSpecification'
+        ordering = ["id"]
+        verbose_name = "Терминал в спецификации"
+        verbose_name_plural = "! База терминалов в спецификациях"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['terminal', 'terminal_number'],
+                name='unique_terminal_number_per_specification_device'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.terminal_number} {self.device_type} {self.terminal}"
+
+    def clean(self):
+        # Проверка уникальности перед сохранением
+        if self.terminal and self.terminal_number:
+            qs = TerminalInSpecification.objects.filter(
+                terminal=self.terminal,
+                terminal_number=self.terminal_number
+            )
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+
+            if qs.exists():
+                raise ValidationError(
+                    f"Терминал {self.terminal} уже имеет номер {self.terminal_number}"
+                )
+        super().clean()
+
+    def get_full_name(self):
+        base_name = f"Терминал {self.terminal.rza_name_rod} Бреслер-0107" if self.terminal else "Терминал"
+        code = f".{self.terminal.rza_code}" if self.terminal else ""
+        mod = f".{self.terminal_mod.mod_code}" if self.terminal_mod else ""
+        return f"{base_name}{code}{mod}"
+
+    def save(self, *args, **kwargs):
+        self.full_clean()   # Вызываем полную валидацию
+        super().save(*args, **kwargs)
+
+
+class CabinetInSpecification(models.Model):
+    spec_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс шкафа в спецификации")
+    specification = models.ForeignKey(Specification, on_delete=models.CASCADE, related_name='cabinets',
+                                      verbose_name="Спецификация")
+    cabinet_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
+    cabinet_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Номер шкафа")
+    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='cabinet_in_specifications')
+    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
+    supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала')
+    cabinet_construction = models.ForeignKey(CabinetConstruction, models.DO_NOTHING, blank=True, null=True,
+                                             verbose_name="Конструктив шкафа")
+    cabinet_base = models.ForeignKey(CabinetBase, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name="Цоколь шкафа")
+    cabinet_cable_entry = models.ForeignKey(CabinetCableEntry, models.DO_NOTHING, blank=True, null=True,
+                                            verbose_name="Ввод кабеля в шкаф")
+    cabinet_door_option = models.ForeignKey(CabinetDoorOption, models.DO_NOTHING, blank=True, null=True,
+                                            verbose_name="Передняя / задняя шкафа")
+    engineer_e3 = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                    verbose_name="Ответственный за Э3, Э4", related_name="specification_cabinet_engineer_e3")
+    engineer_e7 = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
+                                    verbose_name="Ответственный за Э7, СБ", related_name="specification_cabinet_engineer_e7")
+    price_per_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                            verbose_name="Цена за единицу")
+    total_price_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                              verbose_name="Цена")
+
+    class Meta:
+        db_table = 'CabinetInSpecification'
+        ordering = ["id"]
+        verbose_name = "Шкаф в спецификации"
+        verbose_name_plural = "! База шкафов в спецификациях"
+
+    def __str__(self):
+        return f"{self.cabinet_number} {self.device_type}"
+
+    def get_full_name(self):
+        # Получаем названия терминалов в родительном падеже
+        rza_names_rod = []
+        unique_terminals = set()
+        for terminal in self.specification_terminals.all():
+            if terminal.terminal and terminal.terminal.rza_name_rod:
+                if terminal.terminal.rza_name_rod not in unique_terminals:
+                    rza_names_rod.append(terminal.terminal.rza_name_rod)
+                    unique_terminals.add(terminal.terminal.rza_name_rod)
+
+        # Формируем список функциональных кодов и модификаций
+        key_parts = []
+        unique_codes = set()
+        for terminal in self.specification_terminals.all():
+            if terminal.terminal and terminal.terminal.rza_code:
+                if terminal.terminal.rza_code not in unique_codes:
+                    code = terminal.terminal.rza_code
+                    mod = terminal.terminal_mod.mod_code if terminal.terminal_mod else None
+                    key_parts.append((code, mod))
+                    unique_codes.add(terminal.terminal.rza_code)
+                else:
+                    mod = terminal.terminal_mod.mod_code if terminal.terminal_mod else None
+                    key_parts.append(('', mod))
+
+        # Формирование полного наименования
+        name = f"Шкаф {', '.join(rza_names_rod)} Бреслер-0117"
+
+        # Добавление функциональных кодов и модификаций
+        key_str = ''
+        for code, mod in key_parts:
+            if code:
+                key_str += f".{code}"
+            if mod and mod != 'None':
+                key_str += f".{mod}"
+
+        name += key_str
+
+        return name
 
 
 class TechnicalCommercialOffer(models.Model):
@@ -431,6 +584,8 @@ class TerminalInOrder(models.Model):
         (NOT_IN, "нет")
     ]
 
+    cabinet = models.ForeignKey("CabinetInOrder", on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='order_terminals', verbose_name="Шкаф")
     order_number = models.ForeignKey(Order, models.DO_NOTHING, blank=True, null=True, verbose_name="Номер заказа")
     terminal_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
     terminal_number = models.PositiveIntegerField(blank=True, null=True, db_index=True, verbose_name="Номер терминала")
@@ -496,7 +651,6 @@ class CabinetInOrder(models.Model):
     device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
                                      verbose_name='Вид устройства', related_name='cabinet_in_orders')
     device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
-    terminal = models.ManyToManyField(TerminalInOrder, verbose_name="Терминалы", related_name="cabinet_terminals")
     supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
                                        verbose_name='Напряжение питания терминала')
     cabinet_construction = models.ForeignKey(CabinetConstruction, models.DO_NOTHING, blank=True, null=True,
