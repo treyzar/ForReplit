@@ -1,0 +1,252 @@
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+<div class="modal-header">
+    <h1 class="modal-title fs-5" id="addNewSpecificationToTCOModal">
+        {% block modal-title %} <i class="fas fa-plus"></i>&nbsp;&nbsp; Добавление
+            спецификации {% endblock modal-title %}</h1>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="container">
+    <div class="modal-body">
+        <!-- Шаг 1: Выбор типа создания спецификации -->
+        <div id="specificationTypeStep">
+            <h6>Выберите способ создания спецификации</h6>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="specificationCreationType" id="createNewSpec"
+                       value="new" checked>
+                <label class="form-check-label" for="createNewSpec">
+                    Создать новую спецификацию
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="specificationCreationType" id="createFromExisting"
+                       value="existing">
+                <label class="form-check-label" for="createFromExisting">
+                    Создать на базе существующей спецификации
+                </label>
+            </div>
+            <select id="existingSpecifications" class="form-select mt-2" style="display:none;">
+                <!-- Динамически заполняется из базы данных -->
+                <option value="" disabled selected>Выберите спецификацию</option>
+            </select>
+            <input type="text" id="newSpecificationName" class="form-control mt-2"
+                   placeholder="Введите идентификатор спецификации">
+            <button id="proceedToDeviceStep" class="btn btn-primary mt-3">Далее</button>
+        </div>
+        
+        <!-- Шаг 2: Выбор типа устройства -->
+        <div id="deviceTypeStep" style="display:none;">
+            <h6>Выберите тип устройства</h6>
+            <select id="deviceTypeSelect" class="form-select">
+                <option value="" disabled selected>Выберите тип устройства</option>
+                <!-- Динамически заполняется из DeviceType -->
+            </select>
+            <div id="deviceDetailsContainer" class="mt-3"></div>
+            <div class="mt-3">
+                <button type="button" class="btn btn-secondary" id="backToSpecificationStep">Назад</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+        <button type="button" class="btn btn-primary" id="saveSpecification">Сохранить</button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modal = document.getElementById('addNewSpecificationToTCOModal');
+        const specificationTypeStep = document.getElementById('specificationTypeStep');
+        const deviceTypeStep = document.getElementById('deviceTypeStep');
+        const deviceTypeSelect = document.getElementById('deviceTypeSelect');
+        const deviceDetailsContainer = document.getElementById('deviceDetailsContainer');
+        const proceedToDeviceStepBtn = document.getElementById('proceedToDeviceStep');
+        const backToSpecificationStepBtn = document.getElementById('backToSpecificationStep');
+        const saveSpecificationBtn = document.getElementById('saveSpecification');
+        
+        // Получение CSRF-токена из cookie для запросов
+        function getCSRFToken() {
+            const name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Загрузка существующих спецификаций
+        async function loadExistingSpecifications() {
+            try {
+                const response = await fetch('/get_existing_specifications/', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                const select = document.getElementById('existingSpecifications');
+                select.innerHTML = '';
+                
+                data.specifications.forEach(spec => {
+                    const option = document.createElement('option');
+                    option.value = spec.id;
+                    option.textContent = spec.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                // console.error('Ошибка загрузки спецификаций:', error);
+                // alert('Не удалось загрузить существующие спецификации');
+            }
+        }
+        
+        // Загрузка типов устройств
+        async function loadDeviceTypes() {
+            try {
+                const response = await fetch('/get_device_types/', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                deviceTypeSelect.innerHTML = '<option value="">Выберите тип устройства</option>';
+                
+                data.device_types.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type.id;
+                    option.textContent = type.device_type;
+                    deviceTypeSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Ошибка загрузки типов устройств:', error);
+                alert('Не удалось загрузить типы устройств');
+            }
+        }
+        
+        // Обработчик радио-кнопок
+        document.querySelectorAll('input[name="specificationCreationType"]').forEach(radio => {
+            radio.addEventListener('change', function () {
+                const isExisting = document.getElementById('createFromExisting').checked;
+                document.getElementById('existingSpecifications').style.display = isExisting ? 'block' : 'none';
+                document.getElementById('newSpecificationName').style.display = isExisting ? 'none' : 'block';
+            });
+        });
+        
+        
+        // Обработчик кнопки "Далее"
+        proceedToDeviceStepBtn.addEventListener('click', function () {
+            const specType = document.querySelector('input[name="specificationCreationType"]:checked')?.value;
+            const specName = specType === 'new'
+                ? document.getElementById('newSpecificationName').value
+                : document.getElementById('existingSpecifications').value;
+            
+            if (!specName) {
+                alert('Пожалуйста, выберите или введите идентификатор спецификации');
+                return;
+            }
+            
+            specificationTypeStep.style.display = 'none';
+            deviceTypeStep.style.display = 'block';
+        });
+        
+        // Возврат к шагу выбора спецификации
+        backToSpecificationStepBtn.addEventListener('click', function() {
+            deviceTypeStep.style.display = 'none';
+            specificationTypeStep.style.display = 'block';
+        });
+        
+        // Загрузка деталей устройства при выборе типа
+        deviceTypeSelect.addEventListener('change', async function() {
+            const selectedDeviceTypeId = this.value;
+            if (!selectedDeviceTypeId) {
+                deviceDetailsContainer.innerHTML = '';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/get_device_details_template/${selectedDeviceTypeId}/`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                deviceDetailsContainer.innerHTML = data.html_template;
+            } catch (error) {
+                console.error('Ошибка загрузки шаблона устройства:', error);
+                alert('Не удалось загрузить детали устройства');
+            }
+        });
+        
+        // Сохранение спецификации
+        saveSpecificationBtn.addEventListener('click', async function () {
+            const form = deviceDetailsContainer.querySelector('form');
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch('/save_specification/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCSRFToken(),
+                    },
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                alert('Спецификация успешно сохранена');
+                
+                // Закрываем модальное окно через Bootstrap
+                const modalInstance = bootstrap.Modal.getInstance(modal);
+                modalInstance.hide();
+            } catch (error) {
+                console.error('Ошибка сохранения спецификации:', error);
+                alert('Не удалось сохранить спецификацию');
+            }
+        });
+        
+        // Инициализация при открытии модального окна
+        modal.addEventListener('show.bs.modal', function() {
+            // Сброс формы при открытии модального окна
+            document.getElementById('createNewSpec').checked = true;
+            document.getElementById('newSpecificationName').value = '';
+            document.getElementById('existingSpecifications').value = '';
+            document.getElementById('existingSpecifications').style.display = 'none';
+            document.getElementById('newSpecificationName').style.display = 'block';
+            specificationTypeStep.style.display = 'block';
+            deviceTypeStep.style.display = 'none';
+            deviceTypeSelect.value = '';
+            deviceDetailsContainer.innerHTML = '';
+            
+            // Загрузка данных
+            loadExistingSpecifications();
+            loadDeviceTypes();
+        });
+    });
+</script>

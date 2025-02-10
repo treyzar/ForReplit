@@ -20,7 +20,7 @@
     <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
         <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="/main/static">Главная</a>
+                <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="/">Главная</a>
                 </li>
                 <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary"
                                                href="{% url 'products' %}">Продукты</a></li>
@@ -161,12 +161,12 @@
         </div>
     </div>
 
-    <!-- Модальное окно добавления нового устройства в заказ -->
-    <div class="modal fade" {% block modal-add %} id="addNewDeviceToOrder" {% endblock modal-add %} tabindex="-1"
-         aria-labelledby="addNewDeviceToOrderModal" aria-hidden="true">
+    <!-- Модальное окно добавления новой спецификации в технико-коммерческое предложение -->
+    <div class="modal fade" {% block modal-add %} id="addNewSpecificationToTCOModal" {% endblock modal-add %} tabindex="-1"
+         aria-labelledby="addNewSpecificationToTCOModal" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
-                {% include 'main/add_new_device_to_order.html' %}
+                {% include 'main/order_details/add_new_device_to_specification.html' %}
             </div>
         </div>
     </div>
