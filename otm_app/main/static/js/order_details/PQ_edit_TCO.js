@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const $container = $('<div>');
                 $container.append(
                     '<div class="select2-no-results">Совпадений не найдено</div>' +
-                    '<button type="button" class="btn btn-primary btn-sm mt-2 create-new-pq">Добавить в базу нового участника</button>'
+                    '<button type="button" class="btn btn-primary btn-sm mt-2 create-new-pq">Добавить нового участника</button>'
                 );
                 return $container;
             }
@@ -48,153 +48,142 @@ document.addEventListener('DOMContentLoaded', function () {
     // Обработчик для создания нового участника
     $(document).on('click', '.create-new-pq', function (e) {
         e.stopPropagation();
-        const searchTerm = $('.select2-search__field').val();
+        
+        const searchTerm = $('.select2-search__field').val().trim();
         
         if (!searchTerm) {
-            alert('Пожалуйста, введите название для нового участника');
+            Swal.fire({
+                icon: 'error',
+                title: 'Ошибка',
+                text: 'Пожалуйста, введите название для нового участника'
+            });
             return;
         }
         
-        if (confirm(`Создать нового участника "${searchTerm}"?`)) {
-            // Отправляем запрос на создание нового участника
-            fetch('/orders/add_pq', {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': getCookie('csrftoken'),
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    pq_name: searchTerm,
-                    order_number: orderNumber
-                }),
-            })
-                
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Создаем новую опцию для select2
-                        const newOption = new Option(data.pq_name, data.pq_id, true, true);
-                        $('#id_pq').append(newOption).trigger('change');
-                        
-                        // Автоматически отправляем форму для добавления участника к заказу
-                        const formData = new FormData();
-                        formData.append('pq', data.pq_id);
-                        
-                        fetch('update_pq', {
-                            method: 'POST',
-                            headers: {
-                                'X-CSRFToken': getCookie('csrftoken'),
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                pq_id: data.pq_id,
-                                order_number: orderNumber
-                            }),
-                        })
-                            .then(response => response.json())
-                            .then(data => {
-                                if (data.success) {
-                                    // Скрыть форму
-                                    tcoPqSelectForm.style.display = 'none';
-                                    
-                                    // Добавить нового участника в список
-                                    const newButton = document.createElement('button');
-                                    newButton.type = 'button';
-                                    newButton.className = 'list-group-item list-group-item-action tco-participant';
-                                    newButton.setAttribute('data-pq-id', data.pq_id);
-                                    newButton.setAttribute('data-order-id', data.order_number);
-                                    newButton.textContent = `${participantList.children.length + 1}. ${data.pq_name}`;
-                                    participantList.appendChild(newButton);
-                                    
-                                    // Очистить форму
-                                    tcoPqSelectForm.reset();
-                                } else {
-                                    console.error('Error:', data.error);
-                                    alert('Ошибка при добавлении участника к заказу');
+        // Запрос подтверждения через SweetAlert вместо стандартного confirm
+        Swal.fire({
+            title: `Создать нового участника "${searchTerm}"?`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Да, создать',
+            cancelButtonText: 'Отмена'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Отправляем запрос на создание нового участника
+                fetch('/orders/add_pq', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        pq_name: searchTerm,
+                        order_number: orderNumber
+                    }),
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            
+                            tcoPqSelectForm.reset(); // Очистить форму
+                            
+                            editPqButton.style.display = 'block';
+                            cancelPqButton.style.display = 'none';
+                            
+                            const participants = document.querySelectorAll('.tco-participant');
+                            
+                            participants.forEach(participant => {
+                                const deleteBtn = participant.querySelector('#delete-pq');
+                                if (deleteBtn) {
+                                    deleteBtn.remove();
                                 }
                             });
-                    } else {
-                        console.error('Error:', data.error);
-                        alert('Ошибка при создании нового участника');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Произошла ошибка');
-                });
-        }
+                            
+                            // Создаем новую опцию для select2
+                            const newOption = new Option(data.pq_name, data.pq_id, true, true);
+                            $('#id_pq').append(newOption).trigger('change');
+                            
+                            // Автоматически отправляем форму для добавления участника к заказу
+                            fetch('update_pq', {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken'),
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    pq_id: data.pq_id,
+                                    order_number: orderNumber
+                                }),
+                            })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        // Скрыть форму
+                                        tcoPqSelectForm.style.display = 'none';
+                                        
+                                        // Добавить нового участника в список
+                                        const newButton = document.createElement('button');
+                                        newButton.type = 'button';
+                                        newButton.className = 'list-group-item list-group-item-action tco-participant';
+                                        newButton.setAttribute('data-pq-id', data.pq_id);
+                                        newButton.setAttribute('data-order-id', data.order_number);
+                                        newButton.textContent = `${participantList.children.length + 1}. ${data.pq_name}`;
+                                        participantList.appendChild(newButton);
+                                        
+                                        // Очистить форму
+                                        tcoPqSelectForm.reset();
+                                    } else {
+                                        console.error('Error:', data.error);
+                                        Swal.fire({
+                                            icon: 'error',
+                                            title: 'Ошибка',
+                                            text: 'Ошибка при добавлении участника к заказу'
+                                        });
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Error:', error);
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Ошибка',
+                                        text: 'Произошла ошибка при добавлении участника к заказу'
+                                    });
+                                });
+                        } else {
+                            console.error('Error:', data.error);
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Ошибка',
+                                text: 'Ошибка при создании нового участника'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Ошибка',
+                            text: 'Произошла ошибка'
+                        });
+                    });
+            }
+        });
     });
     
-    const addPqButton = document.getElementById('add-pq');
     const tcoPqSelectForm = document.getElementById('tco-pq-select');
     const participantList = document.getElementById('participant-list');
-    const cancelPqButton = document.getElementById('cancel-pq');
+    
+    const editPqButton = document.getElementById('edit-pq-main');
+    const cancelPqButton = document.getElementById('cancel-pq-main');
+    
     
     // Показать форму выбора участника
-    addPqButton.addEventListener('click', function () {
+    editPqButton.addEventListener('click', function () {
         tcoPqSelectForm.style.display = 'block';
-    });
-    
-    // Обработка отправки формы
-    tcoPqSelectForm.addEventListener('submit', function (event) {
-        event.preventDefault();
+        editPqButton.style.display = 'none';
+        cancelPqButton.style.display = 'block';
         
-        // Получить выбранного участника запроса
-        const formData = new FormData(tcoPqSelectForm);
-        const selectedPq = formData.get('pq'); // Имя поля `pq` в форме
-        console.log(selectedPq, orderNumber);
-        
-        // Отправить данные на сервер для сохранения
-        fetch('update_pq', {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': getCookie('csrftoken'),
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({pq_id: selectedPq, order_number: orderNumber}),
-        })
-            .then(response => response.json())
-            .then(data => {
-                console.log("update_pq", data)
-                if (data.success) {
-                    // Скрыть форму
-                    tcoPqSelectForm.style.display = 'none';
-                    
-                    // Добавить нового участника в список
-                    const newButton = document.createElement('button');
-                    newButton.type = 'button';
-                    newButton.className = 'list-group-item list-group-item-action tco-participant';
-                    newButton.setAttribute('data-pq-id', data.pq_id);
-                    newButton.setAttribute('data-order-id', data.order_number);
-                    newButton.textContent = `${data.new_index}. ${data.pq_name}`;
-                    // newButton.textContent = `${participantList.children.length + 1}. ${data.pq_name}`;
-                    participantList.appendChild(newButton);
-                    
-                    // Очистить форму
-                    tcoPqSelectForm.reset();
-                } else {
-                    console.error('Error:', data.error);
-                    alert('Ошибка при добавлении участника. Участник уже добавлен');
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Произошла ошибка');
-            });
-    });
-    // Обработка нажатия на кнопку "Отмена"
-    cancelPqButton.addEventListener('click', function () {
-        tcoPqSelectForm.style.display = 'none'; // Скрыть форму
-        tcoPqSelectForm.reset(); // Очистить форму
-    });
-    
-    const removePqButton = document.getElementById('remove-pq');
-    const cancelRemovePqButton = document.getElementById('cancel-remove-pq');
-    
-    removePqButton.addEventListener('click', function () {
         const participants = document.querySelectorAll('.tco-participant');
-        
-        cancelRemovePqButton.style.display = 'block';
         
         participants.forEach(participant => {
             const pqId = participant.getAttribute('data-pq-id');
@@ -209,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 deleteBtn.style.right = '10px';
                 deleteBtn.style.top = '50%';
                 deleteBtn.style.transform = 'translateY(-50%)';
-                deleteBtn.textContent = 'удалить';
+                deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
     
                 // Добавляем кнопку в текущего участника
                 participant.appendChild(deleteBtn);
@@ -237,7 +226,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             })
                                 .then(response => response.json())
                                 .then(data => {
-                                    console.log(data)
                                     if (data.success) {
                                         
                                         // Проверяем, является ли удаляемая кнопка активной
@@ -264,10 +252,107 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     
-    cancelRemovePqButton.addEventListener('click', function () {
-        const participants = document.querySelectorAll('.tco-participant');
+    // Обработка отправки формы
+    tcoPqSelectForm.addEventListener('submit', function (event) {
+        event.preventDefault();
         
-        cancelRemovePqButton.style.display = 'none';
+        // Получить выбранного участника запроса
+        const formData = new FormData(tcoPqSelectForm);
+        const selectedPq = formData.get('pq'); // Имя поля `pq` в форме
+        
+        // Если участник не выбран, вывести предупреждение с помощью SweetAlert и завершить выполнение
+        if (!selectedPq) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Внимание',
+                text: 'Пожалуйста, выберите участника запроса.',
+                showConfirmButton: false,
+                timer: 2000
+            });
+            return;
+        }
+        
+        // Отправить данные на сервер для сохранения
+        fetch('update_pq', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({pq_id: selectedPq, order_number: orderNumber}),
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Скрыть форму
+                    tcoPqSelectForm.style.display = 'none';
+                    
+                    // Добавить нового участника в список
+                    const newButton = document.createElement('button');
+                    newButton.type = 'button';
+                    newButton.className = 'list-group-item list-group-item-action tco-participant';
+                    newButton.setAttribute('data-pq-id', data.pq_id);
+                    newButton.setAttribute('data-order-id', data.order_number);
+                    newButton.textContent = `${data.new_index}. ${data.pq_name}`;
+                    // newButton.textContent = `${participantList.children.length + 1}. ${data.pq_name}`;
+                    participantList.appendChild(newButton);
+                    
+                    // Очистить форму
+                    tcoPqSelectForm.reset();
+                    
+                    editPqButton.style.display = 'block';
+                    cancelPqButton.style.display = 'none';
+                    
+                    const participants = document.querySelectorAll('.tco-participant');
+                    
+                    participants.forEach(participant => {
+                        const deleteBtn = participant.querySelector('#delete-pq');
+                        if (deleteBtn) {
+                            deleteBtn.remove();
+                        }
+                    });
+                    
+                    // Вывести сообщение об успешном добавлении через SweetAlert
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Успех',
+                        text: 'Участник успешно добавлен.',
+                        showConfirmButton: false,
+                        timer: 1000
+                    });
+                } else {
+                    console.error('Error:', data.error);
+                    // Вывести ошибку, если участник уже добавлен или другая ошибка
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ошибка',
+                        text: data.message || 'Ошибка при добавлении участника. Участник уже добавлен',
+                        showConfirmButton: false,
+                        timer: 1000
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Ошибка',
+                    text: 'Произошла ошибка при выполнении запроса.',
+                    showConfirmButton: false,
+                    timer: 1000
+                });
+            });
+    });
+    
+    // Обработка нажатия на кнопку "Отмена"
+    cancelPqButton.addEventListener('click', function () {
+        tcoPqSelectForm.style.display = 'none'; // Скрыть форму
+        tcoPqSelectForm.reset(); // Очистить форму
+        
+        editPqButton.style.display = 'block';
+        cancelPqButton.style.display = 'none';
+        
+        const participants = document.querySelectorAll('.tco-participant');
         
         participants.forEach(participant => {
             const deleteBtn = participant.querySelector('#delete-pq');

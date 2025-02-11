@@ -183,8 +183,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const accordionItem = `
             <div class="accordion-item">
                 <h2 class="accordion-header" id="${headerId}">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#${accordionId}" aria-expanded="true" aria-controls="${accordionId}">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#${accordionId}" aria-expanded="false" aria-controls="${accordionId}">
                         <b>ТКП №${tco.offer_number || 'не указан'} от ${moment(tco.created_at, 'YYYY-MM-DD').format('DD.MM.YYYY')}. Примечание: ${tco.note}</b>
                     </button>
                 </h2>
