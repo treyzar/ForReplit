@@ -29,7 +29,7 @@ import json
 from django.views.decorators.http import require_GET, require_POST
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
-    IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer
+    IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer, PQSerializer
 from django.core.cache import cache
 from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum
 
@@ -909,7 +909,7 @@ def order_details(request, order_number):
         order.pqs.through.objects.filter(order=order)
         .select_related('pq')
         .order_by('order_index')
-        .values('pq__id', 'pq__pq', 'order_index')
+        .prefetch_related('pq__contact_set')
     )
 
     context = {
@@ -1746,7 +1746,7 @@ def edit_nku_device(request):
 
 
 def directories(request):
-    return render(request, 'main/directories.html')
+    return render(request, 'main/directories/directories.html')
 
 
 def directory_customers(request):
@@ -1754,7 +1754,7 @@ def directory_customers(request):
     context = {
         'countries': countries
     }
-    return render(request, 'main/directory_customers.html', context)
+    return render(request, 'main/directories/directory_customers.html', context)
 
 def customers_data(request):
     search_value = request.GET.get('search[value]', '')
@@ -1891,7 +1891,7 @@ def directory_affiliates(request):
     context = {
         'customers': customers
     }
-    return render(request, 'main/directory_affiliates.html', context)
+    return render(request, 'main/directories/directory_affiliates.html', context)
 
 
 def affiliates_data(request):
@@ -2029,7 +2029,7 @@ def directory_divisions(request):
     context = {
         'affiliates': affiliates
     }
-    return render(request, 'main/directory_divisions.html', context)
+    return render(request, 'main/directories/directory_divisions.html', context)
 
 
 def divisions_data(request):
@@ -2168,7 +2168,7 @@ def directory_objects(request):
     context = {
         'divisions': divisions
     }
-    return render(request, 'main/directory_objects.html', context)
+    return render(request, 'main/directories/directory_objects.html', context)
 
 
 def objects_data(request):
@@ -2302,12 +2302,13 @@ def add_object_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+
 def directory_intermediaries(request):
     intermediaries = Intermediary.objects.all().order_by('intermediary')
     context = {
         'intermediaries': intermediaries
     }
-    return render(request, 'main/directory_intermediaries.html', context)
+    return render(request, 'main/directories/directory_intermediaries.html', context)
 
 
 def intermediaries_data(request):
@@ -2426,6 +2427,139 @@ def add_intermediary_directory(request):
         intermediary_name = request.POST.get('intermediary')
 
         intermediary = Intermediary.objects.create(intermediary=intermediary_name)
+
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+def directory_pqs(request):
+    pqs = PQ.objects.all().order_by('pq')
+    contacts = Contact.objects.all()
+    context = {
+        'pqs': pqs,
+        'contacts': contacts
+    }
+    return render(request, 'main/directories/directory_pqs.html', context)
+
+
+def pqs_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    pqs = PQ.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id','pq']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            pqs = PQ.objects.all().order_by(order_field)
+        else:
+            pqs = PQ.objects.all()
+    else:
+        pqs = PQ.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        pqs = pqs.filter(
+            Q(pq__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_pqs = pqs
+        records_total = pqs.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(pqs, page_size)
+        try:
+            page_pqs = paginator.page(page_number)
+        except EmptyPage:
+            page_pqs = []
+        records_total = paginator.count
+
+    serializer = PQSerializer(page_pqs, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+@require_POST
+def delete_pq(request, pq_id):
+    pq = get_object_or_404(PQ, id=pq_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Order.objects.filter(pqs=pq).exists():
+                return JsonResponse({'success': False,
+                                     'error': 'Этот участник запроса используется в заказах и не может быть удален.'})
+            pq.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def delete_multiple_pqs(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        # Удаление филиалов заказчиков
+        PQ.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Order_pq_id' in error_message:
+            error_message = "Невозможно удалить выбранных участников запроса, так как они используются в заказах."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+def get_pq_dir(request, pq_id):
+    pq = get_object_or_404(PQ, id=pq_id)
+    return JsonResponse({
+        'id': pq.id,
+        'pq': pq.pq,
+    })
+
+
+@require_POST
+def edit_pq(request):
+    pq_id = request.POST.get('id')
+    pq = get_object_or_404(Intermediary, id=pq_id)
+    try:
+        pq.pq = request.POST.get('pq')
+        pq.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_pq_directory(request):
+    try:
+        pq_name = request.POST.get('pq')
+
+        pq = PQ.objects.create(pq=pq_name)
 
         return JsonResponse({'success': True})
     except Exception as e:
@@ -2766,7 +2900,7 @@ def create_tco(request, order_number):
 
 
 @require_POST
-def update_pq(request, order_number):
+def update_pq_from_order(request, order_number):
     if request.method == "POST":
         data = json.loads(request.body)
         order = Order.objects.get(order_number=data['order_number'])
@@ -2797,7 +2931,7 @@ def update_pq(request, order_number):
 
 
 @require_POST
-def delete_pq(request, order_number):
+def delete_pq_from_order(request, order_number):
     if request.method == "POST":
         try:
             data = json.loads(request.body)

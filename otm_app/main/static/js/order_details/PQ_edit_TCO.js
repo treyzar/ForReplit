@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             $('#id_pq').append(newOption).trigger('change');
                             
                             // Автоматически отправляем форму для добавления участника к заказу
-                            fetch('update_pq', {
+                            fetch('update_pq_from_order', {
                                 method: 'POST',
                                 headers: {
                                     'X-CSRFToken': getCookie('csrftoken'),
@@ -176,7 +176,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const editPqButton = document.getElementById('edit-pq-main');
     const cancelPqButton = document.getElementById('cancel-pq-main');
     
-    
     // Показать форму выбора участника
     editPqButton.addEventListener('click', function () {
         tcoPqSelectForm.style.display = 'block';
@@ -184,6 +183,13 @@ document.addEventListener('DOMContentLoaded', function () {
         cancelPqButton.style.display = 'block';
         
         const participants = document.querySelectorAll('.tco-participant');
+        
+        const infoButtons = document.querySelectorAll('.info-btn');
+        
+        // Скрываем кнопки info
+        infoButtons.forEach(infoBtn => {
+            infoBtn.style.display = 'none';
+        });
         
         participants.forEach(participant => {
             const pqId = participant.getAttribute('data-pq-id');
@@ -212,11 +218,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         text: 'Для данного участника могут быть уже созданы ТКП. Вы уверены, что хотите удалить?',
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonText: 'Да, удалить',
-                        cancelButtonText: 'Отмена',
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
                     }).then((result) => {
                         if (result.isConfirmed) {
-                            fetch('delete_pq', {
+                            fetch('delete_pq_from_order', {
                                 method: 'POST',
                                 headers: {
                                     'X-CSRFToken': getCookie('csrftoken'),
@@ -273,7 +281,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         
         // Отправить данные на сервер для сохранения
-        fetch('update_pq', {
+        fetch('update_pq_from_order', {
             method: 'POST',
             headers: {
                 'X-CSRFToken': getCookie('csrftoken'),
@@ -359,6 +367,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (deleteBtn) {
                 deleteBtn.remove();
             }
+        });
+        
+        const infoButtons = document.querySelectorAll('.info-btn');
+        infoButtons.forEach(infoBtn => {
+            infoBtn.style.display = 'block';
         });
     });
     

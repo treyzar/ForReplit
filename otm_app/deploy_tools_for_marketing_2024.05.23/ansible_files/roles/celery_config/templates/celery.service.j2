@@ -1,0 +1,15 @@
+[Unit]
+Description=Celery Service
+After=network.target rabbitmq-server.service
+
+[Service]
+Type=forking
+User={{ celery_user }}
+Group={{ celery_user }}
+WorkingDirectory={{ celery_project_path }}
+ExecStart={{ celery_venv_path }}/bin/celery -A otm_app worker --loglevel=info --detach
+ExecStop={{ celery_venv_path }}/bin/celery -A otm_app control shutdown
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

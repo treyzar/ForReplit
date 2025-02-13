@@ -13,10 +13,6 @@
                            type="button">
                             <i class="fa-solid fa-pen" style="color: grey;"></i>
                         </a>
-                        <a id="save-pq-main" class="btn-sm btn-primary mt-n1 m-1"
-                           type="button" style="display: none;">
-                            <i class="fa-solid fa-check fa-lg" style="color: green;"></i>
-                        </a>
                         <a id="cancel-pq-main" class="btn-sm btn-primary mt-n1 m-2"
                            type="button" style="display: none;">
                             <i class="fa-solid fa-xmark fa-lg" style="color: red;"></i>
@@ -24,12 +20,22 @@
                     </div>
                     <div class="card-body">
                         <div class="list-group" id="participant-list">
-                            {% for pq in pq_list %}
+                            {% for item in pq_list %}
                                 <button type="button"
                                         class="list-group-item list-group-item-action tco-participant position-relative"
-                                        data-pq-id="{{ pq.pq__id }}"
+                                        data-pq-id="{{ item.pq.id }}"
                                         data-order-id="{{ order.order_number }}">
-                                    {{ pq.order_index }}. {{ pq.pq__pq }}
+                                    {{ item.order_index }}. {{ item.pq.pq }}
+                                    <!-- Кнопка info с popover. Формируем data-bs-content через цикл по контактам -->
+                                    <span class="info-btn"
+                                          data-bs-toggle="popover"
+                                          data-bs-html="true"
+                                          data-bs-trigger="focus"
+                                          tabindex="0"
+                                          data-bs-title="Контактная информация"
+                                          data-bs-content="{% for contact in item.pq.contact_set.all %}<strong>ФИО:</strong> {{ contact.name|default:'-' }}<br><strong>Должность:</strong> {{ contact.post|default:'-' }}<br><strong>Номер телефона:</strong> {{ contact.phone|default:'-' }}<br><strong>Эл. почта:</strong> {{ contact.email|default:'-' }}<br><br>{% empty %}Нет контактов.{% endfor %}">
+                                        <i class="fa-solid fa-circle-info"></i>
+                                    </span>
                                 </button>
                             {% endfor %}
                         </div>
@@ -84,3 +90,40 @@
         </div>
     </div>
 </div>
+
+<style>
+.info-btn {
+    position: absolute;
+    right: 10px;          /* Расстояние от правого края кнопки */
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;           /* Чтобы иконка была поверх остального содержимого */
+    cursor: pointer;
+    /* Дополнительное оформление по желанию */
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: inherit;       /* Наследовать цвет текста родительской кнопки */
+}
+
+.info-btn:hover {
+    color: #e7450e;       /* Например, менять цвет при наведении */
+}
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.info-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        });
+        
+        // Инициализация popover (Bootstrap 5)
+        const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        const popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+            return new bootstrap.Popover(popoverTriggerEl);
+        });
+    });
+</script>

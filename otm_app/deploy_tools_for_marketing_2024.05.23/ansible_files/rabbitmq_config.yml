@@ -1,0 +1,9 @@
+---
+- hosts: all
+  remote_user: vsa
+  become: yes
+#  become_user: marketing
+  vars_files:
+    - rabbitmq_vault.yml
+  roles:
+    - rabbitmq_config

@@ -159,6 +159,14 @@ urlpatterns = [
     path('edit-intermediary/', views.edit_intermediary, name='edit_intermediary'),
     path('add-intermediary-directory/', views.add_intermediary_directory, name='add_intermediary_directory'),
 
+    path('directories/directory_pqs', views.directory_pqs, name='directory_pqs'),
+    path('directories/directory_pqs/pqs_data', views.pqs_data, name='pqs_data'),
+    path('delete-pq/<int:pq_id>/', views.delete_pq, name='delete_pq'),
+    path('delete-multiple-pqs/', views.delete_multiple_pqs, name='delete_multiple_pqs'),
+    path('get-pq/<int:pq_id>/', views.get_pq_dir, name='get_pq'),
+    path('edit-pq/', views.edit_pq, name='edit_pq'),
+    path('add-pq-directory/', views.add_pq_directory, name='add_pq_directory'),
+
     path('faq', views.faq, name='faq'),
     path('about', views.about, name='about'),
     path('sign_up', views.sign_up, name='sign_up'),
@@ -169,8 +177,8 @@ urlpatterns = [
 
     path('order/<int:order_number>/<int:pq_id>/check_tco/', views.check_tco, name='check_tco'),
     path('order/<int:order_number>/create_tco', views.create_tco, name='create_tco'),
-    path('order/<int:order_number>/update_pq', views.update_pq, name='update_pq'),
-    path('order/<int:order_number>/delete_pq', views.delete_pq, name='delete_pq'),
+    path('order/<int:order_number>/update_pq_from_order', views.update_pq_from_order, name='update_pq_from_order'),
+    path('order/<int:order_number>/delete_pq_from_order', views.delete_pq_from_order, name='delete_pq_from_order'),
 
     path('order/<int:order_number>/specification_data', views.specification_data, name='specification_data'),
     path('get_device_types/', views.get_device_types, name='get_device_types'),

@@ -1,0 +1,8 @@
+---
+# vars file for celery_config
+
+celery_user: "marketing"
+celery_venv_path: "/home/marketing/sites/marketing/venv"
+celery_project_path: "/home/marketing/sites/marketing/otm_app"
+celery_broker_url: "amqp://marketing:{{ vault_rabbitmq_password }}@localhost:5672//"
+celery_result_backend: "rpc://"

@@ -1,0 +1,436 @@
+{% extends 'main/base.html' %}
+{% block title %}
+    Участники запроса
+{% endblock %}
+{% block content %}
+    {% load static %}
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+        <div class="d-flex justify-content-between align-items-center border-bottom">
+            <h2 class="pb-2">Участники запроса</h2>
+            <div>
+                <button id="addPQBtn" class="btn btn-primary btn-sm">Добавить
+                </button>
+                <button id="deleteSelectedPQBtn" class="btn btn-danger btn-sm" style="display: none;">Удалить выбранные
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+            <table id="pq_table" class="table table-striped table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                <thead class="table-dark table-primary">
+                <tr>
+                    <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallPQ"/></th>
+                    <th style="width: 5%">id</th>
+                    <th style="width: 83%">Участник запроса</th>
+                    <th style="width: 10%; text-align: center;"></th>
+                </tr>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Новое модальное окно для добавления контрагента -->
+    <div class="modal fade" id="addPQModal" tabindex="-1" aria-labelledby="addPQModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPQModalLabel">Добавить нового участника запроса</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addPQForm">
+                        <div class="mb-3">
+                            <label for="newPQName" class="form-label">Название участника запроса</label>
+                            <input type="text" class="form-control" id="newPQName" name="pq" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactSelect" class="form-label">Привязать контактное лицо(а)</label>
+                            <div class="d-flex align-items-center">
+                                <select id="contactSelect" name="contacts[]" class="form-control" multiple>
+                                    {% for contact in contacts %}
+                                        <option value="{{ contact.id }}"
+                                                data-post="{{ contact.post }}"
+                                                data-phone="{{ contact.phone }}"
+                                                data-email="{{ contact.email }}"
+                                                data-company="{{ contact.company }}">
+                                            {{ contact.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="button" id="addContactBtn" class="btn btn-outline-secondary"
+                                        title="Добавить контакт">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveNewPQ">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для редактирования -->
+    <div class="modal fade" id="editPQ" tabindex="-1" aria-labelledby="editPQLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editPQLabel">Редактировать участника запроса</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editPQForm">
+                        <input type="hidden" id="editPQId" name="id">
+                        <div class="mb-3">
+                            <label for="editPQName" class="form-label">Название участника запроса</label>
+                            <input type="text" class="form-control" id="editPQName" name="pq" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveEditPQ">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для создания нового контакта -->
+    <div class="modal fade" id="addContactModal" tabindex="-1" aria-labelledby="addContactModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addContactModalLabel">Добавить новый контакт</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addContactForm">
+                        <div class="mb-3">
+                            <label for="contactName" class="form-label">ФИО</label>
+                            <input type="text" class="form-control" id="contactName" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactPost" class="form-label">Должность</label>
+                            <input type="text" class="form-control" id="contactPost" name="post">
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactPhone" class="form-label">Номер телефона</label>
+                            <input type="text" class="form-control" id="contactPhone" name="phone">
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactEmail" class="form-label">Эл. почта</label>
+                            <input type="email" class="form-control" id="contactEmail" name="email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="contactCompany" class="form-label">Компания</label>
+                            <input type="text" class="form-control" id="contactCompany" name="company">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveNewContact">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function formatContactOption(option) {
+            if (!option.id) { // Если опция является плейсхолдером
+                return option.text;
+            }
+            var $option = $(
+                '<div>' +
+                '<div><strong>ФИО:</strong> ' + option.text + '</div>' +
+                '<div><small><strong>Должность:</strong> ' + ($(option.element).data('post') || '-') + '</small></div>' +
+                '<div><small><strong>Номер телефона:</strong> ' + ($(option.element).data('phone') || '-') + '</small></div>' +
+                '<div><small><strong>Эл. почта:</strong> ' + ($(option.element).data('email') || '-') + '</small></div>' +
+                '<div><small><strong>Компания:</strong> ' + ($(option.element).data('company') || '-') + '</small></div>' +
+                '</div>'
+            );
+            return $option;
+        }
+        
+        // Открытие модального окна для добавления нового контакта
+        $('#addContactBtn').click(function(){
+            $('#addContactModal').modal('show');
+        });
+        
+        $(document).ready(function () {
+            $('#contactSelect').select2({
+                theme: 'bootstrap-5',
+                dropdownParent: $('#contactSelect').parent(),
+                placeholder: 'Выберите контакт (можно оставить пустым)',
+                allowClear: true,
+                width: '100%',
+                templateResult: formatContactOption,
+                templateSelection: formatContactOption,
+                escapeMarkup: function (markup) {
+                    return markup;
+                }
+            });
+            
+            var pqTable = $('#pq_table').DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: 'directory_pqs/pqs_data',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;
+                        d.length = d.length;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"><input type="checkbox" class="pq-checkbox" data-id="' + row.id + '"></div>';
+                        },
+                        orderable: false
+                    },
+                    {data: 'id'},
+                    {data: 'pq'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-pq-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                '<button class="btn btn-sm btn-outline-dark text-center delete-pq-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
+                        }
+                    }
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                dom: 'lfrtip',
+                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+                "iDisplayLength": 10,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}',
+                },
+            });
+
+            // Обработчик для кнопки "Добавить"
+            $('#addPQBtn').click(function() {
+                $('#addPQModal').modal('show');
+            });
+
+            // Обработка сохранения нового филиала
+            $('#saveNewPQ').click(function () {
+                var formData = new FormData($('#addPQForm')[0]);
+                fetch('/add-pq-directory/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#addPQModal').modal('hide');
+                        pqTable.ajax.reload(null, false);
+                        Swal.fire(
+                            'Сохранено!',
+                            'Новый участник запроса успешно добавлен.',
+                            'success'
+                        );
+                    } else {
+                        Swal.fire(
+                            'Ошибка!',
+                            data.error,
+                            'error'
+                        );
+                    }
+                });
+            });
+            
+            // Функция для обновления видимости кнопки "Удалить выбранные"
+            function updateDeleteButtonPQVisibility() {
+                var checkedBoxes = $('.pq-checkbox:checked').length;
+                $('#deleteSelectedPQBtn').toggle(checkedBoxes > 0);
+            }
+
+            // Обработчик для чекбокса "выбрать все"
+            $('#checkallPQ').on('click', function () {
+                $('.pq-checkbox').prop('checked', this.checked);
+                updateDeleteButtonPQVisibility();
+            });
+
+            // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+            $('#pq_table tbody').on('change', '.pq-checkbox', function () {
+                var allChecked = $('.pq-checkbox:checked').length === $('.pq-checkbox').length;
+                $('#checkallPQ').prop('checked', allChecked);
+                updateDeleteButtonPQVisibility();
+            });
+
+            // Обработчик для кнопки "Удалить выбранные"
+            $('#deleteSelectedPQBtn').on('click', function () {
+                var selectedIds = $('.pq-checkbox:checked').map(function () {
+                    return $(this).data('id');
+                }).get();
+
+                if (selectedIds.length > 0) {
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Вы собираетесь удалить " + selectedIds.length + " участников(а). Это действие нельзя отменить!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '/delete-multiple-pqs/',
+                                type: 'POST',
+                                data: JSON.stringify({ids: selectedIds}),
+                                contentType: 'application/json',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                },
+                                success: function (response) {
+                                    if (response.success) {
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Выбранные участники были успешно удалены.',
+                                            'success'
+                                        );
+                                        pqTable.ajax.reload();
+                                        updateDeleteButtonPQVisibility();
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            response.error || 'Не удалось удалить выбранных участников, возможно они используются в заказах.',
+                                            'error'
+                                        );
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                                        errorMessage = xhr.responseJSON.error;
+                                    }
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        errorMessage,
+                                        'error'
+                                    );
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Обработка кнопки редактирования
+            $('#pq_table').on('click', '.edit-pq-btn', function () {
+                var pqId = $(this).data('id');
+                fetch(`/get-pq/${pqId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        $('#editPQId').val(data.id);
+                        $('#editPQName').val(data.pq);
+                        new bootstrap.Modal(document.getElementById('editPQ')).show();
+                    });
+            });
+
+            // Обработка сохранения изменений
+            $('#saveEditPQ').click(function () {
+                var formData = new FormData($('#editPQForm')[0]);
+                fetch('/edit-pq/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            $('#editPQ').modal('hide');
+                            pqTable.ajax.reload(null, false);
+                            Swal.fire(
+                                'Сохранено!',
+                                'Изменения были успешно сохранены.',
+                                'success'
+                            );
+                        } else {
+                            Swal.fire(
+                                'Ошибка!',
+                                data.error,
+                                'error'
+                            );
+                        }
+                    });
+            });
+
+            // Обработка кнопки удаления
+            $('#pq_table').on('click', '.delete-pq-btn', function () {
+                var pqId = $(this).data('id');
+                Swal.fire({
+                    title: 'Вы уверены?',
+                    text: "Удаление этого участника может повлиять на другие объекты в базе данных!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Да, удалить!',
+                    cancelButtonText: 'Отмена'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch(`/delete-pq/${pqId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCookie('csrftoken')
+                            }
+                        })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    pqTable.ajax.reload(null, false);
+                                    Swal.fire(
+                                        'Удалено!',
+                                        'Участник был успешно удалён.',
+                                        'success'
+                                    );
+                                } else {
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        data.error,
+                                        'error'
+                                    );
+                                }
+                            });
+                    }
+                });
+            });
+
+            // Функция для получения CSRF токена
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
+{% endblock %}
