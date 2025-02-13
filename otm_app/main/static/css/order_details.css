@@ -75,16 +75,7 @@
 }
 
 /*Модальное окно Редактировать*/
-.modal-content {
-    border: none;
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-}
-
-.modal-header {
-    border-bottom: 1px solid #dee2e6;
-}
-
-.modal-footer {
+.technical-info-modal-edit-footer {
     position: sticky;
     bottom: 0;
     z-index: 2;

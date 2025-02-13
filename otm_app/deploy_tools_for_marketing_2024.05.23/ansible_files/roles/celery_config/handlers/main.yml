@@ -1,0 +1,7 @@
+---
+# handlers file for celery_config
+
+- name: Restart Celery
+  ansible.builtin.service:
+    name: celery
+    state: restarted
