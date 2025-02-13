@@ -2,4 +2,4 @@
 # vars file for rabbitmq_config
 
 rabbitmq_user: marketing
-rabbitmq_password: {{ vault_rabbitmq_password }}
+rabbitmq_password: "{{ vault_rabbitmq_password }}"

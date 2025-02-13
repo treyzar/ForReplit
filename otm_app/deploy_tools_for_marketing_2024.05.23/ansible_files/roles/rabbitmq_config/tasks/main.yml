@@ -1,20 +1,20 @@
 ---
-# tasks file for rabbitmq_config
+# tasks file for rabbitmq
 
-- name: Установка необходимых зависимостей
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
   ansible.builtin.apt:
     name:
       - rabbitmq-server
     state: present
     update_cache: yes
 
-- name: Включение и запуск службы RabbitMQ
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ RabbitMQ
   ansible.builtin.service:
     name: rabbitmq-server
     enabled: yes
     state: started
 
-- name: Создание пользователя RabbitMQ
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ RabbitMQ
   ansible.builtin.command: >
     rabbitmqctl add_user {{ rabbitmq_user }} {{ rabbitmq_password }}
   args:
@@ -22,21 +22,21 @@
   register: create_user
   changed_when: create_user.rc == 0
 
-- name: Отметка о создании пользователя
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
   ansible.builtin.file:
     path: "/var/lib/rabbitmq/.rabbitmq_user_created"
     state: touch
   when: create_user.rc == 0
 
-- name: Назначение пользователя администратором
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
   ansible.builtin.command: >
     rabbitmqctl set_user_tags {{ rabbitmq_user }} administrator
 
-- name: Выдача всех разрешений пользователю
+- name: пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
   ansible.builtin.command: >
     rabbitmqctl set_permissions -p / {{ rabbitmq_user }} ".*" ".*" ".*"
 
-- name: Перезапуск RabbitMQ для применения настроек
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ RabbitMQ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
   ansible.builtin.service:
     name: rabbitmq-server
     state: restarted

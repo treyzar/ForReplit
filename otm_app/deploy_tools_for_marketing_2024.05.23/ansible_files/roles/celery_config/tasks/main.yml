@@ -1,7 +1,7 @@
 ---
-# tasks file for celery_config
+# tasks file for celery
 
-- name: Установка зависимостей для Celery
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ Celery
   ansible.builtin.pip:
     name:
       - celery
@@ -9,7 +9,7 @@
     virtualenv: "{{ celery_venv_path }}"
     virtualenv_command: /usr/bin/python3 -m venv
 
-- name: Создание systemd-сервиса для Celery
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ systemd-пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ Celery
   ansible.builtin.template:
     src: celery.service.j2
     dest: "/etc/systemd/system/celery.service"
@@ -18,11 +18,11 @@
     mode: "0644"
   notify: Restart Celery
 
-- name: Обновление конфигурации systemd
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ systemd
   ansible.builtin.systemd:
     daemon_reload: yes
 
-- name: Включение и запуск Celery
+- name: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ Celery
   ansible.builtin.service:
     name: celery
     enabled: yes

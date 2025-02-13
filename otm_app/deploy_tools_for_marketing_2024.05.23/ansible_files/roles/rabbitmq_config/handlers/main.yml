@@ -1,5 +1,5 @@
 ---
-# handlers file for rabbitmq_config
+# handlers file for rabbitmq
 
 - name: Restart RabbitMQ
   ansible.builtin.service:
