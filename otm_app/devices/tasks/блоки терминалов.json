@@ -1,0 +1,4429 @@
+[
+    {
+        "id": 1,
+        "name": "Блок питания",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 12,
+                "name": "PSU_DO11",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 40,
+                "selectInstTime": 3,
+                "autoInstTime": 8,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": true,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 14,
+                "name": "PSU_DO7DI12",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 25,
+                "selectInstTime": 3,
+                "autoInstTime": 8,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 15,
+                "name": "PSU_BCA Блок питания с резервированием",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 3,
+                "orderIndex": 0,
+                "manualInstTime": 240,
+                "selectInstTime": null,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 90,
+                "name": "PSU_DO10 ДГР 2к",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 4,
+                "orderIndex": 0,
+                "manualInstTime": 40,
+                "selectInstTime": 3,
+                "autoInstTime": 8,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": true,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 91,
+                "name": "PSU_DO10 ДГР 4к",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 5,
+                "orderIndex": 0,
+                "manualInstTime": 40,
+                "selectInstTime": 3,
+                "autoInstTime": 8,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": true,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 155,
+                "name": "PSUDO7DI12 ЗБР (DI1 ~110В, DI2 ~220В)",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 174,
+                "name": "PSUDO7DI12 ЗБР (DI1 =220В, DI2 ~110В)",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 176,
+                "name": "PSUDO7DI12 ЗБР (DI1 ~110В, DI2 ~110В)",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 172,
+                "name": "PSUDO7DI12 ЗБР (DI1 ~220В, DI2 ~220В)",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 173,
+                "name": "PSUDO7DI12 ЗБР (DI1 =220В, DI2 ~220В)",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 175,
+                "name": "PSUDO7DI12 ЗБР (DI1 ~220В, DI2 ~110В)",
+                "subCategory": {
+                    "id": 1,
+                    "name": "Блок питания",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            }
+        ]
+    },
+    {
+        "id": 2,
+        "name": "Блок процессора 110 кВ",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 191,
+                "name": "CONV_USB-C_USB-A_1RS_4RJ45",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 25,
+                "name": "CONV_2RS_2RJ",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 26,
+                "name": "CONV_2RS_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 27,
+                "name": "CONV_2RS_4RJ",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 3,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 28,
+                "name": "CONV_2RS_4SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 4,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 56,
+                "name": "CONV_2C3794-2SFP50Mb_1RS-PPS_2RJ_2SFP (только PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 10,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 57,
+                "name": "CONV_2C3794-2SFP50Mb_1RS-PPS_4SFP (только PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 11,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 92,
+                "name": "CONV_1C3794-2SFP50Mb_1RS_2RJ_2SFP (RS485, PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 12,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 93,
+                "name": "CONV_1C3794-2SFP50Mb_1RS_4SFP (RS485, PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 13,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 58,
+                "name": "CONV_2RS_2RJ DFZ IO",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 20,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 59,
+                "name": "CONV_2RS_2RJ_2SFP DFZ IO",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 21,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 60,
+                "name": "CONV_2RS_4SFP DFZ IO",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 22,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 63,
+                "name": "CONV_2ST_2RJ_2SFP DFZ IO",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 23,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 66,
+                "name": "CONV_MBRSO_2RJ (Последовательные порты со сниженной скоростью)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 30,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 67,
+                "name": "CONV_MBRSO_2RJ_2SFP (Последовательные порты со сниженной скоростью)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 31,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 68,
+                "name": "CONV_MBRSO_2RJ_2SFP DFZ IO (Последовательные порты со сниженной скоростью)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 32,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 69,
+                "name": "CONV_MBRSO_4RJ (Последовательные порты со сниженной скоростью)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 33,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 54,
+                "name": "CONV_1C3794_1RS_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 40,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 55,
+                "name": "CONV_1C3794_1RS_4SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 41,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 65,
+                "name": "CONV_2C3794_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 42,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 53,
+                "name": "CONV_1ST_1RS_2RJ",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 50,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 61,
+                "name": "CONV_2ST_2RJ",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 51,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 62,
+                "name": "CONV_2ST_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 52,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 64,
+                "name": "CONV_2ST_4SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 53,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 94,
+                "name": "CONV_1ST_1RS_4SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 54,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 52,
+                "name": "CONV_USB-miniB_USB-A_1RS_2RJ",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 60,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 51,
+                "name": "CONV_USB-miniB_USB-A_1RS_4SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 61,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 70,
+                "name": "CONV_USB-miniB_USB-A_1RS_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 62,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 72,
+                "name": "CONV_USB-miniB_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 63,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 71,
+                "name": "CONV_USB-C_USB-A_1RS_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 64,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 166,
+                "name": "CONV_USB-C_USB-A_1RS_4SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 64,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 73,
+                "name": "CONV_USB-C_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 65,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 3,
+                "autoInstTime": 15,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 185,
+                "name": "CONV_2C3794-2SFP100Mb_1RS-PPS_4SFP (только PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 186,
+                "name": "CONV_1C3794-2SFP100Mb_1RS_2RJ_2SFP (RS485, PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 187,
+                "name": "CONV_1C3794-2SFP100Mb_1RS_4SFP (RS485, PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 156,
+                "name": "CONV_1ST_1RS_2RJ_2SFP",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 193,
+                "name": "CONV_USB-C_USB-A_1RS_2RJ45",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 184,
+                "name": "CONV_2C3794-2SFP100Mb_1RS-PPS_2RJ_2SFP (только PPS)",
+                "subCategory": {
+                    "id": 2,
+                    "name": "Блок процессора 110 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            }
+        ]
+    },
+    {
+        "id": 3,
+        "name": "Лицевая плата",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 189,
+                "name": "28HP_DI (110 кВ)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 190,
+                "name": "FPLED32X6 (Блок светодиодной индикации)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 188,
+                "name": "28HP_AI (6-35 кВ)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 29,
+                "name": "FP28 (Лицевой блок для габарита 28)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 30,
+                "selectInstTime": 0,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 30,
+                "name": "FPU42-84 (Лицевой блок для габаритов 42, 63, 84)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 60,
+                "selectInstTime": 0,
+                "autoInstTime": 4,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 31,
+                "name": "FPTFT7 (Блок 7-дюймового экрана)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 3,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 6,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 37,
+                "name": "FPM (Блок USB для 7 дюймового экрана)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 4,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 0,
+                "autoInstTime": 4,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 38,
+                "name": "FPLED32X2 (Блок светодиодной индикации)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 5,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 39,
+                "name": "FPLED32X4 (Блок светодиодной индикации)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 6,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 9,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 76,
+                "name": "FPLED20X2 БАВР (Блок светодиодной индикации с мнемосхемой БАВР)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 7,
+                "orderIndex": 0,
+                "manualInstTime": 450,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 40,
+                "name": "RUFP (Блок выносной лицевой панели)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 15,
+                "orderIndex": 0,
+                "manualInstTime": 240,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 41,
+                "name": "RUFP БАВР (Блок выносной лицевой панели БАВР)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 16,
+                "orderIndex": 0,
+                "manualInstTime": 240,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 32,
+                "name": "DB14 (Блок шины)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 20,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 3,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 33,
+                "name": "DB28 (Блок шины)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 21,
+                "orderIndex": 0,
+                "manualInstTime": 20,
+                "selectInstTime": 5,
+                "autoInstTime": 4,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 34,
+                "name": "DB42 (Блок шины)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 22,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 5,
+                "autoInstTime": 4,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 35,
+                "name": "DB63 (Блок шины)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 23,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 6,
+                "autoInstTime": 4,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 36,
+                "name": "DB84 (Блок шины)",
+                "subCategory": {
+                    "id": 3,
+                    "name": "Лицевая плата",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 24,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 8,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 4,
+        "name": "Блок дискретных входов",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 13,
+                "name": "DI32_Lite",
+                "subCategory": {
+                    "id": 4,
+                    "name": "Блок дискретных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 2,
+                "manualInstTime": 40,
+                "selectInstTime": 3,
+                "autoInstTime": 12,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 16,
+                "name": "DI32_Medium",
+                "subCategory": {
+                    "id": 4,
+                    "name": "Блок дискретных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 2,
+                "orderIndex": 2,
+                "manualInstTime": 40,
+                "selectInstTime": 3,
+                "autoInstTime": 12,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 17,
+                "name": "DI32_Full",
+                "subCategory": {
+                    "id": 4,
+                    "name": "Блок дискретных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 3,
+                "orderIndex": 2,
+                "manualInstTime": 40,
+                "selectInstTime": 3,
+                "autoInstTime": 12,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 5,
+        "name": "Блок дискретных выходов",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 18,
+                "name": "DO16",
+                "subCategory": {
+                    "id": 5,
+                    "name": "Блок дискретных выходов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 60,
+                "selectInstTime": 4,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 6,
+        "name": "Блок аналоговых входов",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 19,
+                "name": "AI8 (Аналоговый блок 8 каналов)",
+                "subCategory": {
+                    "id": 6,
+                    "name": "Блок аналоговых входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 1,
+                "orderIndex": 1,
+                "manualInstTime": 5,
+                "selectInstTime": 3,
+                "autoInstTime": 4,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 20,
+                "name": "AI14 (Аналоговый блок на 8 токовых каналов и 6 каналов напряжения)",
+                "subCategory": {
+                    "id": 6,
+                    "name": "Блок аналоговых входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 14,
+                "sortDipName": 2,
+                "orderIndex": 1,
+                "manualInstTime": 15,
+                "selectInstTime": 3,
+                "autoInstTime": 8,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 42,
+                "name": "HFAIN 3к (Высокочастотный блок аналоговых входов)",
+                "subCategory": {
+                    "id": 6,
+                    "name": "Блок аналоговых входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 3,
+                "orderIndex": 1,
+                "manualInstTime": 15,
+                "selectInstTime": 3,
+                "autoInstTime": 10,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 43,
+                "name": "HFAIN 6к (Высокочастотный блок аналоговых входов)",
+                "subCategory": {
+                    "id": 6,
+                    "name": "Блок аналоговых входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 4,
+                "orderIndex": 1,
+                "manualInstTime": 15,
+                "selectInstTime": 3,
+                "autoInstTime": 10,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 7,
+        "name": "Блок миллиамперных входов",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 22,
+                "name": "MA8 (Миллиамперный блок на 8 каналов)",
+                "subCategory": {
+                    "id": 7,
+                    "name": "Блок миллиамперных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 1,
+                "orderIndex": 3,
+                "manualInstTime": 15,
+                "selectInstTime": 3,
+                "autoInstTime": 8,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 182,
+                "name": "MA12 (Миллиамперный блок на 12 каналов)",
+                "subCategory": {
+                    "id": 7,
+                    "name": "Блок миллиамперных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 12,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 44,
+                "name": "MAC",
+                "subCategory": {
+                    "id": 7,
+                    "name": "Блок миллиамперных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 4,
+                "sortDipName": 2,
+                "orderIndex": 3,
+                "manualInstTime": 20,
+                "selectInstTime": 3,
+                "autoInstTime": 10,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 45,
+                "name": "MAC BCA",
+                "subCategory": {
+                    "id": 7,
+                    "name": "Блок миллиамперных входов",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 3,
+                "orderIndex": 3,
+                "manualInstTime": 25,
+                "selectInstTime": 3,
+                "autoInstTime": 12,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 13,
+        "name": "Пусто",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": []
+    },
+    {
+        "id": 14,
+        "name": "Блок процессора 6-35 кВ",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 194,
+                "name": "CONLT_1ST_1RS_2SFP_4I_0U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 46,
+                "name": "CONLT_2RS_2RJ_4I_0U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 0,
+                "autoInstTime": 11,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 47,
+                "name": "CONLT_2RS_2RJ_3I_1U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 0,
+                "autoInstTime": 11,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 181,
+                "name": "CONLT_2RS_2SC_3I_1U2U2U (ЗБР)",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 151,
+                "name": "CONLT_2RS_2RJ_3I_1U2U2U (ЗБР)",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 0,
+                "autoInstTime": 11,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 50,
+                "name": "CONLT_2RS_2RJ_4I_0U2U2U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 3,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 0,
+                "autoInstTime": 11,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 48,
+                "name": "CONLT_2RS_2SC_4I_0U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 5,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 0,
+                "autoInstTime": 11,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 49,
+                "name": "CONLT_2RS_2SC_3I_1U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 6,
+                "orderIndex": 0,
+                "manualInstTime": 45,
+                "selectInstTime": 0,
+                "autoInstTime": 11,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 196,
+                "name": "CONLT_USB-C_USB-A_1RS_2RJ_4I_0U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 192,
+                "name": "CONLT_2ST_2SFP_4I_0U3U1U",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 195,
+                "name": "CONLT_2RS_2SFP_3I_1U2U2U (ЗБР)",
+                "subCategory": {
+                    "id": 14,
+                    "name": "Блок процессора 6-35 кВ",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 15,
+        "name": "Блок комбинированный",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 183,
+                "name": "FO3DO5DI12",
+                "subCategory": {
+                    "id": 15,
+                    "name": "Блок комбинированный",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 23,
+                "name": "DO7DI12",
+                "subCategory": {
+                    "id": 15,
+                    "name": "Блок комбинированный",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 25,
+                "selectInstTime": 3,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 24,
+                "name": "DO8DI12",
+                "subCategory": {
+                    "id": 15,
+                    "name": "Блок комбинированный",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 25,
+                "selectInstTime": 3,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 74,
+                "name": "APU 3к (Блок ЗДЗ с 3 каналами ВОД)",
+                "subCategory": {
+                    "id": 15,
+                    "name": "Блок комбинированный",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 3,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 2,
+                "autoInstTime": 9,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 75,
+                "name": "APU 4к (Блок ЗДЗ с 4 каналами ВОД)",
+                "subCategory": {
+                    "id": 15,
+                    "name": "Блок комбинированный",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 4,
+                "orderIndex": 0,
+                "manualInstTime": 50,
+                "selectInstTime": 2,
+                "autoInstTime": 9,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 16,
+        "name": "RACON",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 198,
+                "name": "RAAIN8 (аналоговый блок)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 200,
+                "name": "RADO4DI6 (Дискретные входы-выхода 6вх, 4 вых)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": true
+            },
+            {
+                "id": 197,
+                "name": "RACON_2RS_2RJ_FP (с лицевым блоком)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 199,
+                "name": "RAFP (Блок индикации RACON)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 0,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 77,
+                "name": "RACON_USB-C_2RJ",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 78,
+                "name": "RACON_USB-C_2RJ_APU (Процессор для конфигурации ЗДЗ )",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": 7,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 79,
+                "name": "RADO4DI5 (комбинированная)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 5,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 80,
+                "name": "RAAPU (блок ЗДЗ)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 6,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 81,
+                "name": "RAMA 2Ch-25мА 1Ch-60V (миллиамперная)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 3,
+                "sortDipName": 10,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 82,
+                "name": "RAMA 3Ch-160V (миллиамперная)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 3,
+                "sortDipName": 11,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 83,
+                "name": "RAMA 3Ch-20mA (миллиамперная)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 3,
+                "sortDipName": 12,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 84,
+                "name": "RAMA 6Ch-160V (миллиамперная)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 6,
+                "sortDipName": 13,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 85,
+                "name": "RAMA 6Ch-20mA (миллиамперная)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 6,
+                "sortDipName": 14,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 86,
+                "name": "RAAIN5 (Аналоговая 5 каналов, 4 токовых + 1 напряжения)",
+                "subCategory": {
+                    "id": 16,
+                    "name": "RACON",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 5,
+                "sortDipName": 20,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 17,
+        "name": "205 терминал",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 87,
+                "name": "Блок с питанием от токовых цепей",
+                "subCategory": {
+                    "id": 17,
+                    "name": "205 терминал",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 280,
+                "selectInstTime": 0,
+                "autoInstTime": 19,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 88,
+                "name": "Блок без питания от токовых цепей",
+                "subCategory": {
+                    "id": 17,
+                    "name": "205 терминал",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 8,
+                "sortDipName": 2,
+                "orderIndex": 0,
+                "manualInstTime": 280,
+                "selectInstTime": 0,
+                "autoInstTime": 19,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 89,
+                "name": "Блок дешунтирования",
+                "subCategory": {
+                    "id": 17,
+                    "name": "205 терминал",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 5,
+                "orderIndex": 0,
+                "manualInstTime": null,
+                "selectInstTime": null,
+                "autoInstTime": null,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 18,
+        "name": "Фидерный терминал",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 108,
+                "name": "085",
+                "subCategory": {
+                    "id": 18,
+                    "name": "Фидерный терминал",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 2,
+                "sortDipName": 1,
+                "orderIndex": 1,
+                "manualInstTime": 20,
+                "selectInstTime": null,
+                "autoInstTime": 5,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 135,
+                "name": "085.U",
+                "subCategory": {
+                    "id": 18,
+                    "name": "Фидерный терминал",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 3,
+                "sortDipName": 3,
+                "orderIndex": 0,
+                "manualInstTime": 20,
+                "selectInstTime": 0,
+                "autoInstTime": 5,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 133,
+                "name": "085.I",
+                "subCategory": {
+                    "id": 18,
+                    "name": "Фидерный терминал",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 3,
+                "sortDipName": 85,
+                "orderIndex": 0,
+                "manualInstTime": 20,
+                "selectInstTime": 0,
+                "autoInstTime": 5,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 20,
+        "name": "Блок индикации щитовой",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 137,
+                "name": "БИЩ-1Н, Uвх – переменного напряжения (0-500В), 50Гц",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 139,
+                "name": "БИЩ-1Н, Uвх – постоянного напряжения (0-1000В)",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 141,
+                "name": "БИЩ-1Т, Iвх – постоянного тока (-100 .. +100А), шунт 75ШИСВ 100А 75мВ",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 142,
+                "name": "БИЩ-1Т, Iвх – постоянного тока (0 .. 1А)",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 138,
+                "name": "БИЩ-1Н, Uвх - постоянного напряжения (0-700В)",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 140,
+                "name": "БИЩ-1Т, Iвх – постоянного тока (-60 .. +60А), шунт 75ШИСВ 60А 75мВ",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 143,
+                "name": "БИЩ-1Л Индикатор щитовой цифровой",
+                "subCategory": {
+                    "id": 20,
+                    "name": "Блок индикации щитовой",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 21,
+        "name": "Антенна",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 149,
+                "name": "Антенна",
+                "subCategory": {
+                    "id": 21,
+                    "name": "Антенна",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 22,
+        "name": "Сетевой фильтр",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 150,
+                "name": "Сетевой фильтр",
+                "subCategory": {
+                    "id": 22,
+                    "name": "Сетевой фильтр",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 100,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 24,
+        "name": "Блок наложения",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 160,
+                "name": "Блок наложения ДГР (060)",
+                "subCategory": {
+                    "id": 24,
+                    "name": "Блок наложения",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 60,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            },
+            {
+                "id": 163,
+                "name": "Блок наложения ОПФ (080)",
+                "subCategory": {
+                    "id": 24,
+                    "name": "Блок наложения",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 80,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    },
+    {
+        "id": 25,
+        "name": "Контроль изоляции",
+        "category": {
+            "id": 1,
+            "name": "Блоки терминалов",
+            "prodOrder": 50,
+            "badMark": {
+                "id": 1,
+                "name": "Ok"
+            }
+        },
+        "dipNames": [
+            {
+                "id": 165,
+                "name": "Контроль изоляции",
+                "subCategory": {
+                    "id": 25,
+                    "name": "Контроль изоляции",
+                    "category": {
+                        "id": 1,
+                        "name": "Блоки терминалов",
+                        "prodOrder": 50,
+                        "badMark": {
+                            "id": 1,
+                            "name": "Ok"
+                        }
+                    },
+                    "badMark": {
+                        "id": 1,
+                        "name": "Ok"
+                    }
+                },
+                "analogCount": 0,
+                "sortDipName": 1,
+                "orderIndex": 0,
+                "manualInstTime": 0,
+                "selectInstTime": 0,
+                "autoInstTime": 0,
+                "badMark": {
+                    "id": 1,
+                    "name": "Ok"
+                },
+                "supplyVoltage": false,
+                "digitalInputVoltage": false
+            }
+        ]
+    }
+]

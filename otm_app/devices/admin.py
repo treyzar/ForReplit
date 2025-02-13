@@ -335,4 +335,8 @@ class TerminalParameterAdmin(admin.ModelAdmin):
                      'parameter_value__value', )
 
 
-
+@admin.register(DeviceComponent)
+class DeviceComponentAdmin(admin.ModelAdmin):
+    list_display = ('produx_id', 'component_name', 'component_type', 'is_active', 'additional_data', )
+    list_filter = ('component_type', )
+    ordering = ('id',)

@@ -636,33 +636,33 @@ $(document).ready(function () {
     
     
     // Таблица шкафов
-    let cabinetsTableInitialized = false;
-    $('#cabinetsTableCollapse').on('shown.bs.collapse', function () {
-        if (!cabinetsTableInitialized) {
-            let cabinet_table = $('#cabinets_table').DataTable({
-                processing: false,
-                initComplete: function (settings, json) {
-                    // Плавно отображаем таблицу
-                    $('#cabinets_table').css('opacity', '1');
-                },
-                language: {
-                    url: '{% static "json/datatables_ru.json" %}',
-                },
-                searching: true,
-                paging: true,
-                ordering: true,
-                info: true,
-                autoWidth: false,
-                responsive: true,
-                
-            })
-            cabinetsTableInitialized = true; // предотвращаем повторную инициализацию
-            
-            // Принудительно пересчитываем размеры столбцов
-            cabinetsTable.columns.adjust().draw();
-        } else {
-            // Если таблица уже инициализирована, просто пересчитываем размеры при каждом открытии
-            $('#cabinets_table').DataTable().columns.adjust().draw();
-        }
-    });
+    // let cabinetsTableInitialized = false;
+    // $('#cabinetsTableCollapse').on('shown.bs.collapse', function () {
+    //     if (!cabinetsTableInitialized) {
+    //         let cabinet_table = $('#cabinets_table').DataTable({
+    //             processing: false,
+    //             initComplete: function (settings, json) {
+    //                 // Плавно отображаем таблицу
+    //                 $('#cabinets_table').css('opacity', '1');
+    //             },
+    //             language: {
+    //                 url: '{% static "json/datatables_ru.json" %}',
+    //             },
+    //             searching: true,
+    //             paging: true,
+    //             ordering: true,
+    //             info: true,
+    //             autoWidth: false,
+    //             responsive: true,
+    //
+    //         })
+    //         cabinetsTableInitialized = true; // предотвращаем повторную инициализацию
+    //
+    //         // Принудительно пересчитываем размеры столбцов
+    //         cabinetsTable.columns.adjust().draw();
+    //     } else {
+    //         // Если таблица уже инициализирована, просто пересчитываем размеры при каждом открытии
+    //         $('#cabinets_table').DataTable().columns.adjust().draw();
+    //     }
+    // });
 });
