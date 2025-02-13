@@ -1,7 +1,7 @@
 ---
 # tasks file for celery
 
-- name: ��������� ������������ ��� Celery
+- name: Установка зависимостей для Celery
   ansible.builtin.pip:
     name:
       - celery
@@ -9,20 +9,18 @@
     virtualenv: "{{ celery_venv_path }}"
     virtualenv_command: /usr/bin/python3 -m venv
 
-- name: �������� systemd-������� ��� Celery
+- name: Создание systemd-сервиса для Celery
+  become: yes
   ansible.builtin.template:
     src: celery.service.j2
     dest: "/etc/systemd/system/celery.service"
-    owner: root
-    group: root
-    mode: "0644"
   notify: Restart Celery
 
-- name: ���������� ������������ systemd
+- name: Обновление конфигурации systemd
   ansible.builtin.systemd:
     daemon_reload: yes
 
-- name: ��������� � ������ Celery
+- name: Включение и запуск Celery
   ansible.builtin.service:
     name: celery
     enabled: yes

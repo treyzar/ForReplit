@@ -1,20 +1,20 @@
 ---
 # tasks file for rabbitmq
 
-- name: ��������� ����������� ������������
+- name: Установка необходимых зависимостей
   ansible.builtin.apt:
     name:
       - rabbitmq-server
     state: present
     update_cache: yes
 
-- name: ��������� � ������ ������ RabbitMQ
+- name: Включение и запуск службы RabbitMQ
   ansible.builtin.service:
     name: rabbitmq-server
     enabled: yes
     state: started
 
-- name: �������� ������������ RabbitMQ
+- name: Создание пользователя RabbitMQ
   ansible.builtin.command: >
     rabbitmqctl add_user {{ rabbitmq_user }} {{ rabbitmq_password }}
   args:
@@ -22,21 +22,21 @@
   register: create_user
   changed_when: create_user.rc == 0
 
-- name: ������� � �������� ������������
+- name: Отметка о создании пользователя
   ansible.builtin.file:
     path: "/var/lib/rabbitmq/.rabbitmq_user_created"
     state: touch
   when: create_user.rc == 0
 
-- name: ���������� ������������ ���������������
+- name: Назначение пользователя администратором
   ansible.builtin.command: >
     rabbitmqctl set_user_tags {{ rabbitmq_user }} administrator
 
-- name: ������ ���� ���������� ������������
+- name: Выдача всех разрешений пользователю
   ansible.builtin.command: >
     rabbitmqctl set_permissions -p / {{ rabbitmq_user }} ".*" ".*" ".*"
 
-- name: ���������� RabbitMQ ��� ���������� ��������
+- name: Перезапуск RabbitMQ для применения настроек
   ansible.builtin.service:
     name: rabbitmq-server
     state: restarted
