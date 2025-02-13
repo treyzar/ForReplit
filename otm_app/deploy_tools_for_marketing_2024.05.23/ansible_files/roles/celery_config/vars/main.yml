@@ -1,5 +1,5 @@
 ---
-# vars file for celery_config
+# vars file for celery
 
 celery_user: "marketing"
 celery_venv_path: "/home/marketing/sites/marketing/venv"

@@ -1,4 +1,5 @@
 ---
+
 - hosts: all
   remote_user: vsa
   become: yes

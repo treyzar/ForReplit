@@ -1,5 +1,5 @@
 ---
-# handlers file for celery_config
+# handlers file for celery
 
 - name: Restart Celery
   ansible.builtin.service:
