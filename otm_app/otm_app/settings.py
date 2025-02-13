@@ -122,10 +122,13 @@ INSTALLED_APPS = [
     'crispy_forms',
     'crispy_bootstrap5',
     'rest_framework',
+    'django_celery_beat',
+
     'devices',
     'users',
     'otm_app',
     'main',
+
     'rest_framework_datatables',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -428,3 +431,30 @@ CACHES = {
         "LOCATION": "redis://127.0.0.1:6379/1",
     },
 }
+
+
+# Celery
+# URL брокера сообщений: в данном случае используем RabbitMQ
+CELERY_BROKER_URL = env('CELERY_BROKER_URL')
+
+# Опционально: результат выполнения задач (если требуется хранить)
+CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND')
+
+# Пример: отключение экспорта конфигурации в логи (можно настроить по необходимости)
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_ACCEPT_CONTENT = ['json']
+
+# Настройка периодических задач через Celery Beat:
+from celery.schedules import crontab
+
+# Настройка периодических задач без библиотеки django-celery-beat
+# CELERY_BEAT_SCHEDULE = {
+#     'import_components': {
+#         'task': 'devices.tasks.import_components',  # путь к вашей задаче
+#         'schedule': crontab(minute='*/5'),  # запуск каждые 5 минут
+#     },
+# }
+
+# Настройка периодических задач с библиотекой django-celery-beat (в админке)
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'

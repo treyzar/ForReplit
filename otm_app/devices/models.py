@@ -1,3 +1,5 @@
+from tabnanny import verbose
+
 from django.db import models
 from datetime import datetime
 from users.models import User
@@ -514,21 +516,10 @@ class TerminalParameter(models.Model):
 
 class DeviceComponent(models.Model):
     """Модель компонентов терминала (универсальная)"""
-    BLOCK_TYPES = [
-        ("PowerSupply", "Блок питания"),
-        ("ProcessorBlock", "Блок процессора"),
-        ("DiscreteInputsBlock", "Блок дискретных входов"),
-        ("DiscreteOutputsBlock", "Блок дискретных выходов"),
-        ("AnalogInputsBlock", "Блок аналоговых входов"),
-        ("CombinedBlock", "Блок комбинированный"),
-        ("MilliampereInputsBlock", "Блок миллиамперных входов"),
-        ("Bus", "Шина"),
-        ("FrontPanel", "Лицевая плата"),
-        ("FrontCover", "Лицевая плёнка"),
-        ("Enclosure", "Корпус"),
-    ]
+    BLOCK_TYPES = []
 
-    component_name = models.CharField(max_length=500, unique=True, verbose_name='Наименование компонента')
+    produx_id = models.IntegerField(default=0, verbose_name='Идентификатор в БД ProdUX')
+    component_name = models.CharField(max_length=500, verbose_name='Наименование компонента')
     component_type = models.CharField(max_length=150, choices=BLOCK_TYPES, verbose_name='Тип компонента')
     is_active = models.BooleanField(default=True, verbose_name='Статус')
     additional_data = models.JSONField(blank=True, null=True, verbose_name='Дополнительные данные')
