@@ -16,6 +16,13 @@
     dest: "/etc/systemd/system/celery.service"
   notify: Restart Celery
 
+- name: Создание systemd-сервиса для Celery-beat
+  become: yes
+  ansible.builtin.template:
+    src: celery.service.j2
+    dest: "/etc/systemd/system/celery-beat.service"
+  notify: Restart Celery
+
 - name: Обновление конфигурации systemd
   ansible.builtin.systemd:
     daemon_reload: yes
@@ -23,5 +30,11 @@
 - name: Включение и запуск Celery
   ansible.builtin.service:
     name: celery
+    enabled: yes
+    state: started
+
+- name: Включение и запуск Celery-beat
+  ansible.builtin.service:
+    name: celery-beat
     enabled: yes
     state: started
