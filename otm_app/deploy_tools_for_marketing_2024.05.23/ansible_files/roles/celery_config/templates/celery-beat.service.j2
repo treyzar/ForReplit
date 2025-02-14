@@ -1,0 +1,13 @@
+[Unit]
+Description=Celery Beat Service
+After=network.target rabbitmq-server.service
+
+[Service]
+User=marketing
+Group=marketing
+WorkingDirectory=/home/marketing/sites/marketing
+ExecStart=/home/marketing/sites/marketing/venv/bin/celery -A otm_app beat --loglevel=info
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
