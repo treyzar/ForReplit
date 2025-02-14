@@ -19,9 +19,9 @@
 - name: Создание systemd-сервиса для Celery-beat
   become: yes
   ansible.builtin.template:
-    src: celery.service.j2
+    src: celery-beat.service.j2
     dest: "/etc/systemd/system/celery-beat.service"
-  notify: Restart Celery
+  notify: Restart Celery-beat
 
 - name: Обновление конфигурации systemd
   ansible.builtin.systemd:

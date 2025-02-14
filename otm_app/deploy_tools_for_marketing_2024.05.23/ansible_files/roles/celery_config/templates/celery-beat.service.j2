@@ -3,11 +3,14 @@ Description=Celery Beat Service
 After=network.target rabbitmq-server.service
 
 [Service]
-User=marketing
-Group=marketing
-WorkingDirectory=/home/marketing/sites/marketing
-ExecStart=/home/marketing/sites/marketing/venv/bin/celery -A otm_app beat --loglevel=info
+Type=simple
+User={{ celery_user }}
+Group={{ celery_user }}
+WorkingDirectory={{ celery_project_path }}
+ExecStart={{ celery_venv_path }}/bin/celery -A otm_app beat --loglevel=info
 Restart=always
+KillMode=process
+KillSignal=SIGTERM
 
 [Install]
 WantedBy=multi-user.target
