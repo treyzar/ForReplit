@@ -5,3 +5,8 @@
   ansible.builtin.service:
     name: celery
     state: restarted
+
+- name: Restart Celery-beat
+  ansible.builtin.service:
+    name: celery-beat
+    state: restarted

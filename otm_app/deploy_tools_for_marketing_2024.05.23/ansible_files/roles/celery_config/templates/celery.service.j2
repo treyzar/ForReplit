@@ -3,13 +3,14 @@ Description=Celery Service
 After=network.target rabbitmq-server.service
 
 [Service]
-Type=forking
+Type=simple
 User={{ celery_user }}
 Group={{ celery_user }}
 WorkingDirectory={{ celery_project_path }}
-ExecStart={{ celery_venv_path }}/bin/celery -A otm_app worker --loglevel=info --detach
-ExecStop={{ celery_venv_path }}/bin/celery -A otm_app control shutdown
+ExecStart={{ celery_venv_path }}/bin/celery -A otm_app worker --loglevel=info
 Restart=always
+KillMode=process
+KillSignal=SIGTERM
 
 [Install]
 WantedBy=multi-user.target
