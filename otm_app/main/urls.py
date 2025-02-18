@@ -55,10 +55,6 @@ urlpatterns = [
     path('orders/check_work', views.check_work, name='check_work'),
     path('orders/add_work', views.add_work, name='add_work'),
 
-    path('orders/get_contacts', views.get_contacts, name='get_contacts'),
-    path('order/<int:order_number>/get_contacts', views.get_contacts, name='get_order_contacts'),
-    path('orders/add_contact', views.add_contact, name='add_contact'),
-
     path('orders/get_intermediary', views.get_intermediary, name='get_intermediary'),
     path('order/<int:order_number>/get_intermediary', views.get_intermediary, name='get_order_intermediary'),
     path('orders/check_intermediary', views.check_intermediary, name='check_intermediary'),
@@ -166,6 +162,8 @@ urlpatterns = [
     path('get-pq/<int:pq_id>/', views.get_pq_dir, name='get_pq'),
     path('edit-pq/', views.edit_pq, name='edit_pq'),
     path('add-pq-directory/', views.add_pq_directory, name='add_pq_directory'),
+
+    path('add_contact/', views.add_contact, name='add_contact'),
 
     path('faq', views.faq, name='faq'),
     path('about', views.about, name='about'),

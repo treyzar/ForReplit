@@ -123,6 +123,7 @@ INSTALLED_APPS = [
     'crispy_bootstrap5',
     'rest_framework',
     'django_celery_beat',
+    'treebeard',
 
     'devices',
     'users',

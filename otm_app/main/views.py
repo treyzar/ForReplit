@@ -441,57 +441,6 @@ def add_work(request):
 
 
 @require_GET
-def get_contacts(request, order_number=None):
-    if order_number is not None:
-        if 'q' in request.GET:
-            q = request.GET.get('q')
-            data = Contact.objects.all().filter(name__icontains=q).values('id', 'name', 'post', 'country', 'city',
-                                                                          'company', 'email', 'phone')
-            json_data = list(data)
-            return JsonResponse(json_data, safe=False)
-        else:
-            return JsonResponse([], safe=False)
-    else:
-        if 'q' in request.GET:
-            q = request.GET.get('q')
-            data = Contact.objects.all().filter(name__icontains=q).values('id', 'name', 'post', 'country', 'city',
-                                                                          'company', 'email', 'phone')
-            json_data = list(data)
-            return JsonResponse(json_data, safe=False)
-        else:
-            return JsonResponse([], safe=False)
-
-
-@require_POST
-def add_contact(request):
-    new_contact_name = request.POST.get('name')
-    new_contact_post = request.POST.get('post')
-    new_contact_country = request.POST.get('country')
-    new_contact_city = request.POST.get('city')
-    new_contact_company = request.POST.get('company')
-    new_contact_email = request.POST.get('email')
-    new_contact_phone = request.POST.get('phone')
-    if new_contact_name or new_contact_post or new_contact_country or new_contact_city or new_contact_company \
-            or new_contact_email or new_contact_phone:
-        contact = Contact.objects.create(name=new_contact_name, post=new_contact_post, country=new_contact_country,
-                                         city=new_contact_city, company=new_contact_company, email=new_contact_email,
-                                         phone=new_contact_phone)
-        data = {
-            'id': contact.id,
-            'name': contact.name,
-            'post': contact.post,
-            'country': contact.country,
-            'city': contact.city,
-            'company': contact.company,
-            'email': contact.email,
-            'phone': contact.phone,
-        }
-        return JsonResponse(data)
-    else:
-        return JsonResponse({'error': 'Invalid contact data'}, status=400)
-
-
-@require_GET
 def get_intermediary(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -2536,18 +2485,28 @@ def delete_multiple_pqs(request):
 
 def get_pq_dir(request, pq_id):
     pq = get_object_or_404(PQ, id=pq_id)
+    # Получаем связанные контакты через обратное отношение (default: contact_set)
+    contacts = list(pq.contact_set.all().values_list('id', flat=True))
     return JsonResponse({
         'id': pq.id,
         'pq': pq.pq,
+        'contacts': contacts,
     })
 
 
 @require_POST
 def edit_pq(request):
     pq_id = request.POST.get('id')
-    pq = get_object_or_404(Intermediary, id=pq_id)
+    pq = get_object_or_404(PQ, id=pq_id)
     try:
         pq.pq = request.POST.get('pq')
+
+        # Получаем список ID выбранных контактов (если они есть)
+        contacts_ids = request.POST.getlist('contacts[]')
+        if contacts_ids:
+            contacts = Contact.objects.filter(id__in=contacts_ids)
+            pq.contact_set.add(*contacts)
+
         pq.save()
         return JsonResponse({'success': True})
     except Exception as e:
@@ -2561,9 +2520,57 @@ def add_pq_directory(request):
 
         pq = PQ.objects.create(pq=pq_name)
 
+        # Получаем список ID выбранных контактов (если они есть)
+        contacts_ids = request.POST.getlist('contacts[]')
+        if contacts_ids:
+            contacts = Contact.objects.filter(id__in=contacts_ids)
+            pq.contact_set.add(*contacts)
+
         return JsonResponse({'success': True})
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+def add_contact(request):
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        post = request.POST.get('post', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        email = request.POST.get('email', '').strip()
+        # company = request.POST.get('company', '').strip()
+        pq_id = request.POST.get('pq_id')
+
+        if not name:
+            return JsonResponse({'success': False, 'error': 'ФИО обязательно'})
+
+        # Создаём новый контакт
+        contact = Contact.objects.create(
+            name=name,
+            post=post,
+            phone=phone,
+            email=email,
+            # company=company
+        )
+
+        # Привязываем контакт к PQ, если указан
+        if pq_id:
+            pq = get_object_or_404(PQ, id=pq_id)
+            contact.pqs.add(pq)
+
+        return JsonResponse({
+            'success': True,
+            'contact': {
+                'id': contact.id,
+                'name': contact.name,
+                'post': contact.post or '—',
+                'phone': contact.phone or '—',
+                'email': contact.email or '—',
+                # 'company': contact.company or '—'
+            }
+        })
+
+    return JsonResponse({'success': False, 'error': 'Некорректный запрос'}, status=400)
 
 
 def products(request):
