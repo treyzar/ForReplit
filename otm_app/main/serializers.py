@@ -17,7 +17,7 @@ class CustomerSerializer(serializers.ModelSerializer):
         fields = ['id', 'customer', 'country']
 
     def get_country(self, obj):
-        # Возвращаем название страны или пустую строку, если страна не указана
+        # Р’РѕР·РІСЂР°С‰Р°РµРј РЅР°Р·РІР°РЅРёРµ СЃС‚СЂР°РЅС‹ РёР»Рё РїСѓСЃС‚СѓСЋ СЃС‚СЂРѕРєСѓ, РµСЃР»Рё СЃС‚СЂР°РЅР° РЅРµ СѓРєР°Р·Р°РЅР°
         return obj.country.country if obj.country else ''
 
 
@@ -29,7 +29,7 @@ class AffiliateSerializer(serializers.ModelSerializer):
         fields = ['id','affiliate', 'customer']
 
     def get_customer(self, obj):
-        # Возвращаем название заказчика или пустую строку, если заказчик не указан
+        # Р’РѕР·РІСЂР°С‰Р°РµРј РЅР°Р·РІР°РЅРёРµ Р·Р°РєР°Р·С‡РёРєР° РёР»Рё РїСѓСЃС‚СѓСЋ СЃС‚СЂРѕРєСѓ, РµСЃР»Рё Р·Р°РєР°Р·С‡РёРє РЅРµ СѓРєР°Р·Р°РЅ
         return obj.customer.customer if obj.customer else ''
 
 
@@ -41,7 +41,7 @@ class DivisionSerializer(serializers.ModelSerializer):
         fields = ['id','division', 'affiliate']
 
     def get_affiliate(self, obj):
-        # Возвращаем название филиала или пустую строку, если филиал не указан
+        # Р’РѕР·РІСЂР°С‰Р°РµРј РЅР°Р·РІР°РЅРёРµ С„РёР»РёР°Р»Р° РёР»Рё РїСѓСЃС‚СѓСЋ СЃС‚СЂРѕРєСѓ, РµСЃР»Рё С„РёР»РёР°Р» РЅРµ СѓРєР°Р·Р°РЅ
         return obj.affiliate.affiliate if obj.affiliate else ''
 
 
@@ -53,7 +53,7 @@ class ObjectSerializer(serializers.ModelSerializer):
         fields = ['id','object', 'division']
 
     def get_division(self, obj):
-        # Возвращаем название отдела или пустую строку, если отдел не указан
+        # Р’РѕР·РІСЂР°С‰Р°РµРј РЅР°Р·РІР°РЅРёРµ РѕС‚РґРµР»Р° РёР»Рё РїСѓСЃС‚СѓСЋ СЃС‚СЂРѕРєСѓ, РµСЃР»Рё РѕС‚РґРµР» РЅРµ СѓРєР°Р·Р°РЅ
         return obj.division.division if obj.division else ''
 
 
@@ -76,9 +76,27 @@ class DesignerSerializer(serializers.ModelSerializer):
 
 
 class PQSerializer(serializers.ModelSerializer):
+    contacts = serializers.SerializerMethodField()
+
     class Meta:
         model = PQ
-        fields = '__all__'
+        fields = ['id', 'pq', 'contacts']
+
+    def get_contacts(self, obj):
+        contacts = obj.contact_set.all()
+        result = []
+        for contact in contacts:
+            formatted = (
+                '<div style="margin-bottom: 5px;">'
+                f'<div><strong>Р¤РРћ:</strong> {contact.name}</div>'
+                f'<div><strong>Р”РѕР»Р¶РЅРѕСЃС‚СЊ:</strong> {contact.post or "-"} </div>'
+                f'<div><strong>РќРѕРјРµСЂ С‚РµР»РµС„РѕРЅР°:</strong> {contact.phone or "-"} </div>'
+                f'<div><strong>Р­Р». РїРѕС‡С‚Р°:</strong> {contact.email or "-"} </div>'
+                '</div>'
+            )
+            result.append(formatted)
+        # РћР±СЉРµРґРёРЅСЏРµРј Р±Р»РѕРєРё РґР»СЏ РІСЃРµС… РєРѕРЅС‚Р°РєС‚РѕРІ
+        return " ".join(result)
 
 
 class TypeOfWorkSerializer(serializers.ModelSerializer):

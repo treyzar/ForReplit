@@ -7,13 +7,13 @@
     <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
         <div class="d-flex justify-content-between align-items-center border-bottom">
             <h2 class="pb-2">Участники запроса</h2>
-            <div>
-                <button id="addPQBtn" class="btn btn-primary btn-sm">Добавить
-                </button>
-                <button id="deleteSelectedPQBtn" class="btn btn-danger btn-sm" style="display: none;">Удалить выбранные
-                </button>
-            </div>
         </div>
+        
+        <button class="btn btn-primary btn-sm mx-2 mt-2" id="addPQBtn">
+            Добавить
+        </button>
+        <button id="deleteSelectedPQBtn" class="btn btn-danger btn-sm  mt-2" style="display: none;">Удалить выбранные
+        </button>
         <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
             <table id="pq_table" class="table table-striped table-hover"
                    style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
@@ -21,7 +21,8 @@
                 <tr>
                     <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallPQ"/></th>
                     <th style="width: 5%">id</th>
-                    <th style="width: 83%">Участник запроса</th>
+                    <th style="width: 35%">Участник запроса</th>
+                    <th style="width: 47%">Контакты</th>
                     <th style="width: 10%; text-align: center;"></th>
                 </tr>
                 </thead>
@@ -92,6 +93,26 @@
                             <label for="editPQName" class="form-label">Название участника запроса</label>
                             <input type="text" class="form-control" id="editPQName" name="pq" required>
                         </div>
+                        <div class="mb-3">
+                            <label for="editContactSelect" class="form-label">Привязать контактное лицо(а)</label>
+                            <div class="d-flex align-items-center">
+                                <select id="editContactSelect" name="contacts[]" class="form-control" multiple>
+                                    {% for contact in contacts %}
+                                        <option value="{{ contact.id }}"
+                                                data-post="{{ contact.post }}"
+                                                data-phone="{{ contact.phone }}"
+                                                data-email="{{ contact.email }}"
+                                                data-company="{{ contact.company }}">
+                                            {{ contact.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="button" id="editAddContactBtn" class="btn btn-outline-secondary ms-2"
+                                        title="Добавить контакт">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
                     </form>
                 </div>
                 <div class="modal-footer">
@@ -129,10 +150,6 @@
                             <label for="contactEmail" class="form-label">Эл. почта</label>
                             <input type="email" class="form-control" id="contactEmail" name="email">
                         </div>
-                        <div class="mb-3">
-                            <label for="contactCompany" class="form-label">Компания</label>
-                            <input type="text" class="form-control" id="contactCompany" name="company">
-                        </div>
                     </form>
                 </div>
                 <div class="modal-footer">
@@ -154,21 +171,82 @@
                 '<div><small><strong>Должность:</strong> ' + ($(option.element).data('post') || '-') + '</small></div>' +
                 '<div><small><strong>Номер телефона:</strong> ' + ($(option.element).data('phone') || '-') + '</small></div>' +
                 '<div><small><strong>Эл. почта:</strong> ' + ($(option.element).data('email') || '-') + '</small></div>' +
-                '<div><small><strong>Компания:</strong> ' + ($(option.element).data('company') || '-') + '</small></div>' +
                 '</div>'
             );
             return $option;
         }
         
-        // Открытие модального окна для добавления нового контакта
-        $('#addContactBtn').click(function(){
+        var activeContactSelect = null;
+        
+        // Открытие модального окна для добавления нового контакта из модального окна создания участника запроса
+        $('#addContactBtn').click(function () {
+            activeContactSelect = '#contactSelect';
             $('#addContactModal').modal('show');
+        });
+        
+        // Открытие модального окна для добавления нового контакта из модального окна редактирования участника запроса
+        $('#editAddContactBtn').click(function () {
+            activeContactSelect = '#editContactSelect';
+            $('#addContactModal').modal('show');
+        });
+        
+        document.getElementById('saveNewContact').addEventListener('click', function () {
+            var form = document.getElementById('addContactForm');
+            var formData = new FormData(form);
+            
+            fetch('/add_contact/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken') // Добавляем CSRF-токен
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Закрываем модальное окно и сбрасываем форму
+                        $('#addContactModal').modal('hide');
+                        form.reset();
+                        
+                        // Создаём новый option для Select2
+                        var newOption = new Option(data.contact.name, data.contact.id, true, true);
+                        newOption.setAttribute('data-post', data.contact.post);
+                        newOption.setAttribute('data-phone', data.contact.phone);
+                        newOption.setAttribute('data-email', data.contact.email);
+                        // newOption.setAttribute('data-company', data.contact.company);
+                        
+                        // Добавляем новый option в select и обновляем Select2
+                        if (activeContactSelect) {
+                            $(activeContactSelect).append(newOption).trigger('change');
+                        }
+                        
+                        Swal.fire('Сохранено!', 'Новый контакт успешно добавлен.', 'success');
+                    } else {
+                        Swal.fire('Ошибка!', data.error, 'error');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('Ошибка!', 'Произошла ошибка при сохранении контакта.', 'error');
+                });
         });
         
         $(document).ready(function () {
             $('#contactSelect').select2({
                 theme: 'bootstrap-5',
                 dropdownParent: $('#contactSelect').parent(),
+                placeholder: 'Выберите контакт (можно оставить пустым)',
+                allowClear: true,
+                width: '100%',
+                templateResult: formatContactOption,
+                templateSelection: formatContactOption,
+                escapeMarkup: function (markup) {
+                    return markup;
+                }
+            });
+            
+            $('#editContactSelect').select2({
+                theme: 'bootstrap-5',
+                dropdownParent: $('#editContactSelect').parent(),
                 placeholder: 'Выберите контакт (можно оставить пустым)',
                 allowClear: true,
                 width: '100%',
@@ -201,6 +279,13 @@
                     {data: 'id'},
                     {data: 'pq'},
                     {
+                        data: 'contacts',
+                        render: function (data, type, row) {
+                            // Отображаем строку контактов
+                            return data;
+                        }
+        },
+                    {
                         data: null,
                         render: function (data, type, row) {
                             return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-pq-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
@@ -227,6 +312,13 @@
             // Обработка сохранения нового филиала
             $('#saveNewPQ').click(function () {
                 var formData = new FormData($('#addPQForm')[0]);
+                
+                // Добавляем в formData все выбранные ID контактов
+                var selectedContacts = $('#contactSelect').val();
+                if (selectedContacts) {
+                    selectedContacts.forEach(id => formData.append('contacts[]', id));
+                }
+                
                 fetch('/add-pq-directory/', {
                     method: 'POST',
                     body: formData,
@@ -341,6 +433,16 @@
                     .then(data => {
                         $('#editPQId').val(data.id);
                         $('#editPQName').val(data.pq);
+                        
+                        // Если сервер возвращает массив id контактов в data.contacts,
+                        // устанавливаем их как выбранные
+                        if (data.contacts && Array.isArray(data.contacts)) {
+                            $('#editContactSelect').val(data.contacts).trigger('change');
+                        } else {
+                            $('#editContactSelect').val(null).trigger('change');
+                        }
+                        
+                        // Показываем модальное окно редактирования
                         new bootstrap.Modal(document.getElementById('editPQ')).show();
                     });
             });
@@ -348,6 +450,15 @@
             // Обработка сохранения изменений
             $('#saveEditPQ').click(function () {
                 var formData = new FormData($('#editPQForm')[0]);
+                
+                // Если в select2 выбраны контакты, добавляем их в formData
+                var selectedContacts = $('#editContactSelect').val();
+                if (selectedContacts) {
+                    selectedContacts.forEach(function (contactId) {
+                        formData.append('contacts[]', contactId);
+                    });
+                }
+    
                 fetch('/edit-pq/', {
                     method: 'POST',
                     body: formData,

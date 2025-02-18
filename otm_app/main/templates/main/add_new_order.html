@@ -334,31 +334,6 @@
     </div>
 </div>
 
-<!-- Modal window to Add new Contact -->
-<div id="addContactModal" class="modal fade" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Добавление нового контакта</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <input type="text" id="newContactNameInput" class="form-control mt-3" placeholder="ФИО">
-                <input type="text" id="newContactPostInput" class="form-control mt-3" placeholder="Должность">
-                <input type="text" id="newContactCountryInput" class="form-control mt-3" placeholder="Страна">
-                <input type="text" id="newContactCityInput" class="form-control mt-3" placeholder="Город">
-                <input type="text" id="newContactCompanyInput" class="form-control mt-3" placeholder="Компания">
-                <input type="text" id="newContactEmailInput" class="form-control mt-3" placeholder="Адрес электронной почты">
-                <input type="text" id="newContactPhoneInput" class="form-control mt-3" placeholder="Телефон">
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-                <button type="button" class="btn btn-primary" id="saveContactBtn">Сохранить</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Modal window to Add new intermediary -->
 <div id="addIntermediaryModal" class="modal fade" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
@@ -1327,55 +1302,7 @@
                     return m;
                 }
             });
-            $('#id_contacts').select2({
-                theme: 'bootstrap-5',
-                width: "100%",
-                dropdownParent: $('#id_contacts').parent(),
-                placeholder: 'Выберите Контакты... ',
-                allowClear: true,
-                ajax: {
-                    url: 'get_contacts',
-                    dataType: 'json',
-                    type: "GET",
-                    delay: 250,
-                    processResults: function (data) {
-                        return {
-                            results: $.map(data, function (item) {
-                                return {
-                                    id: item.id,
-                                    text: item.name,
-                                    post: item.post,
-                                    country: item.country,
-                                    city: item.city,
-                                    company: item.company,
-                                    email: item.email,
-                                    phone: item.phone
-                                };
-                            })
-                        };
-                    }
-                },
-                templateResult: function (data) {
-                    if (data.loading) {
-                        return "Loading...";
-                    }
-                    var markup = '<div>' +
-                        '<div><strong>ФИО:</strong> ' + data.text + '</div>' +
-                        '<div><strong>Должность:</strong> ' + data.post + '</div>' +
-                        '<div><strong>Страна:</strong> ' + data.country + '</div>' +
-                        '<div><strong>Город:</strong> ' + data.city + '</div>' +
-                        '<div><strong>Компания:</strong> ' + data.company + '</div>' +
-                        '<div><strong>Почта:</strong> ' + data.email + '</div>' +
-                        '<div><strong>Телефон:</strong> ' + data.phone + '</div>' +
-                        '</div>';
-
-                    return markup;
-                },
-                dropdownCssClass: "bigdrop",
-                escapeMarkup: function (m) {
-                    return m;
-                }
-            });
+            
             $('#id_intermediary').select2({
                 theme: 'bootstrap-5',
                 width: "100%",
@@ -1694,88 +1621,6 @@
                         console.error('Failed to check work:', errorThrown);
                     }
                 });
-            });
-
-            // кнопка добавления нового контакта и функционал модального окна добавления нового контакта
-            $('#addContactBtn').on('click', function () {
-                $('#addContactModal').modal('show');
-            });
-            $('#saveContactBtn').on('click', function () {
-                var enteredContactName = $('#newContactNameInput').val();
-                var enteredContactPost = $('#newContactPostInput').val();
-                var enteredContactCountry = $('#newContactCountryInput').val();
-                var enteredContactCity = $('#newContactCityInput').val();
-                var enteredContactCompany = $('#newContactCompanyInput').val();
-                var enteredContactEmail = $('#newContactEmailInput').val();
-                var enteredContactPhone = $('#newContactPhoneInput').val();
-                //$('#newWorkInput').on('input', function () {
-                //    // Clear the error message and remove the red border color when the input field is modified
-                //    $('#newWorkInput').removeClass('is-invalid');
-                //    $('#workErrorMessage').remove();
-                //});
-                // Make an AJAX request to check if the Work already exists in the database
-                //$.ajax({
-                //    url: 'check_work',
-                //    type: 'POST',
-                //    data: {
-                //        work: enteredWork,
-                //        csrfmiddlewaretoken: csrfToken
-                //    },
-                //    success: function (response) {
-                //        if (response.exists) {
-                //            // Add red border color to the input field
-                //            $('#newWorkInput').addClass('is-invalid');
-                //            // Display the message in red and smaller font size
-                //            $('#newWorkInput').after('<p class="text-danger" id="workErrorMessage">Данный тип работ существует в базе данных</p>');
-                //            console.log('Work already exists in the database');
-                //        } else {
-                // If the work doesn't exist, make another AJAX request to add it to the database
-                $.ajax({
-                    url: 'add_contact',
-                    type: 'POST',
-                    data: {
-                        name: enteredContactName,
-                        post: enteredContactPost,
-                        country: enteredContactCountry,
-                        city: enteredContactCity,
-                        company: enteredContactCompany,
-                        email: enteredContactEmail,
-                        phone: enteredContactPhone,
-                        csrfmiddlewaretoken: csrfToken
-                    },
-                    success: function (response) {
-                        var newContactId = response.id;
-                        var newContactName = response.name;
-                        var newContactPost = response.post;
-                        var newContactCountry = response.country;
-                        var newContactCity = response.city;
-                        var newContactCompany = response.company;
-                        var newContactEmail = response.email;
-                        var newContactPhone = response.phone;
-                        var newOption = $('<option>', {
-                            value: newContactId,
-                            text: newContactName,
-                            post: newContactPost,
-                            country: newContactCountry,
-                            city: newContactCity,
-                            company: newContactCompany,
-                            email: newContactEmail,
-                            phone: newContactPhone
-                        });
-                        $('#id_contacts').append(newOption).val(newContactId);
-                        console.log('New contact added:', response);
-                    },
-                    error: function (xhr, textStatus, errorThrown) {
-                        console.error('Failed to add new contact:', errorThrown);
-                    }
-                });
-                $('#addContactModal').modal('hide');
-                //        }
-                //    },
-                //    error: function (xhr, textStatus, errorThrown) {
-                //        console.error('Failed to check work:', errorThrown);
-                //    }
-                //});
             });
 
             // кнопка добавления нового типа работ и функционал модального окна добавления нового типа работ

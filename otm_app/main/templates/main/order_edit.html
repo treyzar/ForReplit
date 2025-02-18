@@ -493,55 +493,6 @@
                 return m;
             }
         });
-        $('#id_contacts').select2({
-            theme: 'bootstrap-5',
-            width: "100%",
-            dropdownParent: $('#id_contacts').parent(),
-            placeholder: 'Выберите Контакты... ',
-            allowClear: true,
-            ajax: {
-                url: 'get_contacts',
-                dataType: 'json',
-                type: "GET",
-                delay: 250,
-                processResults: function (data) {
-                    return {
-                        results: $.map(data, function (item) {
-                            return {
-                                id: item.id,
-                                text: item.name,
-                                post: item.post,
-                                country: item.country,
-                                city: item.city,
-                                company: item.company,
-                                email: item.email,
-                                phone: item.phone
-                            };
-                        })
-                    };
-                }
-            },
-            templateResult: function (data) {
-                if (data.loading) {
-                    return "Loading...";
-                }
-                var markup = '<div>' +
-                    '<div><strong>ФИО:</strong> ' + data.text + '</div>' +
-                    '<div><strong>Должность:</strong> ' + data.post + '</div>' +
-                    '<div><strong>Страна:</strong> ' + data.country + '</div>' +
-                    '<div><strong>Город:</strong> ' + data.city + '</div>' +
-                    '<div><strong>Компания:</strong> ' + data.company + '</div>' +
-                    '<div><strong>Почта:</strong> ' + data.email + '</div>' +
-                    '<div><strong>Телефон:</strong> ' + data.phone + '</div>' +
-                    '</div>';
-
-                return markup;
-            },
-            dropdownCssClass: "bigdrop",
-            escapeMarkup: function (m) {
-                return m;
-            }
-        });
         
         $('#id_designer').select2({
             theme: 'bootstrap-5',
