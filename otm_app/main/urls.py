@@ -175,12 +175,18 @@ urlpatterns = [
 
     path('order/<int:order_number>/<int:pq_id>/check_tco/', views.check_tco, name='check_tco'),
     path('order/<int:order_number>/create_tco', views.create_tco, name='create_tco'),
+    path('update-tco/<int:tco_id>/', views.update_tco, name='update_tco'),
+    path('tco/<int:tco_id>/doc/', views.generate_tco_doc, name='generate_tco_doc'),
     path('order/<int:order_number>/update_pq_from_order', views.update_pq_from_order, name='update_pq_from_order'),
     path('order/<int:order_number>/delete_pq_from_order', views.delete_pq_from_order, name='delete_pq_from_order'),
 
     path('order/<int:order_number>/specification_data', views.specification_data, name='specification_data'),
     path('get_device_types/', views.get_device_types, name='get_device_types'),
     path('get_existing_specifications/', views.get_existing_specifications, name='get_existing_specifications'),
+
+    path('get_tco_manager/', views.get_tco_manager, name='get_tco_manager'),
+    path('get_tco_works/', views.get_tco_works, name='get_tco_works'),
+    path('get_cities/', views.get_cities, name='get_cities'),
 
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order

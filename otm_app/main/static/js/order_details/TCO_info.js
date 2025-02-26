@@ -165,7 +165,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     
     function updateTcoList(tcoList) {
-        console.log("tcoList", tcoList);
         // Очищаем предыдущие данные
         accordionTCO.innerHTML = '';
         
@@ -181,76 +180,339 @@ document.addEventListener('DOMContentLoaded', function () {
             
             // Создаем аккордеон для текущего ТКП с селектом и контейнером для таблицы
             const accordionItem = `
-            <div class="accordion-item">
+            <div class="accordion-item border-1">
                 <h2 class="accordion-header" id="${headerId}">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#${accordionId}" aria-expanded="false" aria-controls="${accordionId}">
-                        <b>ТКП №${tco.offer_number || 'не указан'} от ${moment(tco.created_at, 'YYYY-MM-DD').format('DD.MM.YYYY')}. Примечание: ${tco.note}</b>
-                    </button>
-                </h2>
-                <div id="${accordionId}" class="accordion-collapse collapse"
-                     aria-labelledby="${headerId}" data-bs-parent="#accordionTCO">
-                    <div class="accordion-body">
-                        <div class="card-body">
-                            <div class="mb-3 row">
-                                <label class="col-sm-3 col-form-label">Участник запроса:</label>
-                                <div class="col-sm-9">
-                                    <input class="form-control" type="text" value='${tco.pq}' readonly disabled>
-                                </div>
+                    <button class="accordion-button collapsed py-3" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#${accordionId}"
+                            aria-expanded="false" aria-controls="${accordionId}" data-tco-id="${tco.id}">
+                        <div class="d-flex align-items-center w-100">
+                            <div class="bg-secondary  bg-opacity-10 p-2 rounded-3 me-3">
+                                <i class="fas fa-file-contract fs-5 text-secondary "></i>
                             </div>
-                            <div class="mb-3 row">
-                                <label class="col-sm-3 col-form-label">Номер ТКП:</label>
-                                <div class="col-sm-4">
-                                    <input class="form-control" type="text" value="${tco.offer_number}" readonly disabled>
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="fw-semibold">ТКП №${tco.offer_number || '0000'}</span>
+                                    <span class="badge bg-${tco.status_info.color} bg-opacity-10 text-${tco.status_info.color} fs-6"
+                                          data-bs-toggle="tooltip"
+                                          title="${tco.status_info.description}">
+                                        <i class="fas ${tco.status_info.icon} me-1"></i>
+                                        ${tco.status_display || 'Черновик'}
+                                    </span>
                                 </div>
-                                <label class="col-sm-1 col-form-label">Дата:</label>
-                                <div class="col-sm-4">
-                                    <input class="form-control" type="date" value="${tco.created_at}" readonly disabled>
+                                <div class="text-muted small">
+                                    <span>${moment(tco.created_at).format('DD.MM.YYYY')}</span>
+                                    <span class="mx-2">•</span>
+                                    <span>${tco.note || 'Без примечаний'}</span>
                                 </div>
-                            </div>
-                            <div class="mb-3 row">
-                                <label class="col-sm-3 col-form-label">Примечание:</label>
-                                <div class="col-sm-9">
-                                    <input class="form-control" type="text" value="${tco.note}" readonly disabled>
-                                </div>
-                            </div>
-                            <div class="mb-3 row">
-                                <label class="col-sm-3 col-form-label">Срок действия:</label>
-                                <div class="col-sm-9">
-                                    <input class="form-control" type="number" value="${tco.expiration_days}" readonly disabled>
-                                </div>
-                            </div>
-                            <div class="mb-3 row">
-                                <label class="col-sm-3 col-form-label">Менеджер:</label>
-                                <div class="col-sm-9">
-                                    <input class="form-control" type="text" value="${tco.manager}" readonly disabled>
-                                </div>
-                            </div>
-                            <!-- Блок со списком спецификаций через выпадающий список -->
-                            <h5 class="mt-1 pb-3 pt-3 border-bottom">
-                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal"
-                                        data-bs-target="#addNewSpecificationToTCOModal">
-                                    <i class="fa-solid fa-plus"></i>
-                                </button>
-                                Спецификация оборудования
-                            </h5>
-                            <div class="mb-3">
-                                <label for="specSelect_${tcoIndex}" class="form-label">Выберите спецификацию:</label>
-                                <select id="specSelect_${tcoIndex}" class="form-select">
-                                    ${specOptionsHtml}
-                                </select>
-                            </div>
-                            <div id="specTableContainer_${tcoIndex}">
-                                <!-- Здесь будет отображаться таблица выбранной спецификации -->
                             </div>
                         </div>
+                    </button>
+                </h2>
+                
+                <div id="${accordionId}" class="accordion-collapse collapse"
+                     aria-labelledby="${headerId}" data-bs-parent="#accordionTCO">
+                    <div class="accordion-body pt-0">
+                    
+                        <div class="text-end my-2">
+                            <div class="small text-muted mt-1">
+                                Выберите действие для коммерческого предложения
+                            </div>
+                            <div class="btn-group" role="group" aria-label="Действия с ТКП">
+                                <button type="button" class="btn btn-primary generate-tco-doc" data-tco-id="${tco.id}">
+                                    <i class="fas fa-file-word me-1"></i> Скачать DOCX
+                                </button>
+                                <button type="button" class="btn btn-secondary send-for-approval" data-tco-id="${tco.id}">
+                                    <i class="fas fa-envelope me-1"></i> Отправить на согласование
+                                </button>
+                                <button type="button" class="btn btn-secondary send-for-signing" data-tco-id="${tco.id}">
+                                    <i class="fas fa-signature me-1"></i> Отправить подписание
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Основная информация -->
+                        <div class="card border-0 shadow-sm mb-4" id="TCOmain-section">
+                            <div class="card-header bg-transparent py-3 d-flex align-items-center">
+                                <i class="fas fa-info-circle text-secondary me-2"></i>
+                                <h5 class="mb-0 flex-grow-1">Основная информация</h5>
+                                <button id="edit-mainInfo-tco"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        data-action="edit" data-section="TCOmain">
+                                    <i class="fas fa-edit me-1"></i>Изменить
+                                </button>
+                                <button id="save-mainInfo-tco"
+                                        class="btn btn-sm btn-success me-2"
+                                        data-action="save" data-section="TCOmain"
+                                        style="display: none;">
+                                    <i class="fas fa-check me-1"></i>Сохранить
+                                </button>
+                                <button id="cancel-mainInfo-tco"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-action="cancel" data-section="TCOmain"
+                                        style="display: none;">
+                                    <i class="fas fa-times"></i>Отмена
+                                </button>
+                            </div>
+                            
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- Участник запроса -->
+                                    <div class="col-12">
+                                        <label class="form-label text-secondary small mb-1">Участник запроса</label>
+                                        <div class="form-control-plaintext fw-medium">${tco.pq}</div>
+                                    </div>
+            
+                                    <!-- Номер и дата -->
+                                    <div class="col-md-6">
+                                        <label class="form-label text-secondary small mb-1">Номер ТКП</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control"
+                                                   value="${tco.offer_number}"
+                                                   data-field="offer_number"
+                                                   readonly disabled>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <label class="form-label text-secondary small mb-1">Дата создания</label>
+                                        <input type="date" class="form-control"
+                                               value="${tco.created_at}"
+                                               data-field="created_at"
+                                               readonly disabled>
+                                    </div>
+            
+                                    <!-- Срок действия -->
+                                    <div class="col-md-6">
+                                        <label class="form-label text-secondary small mb-1">
+                                            Срок действия
+                                            <i class="fas fa-info-circle ms-1"
+                                               data-bs-toggle="tooltip"
+                                               title="Срок действия предложения в днях"></i>
+                                        </label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control"
+                                                   value="${tco.expiration_days}"
+                                                   data-field="expiration_days"
+                                                   min="1" max="365"
+                                                   readonly disabled>
+                                            <span class="input-group-text">дней</span>
+                                        </div>
+                                    </div>
+            
+                                    <!-- Менеджер -->
+                                    <div class="col-md-6">
+                                        <label class="form-label text-secondary small mb-1">Ответственный менеджер</label>
+                                        <div class="form-control-plaintext"
+                                             data-field="manager"
+                                             data-id="${tco.manager?.id || ''}">
+                                            ${tco.manager?.last_name + ' ' + tco.manager?.first_name || 'Не указан'}
+                                        </div>
+                                    </div>
+            
+                                    <!-- Примечание -->
+                                    <div class="col-12">
+                                        <label class="form-label text-secondary small mb-1">Примечание</label>
+                                        <textarea class="form-control"
+                                                  data-field="note"
+                                                  rows="2"
+                                                  readonly disabled>${tco.note}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+            
+                        <!-- Условия оплаты -->
+                        <div class="card border-0 shadow-sm" id="payment-section">
+                            <div class="card-header bg-transparent py-3 d-flex align-items-center">
+                                <i class="fas fa-solid fa-percent text-secondary me-2"></i>
+                                <h5 class="mb-0 flex-grow-1">Условия оплаты</h5>
+                                <button class="btn btn-sm btn-outline-secondary"
+                                        data-action="edit" data-section="payment">
+                                    <i class="fas fa-edit me-1"></i>Изменить
+                                </button>
+                                <button class="btn btn-sm btn-success me-2"
+                                        data-action="save" data-section="payment"
+                                        style="display: none;">
+                                    <i class="fas fa-check me-1"></i>Сохранить
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        data-action="cancel" data-section="payment"
+                                        style="display: none;">
+                                    <i class="fas fa-times"></i>Отмена
+                                </button>
+                            </div>
+                            
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- Контент условий оплаты -->
+                                    <div class="col-12 text-center text-muted py-3">
+                                        <div class="row g-3">
+                                            <!-- НДС -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Ставка НДС</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control"
+                                                           value="${tco.tax_rate}"
+                                                           data-field="tax_rate"
+                                                           min="0" max="100"
+                                                           readonly disabled>
+                                                    <span class="input-group-text">%</span>
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Аванс -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Аванс</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control"
+                                                           value="${tco.spec_advance}"
+                                                           data-field="spec_advance"
+                                                           min="0" max="100"
+                                                           readonly disabled>
+                                                    <span class="input-group-text">%</span>
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Промежуточная оплата -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Промежуточная оплата</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control"
+                                                           value="${tco.spec_intermediate_payment}"
+                                                           data-field="spec_intermediate_payment"
+                                                           min="0" max="100"
+                                                           readonly disabled>
+                                                    <span class="input-group-text">%</span>
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Постоплата -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Постоплата</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control"
+                                                           value="${tco.spec_post_payment}"
+                                                           data-field="spec_post_payment"
+                                                           min="0" max="100"
+                                                           readonly disabled>
+                                                    <span class="input-group-text">%</span>
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Срок оплаты -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Срок оплаты</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control"
+                                                           value="${tco.spec_payment_deadline_days}"
+                                                           data-field="spec_payment_deadline_days"
+                                                           min="0"
+                                                           readonly disabled>
+                                                    <span class="input-group-text">дней</span>
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Срок изготовления -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Срок изготовления</label>
+                                                <div class="input-group">
+                                                    <input type="number" class="form-control"
+                                                           value="${tco.spec_production_time}"
+                                                           data-field="spec_production_time"
+                                                           min="0"
+                                                           readonly disabled>
+                                                    <span class="input-group-text">дней</span>
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Работы -->
+                                            <div class="col-12">
+                                                <label class="form-label text-secondary small mb-1">Работы</label>
+                                                <div class="form-control-plaintext"
+                                                     data-field="spec_works"
+                                                     data-ids="${tco.spec_works.map(work => work.id).join(',')}">
+                                                    ${tco.spec_works.map(work => work.TypeOfWork).join(', ') || 'Не указано'}
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Доставка -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Доставка</label>
+                                                <div class="form-control-plaintext"
+                                                     data-field="delivery"
+                                                     data-id="${tco.delivery}">
+                                                    ${tco.delivery === 'Y' ? 'Есть доставка' : 'Без доставки'}
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Город доставки -->
+                                            <div class="col-md-6">
+                                                <label class="form-label text-secondary small mb-1">Город доставки</label>
+                                                <div class="form-control-plaintext"
+                                                     data-field="delivery_city"
+                                                     data-id="${tco.delivery_city?.id || ''}">
+                                                    ${tco.delivery_city?.city || 'Не указан'}
+                                                </div>
+                                            </div>
+                                        
+                                            <!-- Дополнительные условия -->
+                                            <div class="col-12">
+                                                <label class="form-label text-secondary small mb-1">Дополнительные условия</label>
+                                                <textarea class="form-control"
+                                                          data-field="additional_conditions"
+                                                          rows="2"
+                                                          readonly disabled>${tco.additional_conditions || ''}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Спецификации -->
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-transparent py-3 d-flex align-items-center">
+                                <i class="fas fa-boxes text-secondary me-2"></i>
+                                <button class="btn btn-sm btn-primary mx-2"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#addNewSpecificationToTCOModal">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <h5 class="mb-0 flex-grow-1">Спецификация оборудования</h5>
+                            </div>
+                            
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="input-group">
+                                        <select class="form-select"
+                                                id="specSelect_${tcoIndex}"
+                                                aria-label="Выбор спецификации">
+                                            ${specOptionsHtml}
+                                        </select>
+                                        <button class="btn btn-outline-secondary"
+                                                type="button"
+                                                data-bs-toggle="tooltip"
+                                                title="Обновить список">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div id="specTableContainer_${tcoIndex}">
+                                    <!-- Здесь будет отображаться таблица выбранной спецификации -->
+                                </div>
+                            </div>
+                        </div>
+            
                     </div>
                 </div>
             </div>
         `;
             
+            
             // Добавляем аккордеон в контейнер
             accordionTCO.insertAdjacentHTML('beforeend', accordionItem);
+            
             
             // Обработчик события изменения выбора спецификации
             document.getElementById(`specSelect_${tcoIndex}`).addEventListener('change', function () {
@@ -271,7 +533,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <tr>
                                 <th style="width: 3%">№</th>
                                 <th style="width: 45%">Наименование устройства</th>
-                                <th style="width: 9%">Количество</th>
+                                <th style="width: 9%">Кол-во</th>
                                 <th style="width: 15%">Цена за шт., руб.</th>
                                 <th style="width: 15%">Сумма, руб.</th>
                                 <th style="width: 10%"></th>
@@ -283,6 +545,15 @@ document.addEventListener('DOMContentLoaded', function () {
             `;
                 // Инициализируем DataTable для выбранной спецификации
                 initDataTable(tableId, spec.id);
+            });
+            
+        });
+        
+        document.querySelectorAll(".generate-tco-doc").forEach(button => {
+            button.addEventListener("click", function () {
+                let tcoId = this.getAttribute("data-tco-id");
+                let url = `/tco/${tcoId}/doc/`;  // Формируем URL
+                window.open(url, "_blank");  // Открываем ссылку
             });
         });
     }
