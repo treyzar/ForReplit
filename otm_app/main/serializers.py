@@ -157,3 +157,18 @@ class DeviceNkuSerializer(serializers.ModelSerializer):
     class Meta:
         model = DeviceNKU
         fields = ['id','nku_name', 'nku_name_rod', 'nku_short_name', 'nku_mod']
+
+
+class TCOSerializer(serializers.ModelSerializer):
+    status_info = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TechnicalCommercialOffer
+        fields = '__all__'
+
+    def get_status_info(self, obj):
+        return {
+            'color': obj.get_status_info().get('color', 'secondary'),
+            'icon': obj.get_status_info().get('icon', 'fa-circle'),
+            'description': str(obj.get_status_info().get('description', ''))
+        }

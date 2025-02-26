@@ -6,6 +6,7 @@
 #   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
 # Feel free to rename the models, but don't rename db_table values or field names.
 import os
+from django.utils.translation import gettext_lazy as _
 from dataclasses import field
 
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -31,6 +32,21 @@ class Country(models.Model):
 
     def __str__(self):
         return f"{self.country}"
+
+
+class City(models.Model):
+    city = models.CharField(max_length=250, blank=True, null=True, verbose_name='Город')
+    country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name='Страна',
+                                related_name='cities')
+
+    class Meta:
+        db_table = 'City'
+        ordering = ["city"]
+        verbose_name = 'Город'
+        verbose_name_plural = 'Города'
+
+    def __str__(self):
+        return f"{self.city}"
 
 
 class Customer(models.Model):
@@ -488,6 +504,14 @@ class CabinetInSpecification(models.Model):
 
 
 class TechnicalCommercialOffer(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = 'DRAFT', _('Черновик')
+        UNDER_REVIEW = 'REVIEW', _('На согласовании')
+        SENT = 'SENT', _('Отправлен')
+        ACCEPTED = 'ACCEPTED', _('Принят')
+        REJECTED = 'REJECTED', _('Отклонен')
+        ARCHIVED = 'ARCHIVED', _('Архивный')
+
     DELIVERY_YES = 'Y'
     DELIVERY_NO = 'N'
 
@@ -496,6 +520,8 @@ class TechnicalCommercialOffer(models.Model):
         (DELIVERY_NO, "Без доставки"),
     ]
 
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, verbose_name=_("Статус ТКП"),
+                              db_index=True)
     order = models.ForeignKey(Order, models.DO_NOTHING, verbose_name="Заказ")
     pq = models.ForeignKey(PQ, models.DO_NOTHING, verbose_name="Участник запроса")
     offer_number = models.CharField(max_length=100, unique=True, blank=True, null=True, verbose_name="Номер ТКП")
@@ -545,6 +571,7 @@ class TechnicalCommercialOffer(models.Model):
         MinValueValidator(0),
         MaxValueValidator(100)
     ])
+    delivery_city = models.ForeignKey(City, models.SET_NULL, blank=True, null=True, verbose_name="Город доставки")
 
     class Meta:
         db_table = 'TechnicalCommercialOffer'
@@ -554,6 +581,45 @@ class TechnicalCommercialOffer(models.Model):
 
     def __str__(self):
         return self.offer_number
+
+    def get_status_display(self):
+        return dict(self.Status.choices).get(self.status)
+
+    def get_status_info(self):
+        """Возвращает расширенную информацию о статусе"""
+        status_info = {
+            self.Status.DRAFT: {
+                'color': 'secondary',
+                'icon': 'fa-edit',
+                'description': _('Черновик можно редактировать')
+            },
+            self.Status.UNDER_REVIEW: {
+                'color': 'warning',
+                'icon': 'fa-clock',
+                'description': _('Находится на согласовании у руководства')
+            },
+            self.Status.SENT: {
+                'color': 'info',
+                'icon': 'fa-paper-plane',
+                'description': _('Отправлен клиенту, ожидает ответа')
+            },
+            self.Status.ACCEPTED: {
+                'color': 'success',
+                'icon': 'fa-check-circle',
+                'description': _('Принят клиентом, переход к договору')
+            },
+            self.Status.REJECTED: {
+                'color': 'danger',
+                'icon': 'fa-times-circle',
+                'description': _('Отклонен клиентом или руководством')
+            },
+            self.Status.ARCHIVED: {
+                'color': 'dark',
+                'icon': 'fa-archive',
+                'description': _('В архиве, доступен только для просмотра')
+            }
+        }
+        return status_info.get(self.status, {})
 
     def save(self, *args, **kwargs):
         if not self.offer_number:

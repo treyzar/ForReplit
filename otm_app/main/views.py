@@ -10,6 +10,7 @@ from django.db import transaction, IntegrityError
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 from django.views import generic, View
+from docxtpl import DocxTemplate
 # from rest_framework import generics, viewsets
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.request import Request
@@ -2851,20 +2852,56 @@ def check_tco(request, order_number, pq_id):
         if tco_list.exists():
             tco_data = []
             for tco in tco_list:
+                status_info = tco.get_status_info()
+
                 tco_item = {
+                    'id': tco.id,
+                    'status': tco.status,
+                    'status_display': tco.get_status_display(),
+                    'status_info': {
+                        'color': status_info.get('color', 'secondary'),
+                        'icon': status_info.get('icon', 'fa-circle'),
+                        'description': str(status_info.get('description', ''))
+                    },
                     'pq': str(tco.pq),
                     'offer_number': tco.offer_number,
                     'version': tco.version,
+                    'note':  tco.note if tco.note is not None else '',
                     'created_at': tco.created_at.strftime('%Y-%m-%d'),
                     'expiration_days': tco.expiration_days,
-                    'manager': str(tco.manager),
+                    'manager': {
+                        'id': tco.manager.id,
+                        'first_name': tco.manager.first_name,
+                        'last_name': tco.manager.last_name,
+                    } if tco.manager else '',
+                    #'manager': str(tco.manager) if tco.manager is not None else '',
                     'specifications': [
                         {
                             'id': spec.id,
                             'name': spec.name
                         }
                         for spec in tco.specification.all()
-                    ]
+                    ],
+                    'tax_rate': tco.tax_rate,
+                    'spec_advance': tco.spec_advance,
+                    'spec_intermediate_payment': tco.spec_intermediate_payment,
+                    'spec_post_payment': tco.spec_post_payment,
+                    'spec_payment_deadline_days': tco.spec_payment_deadline_days,
+                    'spec_production_time': tco.spec_production_time,
+                    'spec_works': [
+                        {
+                            'id': work.id,
+                            'TypeOfWork': work.TypeOfWork
+                        }
+                        for work in tco.spec_works.all()
+                    ],
+                    'delivery': tco.delivery,
+                    'delivery_city': {
+                        'id': tco.delivery_city.id,
+                        'city': tco.delivery_city.city,
+                    } if tco.delivery_city else None,
+                    'additional_conditions': tco.additional_conditions if tco.additional_conditions is not None else '',
+
                 }
                 tco_data.append(tco_item)
             return JsonResponse({'exists': True, 'tco': tco_data})
@@ -2904,6 +2941,120 @@ def create_tco(request, order_number):
             return JsonResponse({'success': False, 'error': str(e)})
 
     return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+
+@require_POST
+def update_tco(request, tco_id):
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+            tco = get_object_or_404(TechnicalCommercialOffer, id=tco_id)
+
+            # Обновляем обычные поля, если они присутствуют
+            if 'offer_number' in data:
+                tco.offer_number = data['offer_number']
+            if 'created_at' in data:
+                tco.created_at = data['created_at']  # При необходимости преобразуйте в дату
+            if 'expiration_days' in data:
+                tco.expiration_days = data['expiration_days']
+            if 'note' in data:
+                tco.note = data['note']
+            if 'tax_rate' in data:
+                tco.tax_rate = data['tax_rate']
+            if 'spec_payment_deadline_days' in data:
+                tco.spec_payment_deadline_days = data['spec_payment_deadline_days']
+            if 'spec_production_time' in data:
+                tco.spec_production_time = data['spec_production_time']
+            if 'additional_conditions' in data:
+                tco.additional_conditions = data['additional_conditions']
+
+            # Обновляем специальные поля: spec_works, manager, delivery, delivery_city
+            if 'spec_works' in data:
+                spec_works_str = data['spec_works']
+                if spec_works_str:
+                    spec_ids = [int(s) for s in spec_works_str.split(',') if s]
+                    tco.spec_works.set(spec_ids)
+                else:
+                    tco.spec_works.clear()
+
+            if 'manager' in data:
+                manager_id = data['manager']
+                if manager_id:
+                    tco.manager_id = int(manager_id)
+                else:
+                    tco.manager = None
+
+            if 'delivery' in data:
+                delivery_val = data['delivery']
+                if delivery_val:
+                    tco.delivery = delivery_val
+
+            if 'delivery_city' in data:
+                delivery_city_id = data['delivery_city']
+                if delivery_city_id:
+                    tco.delivery_city_id = int(delivery_city_id)
+                else:
+                    tco.delivery_city = None
+
+            # Обновляем поля: spec_advance, spec_intermediate_payment и spec_post_payment
+            # Получаем новые значения: если ключ не передан, берем текущее значение (или 0, если None)
+            new_spec_advance = int(data.get('spec_advance', tco.spec_advance or 0))
+            new_spec_intermediate_payment = int(
+                data.get('spec_intermediate_payment', tco.spec_intermediate_payment or 0))
+            new_spec_post_payment = int(data.get('spec_post_payment', tco.spec_post_payment or 0))
+
+            # Проверяем, что их сумма не превышает 100
+            if new_spec_advance + new_spec_intermediate_payment + new_spec_post_payment > 100:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Сумма аванса, промежуточной оплаты и постоплаты не должна превышать 100%'
+                })
+            else:
+                tco.spec_advance = new_spec_advance
+                tco.spec_intermediate_payment = new_spec_intermediate_payment
+                tco.spec_post_payment = new_spec_post_payment
+
+            tco.save()
+            return JsonResponse({'success': True})
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)})
+    return JsonResponse({'success': False, 'error': 'Invalid request'})
+
+
+def generate_tco_doc(request, tco_id):
+    # Получаем объект ТКП
+    tco = get_object_or_404(TechnicalCommercialOffer, id=tco_id)
+
+    template_path = os.path.join(os.path.dirname(__file__), 'templates', 'main', 'tco_template.docx')
+
+    # Загрузка шаблона
+    doc = DocxTemplate(template_path)
+
+    # Формируем контекст для подстановки
+    context = {
+        'tco': {
+            'offer_number': tco.offer_number,
+            'created_at': tco.created_at.strftime("%d.%m.%Y"),
+            'tax_rate': tco.tax_rate,
+        }
+    }
+
+    # Рендер шаблона
+    doc.render(context)
+
+    # Сохраняем документ в память
+    from io import BytesIO
+    f = BytesIO()
+    doc.save(f)
+    f.seek(0)
+
+    # Отдаем документ в виде ответа
+    response = HttpResponse(
+        f.read(),
+        content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )
+    response['Content-Disposition'] = f'attachment; filename="tco_{tco_id}.docx"'
+    return response
 
 
 @require_POST
@@ -3247,3 +3398,20 @@ def get_device_types(request):
             for dt in device_types
         ]
     })
+
+
+@require_GET
+def get_tco_manager(request):
+    tco_manager = list(User.objects.filter(groups__name='менеджер по региону').values('id', 'last_name', 'first_name'))
+    return JsonResponse(tco_manager, safe=False)
+
+@require_GET
+def get_tco_works(request):
+    tco_works = list(TypeOfWork.objects.all().values('id', 'TypeOfWork'))
+    return JsonResponse(tco_works, safe=False)
+
+
+@require_GET
+def get_cities(request):
+    cities = list(City.objects.all().values('id', 'city'))
+    return JsonResponse(cities, safe=False)

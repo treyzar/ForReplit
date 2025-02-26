@@ -101,21 +101,19 @@
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label">Филиалы:</label>
                             <div class="col-sm-9">
-                                                <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example"
-                                                          readonly>{% for affiliate in order.affiliates.all %}
-                                                    {{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
-                                                </textarea>
+                                <textarea class="form-control" type="text"
+                                          aria-label="readonly input example"
+                                          readonly>{% for affiliate in order.affiliates.all %}{{ affiliate | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                </textarea>
                             </div>
                         </div>
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label">Отделы:</label>
                             <div class="col-sm-9">
-                                                <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example"
-                                                          readonly>{% for division in order.divisions.all %}
-                                                    {{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
-                                                </textarea>
+                                <textarea class="form-control" type="text"
+                                          aria-label="readonly input example"
+                                          readonly>{% for division in order.divisions.all %}{{ division | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                </textarea>
                             </div>
                         </div>
                         
@@ -123,11 +121,10 @@
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label">Объекты:</label>
                             <div class="col-sm-9">
-                                                <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example"
-                                                          readonly>{% for object in order.objects_order.all %}
-                                                    {{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
-                                                </textarea>
+                                <textarea class="form-control" type="text"
+                                          aria-label="readonly input example"
+                                          readonly>{% for object in order.objects_order.all %}{{ object | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                </textarea>
                             </div>
                         </div>
                         
@@ -135,21 +132,19 @@
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label">Оборудование:</label>
                             <div class="col-sm-9">
-                                                <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example"
-                                                          readonly>{% for equipment in order.equipments.all %}
-                                                    {{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
-                                                </textarea>
+                                <textarea class="form-control" type="text"
+                                          aria-label="readonly input example"
+                                          readonly>{% for equipment in order.equipments.all %}{{ equipment | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                </textarea>
                             </div>
                         </div>
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label">Виды работ:</label>
                             <div class="col-sm-9">
-                                                <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example"
-                                                          readonly>{% for work in order.works.all %}
-                                                    {{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
-                                                </textarea>
+                                <textarea class="form-control" type="text"
+                                          aria-label="readonly input example"
+                                          readonly>{% for work in order.works.all %}{{ work | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                </textarea>
                             </div>
                         </div>
                         
@@ -165,11 +160,10 @@
                         <div class="mb-3 row">
                             <label class="col-sm-3 col-form-label">Участники запроса:</label>
                             <div class="col-sm-9">
-                                                <textarea class="form-control" type="text"
-                                                          aria-label="readonly input example"
-                                                          readonly>{% for pq in order.pqs.all %}
-                                                    {{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
-                                                </textarea>
+                                <textarea class="form-control" type="text"
+                                          aria-label="readonly input example"
+                                          readonly>{% for pq in order.pqs.all %}{{ pq | default_if_none:"" }};&#13;&#10;{% endfor %}
+                                </textarea>
                             </div>
                         </div>
                     </div>
