@@ -209,24 +209,48 @@ class CabinetDoorOptionAdmin(admin.ModelAdmin):
 class ParameterForm(movenodeform_factory(Parameter)):
     class Meta:
         model = Parameter
-        fields = ['name', '_ref_node_id', '_position', 'comment']  # Исключаем _is_leaf из полей формы
+        fields = ['name', 'parameter_type', 'can_add_multiple', '_ref_node_id', '_position', 'comment']  # Исключаем _is_leaf из полей формы
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         self.fields['_ref_node_id'].label = 'Вложить в'
         self.fields['_ref_node_id'].help_text = 'Выберите куда вложить новый элемент'
+        self.fields['name'].help_text = 'Введите название параметра'
+        self.fields['parameter_type'].help_text = 'Выберите тип параметра'
+        self.fields['comment'].help_text = 'Дополнительная информация о параметре'
+
+        # Стилизация полей
+        for field_name in self.fields:
+            if field_name not in ['_position']:
+                self.fields[field_name].widget.attrs.update({'class': 'form-control'})
 
         # Принудительно устанавливаем выбор только "Вложенный" (position='sorted-child')
         self.fields['_position'].initial = 'sorted-child'
         self.fields['_position'].widget = forms.HiddenInput()  # Скрываем поле выбора позиции
 
+        # Делаем динамическое поведение в зависимости от типа параметра
+        if self.instance.pk and self.instance.parameter_type == 'composite':
+            self.fields['can_add_multiple'].initial = True
+            self.fields['can_add_multiple'].help_text = 'Для составных параметров рекомендуется включить'
+
     def clean(self):
         cleaned_data = super().clean()
+
+        field_type = cleaned_data.get('field_type')
+
+        # Если тип поля не 'select', очищаем значение select_parameter
+        if field_type and field_type != 'select':
+            cleaned_data['select_parameter'] = None
+
         parent_id = self.data.get('_ref_node_id')
         if parent_id:
             try:
                 parent = Parameter.objects.get(id=parent_id)
+                # Проверка на логические ограничения
+                if parent.parameter_type == 'custom' and cleaned_data.get('parameter_type') not in ['select', 'custom']:
+                    self.add_error('parameter_type',
+                                   'Для пользовательского параметра можно создавать только подпараметры типа "Выбор из списка" или "Пользовательское значение"')
             except Parameter.DoesNotExist:
                 raise ValidationError("Указанный родительский узел не существует.")
         return cleaned_data
@@ -237,12 +261,14 @@ class ParameterAdmin(TreeAdmin):
     form = ParameterForm
     labels = {
         'name': 'Название параметра',  # Переименование поля name
+        'parameter_type': 'Тип параметра',
+        'can_add_multiple': 'Можно добавлять несколько',
         '_position': 'Позиция',
         '_ref_node_id': 'Вставить в'
     }
 
-    list_display = ('name', 'is_leaf', 'depth', 'comment', )
-    list_filter = ('_is_leaf', )
+    list_display = ('name', 'parameter_type', 'is_leaf_icon', 'depth', 'can_add_multiple', 'comment')
+    list_filter = ('_is_leaf', 'parameter_type', 'can_add_multiple')
     search_fields = ('name', 'comment', )
 
     ordering = ['path']
@@ -268,6 +294,8 @@ class ParameterAdmin(TreeAdmin):
     def save_model(self, request, obj, form, change):
         try:
             super().save_model(request, obj, form, change)
+
+            # Обновляем родителя
             if obj.get_parent():
                 parent = obj.get_parent()
                 parent._is_leaf = False
@@ -281,58 +309,177 @@ class ParameterAdmin(TreeAdmin):
             parent._is_leaf = not parent.get_children().exists()
             parent.save()
 
-    def is_leaf(self, obj):
-        return obj.is_leaf()
+    def is_leaf_icon(self, obj):
+        icon = '✅' if obj.is_leaf() else '📁'
+        return format_html('{} {}', icon, 'Конечный' if obj.is_leaf() else 'Содержит подпараметры')
 
-    is_leaf.boolean = True
-    is_leaf.short_description = 'Конечный элемент в дереве?'
+    is_leaf_icon.short_description = 'Тип узла'
 
-    # Чтобы при поиске отображались как сами элементы, так и их родительские и дочерние элементы
+    # Улучшенный поиск
     def get_search_results(self, request, queryset, search_term):
-        # Вызов стандартной логики поиска
         queryset, use_distinct = super().get_search_results(request, queryset, search_term)
 
         # Находим элементы, соответствующие запросу
         filtered_queryset = queryset.filter(name__icontains=search_term)
 
-        # Добавляем дочерние элементы для каждого найденного элемента
+        # Добавляем родителей и детей
+        expanded_queryset = queryset
         for item in filtered_queryset:
-            queryset |= item.get_descendants()  # get_descendants - метод treebeard для получения всех потомков
+            # Добавляем всех потомков
+            expanded_queryset |= item.get_descendants()
 
+            # Добавляем всех предков
             parent = item.get_parent()
             while parent:
-                queryset |= Parameter.objects.filter(pk=parent.pk)
+                expanded_queryset |= Parameter.objects.filter(pk=parent.pk)
                 parent = parent.get_parent()
 
-        return queryset.distinct(), use_distinct
+        return expanded_queryset.distinct(), use_distinct
 
 
 @admin.register(DeviceRZAParameter)
 class DeviceRZAParameterAdmin(admin.ModelAdmin):
-    list_display = ('device_rza', 'parameter')
+    list_display = ('device_rza', 'parameter', 'price')
     search_fields = ('device_rza__rza_code', 'parameter__name')
     list_filter = ('device_rza',)
 
+
 @admin.register(ModRZAParameter)
 class ModRZAParameterAdmin(admin.ModelAdmin):
-    list_display = ('mod_rza', 'parameter')
-    search_fields = ('mod_rza__mod_code', 'parameter__name')
-    list_filter = ('mod_rza',)
+    list_display = ('mod_rza', 'parameter', 'get_device_rza', 'price')  # Добавляем кастомное поле
+    search_fields = ('mod_rza__mod_code', 'parameter__name', 'mod_rza__device_rza__rza_code')
+    list_filter = ('mod_rza__device_rza',)  # Фильтр по device_rza
+
+    # Метод для отображения device_rza из ModRZA
+    def get_device_rza(self, obj):
+        return obj.mod_rza.device_rza
+    get_device_rza.short_description = 'Устройство РЗА'  # Название колонки
+    get_device_rza.admin_order_field = 'mod_rza__device_rza'  # Сортировка
 
 
 @admin.register(ParameterValue)
 class ParameterValueAdmin(admin.ModelAdmin):
-    list_display = ('parameter', 'value')
+    list_display = ('parameter', 'value', 'is_custom_value')
+    list_filter = ('parameter', 'is_custom_value')
     search_fields = ('parameter__name', 'value')
 
 
 @admin.register(TerminalParameter)
 class TerminalParameterAdmin(admin.ModelAdmin):
-    list_display = ('terminal_number', 'rza_code', 'mod_rza', 'parameter', 'value',)
-    list_filter = ('terminal__terminal__rza_code',)
-    search_fields = ('terminal__terminal_number',
-                     'parameter_value__parameter__name',
-                     'parameter_value__value', )
+    # Отображаем также поле group_id, чтобы видеть группировку составных параметров
+    list_display = ('terminal_number', 'rza_code', 'mod_rza', 'parameter', 'display_value', 'group_display')
+    list_filter = ('terminal__terminal__rza_code', 'parameter_value__parameter__parameter_type')
+    search_fields = (
+        'terminal__terminal_number',
+        'parameter_value__parameter__name',
+        'parameter_value__value',
+        'custom_value'
+    )
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        # Предзагрузка для оптимизации
+        return qs.select_related('terminal', 'terminal__terminal', 'terminal__terminal_mod',
+                                 'parameter_value', 'parameter_value__parameter')
+
+    def display_value(self, obj):
+        if obj.parameter_value.is_custom_value and obj.custom_value:
+            return format_html('<span style="color:#0066cc;">{}</span>', obj.custom_value)
+        return obj.parameter_value.value
+
+    display_value.short_description = 'Значение'
+
+    def group_display(self, obj):
+        if obj.group_id:
+            # Визуализация группы составных параметров
+            siblings = TerminalParameter.objects.filter(
+                terminal=obj.terminal,
+                group_id=obj.group_id
+            ).count()
+
+            return format_html('<span title="Группа содержит {} элементов">🔗 Группа</span>', siblings)
+        return ''
+
+    group_display.short_description = 'Группа'
+
+
+@admin.register(CompositeParameterTemplate)
+class CompositeParameterTemplateAdmin(admin.ModelAdmin):
+    list_display = ('name', 'parameter', 'field_count')
+    search_fields = ('name', 'parameter__name')
+    list_filter = ('parameter',)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        # Предзагрузка для оптимизации
+        return qs.select_related('parameter')
+
+    def field_count(self, obj):
+        """Показываем количество полей в шаблоне"""
+        field_count = CompositeParameterField.objects.filter(composite_parameter=obj.parameter).count()
+        return field_count
+
+    field_count.short_description = 'Количество полей'
+
+
+@admin.register(CompositeParameterField)
+class CompositeParameterFieldAdmin(admin.ModelAdmin):
+    list_display = ('name', 'composite_parameter', 'field_type', 'select_parameter_display', 'order')
+    list_filter = ('composite_parameter', 'field_type')
+    search_fields = ('name', 'composite_parameter__name')
+    ordering = ('composite_parameter', 'order')
+
+    class Media:
+        js = ('js/admin/composite_field_form.js',)
+
+    def select_parameter_display(self, obj):
+        if obj.field_type == 'select' and obj.select_parameter:
+            return format_html('<a href="/admin/devices/parameter/{}/change/">{}</a>',
+                               obj.select_parameter.id, obj.select_parameter.name)
+        return '-'
+
+    select_parameter_display.short_description = 'Параметр для выбора'
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if form.base_fields and 'select_parameter' in form.base_fields:
+            # Ограничиваем выбор параметрами с типом 'select'
+            form.base_fields['select_parameter'].queryset = Parameter.objects.filter(parameter_type='select')
+        return form
+
+
+
+@admin.register(CompositeFieldValue)
+class CompositeFieldValueAdmin(admin.ModelAdmin):
+    list_display = ('terminal_display', 'parameter_display', 'field_display', 'value')
+    search_fields = ('terminal_parameter__terminal__terminal_number', 'field__name', 'value')
+    list_filter = ('field__field_type',)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        # Предзагрузка связанных моделей для оптимизации запросов
+        return qs.select_related(
+            'terminal_parameter',
+            'terminal_parameter__terminal',
+            'terminal_parameter__parameter_value__parameter',
+            'field'
+        )
+
+    def terminal_display(self, obj):
+        return obj.terminal_parameter.terminal.terminal_number
+
+    terminal_display.short_description = 'Терминал'
+    terminal_display.admin_order_field = 'terminal_parameter__terminal__terminal_number'
+
+    def parameter_display(self, obj):
+        return obj.terminal_parameter.parameter_value.parameter.name
+
+    parameter_display.short_description = 'Параметр'
+
+    def field_display(self, obj):
+        return obj.field.name
+
+    field_display.short_description = 'Поле'
 
 
 @admin.register(DeviceComponent)
@@ -340,3 +487,41 @@ class DeviceComponentAdmin(admin.ModelAdmin):
     list_display = ('produx_id', 'component_name', 'component_type', 'is_active', 'additional_data', )
     list_filter = ('component_type', )
     ordering = ('id',)
+
+
+@admin.register(DeviceRZAComponent)
+class DeviceRZAComponentAdmin(admin.ModelAdmin):
+    list_display = ('device_rza', 'component', 'price')
+    search_fields = ('device_rza__rza_code', 'component__component_name')
+    list_filter = ('device_rza',)
+
+
+@admin.register(ModRZAComponent)
+class ModRZAComponentAdmin(admin.ModelAdmin):
+    list_display = ('mod_rza', 'component', 'price')
+    search_fields = ('mod_rza__mod_code', 'component__component_name', 'mod_rza__device_rza__rza_code')
+    list_filter = ('mod_rza__device_rza',)  # Фильтр по device_rza
+
+
+@admin.register(TemplateTerminal)
+class TemplateTerminalAdmin(admin.ModelAdmin):
+    list_display = ('id', 'template_terminal_device', 'template_terminal_mod', 'template_terminal_type',
+                    'template_terminal_price_list', 'template_terminal_cost_price')
+    search_fields = ('template_terminal_device__rza_code', 'template_terminal_mod__mod_code')
+    list_filter = ('template_terminal_type', 'template_terminal_supply_voltage')
+    filter_horizontal = ('template_terminal_port',)
+
+
+@admin.register(TemplateCabinet)
+class TemplateCabinetAdmin(admin.ModelAdmin):
+    list_display = ('id', 'template_cabinet_class', 'template_cabinet_type', 'template_cabinet_price_list',
+                    'template_cabinet_cost_price')
+    search_fields = ('template_cabinet_class__device_class', 'template_cabinet_type__device_type')
+    list_filter = ('template_cabinet_class', 'template_cabinet_supply_voltage')
+
+
+@admin.register(TypicalSchemes)
+class TypicalSchemesAdmin(admin.ModelAdmin):
+    list_display = ('id', 'scheme_name', 'scheme_image', 'scheme_desc')
+    search_fields = ('scheme_name',)
+    filter_horizontal = ('template_terminal', 'template_cabinet')
