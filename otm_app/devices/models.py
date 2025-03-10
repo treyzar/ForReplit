@@ -640,7 +640,7 @@ class ModRZAComponent(models.Model):
     price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True, verbose_name="Цена")
 
     class Meta:
-        db_table = 'DeviceComponent'
+        db_table = 'ModRZAComponent'
         unique_together = ('mod_rza', 'component')
         verbose_name = 'Связь блока с модификацией'
         verbose_name_plural = 'Params. Блоки для модификаций'
@@ -822,7 +822,7 @@ class TypicalSchemes(models.Model):
     """Модель для типовых схем"""
     scheme_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Название')
     scheme_image = models.FileField(upload_to=file_upload_path, blank=True, null=True, verbose_name='Изображения для типовых схем')
-    scheme_desc = models.TextField(black=True, null=True, verbose_name='Описание')
+    scheme_desc = models.TextField(blank=True, null=True, verbose_name='Описание')
     template_terminal = models.ManyToManyField(TemplateTerminal, blank=True, null=True,
                                                verbose_name='Шаблонные терминалы')
     template_cabinet = models.ManyToManyField(TemplateCabinet, blank=True, null=True,
