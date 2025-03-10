@@ -16,31 +16,25 @@ from .models import (
 from main.models import TerminalInOrder
 import json
 
-from django.db.models import Prefetch
-
 
 def get_values_for_parameter(parameter, mod_rza=None):
     """Получаем допустимые значения параметра."""
-
     global_values = parameter.values.all()
-    return [gv.value for gv in global_values]
-
+    return [{'value': gv.value, 'is_custom_value': gv.is_custom_value} for gv in global_values]
 
 def build_tree_with_values(parameters_qs, mod_rza):
     """
-    Строим дерево параметров с учётом того, что все нужные параметры уже есть в parameters_qs
-    (ModRZAParameter). Параметры и подпараметры берём из глобальной модели Parameter,
-    загружая потомков по path.
+    Строим дерево параметров с учётом вложенности.
+    Для каждого параметра возвращаем его id, имя, уровень, допустимые значения.
     """
     annotated_parameters = []
-    # Сортировка по path, чтобы дерево шло в порядке
     for p in parameters_qs.order_by('path'):
         annotated_parameters.append((p, {'level': p.get_depth(), 'path': p.path}))
 
     def recursive_build(nodes, parent_path=None, parent_level=None):
         tree = []
         if parent_level is None:
-            min_level = min(info['level'] for p, info in nodes) if nodes else 0
+            min_level = min(info['level'] for _, info in nodes) if nodes else 0
             current_level = min_level
         else:
             current_level = parent_level + 1
@@ -48,93 +42,84 @@ def build_tree_with_values(parameters_qs, mod_rza):
         for parameter, info in nodes:
             if parent_path is None:
                 if info['level'] == current_level:
-                    values = get_values_for_parameter(parameter, mod_rza)
-                    children = [n for n in nodes
-                                if n[1]['level'] > current_level and
-                                n[1]['path'].startswith(info['path'])]
+                    values = get_values_for_parameter(parameter, mod_rza) if parameter.parameter_type != 'composite' else []
+                    children = [n for n in nodes if n[1]['level'] > current_level and n[1]['path'].startswith(info['path'])]
                     node = {
                         'id': parameter.id,
                         'name': parameter.name,
                         'level': info['level'],
-                        'values': values if parameter.is_leaf() else [],
+                        'parameter_type': parameter.parameter_type,
+                        'can_add_multiple': parameter.can_add_multiple,
+                        'values': values,
                         'children': recursive_build(children, info['path'], info['level']) if children else []
                     }
                     tree.append(node)
             else:
-                if (info['level'] == current_level
-                        and info['path'].startswith(parent_path)
-                        and info['path'] != parent_path):
-                    values = get_values_for_parameter(parameter, mod_rza)
-                    children = [n for n in nodes
-                                if n[1]['level'] > current_level and
-                                n[1]['path'].startswith(info['path'])]
+                if (info['level'] == current_level and
+                        info['path'].startswith(parent_path) and
+                        info['path'] != parent_path):
+                    values = get_values_for_parameter(parameter, mod_rza) if parameter.parameter_type != 'composite' else []
+                    children = [n for n in nodes if n[1]['level'] > current_level and n[1]['path'].startswith(info['path'])]
                     node = {
                         'id': parameter.id,
                         'name': parameter.name,
                         'level': info['level'],
-                        'values': values if parameter.is_leaf() else [],
+                        'parameter_type': parameter.parameter_type,
+                        'can_add_multiple': parameter.can_add_multiple,
+                        'values': values,
                         'children': recursive_build(children, info['path'], info['level']) if children else []
                     }
                     tree.append(node)
         return tree
 
-        # Конец recursive_build
-
     return recursive_build(annotated_parameters)
-
 
 def get_terminal_data(request, terminal_id):
     """
-    Получаем набор параметров, связанный с модификацией терминала.
-    Если terminal_mod не указана, предполагаем, что она = "00".
+    Загружаем данные терминала, включая дерево параметров.
+    Для TerminalParameter возвращаем данные так, чтобы фронтенд понимал,
+    что для custom-параметров может быть выбран пользовательский ввод.
     """
     try:
         terminal = get_object_or_404(TerminalInOrder, id=terminal_id)
-        mod_00_created = False  # <-- флажок, что мы создали "00" в этом вызове
+        mod_00_created = False
 
         if not terminal.terminal_mod:
-            # Создаем/берем базовую:
             mod_00, created = ModRZA.objects.get_or_create(
                 device_rza=terminal.terminal,
                 mod_code="00",
-                defaults={
-                    "mod_name": f"Базовая модификация {terminal.terminal}"
-                }
+                defaults={"mod_name": f"Базовая модификация {terminal.terminal}"}
             )
             terminal.terminal_mod = mod_00
             terminal.save()
-
             if created:
-                mod_00_created = True   # Отмечаем, что мы только что создали запись
+                mod_00_created = True
 
         mod_rza = terminal.terminal_mod
 
-        # 1. Получаем идентификаторы параметров, связанных с данной модификацией
-        mod_param_ids = ModRZAParameter.objects.filter(mod_rza=mod_rza)\
-                                               .values_list('parameter_id', flat=True)
-
-        # 2. Загружаем их из глобальной модели Parameter
+        # Получаем параметры, связанные с модификацией
+        mod_param_ids = ModRZAParameter.objects.filter(mod_rza=mod_rza).values_list('parameter_id', flat=True)
         base_params = Parameter.objects.filter(id__in=mod_param_ids)
-
-        # 3. Если параметры имеют подпараметры (вложенность treebeard), подгружаем потомков
         all_ids = set(base_params.values_list('id', flat=True))
         for p in base_params:
             descendants = p.get_descendants()
             if descendants.exists():
                 all_ids.update(descendants.values_list('id', flat=True))
-
         all_params = Parameter.objects.filter(id__in=all_ids)
 
-        # 4. Строим дерево (build_tree_with_values)
         parameters = build_tree_with_values(all_params, mod_rza=mod_rza)
 
-        # 5. Считываем уже выбранные пользователем значения
-        terminal_parameters = TerminalParameter.objects.filter(terminal=terminal)\
-                                                      .select_related('parameter_value__parameter')
-        terminal_param_values = {
-            tp.parameter_value.parameter.id: tp.parameter_value.value
-            for tp in terminal_parameters
-        }
+        # Собираем уже выбранные значения
+        terminal_parameters = TerminalParameter.objects.filter(terminal=terminal).select_related('parameter_value__parameter')
+        terminal_param_values = {}
+        for tp in terminal_parameters:
+            param = tp.parameter_value.parameter
+            # Для custom-параметра, если выбран пользовательский вариант, отдаем custom_value
+            if param.parameter_type == 'custom':
+                value = tp.custom_value if tp.parameter_value.is_custom_value else tp.parameter_value.value
+                terminal_param_values[str(param.id)] = {'value': value, 'is_custom': True}
+            else:
+                terminal_param_values[str(param.id)] = {'value': tp.parameter_value.value, 'is_custom': False}
 
         data = {
             'id': terminal.id,
@@ -158,53 +143,96 @@ def save_terminal_data(request, terminal_id):
         data = json.loads(request.body.decode('utf-8'))
         terminal = get_object_or_404(TerminalInOrder, pk=terminal_id)
 
+        # Обработка номера терминала
         new_terminal_number = data.get('terminal_number')
         if new_terminal_number:
             if str(terminal.terminal_number) != str(new_terminal_number):
                 terminal.terminal_number = new_terminal_number
-                terminal.full_clean()  # Валидация модели
+                terminal.full_clean()
                 terminal.save()
 
         parameter_data = data.get('parameters', {})
+        print(f"Получены параметры: {parameter_data}")
 
-        # Удаляем параметры, которые больше не выбраны
-        existing_parameters = TerminalParameter.objects.filter(terminal=terminal)
-        for existing_param in existing_parameters:
-            if str(existing_param.parameter_value.parameter.pk) not in parameter_data:
-                existing_param.delete()
+        # Обрабатываем каждый модифицированный параметр
+        for param_id_str, param_value in parameter_data.items():
+            try:
+                param_id = int(param_id_str)
+                parameter = Parameter.objects.get(pk=param_id)
 
-        # Добавляем или обновляем параметры
-        for param_id, selected_value in parameter_data.items():
-            parameter = Parameter.objects.get(pk=param_id)
-            parameter_value, created = ParameterValue.objects.get_or_create(parameter=parameter, value=selected_value)
+                # Находим корневой параметр
+                ancestors = list(parameter.get_ancestors())
+                root_param = parameter if not ancestors else ancestors[0]
+                root_param_id = root_param.id
 
-            terminal_parameter = TerminalParameter.objects.filter(
-                terminal=terminal,
-                parameter_value__parameter=parameter
-            ).first()
+                print(f"Обрабатываем параметр {param_id} с корневым параметром {root_param_id}")
 
-            if terminal_parameter:
-                if terminal_parameter.parameter_value.value != selected_value:
-                    terminal_parameter.parameter_value = parameter_value
-                    terminal_parameter.save()
-            else:
-                TerminalParameter.objects.create(
+                # Получаем все дочерние параметры для корневого
+                descendant_ids = [d.id for d in root_param.get_descendants()]
+                descendant_ids.append(root_param_id)  # Добавляем сам корневой параметр
+
+                print(f"Все потомки корневого параметра {root_param_id}: {descendant_ids}")
+
+                # Удаляем все существующие значения для этого дерева параметров
+                existing_params = TerminalParameter.objects.filter(
                     terminal=terminal,
-                    parameter_value=parameter_value
+                    parameter_value__parameter_id__in=descendant_ids
                 )
+
+                if existing_params.exists():
+                    existing_ids = [p.parameter_value.parameter_id for p in existing_params]
+                    print(f"Удаляем существующие значения для потомков {root_param_id}: {existing_ids}")
+                    existing_params.delete()
+
+                # Сохраняем новое значение параметра
+                if parameter.parameter_type == 'custom':
+                    selected_value = param_value.get('selected_value')
+                    custom_value = param_value.get('custom_value')
+
+                    if selected_value:
+                        parameter_value = ParameterValue.objects.get(parameter=parameter, value=selected_value)
+                        TerminalParameter.objects.create(
+                            terminal=terminal,
+                            parameter_value=parameter_value,
+                            custom_value=None
+                        )
+                    else:
+                        parameter_value = ParameterValue.objects.filter(parameter=parameter,
+                                                                        is_custom_value=True).first()
+                        if not parameter_value:
+                            parameter_value = ParameterValue.objects.create(parameter=parameter, value='',
+                                                                            is_custom_value=True)
+                        TerminalParameter.objects.create(
+                            terminal=terminal,
+                            parameter_value=parameter_value,
+                            custom_value=custom_value
+                        )
+                else:
+                    # Для параметров типа select
+                    selected_value = param_value.get('selected_value')
+                    if selected_value:  # Проверяем, что выбрано значение
+                        parameter_value, created = ParameterValue.objects.get_or_create(
+                            parameter=parameter,
+                            value=selected_value
+                        )
+                        TerminalParameter.objects.create(
+                            terminal=terminal,
+                            parameter_value=parameter_value,
+                            custom_value=None
+                        )
+
+            except Exception as e:
+                print(f"Ошибка при обработке параметра {param_id_str}: {str(e)}")
 
         return JsonResponse({'status': 'success', 'message': 'Данные успешно сохранены'})
 
     except ValidationError as e:
-        return JsonResponse(
-            {'status': 'error', 'message': e.message_dict},
-            status=400
-        )
+        print(f"Ошибка валидации: {str(e)}")
+        return JsonResponse({'status': 'error', 'message': e.message_dict}, status=400)
     except Exception as e:
-        return JsonResponse(
-            {'status': 'error', 'message': str(e)},
-            status=400
-        )
+        print(f"Общая ошибка: {str(e)}")
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
 
 
 def check_terminal_number_uniqueness(request):

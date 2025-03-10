@@ -27,6 +27,7 @@ $(document).ready(function () {
 
                     // Извлекаем числовую часть RZA_CODE после последней точки
                     const rzaCode = row.terminal_code?.split('.').pop() || ''; // "Бреслер-0107.200" → "200"
+                    console.log('rzaCode= ', rzaCode)
 
                     // Форматируем номер: RZA_CODE + 4 цифры с ведущими нулями
                     const paddedNumber = String(row.terminal_number).padStart(4, '0');
@@ -111,30 +112,27 @@ $(document).ready(function () {
         // Сбросить все чекбоксы в теле таблицы
         $('#device_table tbody .row-checkbox').prop('checked', false);
     }
-    
-    
+
     // Обработчик на кнопку "Редактировать" терминал
     $(document).on('click', '#order-button-edit', function () {
         let terminalId = $(this).data('id');
         const terminalNumberInput = $('#terminalNumber');
-        console.log(terminalId);
-        
-        let terminalRow = $(this).closest('tr');
-        console.log(terminalRow);
-        let terminalNumber = terminalRow.find('.terminal-number').text().trim();
-        console.log(terminalNumber);
 
         // Сбрасываем содержимое модального окна перед открытием
         resetModal();
-        
+
         // Удаляем все предыдущие алерты
         $('#editTerminalModal .modal-body').find('.alert').remove();
-        
+
         // Открываем модальное окно
         $('#editTerminalModal').modal('show');
-        
+
         let modalBody = $('#editTerminalModal .modal-body');
-        
+
+        // Определяем, установлен ли номер терминала
+        let terminalRow = $(this).closest('tr');
+        let terminalNumber = terminalRow.find('.terminal-number').text().trim();
+
         if (!terminalNumber) {
             const alertHtml = `
                 <div class="alert alert-warning alert-dismissible fade show mb-3" role="alert">
@@ -146,20 +144,22 @@ $(document).ready(function () {
             `;
             modalBody.prepend(alertHtml);
         }
-        
+
+        // Загружаем данные терминала
         $.ajax({
             url: `/devices/get_terminal_data/${terminalId}/`,
             type: 'GET',
             success: function (data) {
-                console.log(data);
+                // Обновляем модель данных терминала
+                updateTerminalDataModel(data);
+
                 let rzaCode = data.data.rza_code;
 
                 let terminalFullNumber = $('#terminalFullNumber');
-                let modalBody = $('#editTerminalModal .modal-body');
 
                 // Сохраняем terminal_device_id в атрибут
                 terminalNumberInput.attr('data-terminal-device-id', data.data.terminal_device_id);
-                
+
                 // Если была создана базовая модификация "00"
                 if (data.data.mod_00_created) {
                     const alertHtml = `
@@ -174,7 +174,8 @@ $(document).ready(function () {
                     `;
                     modalBody.prepend(alertHtml);
                 }
-                
+
+                // Устанавливаем значение номера терминала
                 terminalNumberInput.val(data.data.terminal_number);
                 if (!terminalNumberInput.attr('data-rza-code')) {
                     terminalNumberInput.attr('data-rza-code', data.data.rza_code);
@@ -189,104 +190,22 @@ $(document).ready(function () {
                     const fullNumber = rzaCode + paddedNumber;
                     terminalFullNumber.val(fullNumber);
                 }
-                
+
+                // Отображаем параметры
                 let parametersContainer = $('#parameters-container');
                 parametersContainer.empty();
-                
-                // Достаем текущие значения параметров
-                let selectedValues = data.data.terminal_param_values;
-                
-                function createParameterGroup(param, level = 0) {
-                    let groupDiv = $('<div>').addClass(`parameter-group level-${level} mb-3`).attr('data-param-id', param.id);
-                    let headerDiv = $('<div>').addClass('parameter-header d-flex align-items-center cursor-pointer bg-light p-2 rounded');
-                    
-                    let toggleIcon = $('<i>').addClass('fas fa-chevron-down me-2');
-                    let headerText = $('<span>').addClass('fw-bold').text(param.name);
-                    
-                    headerDiv.append(toggleIcon).append(headerText);
-                    groupDiv.append(headerDiv);
-                    
-                    let contentDiv = $('<div>').addClass('parameter-content mt-2 ms-4');
-                    if (level > 0) {
-                        contentDiv.hide();
-                        toggleIcon.removeClass('fa-chevron-down').addClass('fa-chevron-right');
-                    }
-                    
-                    if (param.children.length > 0) {
-                        param.children.forEach(child => {
-                            contentDiv.append(createParameterGroup(child, level + 1));
-                        });
-                    } else if (param.values.length > 0) {
-                        let checkboxGroup = $('<div>').addClass('d-flex flex-wrap gap-2');
-                        param.values.forEach(value => {
-                            let label = $('<label>').addClass('btn btn-outline-secondary');
-                            let checkbox = $('<input>').attr({
-                                type: 'checkbox',
-                                name: `param-${param.id}`,
-                                value: value,
-                                id: `param-${param.id}-${value}`,
-                                'data-param-id': param.id,
-                                'data-level': level
-                            }).addClass('btn-check parameter-checkbox');
-                            
-                            // Отмечаем чекбокс, если значение совпадает с уже выбранным
-                            if (selectedValues[param.id] === value) {
-                                checkbox.prop('checked', true).attr('data-selected-before', true);
-                                label.addClass('active');
-                            }
-                            
-                            label.append(checkbox).append(value);
-                            checkboxGroup.append(label);
-                        });
-                        contentDiv.append(checkboxGroup);
-                    }
-                    
-                    groupDiv.append(contentDiv);
-                    
-                    headerDiv.on('click', function (e) {
-                        e.stopPropagation();
-                        toggleIcon.toggleClass('fa-chevron-right fa-chevron-down');
-                        contentDiv.slideToggle();
-                    });
-                    
-                    return groupDiv;
-                }
-                
+
+                // Отрисовываем параметры
                 data.data.parameters.forEach(function (param) {
                     parametersContainer.append(createParameterGroup(param));
                 });
-                
-                // Обработчик для чекбоксов
-                parametersContainer.on('change', '.parameter-checkbox', function () {
-                    let $this = $(this);
-                    let paramId = $this.data('param-id');
-                    let $rootGroup = $this.closest('.parameter-group.level-0');
-                    
-                    // Снимаем выделение со всех чекбоксов в корневой группе
-                    $rootGroup.find('.parameter-checkbox').not(this).prop('checked', false).closest('label').removeClass('active');
-                    
-                    if ($this.is(':checked')) {
-                        $this.closest('label').addClass('active');
-                    } else {
-                        $this.closest('label').removeClass('active');
-                    }
-                    
-                    // Обновляем состояние родительских групп
-                    updateParentGroups($rootGroup);
-                });
-                
-                function updateParentGroups($group) {
-                    let $parentGroup = $group.parent().closest('.parameter-group');
-                    if ($parentGroup.length) {
-                        let hasChecked = $group.find('.parameter-checkbox:checked').length > 0;
-                        $parentGroup.find('> .parameter-header .parameter-checkbox').prop('checked', hasChecked).closest('label').toggleClass('active', hasChecked);
-                        updateParentGroups($parentGroup);
-                    }
-                }
-                
+
                 // Сохранение данных для дальнейшего использования
                 $('#parameters-container').data('parameters', data.data.parameters);
-                
+
+                // Устанавливаем обработчики событий для параметров
+                setupParameterHandlers();
+
                 // Добавляем валидацию поля terminalNumber
                 terminalNumberInput.off('input').on('input', function () {
                     const terminalNumberInput = $(this);
@@ -365,47 +284,423 @@ $(document).ready(function () {
                 $('#editTerminalModal').modal('hide');
                 console.error('Ошибка при загрузке данных терминала:', error);
                 showToast('Ошибка при загрузке данных терминала: ' + error, false);
-                
-                
             }
         });
-        
+
         // Сброс ошибок и полей при закрытии модального окна
         $('#editTerminalModal').on('hidden.bs.modal', function () {
             // Сброс ошибки валидации номера терминала
             $('#saveTerminalButton').popover('dispose');
             if (popoverTimeout) {
-                console.log('Вижу таймаут')
                 clearTimeout(popoverTimeout);
                 popoverTimeout = null;
             }
             $('#terminalNumber').removeClass('is-invalid');
-            $('#terminal-number-error').hide();
-            
+            $('#terminalNumberError').hide();
+
             // Сброс кнопки "Свернуть/развернуть все"
             areParametersCollapsed = false;
             $('#toggleAllParameters').text('Свернуть все');
-            
-            
         });
-        
+
         // Обработчик для кнопки "Сохранить" в модальном окне редактирования терминала
         $('#saveTerminalButton').off('click').on('click', function () {
             saveTerminal(terminalId);
         });
     });
-    
+
+    // Функция создания группы параметров (рекурсивная)
+    function createParameterGroup(param, level = 0, rootParam = null) {
+        // Получаем текущий объект terminalData
+        let terminalData = $('#editTerminalModal').data('terminalData') || { parameters: {} };
+
+        // Запоминаем корневой параметр для группировки
+        const currentRootParam = level === 0 ? param : rootParam;
+
+        // Генерируем имя группы для радио-кнопок - используем ID корневого параметра
+        // для всего дерева его подпараметров
+        const groupName = `param-root-${currentRootParam.id}`;
+
+        // Создаем элементы группы параметров
+        let groupDiv = $('<div>')
+            .addClass(`parameter-group level-${level} mb-3`)
+            .attr('data-param-id', param.id)
+            .attr('data-root-param-id', currentRootParam.id); // Добавляем атрибут для отслеживания
+
+        let headerDiv = $('<div>')
+            .addClass('parameter-header d-flex align-items-center cursor-pointer bg-light p-2 rounded');
+
+        let toggleIcon = $('<i>').addClass('fas fa-chevron-down me-2');
+        let headerText = $('<span>').addClass('fw-bold').text(param.name);
+        headerDiv.append(toggleIcon).append(headerText);
+        groupDiv.append(headerDiv);
+
+        let contentDiv = $('<div>').addClass('parameter-content mt-2 ms-4');
+        if (level > 0) {
+            contentDiv.hide();
+            toggleIcon.removeClass('fa-chevron-down').addClass('fa-chevron-right');
+        }
+
+        // Рекурсивно добавляем дочерние параметры с передачей корневого параметра
+        if (param.children && param.children.length > 0) {
+            param.children.forEach(child => {
+                contentDiv.append(createParameterGroup(child, level + 1, currentRootParam));
+            });
+        } else if (param.values && param.values.length > 0) {
+            // Получаем сохраненные данные для этого параметра
+            let paramData = terminalData.parameters[param.id] || null;
+
+            if (param.parameter_type === 'custom') {
+                // === ОБРАБОТКА CUSTOM ПАРАМЕТРОВ ===
+                let radioGroup = $('<div>').addClass('d-flex flex-wrap gap-2 mb-2');
+
+                // Определяем выбранное значение и его тип
+                let isCustomValueSelected = paramData && paramData.isCustom;
+                let selectedValue = paramData ? paramData.value : null;
+
+                console.log(`Отрисовка custom параметра ${param.id}:`, {
+                    paramData,
+                    isCustomValueSelected,
+                    selectedValue
+                });
+
+                // Создаем радиокнопки для всех возможных вариантов
+                param.values.forEach(item => {
+                    let value = item.value;
+                    let isCustomOption = item.is_custom_value;
+                    let optionText = isCustomOption ? (value === null ? 'Другое (по согласованию)' : value) : value;
+
+                    let label = $('<label>').addClass('btn btn-outline-secondary position-relative');
+                    let radio = $('<input>').attr({
+                        type: 'radio',
+                        name: groupName, // Используем имя группы от корневого параметра
+                        value: value,
+                        id: `${groupName}-${param.id}-${value ? value.replace(/\s+/g, '_') : 'custom'}`,
+                        'data-param-id': param.id,
+                        'data-root-param-id': currentRootParam.id, // Добавляем атрибут корневого параметра
+                        'data-level': level,
+                        'data-param-type': 'custom',
+                        'data-is-custom-option': isCustomOption
+                    }).addClass('btn-check parameter-radio');
+
+                    // Определяем, выбрана ли эта опция
+                    let isSelected = false;
+                    if (isCustomOption && isCustomValueSelected) {
+                        isSelected = true;
+                    } else if (!isCustomOption && !isCustomValueSelected && selectedValue === value) {
+                        isSelected = true;
+                    }
+
+                    console.log(`Опция ${value}, isCustomOption=${isCustomOption}, isSelected=${isSelected}`);
+
+                    if (isSelected) {
+                        radio.prop('checked', true);
+                        label.addClass('active');
+                    }
+
+                    label.append(radio).append(optionText);
+                    radioGroup.append(label);
+                });
+
+                contentDiv.append(radioGroup);
+
+                // Создаем поле ввода для пользовательского значения
+                let customInputGroup = $('<div>').addClass('custom-value-input mb-2');
+                let customInput = $('<input>').attr({
+                    type: 'text',
+                    placeholder: 'Введите своё значение',
+                    'data-param-id': param.id,
+                    'data-root-param-id': currentRootParam.id // Добавляем атрибут корневого параметра
+                }).addClass('form-control custom-value-input');
+
+                // Устанавливаем значение и видимость поля ввода
+                if (isCustomValueSelected && selectedValue) {
+                    customInput.val(selectedValue);
+                    customInputGroup.show();
+                } else {
+                    customInputGroup.hide();
+                }
+
+                customInputGroup.append(customInput);
+                contentDiv.append(customInputGroup);
+
+            } else if (param.parameter_type === 'select' || param.parameter_type === 'composite') {
+                // === ОБРАБОТКА SELECT И COMPOSITE ПАРАМЕТРОВ ===
+                let radioGroup = $('<div>').addClass('d-flex flex-wrap gap-2');
+
+                // Определяем выбранное значение
+                let selectedValue = paramData ? paramData.value : null;
+
+                param.values.forEach(item => {
+                    let valueText = item.value;
+                    let label = $('<label>').addClass('btn btn-outline-secondary');
+                    let radio = $('<input>').attr({
+                        type: 'radio',
+                        name: groupName, // Используем имя группы от корневого параметра
+                        value: valueText,
+                        id: `${groupName}-${param.id}-${valueText.replace(/\s+/g, '_')}`,
+                        'data-param-id': param.id,
+                        'data-root-param-id': currentRootParam.id, // Добавляем атрибут корневого параметра
+                        'data-level': level,
+                        'data-param-type': 'select'
+                    }).addClass('btn-check parameter-radio');
+
+                    // Определяем, выбран ли этот вариант
+                    let isSelected = selectedValue === valueText;
+
+                    if (isSelected) {
+                        radio.prop('checked', true);
+                        label.addClass('active');
+                    }
+
+                    label.append(radio).append(valueText);
+                    radioGroup.append(label);
+                });
+
+                contentDiv.append(radioGroup);
+            }
+        }
+
+        groupDiv.append(contentDiv);
+
+        // Обработчик для сворачивания/разворачивания группы
+        headerDiv.on('click', function (e) {
+            e.stopPropagation();
+            toggleIcon.toggleClass('fa-chevron-right fa-chevron-down');
+            contentDiv.slideToggle();
+        });
+
+        return groupDiv;
+    }
+
+    // Функция для обновления значения параметра в модели данных
+    function updateParameterValue(paramId, value, isCustom = false, customValue = null) {
+        // Получаем текущий объект terminalData
+        let terminalData = $('#editTerminalModal').data('terminalData');
+        if (!terminalData) return;
+
+        // Определяем итоговое значение
+        const finalValue = isCustom ? customValue : value;
+
+        console.log(`Обновляем параметр ${paramId}: значение = ${finalValue}, isCustom = ${isCustom}`);
+
+        // Обновляем значение параметра и помечаем как изменённое
+        terminalData.parameters[paramId] = {
+            value: finalValue,
+            isCustom: isCustom,
+            originalValue: terminalData.parameters[paramId]?.originalValue || finalValue,
+            modified: true  // Явно помечаем как модифицированный
+        };
+
+        // Сохраняем обновленные данные
+        $('#editTerminalModal').data('terminalData', terminalData);
+
+        console.log('Обновленное значение параметра:', terminalData.parameters[paramId]);
+    }
+
+    // Функция установки обработчиков событий для параметров
+    function setupParameterHandlers() {
+        // Удаляем все предыдущие обработчики, чтобы избежать дублирования
+        $('#parameters-container').off('change', '.parameter-radio');
+        $('#parameters-container').off('input', '.custom-value-input');
+
+        // Обработчик для радио-кнопок
+        $('#parameters-container').on('change', '.parameter-radio', function() {
+            const $radio = $(this);
+            const paramId = $radio.data('param-id');
+            const rootParamId = $radio.data('root-param-id');
+            const value = $radio.val();
+            const isCustomOption = $radio.data('is-custom-option') === true;
+            const $group = $radio.closest('.parameter-group');
+            const $customInputGroup = $group.find('.custom-value-input');
+
+            console.log(`Изменена радиокнопка: paramId=${paramId}, rootParamId=${rootParamId}, value=${value}`);
+
+            // Когда выбирается новое значение в параметре, мы можем снять выделение
+            // со всех других радио-кнопок из этого же корневого параметра
+            if (rootParamId) {
+                const groupName = $radio.attr('name');
+
+                // Обновляем стили всех радио-кнопок в этой группе
+                $(`input[name="${groupName}"]`).each(function() {
+                    const $label = $(this).closest('label');
+                    $label.toggleClass('active', $(this).is(':checked'));
+                });
+            }
+
+            if (isCustomOption) {
+                // Если выбран вариант "Другое", показываем поле ввода
+                $customInputGroup.slideDown(200, function() {
+                    const $input = $(this).find('input');
+                    $input.focus();
+
+                    // Сохраняем текущее значение поля
+                    updateParameterValue(paramId, value, true, $input.val());
+                });
+            } else {
+                // Для обычных опций просто сохраняем значение
+                $customInputGroup.slideUp(200);
+                console.log(`Сохраняем standard value: ${value}`);
+                updateParameterValue(paramId, value, false);
+            }
+        });
+
+        // Обработчик для полей пользовательского ввода
+        $('#parameters-container').on('input', '.custom-value-input', function() {
+            const $input = $(this);
+            const paramId = $input.data('param-id');
+            const rootParamId = $input.data('root-param-id');
+            const value = $input.val();
+
+            console.log(`Ввод в поле: paramId=${paramId}, rootParamId=${rootParamId}, value=${value}`);
+
+            // Обновляем значение в модели данных
+            updateParameterValue(paramId, null, true, value);
+        });
+    }
+
+    // Функция для сбора данных для отправки на сервер
+    function collectTerminalDataForSave() {
+        // Получаем текущий объект terminalData
+        let terminalData = $('#editTerminalModal').data('terminalData');
+        if (!terminalData) return null;
+
+        // Получаем номер терминала
+        const terminalNumber = $('#terminalNumber').val().trim();
+
+        // Формируем данные для отправки - ТОЛЬКО модифицированные
+        let formData = {
+            terminal_number: terminalNumber ? parseInt(terminalNumber, 10) : null,
+            parameters: {}
+        };
+
+        console.log('Данные терминала перед сохранением:', terminalData);
+
+        // Формируем данные параметров в формате, ожидаемом сервером - ТОЛЬКО для измененных
+        for (const [paramId, paramData] of Object.entries(terminalData.parameters)) {
+            // Отправляем только измененные параметры
+            if (paramData.modified) {
+                console.log(`Подготовка параметра ${paramId} для отправки:`, paramData);
+
+                // Преобразуем paramId в число, так как сервер ожидает числовой ID
+                const numericParamId = parseInt(paramId, 10);
+
+                if (isNaN(numericParamId)) {
+                    console.error(`Ошибка преобразования ID параметра: ${paramId} не является числом`);
+                    continue;
+                }
+
+                if (paramData.isCustom) {
+                    formData.parameters[numericParamId] = {
+                        selected_value: '',
+                        custom_value: paramData.value || '',
+                        is_modified: true
+                    };
+                } else {
+                    formData.parameters[numericParamId] = {
+                        selected_value: paramData.value || '',
+                        is_modified: true
+                    };
+                }
+            }
+        }
+
+        console.log('Окончательные данные для отправки:', formData);
+        return formData;
+    }
+
+    // Функция для обновления модели данных из данных с сервера
+    function updateTerminalDataModel(serverData) {
+        // Создаем новый объект данных терминала
+        let terminalData = {
+            id: serverData.data.id,
+            number: serverData.data.terminal_number,
+            deviceId: serverData.data.terminal_device_id,
+            parameters: {}
+        };
+
+        // Преобразуем значения параметров с сервера в наш внутренний формат
+        for (const [paramId, paramValue] of Object.entries(serverData.data.terminal_param_values)) {
+            terminalData.parameters[paramId] = {
+                value: paramValue.value,
+                isCustom: paramValue.is_custom || false,
+                originalValue: paramValue.value,
+                modified: false
+            };
+        }
+
+        // Сохраняем данные терминала в модальном окне
+        $('#editTerminalModal').data('terminalData', terminalData);
+
+        return terminalData;
+    }
+
+    // Функция для сохранения параметров терминала
+    function saveTerminal(terminalId) {
+        const terminalNumberInput = $('#terminalNumber');
+        const inputValue = terminalNumberInput.val().trim();
+
+        // Валидация номера терминала
+        if (inputValue !== "") {
+            const maxDigits = 4;
+            const terminalNumber = parseInt(inputValue, 10);
+
+            if (isNaN(terminalNumber) || terminalNumber < 1 || inputValue.length > maxDigits) {
+                showValidationPopover(
+                    '#saveTerminalButton',
+                    `Номер должен быть положительным числом (1-${'9'.repeat(maxDigits)}).`
+                );
+                return;
+            }
+        }
+
+        // Собираем данные для отправки
+        const formData = collectTerminalDataForSave();
+        if (!formData) {
+            showValidationPopover('#saveTerminalButton', 'Ошибка сбора данных формы');
+            return;
+        }
+
+        // Отправляем данные на сервер
+        $.ajax({
+            url: `/devices/save_terminal_data/${terminalId}/`,
+            type: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            data: JSON.stringify(formData),
+            contentType: 'application/json',
+            success: function (response) {
+                if (response.status === 'success') {
+                    $('#editTerminalModal').modal('hide');
+                    table.ajax.reload(null, false);
+                    showToast(`Терминал успешно сохранен`, true);
+                } else {
+                    showValidationPopover('#saveTerminalButton', response.message || 'Произошла ошибка при сохранении терминала');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Ошибка при сохранении данных терминала:', error);
+                console.log(xhr.responseText);
+                showToast('Произошла ошибка при сохранении терминала', false);
+            }
+        });
+    }
+
     // Функция для сброса модального окна
     function resetModal() {
         // Очистка полей формы
         const terminalNumberInput = $('#terminalNumber');
         terminalNumberInput.val('').removeClass('is-invalid');
         terminalNumberInput.removeAttr('data-rza-code');
-        $('#terminal-number-error').hide();
+        $('#terminalNumberError').hide();
+        $('#terminalFullNumber').val('');
         $('#parameters-container').empty();
-        $('#parameters-container').data('parameters', null);
+
+        // Сбрасываем данные терминала
+        $('#editTerminalModal').data('terminalData', null);
     }
-    
+
     // Функция для создания и отображения toast-уведомления
     function showToast(message, isSuccess = true) {
         const toastContainer = $('.toast-container');
@@ -428,25 +723,25 @@ $(document).ready(function () {
             delay: 2500
         });
         toast.show();
-        
+
         // Удаляем toast из DOM после того, как он исчезнет
         toastElement.on('hidden.bs.toast', function () {
             $(this).remove();
         });
     }
-    
+
     // Функция для показа Popover с ошибкой
     let popoverTimeout = null;  // Переменная для хранения таймера Popover
     function showValidationPopover(selector, message) {
         // Удаляем существующий Popover, если он есть
         $(selector).popover('dispose');
-        
+
         // Очищаем предыдущий таймер, если он существует
         if (popoverTimeout) {
             clearTimeout(popoverTimeout);
             popoverTimeout = null;
         }
-        
+
         // Создаем Popover
         $(selector).popover({
             content: message,
@@ -454,74 +749,14 @@ $(document).ready(function () {
             trigger: 'manual',
             template: '<div class="popover bs-popover-right" role="tooltip"><div class="popover-arrow"></div><div class="popover-body text-danger"></div></div>'
         }).popover('show');
-        
+
         // Скрываем Popover через 3 секунды
         popoverTimeout = setTimeout(function () {
             $(selector).popover('dispose');
             popoverTimeout = null;  // Обнуляем таймер после завершения
         }, 3000);
     }
-    
-    // Функция для сохранения параметров терминала
-    function saveTerminal(terminalId) {
-        const terminalNumberInput = $('#terminalNumber');
-        const inputValue = terminalNumberInput.val().trim(); // Берем значение из первого поля
 
-        // Преобразуем в число или null, если поле пустое
-        const terminalNumber = inputValue ? parseInt(inputValue, 10) : null;
-
-        // Валидация только если значение не пустое
-        if (inputValue !== "") {
-            const maxDigits = 4;
-            if (isNaN(terminalNumber) || terminalNumber < 1 || inputValue.length > maxDigits) {
-                showValidationPopover(
-                    '#saveTerminalButton',
-                    `Номер должен быть положительным числом (1-${'9'.repeat(maxDigits)}).`
-                );
-                return;
-            }
-        }
-
-        // Формируем данные для отправки
-        let formData = {
-            terminal_number: terminalNumber, // Используем номер из первого поля
-            parameters: {}
-        };
-
-        $('.parameter-checkbox:checked').each(function () {
-            let $this = $(this);
-            let paramId = $this.data('param-id');
-            formData.parameters[paramId] = $this.val();
-        });
-
-        console.log('Данные для отправки:', formData);
-        $.ajax({
-            url: `/devices/save_terminal_data/${terminalId}/`,
-            type: 'POST',
-            headers: {
-                'X-CSRFToken': csrftoken
-            },
-            data: JSON.stringify(formData),
-            contentType: 'application/json',
-            success: function (response) {
-                if (response.status === 'success') {
-                    console.log('Данные успешно сохранены');
-                    $('#editTerminalModal').modal('hide');  // Закрываем модальное окно
-                    table.ajax.reload(null, false);
-                    showToast(`Терминал успешно сохранен`, true);
-                } else {
-                    console.error('Ошибка:', response.message);
-                    showValidationPopover('#saveTerminalButton', response.message || 'Произошла ошибка при сохранении терминала');
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Ошибка при сохранении данных терминала:', error);
-                console.log(xhr.responseText);
-                showToast('Произошла ошибка при сохранении терминала', false);
-            }
-        });
-    }
-    
     // Переменная для отслеживания состояния
     let areParametersCollapsed = false;
     
@@ -531,7 +766,7 @@ $(document).ready(function () {
         const $button = $(this);
         const $parameterContents = $('.parameter-content');
         const $toggleIcons = $('.parameter-header i');
-        
+
         if (areParametersCollapsed) {
             // Если параметры свернуты, развернем их
             $parameterContents.slideDown();

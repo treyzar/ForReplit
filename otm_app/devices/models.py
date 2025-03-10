@@ -1,4 +1,5 @@
 from tabnanny import verbose
+import os
 
 from django.db import models
 from datetime import datetime
@@ -366,12 +367,24 @@ class CabinetDoorOption(models.Model):
 
 
 class Parameter(MP_Node):
+    PARAMETER_TYPE = [
+        ('select', 'Выбор из списка'),
+        ('custom', 'Пользовательское значение'),
+        ('composite', 'Составной параметр'),
+    ]
+
     name = models.CharField(max_length=350, verbose_name='Название')
     _is_leaf = models.BooleanField(default=True, db_column='is_leaf', verbose_name='Is Leaf')
     depth = models.PositiveIntegerField(editable=False, verbose_name='Глубина дерева')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания') # для сортировки в будущем
     comment = models.TextField(null=True, blank=True, verbose_name='Примечание')
-
+    parameter_type = models.CharField(
+        max_length=20,
+        choices=PARAMETER_TYPE,
+        default='select',
+        verbose_name='Тип параметра'
+    )
+    can_add_multiple = models.BooleanField(default=False, verbose_name='Можно добавлять несколько')
 
     node_order_by = ['name']
 
@@ -419,17 +432,10 @@ class Parameter(MP_Node):
         return child
 
 
-@receiver(post_delete, sender=Parameter)
-def update_parent_is_leaf_on_delete(sender, instance, **kwargs):
-    parent = instance.get_parent()
-    if parent and not parent.get_children().exists():
-        parent._is_leaf = True
-        parent.save()
-
-
 class ParameterValue(models.Model):
     parameter = models.ForeignKey(Parameter, models.DO_NOTHING, related_name='values', verbose_name='Параметры')
     value = models.CharField(max_length=350, blank=True, null=True, verbose_name='Значение')
+    is_custom_value = models.BooleanField(default=False, verbose_name='Ввести своё значение')
 
     class Meta:
         db_table = 'ParameterValue'
@@ -444,6 +450,7 @@ class ParameterValue(models.Model):
 class DeviceRZAParameter(models.Model):
     device_rza = models.ForeignKey(DeviceRZA, on_delete=models.CASCADE, related_name='device_parameters')
     parameter = models.ForeignKey(Parameter, on_delete=models.CASCADE, related_name='device_rza_assignments')
+    price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True, verbose_name="Цена")
 
     class Meta:
         db_table = 'DeviceRZAParameter'
@@ -458,6 +465,7 @@ class DeviceRZAParameter(models.Model):
 class ModRZAParameter(models.Model):
     mod_rza = models.ForeignKey(ModRZA, on_delete=models.CASCADE, related_name='mod_parameters')
     parameter = models.ForeignKey(Parameter, on_delete=models.CASCADE, related_name='mod_rza_assignments')
+    price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True, verbose_name="Цена")
 
     class Meta:
         db_table = 'ModRZAParameter'
@@ -471,17 +479,21 @@ class ModRZAParameter(models.Model):
 
 class TerminalParameter(models.Model):
     terminal = models.ForeignKey('main.TerminalInOrder', models.DO_NOTHING, related_name='parameters', verbose_name='Терминал')
-    parameter_value = models.ForeignKey(ParameterValue, models.DO_NOTHING, related_name='terminal', verbose_name='Параметры')
+    parameter_value = models.ForeignKey(ParameterValue, models.DO_NOTHING, null=True, blank=True,
+                                        related_name='terminal', verbose_name='Параметры')
+    custom_value = models.CharField(max_length=350, blank=True, null=True, verbose_name='Пользовательское значение')
+    group_id = models.UUIDField(null=True, blank=True, verbose_name='ID группы составного параметра')
 
     class Meta:
-        unique_together = ('terminal', 'parameter_value')
+        unique_together = ('terminal', 'parameter_value', 'group_id')
         db_table = 'TerminalParameter'
         ordering = ['id']
         verbose_name = 'Параметры терминала'
         verbose_name_plural = 'Params. База параметров заказанных терминалов'
 
     def __str__(self):
-        return f"{self.terminal.terminal_number} - {self.parameter_value} ({self.terminal.terminal.rza_code})"
+        display_value = self.custom_value if self.parameter_value.is_custom_value else self.parameter_value.value
+        return f"{self.terminal.terminal_number} - {self.parameter_value.parameter.name}: {display_value}"
 
     def terminal_number(self):
         return self.terminal.terminal_number
@@ -514,6 +526,76 @@ class TerminalParameter(models.Model):
     value.admin_order_field = 'parameter_value__value'
 
 
+# Модель для шаблонов составных параметров
+class CompositeParameterTemplate(models.Model):
+    parameter = models.ForeignKey(Parameter, on_delete=models.CASCADE, related_name='composite_templates',
+                                  verbose_name='Составной параметр')
+    name = models.CharField(max_length=350, verbose_name='Название шаблона')
+
+    class Meta:
+        db_table = 'CompositeParameterTemplate'
+        verbose_name = 'Шаблон составного параметра'
+        verbose_name_plural = 'Params. Шаблоны составных параметров'
+
+    def __str__(self):
+        return f"{self.parameter.name}: {self.name}"
+
+
+# Модель для подпараметров составного параметра
+class CompositeParameterField(models.Model):
+    FIELD_TYPE_CHOICES = [
+        ('text', 'Текстовое поле'),
+        ('number', 'Числовое поле'),
+        ('select', 'Выбор из списка'),
+    ]
+
+    composite_parameter = models.ForeignKey(Parameter, on_delete=models.CASCADE, related_name='composite_fields',
+                                            verbose_name='Составной параметр')
+    name = models.CharField(max_length=350, verbose_name='Название поля')
+    field_type = models.CharField(max_length=20, choices=FIELD_TYPE_CHOICES, default='text',
+                                  verbose_name='Тип поля')
+    order = models.PositiveIntegerField(default=0, verbose_name='Порядок отображения')
+
+    # Новое поле - связь с параметром для выбора значений
+    select_parameter = models.ForeignKey(
+        Parameter,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='used_in_composite_fields',
+        verbose_name='Параметр для выбора значений',
+        help_text='Только для полей типа "Выбор из списка"'
+    )
+
+    class Meta:
+        db_table = 'CompositeParameterField'
+        ordering = ['order']
+        verbose_name = 'Поле составного параметра'
+        verbose_name_plural = 'Params. Поля составных параметров'
+
+    def __str__(self):
+        return f"{self.composite_parameter.name}: {self.name}"
+
+
+# Модель для значений полей составного параметра
+class CompositeFieldValue(models.Model):
+    terminal_parameter = models.ForeignKey(TerminalParameter, on_delete=models.CASCADE,
+                                           related_name='composite_values',
+                                           verbose_name='Связь с терминалом')
+    field = models.ForeignKey(CompositeParameterField, on_delete=models.CASCADE,
+                              verbose_name='Поле составного параметра')
+    value = models.CharField(max_length=350, verbose_name='Значение')
+
+    class Meta:
+        db_table = 'CompositeFieldValue'
+        unique_together = ('terminal_parameter', 'field')
+        verbose_name = 'Значение поля составного параметра'
+        verbose_name_plural = 'Params. Значения полей составных параметров'
+
+    def __str__(self):
+        return f"{self.field.name}: {self.value}"
+
+
 class DeviceComponent(models.Model):
     """Модель компонентов терминала (универсальная)"""
     BLOCK_TYPES = []
@@ -535,6 +617,36 @@ class DeviceComponent(models.Model):
         indexes = [
             models.Index(fields=["component_type", "is_active"]),
         ]
+
+
+class DeviceRZAComponent(models.Model):
+    device_rza = models.ForeignKey(DeviceRZA, on_delete=models.CASCADE, related_name='device_components')
+    component = models.ForeignKey(DeviceComponent, on_delete=models.CASCADE, related_name='device_rza_components')
+    price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True, verbose_name="Цена")
+
+    class Meta:
+        db_table = 'DeviceRZAComponent'
+        unique_together = ('device_rza', 'component')
+        verbose_name = 'Связь блока с серией'
+        verbose_name_plural = 'Params. Блоки для серий'
+
+    def __str__(self):
+        return f"{self.device_rza} - {self.component.component_name}"
+
+
+class ModRZAComponent(models.Model):
+    mod_rza = models.ForeignKey(ModRZA, on_delete=models.CASCADE, related_name='mod_components')
+    component = models.ForeignKey(DeviceComponent, on_delete=models.CASCADE, related_name='mod_rza_components')
+    price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True, verbose_name="Цена")
+
+    class Meta:
+        db_table = 'DeviceComponent'
+        unique_together = ('mod_rza', 'component')
+        verbose_name = 'Связь блока с модификацией'
+        verbose_name_plural = 'Params. Блоки для модификаций'
+
+    def __str__(self):
+        return f"{self.mod_rza} - {self.component.component_name}"
 
 
 class BusTerminal(models.Model):
@@ -623,3 +735,104 @@ class CompatibilityRuleComponent(models.Model):
                 name='unique_component_modrza'
             )
         ]
+
+
+class TemplateTerminal(models.Model):
+    """Модель для шаблонных терминалов"""
+    IN = 'Y'
+    NOT_IN = 'N'
+    in_cab = [
+        (IN, "да"),
+        (NOT_IN, "нет")
+    ]
+
+    template_terminal_cabinet = models.ForeignKey("TemplateCabinet", on_delete=models.SET_NULL, null=True, blank=True,
+                                                   related_name='template_terminals', verbose_name="Шкаф")
+    template_terminal_device = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True,
+                                                 verbose_name="Терминал", related_name='template_terminals')
+    template_terminal_mod = models.ForeignKey(ModRZA, models.DO_NOTHING, blank=True, null=True,
+                                              verbose_name="Модификация терминала", related_name='template_terminals')
+    template_terminal_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                                verbose_name='Вид устройства', related_name='template_terminals')
+    template_terminal_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True,
+                                               verbose_name="Тип устройства", related_name='template_terminals')
+    template_terminal_supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала', related_name='template_terminals')
+    template_terminal_size = models.ForeignKey(TerminalSize, models.DO_NOTHING, blank=True, null=True,
+                                               verbose_name='Габариты терминала', related_name='template_terminals')
+    template_terminal_port = models.ManyToManyField(TerminalPort, blank=True, null=True, verbose_name='Порты терминала')
+    template_terminal_in_cab = models.CharField(blank=True, null=True, max_length=1, choices=in_cab,
+                                                verbose_name="В составе шкафа")
+    template_terminal_price_list = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                                       verbose_name="Прайсовая цена")
+    template_terminal_cost_price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
+                                                       verbose_name="Цена себестоимости")
+
+    def __str__(self):
+        return f"Шаблон терминала Бреслер-0107.{self.template_terminal_device.rza_code}.{self.template_terminal_mod.mod_code}"
+
+    class Meta:
+        db_table = 'TemplateTerminal'
+        ordering = ['template_terminal_device']
+        verbose_name = 'Шаблон терминала'
+        verbose_name_plural = 'Шаблоны терминалов'
+
+
+class TemplateCabinet(models.Model):
+    """Модель для шаблонных шкафов"""
+    template_cabinet_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name='Вид устройства', related_name='template_cabinets')
+    template_cabinet_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True,
+                                              verbose_name="Тип устройства", related_name='template_cabinets')
+    template_cabinet_supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
+                                       verbose_name='Напряжение питания терминала', related_name='template_cabinets')
+    template_cabinet_construction = models.ForeignKey(CabinetConstruction, models.DO_NOTHING, blank=True, null=True,
+                                             verbose_name="Конструктив шкафа", related_name='template_cabinets')
+    template_cabinet_base = models.ForeignKey(CabinetBase, models.DO_NOTHING, blank=True, null=True,
+                                     verbose_name="Цоколь шкафа", related_name='template_cabinets')
+    template_cabinet_cable_entry = models.ForeignKey(CabinetCableEntry, models.DO_NOTHING, blank=True, null=True,
+                                            verbose_name="Ввод кабеля в шкаф", related_name='template_cabinets')
+    template_cabinet_door_option = models.ForeignKey(CabinetDoorOption, models.DO_NOTHING, blank=True, null=True,
+                                            verbose_name="Передняя / задняя шкафа", related_name='template_cabinets')
+    template_cabinet_price_list = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True,
+                                                       null=True,
+                                                       verbose_name="Прайсовая цена")
+    template_cabinet_cost_price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True,
+                                                       null=True,
+                                                       verbose_name="Цена себестоимости")
+
+    def __str__(self):
+        return f"Шаблон шкафа {self.template_cabinet_base}"
+
+    class Meta:
+        db_table = 'TemplateCabinet'
+        ordering = ['template_cabinet_class']
+        verbose_name = 'Шаблонный шкаф'
+        verbose_name_plural = 'Шаблонные шкафы'
+
+
+def file_upload_path(instance, filename):
+    # Получаем номер заказа из instance.order_number
+    order_number = instance.order_number
+    # Возвращаем путь для сохранения файла
+    return os.path.join('typical_schemes', str(order_number), 'scheme', filename)
+
+
+class TypicalSchemes(models.Model):
+    """Модель для типовых схем"""
+    scheme_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Название')
+    scheme_image = models.FileField(upload_to=file_upload_path, blank=True, null=True, verbose_name='Изображения для типовых схем')
+    scheme_desc = models.TextField(black=True, null=True, verbose_name='Описание')
+    template_terminal = models.ManyToManyField(TemplateTerminal, blank=True, null=True,
+                                               verbose_name='Шаблонные терминалы')
+    template_cabinet = models.ManyToManyField(TemplateCabinet, blank=True, null=True,
+                                               verbose_name='Шаблонные шкафы')
+
+    def __str__(self):
+        return f"{self.scheme_name}"
+
+    class Meta:
+        db_table = 'TypicalSchemes'
+        ordering = ['scheme_name']
+        verbose_name = 'Типовые схемы'
+        verbose_name_plural = 'Типовые схемы'
