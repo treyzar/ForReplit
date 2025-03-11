@@ -176,19 +176,20 @@
          aria-labelledby="editTerminalLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title" id="editTerminalLabel">Редактировать терминал</h5>
+                <div class="modal-header bg-light border-bottom">
+                    <h5 class="modal-title" id="editTerminalLabel">
+                        <i class="fas fa-microchip text-secondary me-2"></i>Редактирование терминала
+                    </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
                 <div class="modal-body">
                     <form id="edit-terminal-form">
                         <div class="row mb-3">
-                            <!-- Поле для ввода номера терминала -->
                             <div class="col-md-6">
                                 <div class="form-floating mb-3">
                                     <input 
                                         type="text" 
-                                        class="form-control" 
+                                        class="form-control border-secondary" 
                                         id="terminalNumber" 
                                         name="terminal_number" 
                                         placeholder=" "
@@ -196,7 +197,7 @@
                                         pattern="[1-9][0-9]*"
                                     >
                                     <label for="terminalNumber">
-                                        <i class="fas fa-terminal text-primary me-2"></i>Номер терминала
+                                        <i class="fas fa-terminal text-secondary me-2"></i>Номер терминала
                                     </label>
                                     <div class="invalid-feedback" id="terminalNumberError">
                                         Номер должен быть положительным числом (например: 1, 2, 100).
@@ -204,12 +205,11 @@
                                 </div>
                             </div>
                         
-                            <!-- Поле для отображения полного номера терминала -->
                             <div class="col-md-6">
-                                <div class="input-group">
+                                <div class="input-group mb-3">
                                     <div class="form-floating flex-grow-1">
                                         <input type="text" 
-                                               class="form-control border-0 bg-light" 
+                                               class="form-control border-secondary bg-light" 
                                                id="terminalFullNumber" 
                                                readonly 
                                                placeholder=" " 
@@ -218,25 +218,44 @@
                                             <i class="fas fa-hashtag text-secondary me-2"></i>Полный номер терминала
                                         </label>
                                     </div>
+                                    <button class="btn btn-outline-secondary" type="button" id="copyTerminalNumber" title="Копировать номер">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Кнопка для сворачивания/разворачивания всех параметров -->
-                        <button id="toggleAllParameters" class="btn btn-secondary mb-3">Свернуть все</button>
-
-                        <div id="parameters-container" class="border rounded p-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0 fw-bold text-secondary">
+                                <i class="fas fa-sliders-h me-2"></i>Параметры
+                            </h6>
+                            <button id="toggleAllParameters" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-chevron-up me-2"></i>Свернуть все
+                            </button>
+                        </div>
+                        
+                        <div id="parameters-container" class="border border-secondary rounded p-3 bg-white">
                             <!-- Динамически будут добавлены корневые и дочерние элементы -->
+                            <div class="text-center p-5 text-muted">
+                                <i class="fas fa-circle-notch fa-spin fa-2x mb-3"></i>
+                                <p>Загрузка параметров...</p>
+                            </div>
                         </div>
                     </form>
                 </div>
-                <div class="modal-footer bg-light technical-info-modal-edit-footer">
+                <div class="modal-footer bg-light d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         <i class="fas fa-times me-2"></i>Отмена
                     </button>
-                    <button type="button" class="btn btn-primary" id="saveTerminalButton">
-                        <i class="fas fa-save me-2"></i>Сохранить
-                    </button>
+                    <div>
+                        <button type="button" class="btn btn-outline-secondary me-2" id="resetTerminalButton">
+                            <i class="fas fa-undo me-2"></i>Сбросить
+                        </button>
+                        <button type="button" class="btn btn-primary" id="saveTerminalButton">
+                            <i class="fas fa-save me-2"></i>Сохранить
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -114,12 +114,25 @@ def get_terminal_data(request, terminal_id):
         terminal_param_values = {}
         for tp in terminal_parameters:
             param = tp.parameter_value.parameter
-            # Для custom-параметра, если выбран пользовательский вариант, отдаем custom_value
+
+            # Определяем, является ли значение пользовательским (custom)
+            is_custom = tp.parameter_value.is_custom_value
+
+            # Для custom-параметра мы должны правильно определить, является ли выбранное значение
+            # одним из предустановленных или действительно пользовательским
             if param.parameter_type == 'custom':
-                value = tp.custom_value if tp.parameter_value.is_custom_value else tp.parameter_value.value
-                terminal_param_values[str(param.id)] = {'value': value, 'is_custom': True}
+                value = tp.custom_value if is_custom else tp.parameter_value.value
+                terminal_param_values[str(param.id)] = {
+                    'value': value,
+                    'is_custom': is_custom,
+                    'value_id': tp.parameter_value.id  # Добавляем ID значения для сравнения
+                }
             else:
-                terminal_param_values[str(param.id)] = {'value': tp.parameter_value.value, 'is_custom': False}
+                terminal_param_values[str(param.id)] = {
+                    'value': tp.parameter_value.value,
+                    'is_custom': False,
+                    'value_id': tp.parameter_value.id
+                }
 
         data = {
             'id': terminal.id,
@@ -188,20 +201,59 @@ def save_terminal_data(request, terminal_id):
                 if parameter.parameter_type == 'custom':
                     selected_value = param_value.get('selected_value')
                     custom_value = param_value.get('custom_value')
+                    value_id = param_value.get('value_id')  # Получаем ID значения, если передано
 
+                    # Пропускаем параметры с пустыми custom_value
+                    if not selected_value and (not custom_value or custom_value.strip() == ''):
+                        print(f"Пропускаем параметр {param_id} с пустым пользовательским значением")
+                        continue
+
+                    # Определяем, выбрано ли стандартное значение или кастомное
                     if selected_value:
-                        parameter_value = ParameterValue.objects.get(parameter=parameter, value=selected_value)
+                        # Выбрано стандартное значение
+                        # Если передан ID значения, используем его
+                        if value_id:
+                            try:
+                                parameter_value = ParameterValue.objects.get(id=value_id)
+                            except ParameterValue.DoesNotExist:
+                                parameter_value = ParameterValue.objects.get(parameter=parameter, value=selected_value)
+                        else:
+                            parameter_value = ParameterValue.objects.get(parameter=parameter, value=selected_value)
+
                         TerminalParameter.objects.create(
                             terminal=terminal,
                             parameter_value=parameter_value,
                             custom_value=None
                         )
                     else:
-                        parameter_value = ParameterValue.objects.filter(parameter=parameter,
-                                                                        is_custom_value=True).first()
-                        if not parameter_value:
-                            parameter_value = ParameterValue.objects.create(parameter=parameter, value='',
-                                                                            is_custom_value=True)
+                        # Выбрано кастомное значение
+                        # Сначала ищем параметр с флагом is_custom_value=True
+                        if value_id:
+                            try:
+                                parameter_value = ParameterValue.objects.get(id=value_id)
+                            except ParameterValue.DoesNotExist:
+                                parameter_value = ParameterValue.objects.filter(
+                                    parameter=parameter,
+                                    is_custom_value=True
+                                ).first()
+                                if not parameter_value:
+                                    parameter_value = ParameterValue.objects.create(
+                                        parameter=parameter,
+                                        value='',
+                                        is_custom_value=True
+                                    )
+                        else:
+                            parameter_value = ParameterValue.objects.filter(
+                                parameter=parameter,
+                                is_custom_value=True
+                            ).first()
+                            if not parameter_value:
+                                parameter_value = ParameterValue.objects.create(
+                                    parameter=parameter,
+                                    value='',
+                                    is_custom_value=True
+                                )
+
                         TerminalParameter.objects.create(
                             terminal=terminal,
                             parameter_value=parameter_value,
@@ -210,11 +262,24 @@ def save_terminal_data(request, terminal_id):
                 else:
                     # Для параметров типа select
                     selected_value = param_value.get('selected_value')
+                    value_id = param_value.get('value_id')  # Получаем ID значения, если передано
+
                     if selected_value:  # Проверяем, что выбрано значение
-                        parameter_value, created = ParameterValue.objects.get_or_create(
-                            parameter=parameter,
-                            value=selected_value
-                        )
+                        # Если передан ID значения, используем его
+                        if value_id:
+                            try:
+                                parameter_value = ParameterValue.objects.get(id=value_id)
+                            except ParameterValue.DoesNotExist:
+                                parameter_value, created = ParameterValue.objects.get_or_create(
+                                    parameter=parameter,
+                                    value=selected_value
+                                )
+                        else:
+                            parameter_value, created = ParameterValue.objects.get_or_create(
+                                parameter=parameter,
+                                value=selected_value
+                            )
+
                         TerminalParameter.objects.create(
                             terminal=terminal,
                             parameter_value=parameter_value,
