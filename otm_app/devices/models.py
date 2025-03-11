@@ -769,7 +769,7 @@ class TemplateTerminal(models.Model):
                                                        verbose_name="Цена себестоимости")
 
     def __str__(self):
-        return f"Шаблон терминала Бреслер-0107.{self.template_terminal_device.rza_code}.{self.template_terminal_mod.mod_code}"
+        return f"Терминала Бреслер-0107.{self.template_terminal_device.rza_code}.{self.template_terminal_mod.mod_code}"
 
     class Meta:
         db_table = 'TemplateTerminal'
@@ -802,13 +802,53 @@ class TemplateCabinet(models.Model):
                                                        verbose_name="Цена себестоимости")
 
     def __str__(self):
-        return f"Шаблон шкафа {self.template_cabinet_base}"
+        return {self.get_full_name()}
 
     class Meta:
         db_table = 'TemplateCabinet'
         ordering = ['template_cabinet_class']
         verbose_name = 'Шаблонный шкаф'
         verbose_name_plural = 'Шаблонные шкафы'
+
+    def get_full_name(self):
+        # Получаем названия терминалов в родительном падеже
+        rza_names_rod = []
+        unique_terminals = set()
+        for terminal in self.template_terminals.all():
+            if terminal.template_terminal_device and terminal.template_terminal_device.rza_name_rod:
+                if terminal.template_terminal_device.rza_name_rod not in unique_terminals:
+                    rza_names_rod.append(terminal.template_terminal_device.rza_name_rod)
+                    unique_terminals.add(terminal.template_terminal_device.rza_name_rod)
+
+        # Формируем список функциональных кодов и модификаций
+        key_parts = []
+        unique_codes = set()
+        for terminal in self.template_terminals.all():
+            if terminal.template_terminal_device and terminal.template_terminal_device.rza_code:
+                if terminal.template_terminal_device.rza_code not in unique_codes:
+                    code = terminal.template_terminal_device.rza_code
+                    mod = terminal.template_terminal_mod.mod_code if terminal.template_terminal_mod else None
+                    key_parts.append((code, mod))
+                    unique_codes.add(terminal.template_terminal_device.rza_code)
+                else:
+                    mod = terminal.template_terminal_mod.mod_code if terminal.template_terminal_mod else None
+                    key_parts.append(('', mod))
+
+        # Формирование полного наименования
+        name = f"Шкаф {', '.join(rza_names_rod)} Бреслер-0117"
+
+        # Добавление функциональных кодов и модификаций
+        key_str = ''
+        for code, mod in key_parts:
+            if code:
+                key_str += f".{code}"
+            if mod and mod != 'None':
+                key_str += f".{mod}"
+
+        name += key_str
+
+        return name
+
 
 
 def file_upload_path(instance, filename):

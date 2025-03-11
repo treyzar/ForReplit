@@ -149,6 +149,15 @@ $(document).ready(function () {
         $.ajax({
             url: `/devices/get_terminal_data/${terminalId}/`,
             type: 'GET',
+            beforeSend: function() {
+                // Показываем анимацию загрузки
+                $('#parameters-container').html(`
+                    <div class="text-center p-5 text-muted">
+                        <i class="fas fa-circle-notch fa-spin fa-2x mb-3"></i>
+                        <p>Загрузка параметров...</p>
+                    </div>
+                `);
+            },
             success: function (data) {
                 // Обновляем модель данных терминала
                 updateTerminalDataModel(data);
@@ -195,10 +204,28 @@ $(document).ready(function () {
                 let parametersContainer = $('#parameters-container');
                 parametersContainer.empty();
 
-                // Отрисовываем параметры
-                data.data.parameters.forEach(function (param) {
-                    parametersContainer.append(createParameterGroup(param));
-                });
+                // Добавляем контейнер с анимацией скелетона (имитация загрузки)
+                const skeletonHtml = Array(data.data.parameters.length)
+                    .fill('')
+                    .map(() => `
+                        <div class="skeleton-parameter mb-3">
+                            <div class="skeleton-header d-flex align-items-center p-2 bg-light">
+                                <div class="skeleton-icon me-2" style="width: 15px; height: 15px; background-color: #e9ecef; border-radius: 50%;"></div>
+                                <div class="skeleton-text" style="width: 70%; height: 18px; background-color: #e9ecef; border-radius: 4px;"></div>
+                            </div>
+                        </div>
+                    `)
+                    .join('');
+
+                parametersContainer.html(skeletonHtml);
+
+                // С небольшой задержкой заменяем скелетон на реальные данные
+                setTimeout(() => {
+                    parametersContainer.empty();
+                    data.data.parameters.forEach(function(param) {
+                        parametersContainer.append(createParameterGroup(param));
+                    });
+                }, 300);
 
                 // Сохранение данных для дальнейшего использования
                 $('#parameters-container').data('parameters', data.data.parameters);
@@ -301,6 +328,9 @@ $(document).ready(function () {
             // Сброс кнопки "Свернуть/развернуть все"
             areParametersCollapsed = false;
             $('#toggleAllParameters').text('Свернуть все');
+
+            // Сбрасываем флаг изменений при полном закрытии окна
+            hasUnsavedChanges = false;
         });
 
         // Обработчик для кнопки "Сохранить" в модальном окне редактирования терминала
@@ -325,21 +355,32 @@ $(document).ready(function () {
         let groupDiv = $('<div>')
             .addClass(`parameter-group level-${level} mb-3`)
             .attr('data-param-id', param.id)
+            .attr('data-level', level)
             .attr('data-root-param-id', currentRootParam.id); // Добавляем атрибут для отслеживания
 
         let headerDiv = $('<div>')
-            .addClass('parameter-header d-flex align-items-center cursor-pointer bg-light p-2 rounded');
+            .addClass('parameter-header d-flex align-items-center cursor-pointer p-2 rounded')
+            .addClass(level === 0 ? 'bg-light border-bottom' : '');
 
-        let toggleIcon = $('<i>').addClass('fas fa-chevron-down me-2');
-        let headerText = $('<span>').addClass('fw-bold').text(param.name);
+        let toggleIcon = $('<i>').addClass('fas fa-chevron-down me-2 text-secondary');
+
+        let headerText = $('<span>')
+            .addClass(level === 0 ? 'fw-bold' : '')
+            .text(param.name);
+
         headerDiv.append(toggleIcon).append(headerText);
         groupDiv.append(headerDiv);
 
         let contentDiv = $('<div>').addClass('parameter-content mt-2 ms-4');
+
+        // Добавляем вертикальную линию для вложенных уровней
         if (level > 0) {
-            contentDiv.hide();
-            toggleIcon.removeClass('fa-chevron-down').addClass('fa-chevron-right');
+            contentDiv.addClass('border-start border-secondary-subtle ps-3');
         }
+
+        // Все параметры и их подпараметры изначально раскрыты
+        contentDiv.show();
+        toggleIcon.addClass('fa-chevron-down').removeClass('fa-chevron-right');
 
         // Рекурсивно добавляем дочерние параметры с передачей корневого параметра
         if (param.children && param.children.length > 0) {
@@ -352,78 +393,128 @@ $(document).ready(function () {
 
             if (param.parameter_type === 'custom') {
                 // === ОБРАБОТКА CUSTOM ПАРАМЕТРОВ ===
-                let radioGroup = $('<div>').addClass('d-flex flex-wrap gap-2 mb-2');
 
-                // Определяем выбранное значение и его тип
-                let isCustomValueSelected = paramData && paramData.isCustom;
-                let selectedValue = paramData ? paramData.value : null;
+                // Проверяем, есть ли только одно значение с пользовательским вводом
+                const hasOnlyCustomValue = param.values.length === 1 && param.values[0].is_custom_value === true;
 
-                console.log(`Отрисовка custom параметра ${param.id}:`, {
-                    paramData,
-                    isCustomValueSelected,
-                    selectedValue
-                });
-
-                // Создаем радиокнопки для всех возможных вариантов
-                param.values.forEach(item => {
-                    let value = item.value;
-                    let isCustomOption = item.is_custom_value;
-                    let optionText = isCustomOption ? (value === null ? 'Другое (по согласованию)' : value) : value;
-
-                    let label = $('<label>').addClass('btn btn-outline-secondary position-relative');
-                    let radio = $('<input>').attr({
-                        type: 'radio',
-                        name: groupName, // Используем имя группы от корневого параметра
-                        value: value,
-                        id: `${groupName}-${param.id}-${value ? value.replace(/\s+/g, '_') : 'custom'}`,
+                // КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: Для подпараметров всегда показываем радиокнопки,
+                // для основных параметров - следуем прежней логике
+                if (hasOnlyCustomValue && level === 0) {
+                    // Если это основной параметр (level=0) с одним пользовательским значением,
+                    // сразу показываем поле ввода, без радиокнопки
+                    let customInputGroup = $('<div>').addClass('custom-value-input input-group mb-2 mt-2');
+                    let customInputIcon = $('<span>').addClass('input-group-text bg-light border-end-0')
+                        .html('<i class="fas fa-keyboard text-secondary"></i>');
+                    let customInput = $('<input>').attr({
+                        type: 'text',
+                        placeholder: 'Введите своё значение',
                         'data-param-id': param.id,
-                        'data-root-param-id': currentRootParam.id, // Добавляем атрибут корневого параметра
-                        'data-level': level,
-                        'data-param-type': 'custom',
-                        'data-is-custom-option': isCustomOption
-                    }).addClass('btn-check parameter-radio');
+                        'data-root-param-id': currentRootParam.id,
+                        'data-value-id': param.values[0].id
+                    }).addClass('form-control border-start-0 custom-value-input');
 
-                    // Определяем, выбрана ли эта опция
-                    let isSelected = false;
-                    if (isCustomOption && isCustomValueSelected) {
-                        isSelected = true;
-                    } else if (!isCustomOption && !isCustomValueSelected && selectedValue === value) {
-                        isSelected = true;
+                    // Устанавливаем значение если оно было
+                    if (paramData && paramData.isCustom && paramData.value) {
+                        customInput.val(paramData.value);
                     }
 
-                    console.log(`Опция ${value}, isCustomOption=${isCustomOption}, isSelected=${isSelected}`);
+                    customInputGroup.append(customInputIcon).append(customInput);
+                    contentDiv.append(customInputGroup);
 
-                    if (isSelected) {
-                        radio.prop('checked', true);
-                        label.addClass('active');
+                    // Обновляем данные модели
+                    if (paramData && paramData.isCustom && paramData.value) {
+                        // Данные уже установлены
+                    } else {
+                        // Данные не установлены, но мы всё равно обновляем модель, чтобы отметить,
+                        // что это пользовательский ввод
+                        updateParameterValue(param.id, null, true, '', param.values[0].id);
                     }
-
-                    label.append(radio).append(optionText);
-                    radioGroup.append(label);
-                });
-
-                contentDiv.append(radioGroup);
-
-                // Создаем поле ввода для пользовательского значения
-                let customInputGroup = $('<div>').addClass('custom-value-input mb-2');
-                let customInput = $('<input>').attr({
-                    type: 'text',
-                    placeholder: 'Введите своё значение',
-                    'data-param-id': param.id,
-                    'data-root-param-id': currentRootParam.id // Добавляем атрибут корневого параметра
-                }).addClass('form-control custom-value-input');
-
-                // Устанавливаем значение и видимость поля ввода
-                if (isCustomValueSelected && selectedValue) {
-                    customInput.val(selectedValue);
-                    customInputGroup.show();
                 } else {
-                    customInputGroup.hide();
+                    // Для подпараметров (level > 0) ИЛИ параметров с несколькими вариантами,
+                    // показываем радио-кнопки
+                    let radioGroup = $('<div>').addClass('d-flex flex-wrap gap-2 mb-2');
+
+                    // Определяем выбранное значение и его тип
+                    let isCustomValueSelected = paramData && paramData.isCustom;
+                    let selectedValue = paramData ? paramData.value : null;
+                    let selectedValueId = paramData ? paramData.valueId : null;
+
+                    // Создаем радиокнопки для всех возможных вариантов
+                    param.values.forEach(item => {
+                        let value = item.value;
+                        let isCustomOption = item.is_custom_value === true;
+                        let optionText = isCustomOption ? (value === null || value === '' ? 'Другое (по согласованию)' : value) : value;
+
+                        // Для безопасного создания ID
+                        let safeValue = value || (isCustomOption ? 'custom_empty_value' : 'default_empty_value');
+                        let safeId = String(safeValue).replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '');
+                        if (!safeId) safeId = 'radio_' + Date.now();
+
+                        let radioId = `${groupName}-${param.id}-${safeId}`;
+
+                        let label = $('<label>').addClass('btn btn-outline-secondary position-relative');
+                        let radio = $('<input>').attr({
+                            type: 'radio',
+                            name: groupName,
+                            value: safeValue,
+                            id: radioId,
+                            'data-param-id': param.id,
+                            'data-root-param-id': currentRootParam.id,
+                            'data-level': level,
+                            'data-param-type': 'custom',
+                            'data-is-custom-option': isCustomOption,
+                            'data-value-id': item.id
+                        }).addClass('btn-check parameter-radio');
+
+                        // Определяем, выбрана ли эта опция
+                        let isSelected = false;
+
+                        if (isCustomOption && isCustomValueSelected) {
+                            // Если это "Другое" и выбрано пользовательское значение
+                            isSelected = true;
+                        } else if (!isCustomOption && !isCustomValueSelected && selectedValue === value) {
+                            // Если это предустановленное значение, и оно совпадает с выбранным
+                            isSelected = true;
+                        }
+
+                        if (isSelected) {
+                            radio.prop('checked', true);
+                            label.addClass('active');
+
+                            // Добавляем оранжевую индикацию выбранного элемента
+                            label.css('border-color', '#fd7e14');
+                        }
+
+                        label.append(radio).append(optionText);
+                        radioGroup.append(label);
+                    });
+
+                    contentDiv.append(radioGroup);
+
+                    // Для случаев с пользовательским вводом - создаем поле ввода
+                    if (param.values.some(item => item.is_custom_value === true)) {
+                        let customInputGroup = $('<div>').addClass('custom-value-input input-group mb-2 mt-2');
+                        let customInputIcon = $('<span>').addClass('input-group-text bg-light border-end-0')
+                            .html('<i class="fas fa-keyboard text-secondary"></i>');
+                        let customInput = $('<input>').attr({
+                            type: 'text',
+                            placeholder: 'Введите своё значение',
+                            'data-param-id': param.id,
+                            'data-root-param-id': currentRootParam.id
+                        }).addClass('form-control border-start-0 custom-value-input');
+
+                        // Устанавливаем значение и видимость поля ввода
+                        if (isCustomValueSelected && selectedValue) {
+                            customInput.val(selectedValue);
+                            customInputGroup.show();
+                        } else {
+                            customInputGroup.hide();
+                        }
+
+                        customInputGroup.append(customInputIcon).append(customInput);
+                        contentDiv.append(customInputGroup);
+                    }
                 }
-
-                customInputGroup.append(customInput);
-                contentDiv.append(customInputGroup);
-
             } else if (param.parameter_type === 'select' || param.parameter_type === 'composite') {
                 // === ОБРАБОТКА SELECT И COMPOSITE ПАРАМЕТРОВ ===
                 let radioGroup = $('<div>').addClass('d-flex flex-wrap gap-2');
@@ -451,6 +542,9 @@ $(document).ready(function () {
                     if (isSelected) {
                         radio.prop('checked', true);
                         label.addClass('active');
+
+                        // Добавляем оранжевую индикацию выбранного элемента
+                        label.css('border-color', '#fd7e14');
                     }
 
                     label.append(radio).append(valueText);
@@ -473,8 +567,11 @@ $(document).ready(function () {
         return groupDiv;
     }
 
+    // Флаг для отслеживания изменений в модальном окне редактирования
+    let hasUnsavedChanges = false;
+
     // Функция для обновления значения параметра в модели данных
-    function updateParameterValue(paramId, value, isCustom = false, customValue = null) {
+    function updateParameterValue(paramId, value, isCustom = false, customValue = null, valueId = null, shouldMarkAsModified = true) {
         // Получаем текущий объект terminalData
         let terminalData = $('#editTerminalModal').data('terminalData');
         if (!terminalData) return;
@@ -482,21 +579,72 @@ $(document).ready(function () {
         // Определяем итоговое значение
         const finalValue = isCustom ? customValue : value;
 
-        console.log(`Обновляем параметр ${paramId}: значение = ${finalValue}, isCustom = ${isCustom}`);
+        console.log(`Обновляем параметр ${paramId}: значение = ${finalValue}, isCustom = ${isCustom}, valueId = ${valueId}, shouldMarkAsModified = ${shouldMarkAsModified}`);
 
-        // Обновляем значение параметра и помечаем как изменённое
+        // Проверяем, существует ли параметр уже в модели данных
+        const existingParam = terminalData.parameters[paramId];
+
+        // Определяем, изменилось ли значение
+        const valueChanged = !existingParam ||
+                             existingParam.value !== finalValue ||
+                             existingParam.isCustom !== isCustom ||
+                             existingParam.valueId !== valueId;
+
+        // Определяем, нужно ли пометить параметр как измененный
+        // Если параметр уже был помечен как измененный, сохраняем этот статус
+        const modified = (valueChanged && shouldMarkAsModified) || (existingParam && existingParam.modified);
+
+        // Обновляем значение параметра
         terminalData.parameters[paramId] = {
             value: finalValue,
             isCustom: isCustom,
-            originalValue: terminalData.parameters[paramId]?.originalValue || finalValue,
-            modified: true  // Явно помечаем как модифицированный
+            valueId: valueId,
+            originalValue: existingParam?.originalValue || finalValue,
+            modified: modified
         };
 
         // Сохраняем обновленные данные
         $('#editTerminalModal').data('terminalData', terminalData);
 
+        // Выведем текущее состояние параметра для отладки
         console.log('Обновленное значение параметра:', terminalData.parameters[paramId]);
+
+        // Устанавливаем флаг несохраненных изменений только если что-то действительно изменилось и помечено как измененное
+        if (modified) {
+            hasUnsavedChanges = true;
+        }
     }
+
+    // Перехватываем попытку закрыть модальное окно при несохраненных изменениях
+    $('#editTerminalModal').on('hide.bs.modal', function(e) {
+        if (hasUnsavedChanges) {
+            // Предотвращаем закрытие модального окна до подтверждения
+            e.preventDefault();
+
+            // Показываем SweetAlert2 для подтверждения
+            Swal.fire({
+                title: 'Несохраненные изменения',
+                text: 'У вас есть несохраненные изменения. Вы уверены, что хотите закрыть окно?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#fd7e14',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Да, закрыть',
+                cancelButtonText: 'Отмена'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Сбрасываем флаг и закрываем модальное окно
+                    hasUnsavedChanges = false;
+                    $('#editTerminalModal').modal('hide');
+                }
+            });
+        }
+    });
+
+    // Сбрасываем флаг при открытии модального окна
+    $('#editTerminalModal').on('show.bs.modal', function() {
+        hasUnsavedChanges = false;
+    });
 
     // Функция установки обработчиков событий для параметров
     function setupParameterHandlers() {
@@ -511,10 +659,11 @@ $(document).ready(function () {
             const rootParamId = $radio.data('root-param-id');
             const value = $radio.val();
             const isCustomOption = $radio.data('is-custom-option') === true;
+            const valueId = $radio.data('value-id');
             const $group = $radio.closest('.parameter-group');
             const $customInputGroup = $group.find('.custom-value-input');
 
-            console.log(`Изменена радиокнопка: paramId=${paramId}, rootParamId=${rootParamId}, value=${value}`);
+            console.log(`Изменена радиокнопка: paramId=${paramId}, rootParamId=${rootParamId}, value=${value}, valueId=${valueId}`);
 
             // Когда выбирается новое значение в параметре, мы можем снять выделение
             // со всех других радио-кнопок из этого же корневого параметра
@@ -532,30 +681,49 @@ $(document).ready(function () {
                 // Если выбран вариант "Другое", показываем поле ввода
                 $customInputGroup.slideDown(200, function() {
                     const $input = $(this).find('input');
+
+                    // Проверяем, что у поля ввода установлены атрибуты data-param-id и data-root-param-id
+                    if (!$input.data('param-id')) {
+                        $input.attr('data-param-id', paramId);
+                    }
+                    if (!$input.data('root-param-id')) {
+                        $input.attr('data-root-param-id', rootParamId);
+                    }
+
                     $input.focus();
 
-                    // Сохраняем текущее значение поля
-                    updateParameterValue(paramId, value, true, $input.val());
+                    // Сохраняем текущее значение поля - это пользовательское действие, поэтому отмечаем как изменение
+                    updateParameterValue(paramId, value, true, $input.val(), valueId, true);
                 });
             } else {
                 // Для обычных опций просто сохраняем значение
                 $customInputGroup.slideUp(200);
-                console.log(`Сохраняем standard value: ${value}`);
-                updateParameterValue(paramId, value, false);
+                console.log(`Сохраняем standard value: ${value}, valueId: ${valueId}`);
+                updateParameterValue(paramId, value, false, null, valueId, true);
             }
         });
 
         // Обработчик для полей пользовательского ввода
-        $('#parameters-container').on('input', '.custom-value-input', function() {
+        $('#parameters-container').on('input', 'input.custom-value-input', function() {
             const $input = $(this);
             const paramId = $input.data('param-id');
             const rootParamId = $input.data('root-param-id');
             const value = $input.val();
 
+            // Проверяем наличие атрибутов data-param-id и data-root-param-id
+            if (!paramId || !rootParamId) {
+                console.warn('Не удалось получить paramId или rootParamId для поля ввода:', $input);
+                return; // Прерываем выполнение, если нет этих атрибутов
+            }
+
             console.log(`Ввод в поле: paramId=${paramId}, rootParamId=${rootParamId}, value=${value}`);
 
-            // Обновляем значение в модели данных
-            updateParameterValue(paramId, null, true, value);
+            // Получаем ID значения из связанной радиокнопки
+            const radioSelector = `input[type="radio"][data-param-id="${paramId}"][data-is-custom-option="true"]`;
+            const valueId = $(radioSelector).data('value-id');
+
+            // Обновляем значение в модели данных - это пользовательский ввод, поэтому отмечаем как изменение
+            updateParameterValue(paramId, null, true, value, valueId, true);
         });
     }
 
@@ -578,7 +746,12 @@ $(document).ready(function () {
 
         // Формируем данные параметров в формате, ожидаемом сервером - ТОЛЬКО для измененных
         for (const [paramId, paramData] of Object.entries(terminalData.parameters)) {
-            // Отправляем только измененные параметры
+            // Отправляем только измененные параметры и пропускаем параметры с некорректными ID
+            if (paramId === 'undefined' || paramId === 'null' || !paramId) {
+                console.warn(`Пропускаем параметр с некорректным ID: ${paramId}`);
+                continue;
+            }
+
             if (paramData.modified) {
                 console.log(`Подготовка параметра ${paramId} для отправки:`, paramData);
 
@@ -594,11 +767,13 @@ $(document).ready(function () {
                     formData.parameters[numericParamId] = {
                         selected_value: '',
                         custom_value: paramData.value || '',
+                        value_id: paramData.valueId,  // Добавляем ID значения
                         is_modified: true
                     };
                 } else {
                     formData.parameters[numericParamId] = {
                         selected_value: paramData.value || '',
+                        value_id: paramData.valueId,  // Добавляем ID значения
                         is_modified: true
                     };
                 }
@@ -624,6 +799,7 @@ $(document).ready(function () {
             terminalData.parameters[paramId] = {
                 value: paramValue.value,
                 isCustom: paramValue.is_custom || false,
+                valueId: paramValue.value_id,  // Сохраняем ID значения
                 originalValue: paramValue.value,
                 modified: false
             };
@@ -661,6 +837,17 @@ $(document).ready(function () {
             return;
         }
 
+        // Перед отправкой данных на сервер, обрабатываем пустые значения
+        for (const [paramId, paramData] of Object.entries(formData.parameters)) {
+            // Если это пользовательское значение и оно пустое,
+            // исключаем его из отправки
+            if (paramData.custom_value !== undefined &&
+                (!paramData.custom_value || paramData.custom_value.trim() === '')) {
+                console.log(`Исключаем пустой параметр: ${paramId}`);
+                delete formData.parameters[paramId];
+            }
+        }
+
         // Отправляем данные на сервер
         $.ajax({
             url: `/devices/save_terminal_data/${terminalId}/`,
@@ -672,9 +859,10 @@ $(document).ready(function () {
             contentType: 'application/json',
             success: function (response) {
                 if (response.status === 'success') {
+                    hasUnsavedChanges = false;
                     $('#editTerminalModal').modal('hide');
                     table.ajax.reload(null, false);
-                    showToast(`Терминал успешно сохранен`, true);
+                    showToast('Терминал успешно сохранен', true);
                 } else {
                     showValidationPopover('#saveTerminalButton', response.message || 'Произошла ошибка при сохранении терминала');
                 }
@@ -686,6 +874,42 @@ $(document).ready(function () {
             }
         });
     }
+
+    // Добавляем функционал копирования номера терминала
+    $('#copyTerminalNumber').on('click', function() {
+        const fullNumber = $('#terminalFullNumber').val();
+        if (!fullNumber) return;
+
+        navigator.clipboard.writeText(fullNumber).then(() => {
+            const $btn = $(this);
+
+            // Меняем иконку на время для индикации успешного копирования
+            const originalHtml = $btn.html();
+            $btn.html('<i class="fas fa-check text-success"></i>');
+
+            setTimeout(() => $btn.html(originalHtml), 1500);
+        });
+    });
+
+    // Добавляем функционал для кнопки сброса
+    $('#resetTerminalButton').on('click', function() {
+        // Показываем диалог подтверждения
+        Swal.fire({
+            title: 'Сбросить изменения?',
+            text: 'Все несохраненные изменения будут потеряны',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Да, сбросить',
+            cancelButtonText: 'Отмена',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Перезагружаем данные терминала
+                let terminalId = $('#editTerminalModal').data('terminalData').id;
+                $('#order-button-edit[data-id="' + terminalId + '"]').trigger('click');
+            }
+        });
+    });
 
     // Функция для сброса модального окна
     function resetModal() {
@@ -771,13 +995,13 @@ $(document).ready(function () {
             // Если параметры свернуты, развернем их
             $parameterContents.slideDown();
             $toggleIcons.removeClass('fa-chevron-right').addClass('fa-chevron-down');
-            $button.text('Свернуть все');
+            $button.html('<i class="fas fa-chevron-up me-2"></i>Свернуть все');
             areParametersCollapsed = false;
         } else {
             // Если параметры развернуты, свернем их
             $parameterContents.slideUp();
             $toggleIcons.removeClass('fa-chevron-down').addClass('fa-chevron-right');
-            $button.text('Развернуть все');
+            $button.html('<i class="fas fa-chevron-down me-2"></i>Развернуть все');
             areParametersCollapsed = true;
         }
     });
