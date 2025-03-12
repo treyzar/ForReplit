@@ -520,7 +520,18 @@ class TemplateCabinetAdmin(admin.ModelAdmin):
     list_filter = ('template_cabinet_class', 'template_cabinet_supply_voltage')
 
 
+class SchemeTerminalInline(admin.StackedInline):
+    model = SchemeTerminal
+    extra = 1  # Количество пустых форм для добавления новых записей
+
+
+class SchemeCabinetInline(admin.StackedInline):
+    model = SchemeCabinet
+    extra = 1
+
+
 @admin.register(TypicalSchemes)
 class TypicalSchemesAdmin(admin.ModelAdmin):
     list_display = ('id', 'scheme_name', 'scheme_image', 'scheme_desc')
+    inlines = [SchemeTerminalInline, SchemeCabinetInline]
     search_fields = ('scheme_name',)
