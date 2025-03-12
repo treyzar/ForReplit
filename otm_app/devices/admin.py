@@ -524,4 +524,3 @@ class TemplateCabinetAdmin(admin.ModelAdmin):
 class TypicalSchemesAdmin(admin.ModelAdmin):
     list_display = ('id', 'scheme_name', 'scheme_image', 'scheme_desc')
     search_fields = ('scheme_name',)
-    filter_horizontal = ('template_terminal', 'template_cabinet')

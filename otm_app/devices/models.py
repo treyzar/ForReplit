@@ -802,7 +802,7 @@ class TemplateCabinet(models.Model):
                                                        verbose_name="Цена себестоимости")
 
     def __str__(self):
-        return {self.get_full_name()}
+        return self.get_full_name()
 
     class Meta:
         db_table = 'TemplateCabinet'
@@ -863,10 +863,6 @@ class TypicalSchemes(models.Model):
     scheme_name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Название')
     scheme_image = models.FileField(upload_to=file_upload_path, blank=True, null=True, verbose_name='Изображения для типовых схем')
     scheme_desc = models.TextField(blank=True, null=True, verbose_name='Описание')
-    template_terminal = models.ManyToManyField(TemplateTerminal, blank=True, null=True,
-                                               verbose_name='Шаблонные терминалы')
-    template_cabinet = models.ManyToManyField(TemplateCabinet, blank=True, null=True,
-                                               verbose_name='Шаблонные шкафы')
 
     def __str__(self):
         return f"{self.scheme_name}"
@@ -876,3 +872,31 @@ class TypicalSchemes(models.Model):
         ordering = ['scheme_name']
         verbose_name = 'Типовые схемы'
         verbose_name_plural = 'Типовые схемы'
+
+
+class SchemeTerminal(models.Model):
+    typical_scheme = models.ForeignKey(TypicalSchemes, on_delete=models.CASCADE, related_name='template_terminals')
+    template_terminal = models.ForeignKey(TemplateTerminal, on_delete=models.CASCADE, related_name='typical_schemes')
+    quantity = models.PositiveIntegerField(default=1, verbose_name='Количество')
+
+    class Meta:
+        db_table = 'SchemeTerminal'
+        verbose_name = 'Связь типовой схемы с терминалов'
+        verbose_name_plural = 'Связи типовых схем с терминалами'
+
+    def __str__(self):
+        return f"{self.typical_scheme.scheme_name} - {self.template_terminal.template_terminal_device.rza_code}"
+
+
+class SchemeCabinet(models.Model):
+    typical_scheme = models.ForeignKey(TypicalSchemes, on_delete=models.CASCADE, related_name='template_cabinets')
+    template_cabinet = models.ForeignKey(TemplateCabinet, on_delete=models.CASCADE, related_name='typical_schemes')
+    quantity = models.PositiveIntegerField(default=1, verbose_name='Количество')
+
+    class Meta:
+        db_table = 'SchemeCabinet'
+        verbose_name = 'Связь типовой схемы со шкафом'
+        verbose_name_plural = 'Связи типовых схем со шкафами'
+
+    def __str__(self):
+        return f"{self.typical_scheme.scheme_name} - {self.template_cabinet}"
