@@ -881,7 +881,7 @@ class SchemeTerminal(models.Model):
 
     class Meta:
         db_table = 'SchemeTerminal'
-        verbose_name = 'Связь типовой схемы с терминалов'
+        verbose_name = 'Связь типовой схемы с терминалом'
         verbose_name_plural = 'Связи типовых схем с терминалами'
 
     def __str__(self):
