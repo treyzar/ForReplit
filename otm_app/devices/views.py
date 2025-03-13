@@ -11,10 +11,13 @@ from .models import (
     ParameterValue,
     TerminalParameter,
     ModRZAParameter,
-    DeviceRZAParameter
+    DeviceRZAParameter,
+    CompositeParameterField,
+    CompositeFieldValue
 )
 from main.models import TerminalInOrder
 import json
+import uuid
 
 
 def get_values_for_parameter(parameter, mod_rza=None):
@@ -74,6 +77,45 @@ def build_tree_with_values(parameters_qs, mod_rza):
 
     return recursive_build(annotated_parameters)
 
+
+# Функция для обогащения дерева параметров информацией о composite полях
+def enrich_parameters_with_composite_fields(parameters):
+    """Добавляет информацию о полях составного параметра к дереву параметров."""
+    for param in parameters:
+        if param['parameter_type'] == 'composite':
+            # Получаем все поля для этого составного параметра
+            fields = CompositeParameterField.objects.filter(
+                composite_parameter_id=param['id']
+            ).order_by('order')
+
+            # Формируем информацию о полях
+            param['composite_fields'] = []
+            for field in fields:
+                field_info = {
+                    'id': field.id,
+                    'name': field.name,
+                    'field_type': field.field_type,
+                    'order': field.order,
+                    'values': []
+                }
+
+                # Если у поля есть связанный параметр для выбора значений
+                if field.field_type == 'select' and field.select_parameter:
+                    values = ParameterValue.objects.filter(parameter=field.select_parameter)
+                    field_info['values'] = [{'value': v.value, 'is_custom_value': v.is_custom_value} for v in values]
+
+                    # Добавим тип выбора (radio или checkbox)
+                    # Предположим, что если параметр имеет поле с флагом can_add_multiple=True,
+                    # то это чекбоксы, иначе радиокнопки
+                    field_info['selection_type'] = 'checkbox' if field.select_parameter.can_add_multiple else 'radio'
+
+                param['composite_fields'].append(field_info)
+
+        # Рекурсивно проходим по дочерним параметрам
+        if param.get('children'):
+            enrich_parameters_with_composite_fields(param['children'])
+
+
 def get_terminal_data(request, terminal_id):
     """
     Загружаем данные терминала, включая дерево параметров.
@@ -112,27 +154,55 @@ def get_terminal_data(request, terminal_id):
         # Собираем уже выбранные значения
         terminal_parameters = TerminalParameter.objects.filter(terminal=terminal).select_related('parameter_value__parameter')
         terminal_param_values = {}
+        composite_param_values = {}
+
+        # Получаем данные для обычных параметров
         for tp in terminal_parameters:
             param = tp.parameter_value.parameter
 
-            # Определяем, является ли значение пользовательским (custom)
-            is_custom = tp.parameter_value.is_custom_value
+            # Для составных параметров собираем дополнительную информацию
+            if param.parameter_type == 'composite':
+                group_id = str(tp.group_id) if tp.group_id else None
+                if group_id:
+                    if param.id not in composite_param_values:
+                        composite_param_values[param.id] = {}
 
-            # Для custom-параметра мы должны правильно определить, является ли выбранное значение
-            # одним из предустановленных или действительно пользовательским
-            if param.parameter_type == 'custom':
-                value = tp.custom_value if is_custom else tp.parameter_value.value
-                terminal_param_values[str(param.id)] = {
-                    'value': value,
-                    'is_custom': is_custom,
-                    'value_id': tp.parameter_value.id  # Добавляем ID значения для сравнения
-                }
+                    # Получаем все значения полей для этой группы
+                    composite_values = CompositeFieldValue.objects.filter(
+                        terminal_parameter=tp
+                    ).select_related('field')
+
+                    field_values = {}
+                    for cv in composite_values:
+                        field_values[cv.field.id] = cv.value
+
+                    # Сохраняем группу значений с ее group_id
+                    composite_param_values[param.id][group_id] = {
+                        'field_values': field_values,
+                        'terminal_parameter_id': tp.id
+                    }
             else:
-                terminal_param_values[str(param.id)] = {
-                    'value': tp.parameter_value.value,
-                    'is_custom': False,
-                    'value_id': tp.parameter_value.id
-                }
+                # Определяем, является ли значение пользовательским (custom)
+                is_custom = tp.parameter_value.is_custom_value
+
+                # Для custom-параметра определяем, является ли выбранное значение
+                # одним из предустановленных или действительно пользовательским
+                if param.parameter_type == 'custom':
+                    value = tp.custom_value if is_custom else tp.parameter_value.value
+                    terminal_param_values[str(param.id)] = {
+                        'value': value,
+                        'is_custom': is_custom,
+                        'value_id': tp.parameter_value.id
+                    }
+                else:
+                    terminal_param_values[str(param.id)] = {
+                        'value': tp.parameter_value.value,
+                        'is_custom': False,
+                        'value_id': tp.parameter_value.id
+                    }
+
+        # Обогащаем дерево параметров информацией о composite полях
+        enrich_parameters_with_composite_fields(parameters)
 
         data = {
             'id': terminal.id,
@@ -141,6 +211,7 @@ def get_terminal_data(request, terminal_id):
             'terminal_number': terminal.terminal_number,
             'parameters': parameters,
             'terminal_param_values': terminal_param_values,
+            'composite_param_values': composite_param_values,
             'mod_00_created': mod_00_created
         }
         return JsonResponse({'data': data})
@@ -165,9 +236,11 @@ def save_terminal_data(request, terminal_id):
                 terminal.save()
 
         parameter_data = data.get('parameters', {})
+        composite_data = data.get('composite_parameters', {})
         print(f"Получены параметры: {parameter_data}")
+        print(f"Получены составные параметры: {composite_data}")
 
-        # Обрабатываем каждый модифицированный параметр
+        # Обработка обычных параметров (select, custom)
         for param_id_str, param_value in parameter_data.items():
             try:
                 param_id = int(param_id_str)
@@ -288,6 +361,99 @@ def save_terminal_data(request, terminal_id):
 
             except Exception as e:
                 print(f"Ошибка при обработке параметра {param_id_str}: {str(e)}")
+
+        # Обработка составных параметров
+        for param_id_str, groups in composite_data.items():
+            try:
+                param_id = int(param_id_str)
+                parameter = Parameter.objects.get(pk=param_id)
+
+                # Проверяем, что это действительно составной параметр
+                if parameter.parameter_type != 'composite':
+                    print(f"Параметр {param_id} не является составным, пропускаем")
+                    continue
+
+                # Получаем список всех полей для составного параметра
+                composite_fields = CompositeParameterField.objects.filter(composite_parameter=parameter)
+
+                # Для каждой группы значений
+                for group_id_str, group_data in groups.items():
+                    field_values = group_data.get('field_values', {})
+                    terminal_parameter_id = group_data.get('terminal_parameter_id')
+
+                    # Если это новая группа
+                    if group_id_str == 'new':
+                        # Создаем запись ParameterValue для составного параметра
+                        param_value, created = ParameterValue.objects.get_or_create(
+                            parameter=parameter,
+                            value='composite_value'  # Значение для составных параметров не важно
+                        )
+
+                        # Создаем запись TerminalParameter с новым UUID
+                        new_group_id = uuid.uuid4()
+                        terminal_param = TerminalParameter.objects.create(
+                            terminal=terminal,
+                            parameter_value=param_value,
+                            group_id=new_group_id
+                        )
+
+                        # Сохраняем значения полей
+                        for field_id_str, value in field_values.items():
+                            try:
+                                field_id = int(field_id_str)
+                                field = composite_fields.get(id=field_id)
+
+                                # Если значение не пустое, создаем запись
+                                if value:
+                                    CompositeFieldValue.objects.create(
+                                        terminal_parameter=terminal_param,
+                                        field=field,
+                                        value=value
+                                    )
+                            except (CompositeParameterField.DoesNotExist, ValueError) as e:
+                                print(f"Ошибка при обработке поля {field_id_str}: {str(e)}")
+
+                    else:
+                        # Обрабатываем существующую группу
+                        try:
+                            if terminal_parameter_id:
+                                # Находим запись TerminalParameter по ID
+                                terminal_param = TerminalParameter.objects.get(
+                                    id=terminal_parameter_id,
+                                    terminal=terminal
+                                )
+                            else:
+                                # Находим запись TerminalParameter по group_id
+                                terminal_param = TerminalParameter.objects.get(
+                                    terminal=terminal,
+                                    parameter_value__parameter=parameter,
+                                    group_id=group_id_str
+                                )
+
+                            # Удаляем все существующие значения полей для этой группы
+                            CompositeFieldValue.objects.filter(terminal_parameter=terminal_param).delete()
+
+                            # Сохраняем новые значения полей
+                            for field_id_str, value in field_values.items():
+                                try:
+                                    field_id = int(field_id_str)
+                                    field = composite_fields.get(id=field_id)
+
+                                    # Если значение не пустое, создаем запись
+                                    if value:
+                                        CompositeFieldValue.objects.create(
+                                            terminal_parameter=terminal_param,
+                                            field=field,
+                                            value=value
+                                        )
+                                except (CompositeParameterField.DoesNotExist, ValueError) as e:
+                                    print(f"Ошибка при обработке поля {field_id_str}: {str(e)}")
+
+                        except TerminalParameter.DoesNotExist:
+                            print(f"Не найдена запись TerminalParameter для группы {group_id_str}")
+
+            except Exception as e:
+                print(f"Ошибка при обработке составного параметра {param_id_str}: {str(e)}")
 
         return JsonResponse({'status': 'success', 'message': 'Данные успешно сохранены'})
 

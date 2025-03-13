@@ -342,7 +342,7 @@ $(document).ready(function () {
     // Функция создания группы параметров (рекурсивная)
     function createParameterGroup(param, level = 0, rootParam = null) {
         // Получаем текущий объект terminalData
-        let terminalData = $('#editTerminalModal').data('terminalData') || { parameters: {} };
+        let terminalData = $('#editTerminalModal').data('terminalData') || { parameters: {}, compositeParameters: {} };
 
         // Запоминаем корневой параметр для группировки
         const currentRootParam = level === 0 ? param : rootParam;
@@ -387,6 +387,9 @@ $(document).ready(function () {
             param.children.forEach(child => {
                 contentDiv.append(createParameterGroup(child, level + 1, currentRootParam));
             });
+        } else if (param.parameter_type === 'composite') {
+            //Обработка составных параметров
+            contentDiv.append(createCompositeParameterContent(param));
         } else if (param.values && param.values.length > 0) {
             // Получаем сохраненные данные для этого параметра
             let paramData = terminalData.parameters[param.id] || null;
@@ -567,6 +570,514 @@ $(document).ready(function () {
         return groupDiv;
     }
 
+    // Функция создания содержимого составного параметра в виде таблицы
+    function createCompositeParameterContent(param) {
+        // Получаем текущий объект terminalData
+        let terminalData = $('#editTerminalModal').data('terminalData') || { parameters: {}, compositeParameters: {} };
+
+        // Получаем существующие группы значений для данного параметра
+        const compositeValues = terminalData.compositeParameters[param.id] || {};
+
+        // Контейнер для всего содержимого составного параметра
+        let container = $('<div>').addClass('composite-parameter-container');
+
+        // Создаем заголовок с информацией о количестве и кнопкой добавления
+        let header = $('<div>').addClass('d-flex justify-content-between align-items-center mb-2');
+        let counter = $('<small>').addClass('text-muted').text(`Всего элементов: ${Object.keys(compositeValues).length}`);
+        header.append(counter);
+
+        // Кнопка добавления
+        if (param.can_add_multiple) {
+            let addButton = $('<button>')
+                .addClass('btn btn-sm btn-outline-secondary')
+                .attr('type', 'button')
+                .attr('data-param-id', param.id)
+                .html('<i class="fas fa-plus me-1"></i>Добавить')
+                .on('click', function() {
+                    // Создаем новую строку в таблице
+                    addNewCompositeRow(param, tableBody);
+
+                    // Обновляем счетчик
+                    const rowCount = tableBody.children().length;
+                    counter.text(`Всего элементов: ${rowCount}`);
+                });
+
+            header.append(addButton);
+        }
+
+        container.append(header);
+
+        // Создаем таблицу
+        let tableWrapper = $('<div>').addClass('table-responsive');
+        let table = $('<table>').addClass('table table-bordered table-sm composite-table');
+        let tableHead = $('<thead>').addClass('table-light');
+        let tableBody = $('<tbody>');
+
+        // Создаем заголовки таблицы
+        let headerRow = $('<tr>');
+
+        // Добавляем колонку с действиями
+        headerRow.append($('<th>').addClass('text-center').css('width', '60px').text('Действия'));
+
+        // Добавляем заголовки для всех полей составного параметра
+        if (param.composite_fields && param.composite_fields.length > 0) {
+            param.composite_fields.forEach(field => {
+                // Создаем сокращенное название и полное для всплывающей подсказки
+                let shortName = shortenFieldName(field.name);
+
+                let th = $('<th>')
+                    .attr('data-bs-toggle', 'tooltip')
+                    .attr('title', field.name)
+                    .text(shortName);
+
+                headerRow.append(th);
+            });
+        }
+
+        tableHead.append(headerRow);
+        table.append(tableHead).append(tableBody);
+        tableWrapper.append(table);
+        container.append(tableWrapper);
+
+        // Добавляем существующие группы в таблицу
+        for (const groupId in compositeValues) {
+            addCompositeRowWithData(param, tableBody, groupId, compositeValues[groupId]);
+        }
+
+        // Если нет существующих групп и нельзя добавлять несколько, создаем одну группу
+        if (Object.keys(compositeValues).length === 0) {
+            addNewCompositeRow(param, tableBody);
+        }
+
+        // Инициализируем всплывающие подсказки
+        $('[data-bs-toggle="tooltip"]').tooltip();
+
+        return container;
+    }
+
+    // Функция для сокращения названия поля
+    function shortenFieldName(fieldName) {
+        // Словарь сокращений для типичных названий полей
+        const abbreviations = {
+            'Наименование присоединения': 'Наим. присоед.',
+            'Коэффициент трансформации': 'Коэф. трансф.',
+            'Фиксация присоединения': 'Фикс. присоед.',
+            'Тип измерительного ТН': 'Тип ТН',
+            'Номинальная мощность электродвигателя': 'Ном. мощн.',
+            'Тип управления': 'Тип упр.',
+            'Номинал резистора': 'Ном. резистора',
+            'диапазон регулирования': 'Диап. рег.'
+        };
+
+        // Если есть в словаре - используем сокращение, иначе оставляем как есть
+        return abbreviations[fieldName] || fieldName;
+    }
+
+    // Функция для добавления новой строки в таблицу
+    function addNewCompositeRow(param, tableBody) {
+        addCompositeRowWithData(param, tableBody, 'new', { field_values: {} });
+    }
+
+    // Функция для добавления строки с данными в таблицу
+    function addCompositeRowWithData(param, tableBody, groupId, groupData) {
+        const fieldValues = groupData.field_values || {};
+
+        // Создаем строку таблицы
+        let row = $('<tr>')
+            .attr('data-param-id', param.id)
+            .attr('data-group-id', groupId);
+
+        // Добавляем ячейку с кнопками действий
+        let actionsCell = $('<td>').addClass('text-center');
+
+        // Кнопки действий (удаление и возможно другие)
+        let actionsGroup = $('<div>').addClass('btn-group btn-group-sm');
+
+        if (param.can_add_multiple) {
+            let deleteButton = $('<button>')
+                .addClass('btn btn-sm btn-outline-danger')
+                .attr('type', 'button')
+                .html('<i class="fas fa-trash-alt"></i>')
+                .attr('data-bs-toggle', 'tooltip')
+                .attr('title', 'Удалить')
+                .on('click', function() {
+                    // Запрашиваем подтверждение перед удалением
+                    Swal.fire({
+                        title: 'Удалить этот элемент?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Да, удалить',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // Удаляем строку из DOM
+                            row.remove();
+
+                            // Удаляем группу из модели данных
+                            let terminalData = $('#editTerminalModal').data('terminalData');
+                            if (terminalData && terminalData.compositeParameters[param.id]) {
+                                delete terminalData.compositeParameters[param.id][groupId];
+                                $('#editTerminalModal').data('terminalData', terminalData);
+                                hasUnsavedChanges = true;
+                            }
+
+                            // Обновляем счетчик элементов
+                            const rowCount = tableBody.children().length;
+                            $(this).closest('.composite-parameter-container')
+                                   .find('small.text-muted')
+                                   .text(`Всего элементов: ${rowCount}`);
+                        }
+                    });
+                });
+
+            actionsGroup.append(deleteButton);
+        }
+
+        actionsCell.append(actionsGroup);
+        row.append(actionsCell);
+
+        // Добавляем ячейки для всех полей составного параметра
+        if (param.composite_fields && param.composite_fields.length > 0) {
+            param.composite_fields.forEach(field => {
+                let cell = $('<td>');
+
+                // Создаем соответствующий тип элемента управления в зависимости от типа поля
+                if (field.field_type === 'text' || field.field_type === 'number') {
+                    let inputType = field.field_type === 'number' ? 'number' : 'text';
+                    let input = $('<input>')
+                        .addClass('form-control form-control-sm')
+                        .attr({
+                            'type': inputType,
+                            'data-param-id': param.id,
+                            'data-group-id': groupId,
+                            'data-field-id': field.id
+                        })
+                        .val(fieldValues[field.id] || '')
+                        .on('input', function() {
+                            updateCompositeFieldValue(param.id, groupId, field.id, $(this).val());
+                        });
+
+                    cell.append(input);
+                } else if (field.field_type === 'select') {
+                    // Для полей выбора создаем группу кнопок
+                    if (field.values && field.values.length > 0) {
+                        let valueContainer = $('<div>').addClass('btn-group btn-group-sm d-flex');
+
+                        // Определяем тип выбора: radio или checkbox
+                        const inputType = field.selection_type === 'checkbox' ? 'checkbox' : 'radio';
+
+                        field.values.forEach(item => {
+                            let value = item.value;
+                            let label = $('<label>').addClass('btn btn-outline-secondary btn-sm flex-fill');
+                            let input = $('<input>').attr({
+                                'type': inputType,
+                                'name': `composite-${param.id}-${groupId}-${field.id}`,
+                                'value': value,
+                                'id': `composite-${param.id}-${groupId}-${field.id}-${value.replace(/\s+/g, '_')}`,
+                                'data-param-id': param.id,
+                                'data-group-id': groupId,
+                                'data-field-id': field.id
+                            }).addClass('btn-check composite-field-input');
+
+                            // Если это значение уже выбрано
+                            const fieldValuesArray = (fieldValues[field.id] || '').split(',').map(v => v.trim());
+                            if (fieldValuesArray.includes(value)) {
+                                input.prop('checked', true);
+                                label.addClass('active');
+                                label.css('border-color', '#fd7e14');
+                            }
+
+                            input.on('change', function() {
+                                if (inputType === 'radio') {
+                                    updateCompositeFieldValue(param.id, groupId, field.id, value);
+
+                                    // Обновляем стили радиокнопок
+                                    $(`input[name="composite-${param.id}-${groupId}-${field.id}"]`).each(function() {
+                                        const $label = $(this).closest('label');
+                                        $label.toggleClass('active', $(this).is(':checked'));
+                                        $label.css('border-color', $(this).is(':checked') ? '#fd7e14' : '');
+                                    });
+                                } else {
+                                    // Для чекбоксов собираем все выбранные значения
+                                    const selectedValues = [];
+                                    $(`input[name="composite-${param.id}-${groupId}-${field.id}"]:checked`).each(function() {
+                                        selectedValues.push($(this).val());
+                                    });
+
+                                    updateCompositeFieldValue(param.id, groupId, field.id, selectedValues.join(', '));
+
+                                    // Обновляем стили чекбоксов
+                                    $(`input[name="composite-${param.id}-${groupId}-${field.id}"]`).each(function() {
+                                        const $label = $(this).closest('label');
+                                        $label.toggleClass('active', $(this).is(':checked'));
+                                        $label.css('border-color', $(this).is(':checked') ? '#fd7e14' : '');
+                                    });
+                                }
+                            });
+
+                            // Укорачиваем название для компактности
+                            let shortValue = value.length > 10 ? value.substring(0, 10) : value;
+                            label.append(input).append(shortValue);
+                            label.attr('title', value); // Добавляем полное название как подсказку
+                            valueContainer.append(label);
+                        });
+
+                        cell.append(valueContainer);
+                    }
+                }
+
+                row.append(cell);
+            });
+        }
+
+        tableBody.append(row);
+    }
+
+    // Функция создания группы составного параметра
+    function createCompositeGroup(param, groupId, groupData) {
+        const fieldValues = groupData.field_values || {};
+
+        // Создаем карточку для группы в более компактном стиле
+        let card = $('<div>')
+            .addClass('card mb-2 composite-group')
+            .attr('data-param-id', param.id)
+            .attr('data-group-id', groupId);
+
+        // Заголовок карточки (компактный)
+        let cardHeader = $('<div>')
+            .addClass('card-header d-flex justify-content-between align-items-center py-1 px-2');
+
+        // Короткий заголовок с номером присоединения
+        let groupTitle = $('<h6>')
+            .addClass('mb-0 small')
+            .text('№ ' + (fieldValues[1] || ''));
+
+        cardHeader.append(groupTitle);
+
+        // Кнопки управления (компактные)
+        let controlButtons = $('<div>').addClass('btn-group btn-group-sm');
+
+        // Кнопка редактирования/просмотра деталей
+        let toggleButton = $('<button>')
+            .addClass('btn btn-sm btn-outline-secondary toggle-details')
+            .attr('type', 'button')
+            .html('<i class="fas fa-chevron-down"></i>')
+            .on('click', function() {
+                const $cardBody = $(this).closest('.card').find('.card-body');
+                const $icon = $(this).find('i');
+
+                $cardBody.slideToggle(200);
+                $icon.toggleClass('fa-chevron-down fa-chevron-up');
+            });
+
+        controlButtons.append(toggleButton);
+
+        // Если можно добавлять несколько групп, добавляем кнопку удаления
+        if (param.can_add_multiple) {
+            let deleteButton = $('<button>')
+                .addClass('btn btn-sm btn-outline-danger')
+                .attr('type', 'button')
+                .html('<i class="fas fa-trash-alt"></i>')
+                .on('click', function(e) {
+                    e.stopPropagation();
+                    // Запрашиваем подтверждение перед удалением
+                    Swal.fire({
+                        title: 'Удалить этот элемент?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Да, удалить',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // Удаляем группу из DOM
+                            card.remove();
+
+                            // Удаляем группу из модели данных
+                            let terminalData = $('#editTerminalModal').data('terminalData');
+                            if (terminalData && terminalData.compositeParameters[param.id]) {
+                                delete terminalData.compositeParameters[param.id][groupId];
+                                $('#editTerminalModal').data('terminalData', terminalData);
+                                hasUnsavedChanges = true;
+                            }
+                        }
+                    });
+                });
+
+            controlButtons.append(deleteButton);
+        }
+
+        cardHeader.append(controlButtons);
+        card.append(cardHeader);
+
+        // Добавляем краткую информацию в заголовок, чтобы видеть основные данные без разворачивания
+        let summaryInfo = $('<small>')
+            .addClass('ms-2 text-muted d-none d-md-inline-block text-truncate')
+            .css('max-width', '60%')
+            .text(fieldValues[2] ? fieldValues[2] : ''); // Предполагаем, что поле с id 2 это "Наименование присоединения"
+
+        groupTitle.append(summaryInfo);
+
+        // Тело карточки с полями (по умолчанию скрыто)
+        let cardBody = $('<div>').addClass('card-body py-2 px-3').hide();
+
+        // Добавляем поля составного параметра в виде компактной сетки
+        if (param.composite_fields && param.composite_fields.length > 0) {
+            let fieldsContainer = $('<div>').addClass('row g-2');
+
+            param.composite_fields.forEach(field => {
+                let fieldContainer = $('<div>').addClass('col-md-6 mb-2');
+
+                let label = $('<label>')
+                    .addClass('form-label mb-1 small fw-bold')
+                    .attr('for', `composite-${param.id}-${groupId}-${field.id}`)
+                    .text(field.name);
+
+                fieldContainer.append(label);
+
+                // Создаем элементы управления в зависимости от типа поля
+                if (field.field_type === 'text' || field.field_type === 'number') {
+                    let inputType = field.field_type === 'number' ? 'number' : 'text';
+                    let input = $('<input>')
+                        .addClass('form-control form-control-sm')
+                        .attr({
+                            'type': inputType,
+                            'id': `composite-${param.id}-${groupId}-${field.id}`,
+                            'data-param-id': param.id,
+                            'data-group-id': groupId,
+                            'data-field-id': field.id
+                        })
+                        .val(fieldValues[field.id] || '')
+                        .on('input', function() {
+                            const value = $(this).val();
+                            updateCompositeFieldValue(param.id, groupId, field.id, value);
+
+                            // Для поля "№" обновляем также заголовок
+                            if (field.id === 1) {
+                                groupTitle.html('№ ' + value + '<small class="ms-2 text-muted d-none d-md-inline-block text-truncate">' + (fieldValues[2] || '') + '</small>');
+                            }
+
+                            // Для поля "Наименование" обновляем подзаголовок
+                            if (field.id === 2) {
+                                summaryInfo.text(value);
+                            }
+                        });
+
+                    fieldContainer.append(input);
+                } else if (field.field_type === 'select') {
+                    // Для полей выбора создаем более компактную группу кнопок
+                    if (field.values && field.values.length > 0) {
+                        let valueContainer = $('<div>').addClass('btn-group btn-group-sm w-100');
+
+                        // Определяем тип выбора: radio или checkbox
+                        const inputType = field.selection_type === 'checkbox' ? 'checkbox' : 'radio';
+
+                        field.values.forEach(item => {
+                            let value = item.value;
+                            let label = $('<label>').addClass('btn btn-outline-secondary btn-sm');
+                            let input = $('<input>').attr({
+                                'type': inputType,
+                                'name': `composite-${param.id}-${groupId}-${field.id}`,
+                                'value': value,
+                                'id': `composite-${param.id}-${groupId}-${field.id}-${value.replace(/\s+/g, '_')}`,
+                                'data-param-id': param.id,
+                                'data-group-id': groupId,
+                                'data-field-id': field.id
+                            }).addClass('btn-check composite-field-input');
+
+                            // Если это значение уже выбрано
+                            const fieldValuesArray = (fieldValues[field.id] || '').split(',').map(v => v.trim());
+                            if (fieldValuesArray.includes(value)) {
+                                input.prop('checked', true);
+                                label.addClass('active');
+                                label.css('border-color', '#fd7e14');
+                            }
+
+                            input.on('change', function() {
+                                if (inputType === 'radio') {
+                                    updateCompositeFieldValue(param.id, groupId, field.id, value);
+
+                                    // Обновляем стили радиокнопок
+                                    $(`input[name="composite-${param.id}-${groupId}-${field.id}"]`).each(function() {
+                                        const $label = $(this).closest('label');
+                                        $label.toggleClass('active', $(this).is(':checked'));
+                                        $label.css('border-color', $(this).is(':checked') ? '#fd7e14' : '');
+                                    });
+                                } else {
+                                    // Для чекбоксов собираем все выбранные значения
+                                    const selectedValues = [];
+                                    $(`input[name="composite-${param.id}-${groupId}-${field.id}"]:checked`).each(function() {
+                                        selectedValues.push($(this).val());
+                                    });
+
+                                    updateCompositeFieldValue(param.id, groupId, field.id, selectedValues.join(', '));
+
+                                    // Обновляем стили чекбоксов
+                                    $(`input[name="composite-${param.id}-${groupId}-${field.id}"]`).each(function() {
+                                        const $label = $(this).closest('label');
+                                        $label.toggleClass('active', $(this).is(':checked'));
+                                        $label.css('border-color', $(this).is(':checked') ? '#fd7e14' : '');
+                                    });
+                                }
+                            });
+
+                            // Делаем текст кнопки короче для компактности
+                            label.append(input).append(value.length > 10 ? value.substring(0, 10) + '...' : value);
+                            valueContainer.append(label);
+                        });
+
+                        fieldContainer.append(valueContainer);
+                    }
+                }
+
+                fieldsContainer.append(fieldContainer);
+            });
+
+            cardBody.append(fieldsContainer);
+        }
+
+        card.append(cardBody);
+        return card;
+    }
+
+    // Функция для обновления значения поля составного параметра в модели
+    function updateCompositeFieldValue(paramId, groupId, fieldId, value) {
+        // Получаем текущий объект terminalData
+        let terminalData = $('#editTerminalModal').data('terminalData');
+        if (!terminalData) return;
+
+        // Инициализируем объект compositeParameters, если его нет
+        if (!terminalData.compositeParameters) {
+            terminalData.compositeParameters = {};
+        }
+
+        // Инициализируем объект для данного параметра, если его нет
+        if (!terminalData.compositeParameters[paramId]) {
+            terminalData.compositeParameters[paramId] = {};
+        }
+
+        // Инициализируем объект для данной группы, если ее нет
+        if (!terminalData.compositeParameters[paramId][groupId]) {
+            terminalData.compositeParameters[paramId][groupId] = {
+                field_values: {},
+                modified: true
+            };
+        }
+
+        // Обновляем значение поля
+        terminalData.compositeParameters[paramId][groupId].field_values[fieldId] = value;
+        terminalData.compositeParameters[paramId][groupId].modified = true;
+
+        // Сохраняем обновленные данные
+        $('#editTerminalModal').data('terminalData', terminalData);
+
+        // Устанавливаем флаг несохраненных изменений
+        hasUnsavedChanges = true;
+    }
+
     // Флаг для отслеживания изменений в модальном окне редактирования
     let hasUnsavedChanges = false;
 
@@ -739,27 +1250,22 @@ $(document).ready(function () {
         // Формируем данные для отправки - ТОЛЬКО модифицированные
         let formData = {
             terminal_number: terminalNumber ? parseInt(terminalNumber, 10) : null,
-            parameters: {}
+            parameters: {},
+            composite_parameters: {}
         };
 
-        console.log('Данные терминала перед сохранением:', terminalData);
-
-        // Формируем данные параметров в формате, ожидаемом сервером - ТОЛЬКО для измененных
+        // Формируем данные обычных параметров в формате, ожидаемом сервером - ТОЛЬКО для измененных
         for (const [paramId, paramData] of Object.entries(terminalData.parameters)) {
             // Отправляем только измененные параметры и пропускаем параметры с некорректными ID
             if (paramId === 'undefined' || paramId === 'null' || !paramId) {
-                console.warn(`Пропускаем параметр с некорректным ID: ${paramId}`);
                 continue;
             }
 
             if (paramData.modified) {
-                console.log(`Подготовка параметра ${paramId} для отправки:`, paramData);
-
                 // Преобразуем paramId в число, так как сервер ожидает числовой ID
                 const numericParamId = parseInt(paramId, 10);
 
                 if (isNaN(numericParamId)) {
-                    console.error(`Ошибка преобразования ID параметра: ${paramId} не является числом`);
                     continue;
                 }
 
@@ -780,6 +1286,29 @@ $(document).ready(function () {
             }
         }
 
+        // Формируем данные составных параметров
+        if (terminalData.compositeParameters) {
+            for (const [paramId, groups] of Object.entries(terminalData.compositeParameters)) {
+                const numericParamId = parseInt(paramId, 10);
+
+                if (isNaN(numericParamId)) {
+                    continue;
+                }
+
+                formData.composite_parameters[numericParamId] = {};
+
+                for (const [groupId, groupData] of Object.entries(groups)) {
+                    // Отправляем только измененные группы или новые
+                    if (groupData.modified || groupId === 'new') {
+                        formData.composite_parameters[numericParamId][groupId] = {
+                            field_values: groupData.field_values,
+                            terminal_parameter_id: groupData.terminal_parameter_id
+                        };
+                    }
+                }
+            }
+        }
+
         console.log('Окончательные данные для отправки:', formData);
         return formData;
     }
@@ -791,10 +1320,11 @@ $(document).ready(function () {
             id: serverData.data.id,
             number: serverData.data.terminal_number,
             deviceId: serverData.data.terminal_device_id,
-            parameters: {}
+            parameters: {},
+            compositeParameters: {}
         };
 
-        // Преобразуем значения параметров с сервера в наш внутренний формат
+        // Преобразуем значения обычных параметров с сервера в наш внутренний формат
         for (const [paramId, paramValue] of Object.entries(serverData.data.terminal_param_values)) {
             terminalData.parameters[paramId] = {
                 value: paramValue.value,
@@ -803,6 +1333,21 @@ $(document).ready(function () {
                 originalValue: paramValue.value,
                 modified: false
             };
+        }
+
+        // Преобразуем значения составных параметров
+        if (serverData.data.composite_param_values) {
+            for (const [paramId, groups] of Object.entries(serverData.data.composite_param_values)) {
+                terminalData.compositeParameters[paramId] = {};
+
+                for (const [groupId, groupData] of Object.entries(groups)) {
+                    terminalData.compositeParameters[paramId][groupId] = {
+                        field_values: groupData.field_values,
+                        terminal_parameter_id: groupData.terminal_parameter_id,
+                        modified: false
+                    };
+                }
+            }
         }
 
         // Сохраняем данные терминала в модальном окне
