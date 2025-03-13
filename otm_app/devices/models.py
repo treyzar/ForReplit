@@ -769,7 +769,7 @@ class TemplateTerminal(models.Model):
                                                        verbose_name="Цена себестоимости")
 
     def __str__(self):
-        return f"Терминала Бреслер-0107.{self.template_terminal_device.rza_code}.{self.template_terminal_mod.mod_code}"
+        return f"Терминал Бреслер-0107.{self.template_terminal_device.rza_code}.{self.template_terminal_mod.mod_code}"
 
     class Meta:
         db_table = 'TemplateTerminal'
@@ -885,7 +885,7 @@ class SchemeTerminal(models.Model):
         verbose_name_plural = 'Связи типовых схем с терминалами'
 
     def __str__(self):
-        return f"{self.typical_scheme.scheme_name} - {self.template_terminal.template_terminal_device.rza_code}"
+        return f"{self.typical_scheme.scheme_name} - {self.template_terminal}"
 
 
 class SchemeCabinet(models.Model):
