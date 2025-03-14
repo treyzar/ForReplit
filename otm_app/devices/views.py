@@ -378,11 +378,29 @@ def save_terminal_data(request, terminal_id):
 
                 # Для каждой группы значений
                 for group_id_str, group_data in groups.items():
+                    # Проверяем, помечена ли группа как удаленная
+                    if group_data.get('is_deleted'):
+                        # Если группа помечена как удаленная, удаляем соответствующие записи
+                        terminal_parameter_id = group_data.get('terminal_parameter_id')
+                        if terminal_parameter_id:
+                            try:
+                                # Находим запись TerminalParameter
+                                term_param = TerminalParameter.objects.get(id=terminal_parameter_id, terminal=terminal)
+                                # Удаляем все связанные значения составных полей
+                                CompositeFieldValue.objects.filter(terminal_parameter=term_param).delete()
+                                # Удаляем саму запись TerminalParameter
+                                term_param.delete()
+                                print(f"Удалена группа {group_id_str} для составного параметра {param_id}")
+                            except TerminalParameter.DoesNotExist:
+                                print(f"Не найдена запись TerminalParameter с ID {terminal_parameter_id}")
+                        continue
+
                     field_values = group_data.get('field_values', {})
                     terminal_parameter_id = group_data.get('terminal_parameter_id')
+                    is_new = group_data.get('is_new', False) or group_id_str == 'new' or group_id_str.startswith('new_')
 
                     # Если это новая группа
-                    if group_id_str == 'new':
+                    if is_new:
                         # Создаем запись ParameterValue для составного параметра
                         param_value, created = ParameterValue.objects.get_or_create(
                             parameter=parameter,
