@@ -204,6 +204,56 @@ def get_terminal_data(request, terminal_id):
         # Обогащаем дерево параметров информацией о composite полях
         enrich_parameters_with_composite_fields(parameters)
 
+        # Функция для добавления информации об активной вкладке
+        def add_active_tab_info(parameters, terminal_param_values):
+            for param in parameters:
+                if param.get('children') and len(param['children']) > 0:
+                    active_tab = 'base'  # По умолчанию "Базовое"
+
+                    # Проверяем, есть ли у родительского параметра сохраненное значение
+                    if str(param['id']) in terminal_param_values:
+                        param_value = terminal_param_values[str(param['id'])]
+                        if not param_value.get('is_custom'):
+                            for child in param['children']:
+                                if child['name'] == param_value['value']:
+                                    active_tab = f"child-{child['id']}"
+                                    break
+
+                    # Если активная вкладка всё ещё 'base', проверяем всё дерево параметров
+                    if active_tab == 'base':
+                        # Функция для рекурсивной проверки дерева параметров
+                        def check_tree_for_values(node):
+                            # Проверяем, есть ли значение для текущего узла
+                            node_id_str = str(node['id'])
+                            if node_id_str in terminal_param_values:
+                                return True
+
+                            # Рекурсивно проверяем всех детей
+                            if node.get('children'):
+                                for child in node['children']:
+                                    if check_tree_for_values(child):
+                                        return True
+
+                            return False
+
+                        # Проходим по всем дочерним параметрам верхнего уровня
+                        for child in param['children']:
+                            # Проверяем, есть ли значения в этой ветке дерева
+                            if check_tree_for_values(child):
+                                active_tab = f"child-{child['id']}"
+                                print(f"Найдено значение в дереве для параметра {child['name']} (ID: {child['id']})")
+                                break
+
+                    param['active_tab'] = active_tab
+                    print(f"Параметр: {param['name']} (ID: {param['id']}) - Итоговая active_tab: {active_tab}")
+
+                # Рекурсивно обрабатываем дочерние параметры
+                if param.get('children'):
+                    add_active_tab_info(param['children'], terminal_param_values)
+
+        # Вызываем функцию перед формированием ответа
+        add_active_tab_info(parameters, terminal_param_values)
+
         data = {
             'id': terminal.id,
             'rza_code': (terminal.terminal.rza_code if terminal.terminal else None),

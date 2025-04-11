@@ -180,7 +180,7 @@
                     <h5 class="modal-title" id="editTerminalLabel">
                         <i class="fas fa-microchip text-secondary me-2"></i>Редактирование терминала
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                    <button type="button" class="btn-close" id="modalCloseBtn" aria-label="Закрыть"></button>
                 </div>
                 <div class="modal-body">
                     <form id="edit-terminal-form">
@@ -230,7 +230,7 @@
                             <h6 class="mb-0 fw-bold text-secondary">
                                 <i class="fas fa-sliders-h me-2"></i>Параметры
                             </h6>
-                            <button id="toggleAllParameters" class="btn btn-sm btn-outline-secondary">
+                            <button id="toggleAllParameters" class="btn btn-sm btn-outline-secondary" type="button">
                                 <i class="fas fa-chevron-up me-2"></i>Свернуть все
                             </button>
                         </div>
@@ -245,8 +245,8 @@
                     </form>
                 </div>
                 <div class="modal-footer bg-light d-flex justify-content-between">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-2"></i>Отмена
+                    <button type="button" class="btn btn-outline-secondary" id="closeModalButton">
+                        <i class="fas fa-times me-2"></i>Закрыть
                     </button>
                     <div>
                         <button type="button" class="btn btn-outline-secondary me-2" id="resetTerminalButton">
@@ -365,6 +365,12 @@
     <script src="{% static "js/order_details/init_specification_datatable.js" %}"></script>
     
     <!-- Отображение данных вкладки Техническая информация -->
+    <!-- Главный модуль, который координирует остальные -->
     <script src="{% static "js/order_details/technical_info.js" %}"></script>
+    <!-- Загружаем остальные модули в порядке зависимостей -->
+    <script src="{% static "js/order_details/technical_info_datatables.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info_parameters.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info_modal.js" %}"></script>
+    
     
 {% endblock %}
