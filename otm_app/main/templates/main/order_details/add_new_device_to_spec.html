@@ -1,0 +1,121 @@
+<!-- Модальное окно для добавления нового устройства -->
+<div class="modal fade" id="addDeviceModal" data-bs-backdrop="static" data-bs-keyboard="false"
+     tabindex="-1" aria-labelledby="addDeviceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <!-- Заголовок модального окна -->
+            <div class="modal-header">
+                <h5 class="modal-title" id="addDeviceModalLabel">
+                    <i class="fas fa-plus me-2"></i> Добавление нового устройства
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+
+            <!-- Тело модального окна -->
+            <div class="modal-body">
+                <!-- Шаг 1: Выбор типа устройства -->
+                <div class="mb-4">
+                    <label for="deviceTypeSelect" class="form-label fw-bold">Выберите тип устройства</label>
+                    <select id="deviceTypeSelect" class="form-select">
+                        <option value="">-- Выберите тип устройства --</option>
+                        {# Опции будут подгружаться через API #}
+                    </select>
+                </div>
+
+                <!-- Панель для терминала -->
+                <div id="terminal-form" class="card mb-4" style="display: none;">
+                    <div class="card-header">
+                        <h6 class="mb-2">Параметры терминала</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="terminalRzaCode" class="form-label">Функциональный код устройства</label>
+                                <select id="terminalRzaCode" class="form-select">
+                                    {# Опции с поиском по rza_code #}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="terminalModCode" class="form-label">Код модификации</label>
+                                <select id="terminalModCode" class="form-select">
+                                    {# Опции с поиском по mod_code #}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="terminalPrice" class="form-label">Сумма за единицу</label>
+                                <input type="number" id="terminalPrice" class="form-control" step="0.01" value="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="terminalDiscount" class="form-label">Скидка (%)</label>
+                                <input type="number" id="terminalDiscount" class="form-control" step="0.01" value="0"
+                                       min="0" max="100">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="terminalQuantity" class="form-label">Количество</label>
+                                <input type="number" id="terminalQuantity" class="form-control" value="1" min="1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Панель для шкафа -->
+                <div id="cabinet-form" class="card mb-4" style="display: none;">
+                    <div class="card-header">
+                        <h6 class="mb-2">Параметры шкафа</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="cabinetPrice" class="form-label">Сумма за единицу</label>
+                                <input type="number" id="cabinetPrice" class="form-control" step="0.01" value="0">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="cabinetDiscount" class="form-label">Скидка (%)</label>
+                                <input type="number" id="cabinetDiscount" class="form-control" step="0.01" value="0"
+                                       min="0" max="100">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="cabinetQuantity" class="form-label">Количество шкафов</label>
+                                <input type="number" id="cabinetQuantity" class="form-control" value="1" min="1">
+                            </div>
+                        </div>
+                        <hr>
+                        <!-- Терминалы, входящие в шкаф -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="mb-0">Терминалы в шкафу</h6>
+                            <button type="button" id="addCabinetTerminal" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-plus"></i> Добавить терминал
+                            </button>
+                        </div>
+                        <div id="cabinetTerminalsContainer">
+                            <!-- Блок для терминала, входящего в шкаф (будет дублироваться) -->
+                            <div class="mb-2 cabinet-terminal-entry">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Функциональный код терминала</label>
+                                        <select id="cabinetTerminalRzaCode" class="form-select cabinetTerminalRzaCode">
+                                            {# Опции с поиском по rza_code #}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Код модификации терминала</label>
+                                        <select id="cabinetTerminalModCode" class="form-select cabinetTerminalModCode">
+                                            {# Опции с поиском по mod_code #}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <!-- Футер модального окна -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" id="saveDevice" class="btn btn-primary">Сохранить устройство</button>
+            </div>
+        </div>
+    </div>
+</div>
+

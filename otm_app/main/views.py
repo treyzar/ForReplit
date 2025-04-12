@@ -8,8 +8,9 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models.functions import Concat
 from django.db import transaction, IntegrityError
 from django.shortcuts import render, reverse, redirect
-from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
+from django.http import HttpResponseRedirect, HttpResponse, JsonResponse, HttpResponseBadRequest
 from django.views import generic, View
+from django.views.decorators.csrf import csrf_exempt
 from docxtpl import DocxTemplate
 # from rest_framework import generics, viewsets
 from rest_framework.pagination import PageNumberPagination
@@ -27,7 +28,7 @@ from rest_framework.views import APIView
 # import logging
 from django.shortcuts import get_object_or_404
 import json
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
     IntermediarySerializer, DeviceRzaSerializer, DevicePowerSerializer, DeviceNkuSerializer, PQSerializer
@@ -3407,7 +3408,8 @@ def get_tco_manager(request):
 
 @require_GET
 def get_tco_works(request):
-    tco_works = list(TypeOfWork.objects.all().values('id', 'TypeOfWork'))
+    q = request.GET.get('q', '')
+    tco_works = list(TypeOfWork.objects.filter(TypeOfWork__icontains=q).values('id', 'TypeOfWork'))
     return JsonResponse(tco_works, safe=False)
 
 
@@ -3415,3 +3417,321 @@ def get_tco_works(request):
 def get_cities(request):
     cities = list(City.objects.all().values('id', 'city'))
     return JsonResponse(cities, safe=False)
+
+
+@require_GET
+def api_orders(request):
+    search = request.GET.get('search', '')
+    page = int(request.GET.get('page', 1))
+    per_page = 20
+
+    orders = Order.objects.all()
+
+    if search:
+        orders = orders.filter(
+            Q(order_number__icontains=search)
+        )
+
+    paginator = Paginator(orders, per_page)
+
+    try:
+        page_obj = paginator.page(page)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    data = {
+        "results": [{
+            "id": order.id,
+            "text": f"Заказ №{order.order_number}" or f"Заказ id {order.id}"
+        } for order in page_obj],
+        "pagination": {
+            "more": page_obj.has_next()
+        }
+    }
+    return JsonResponse(data, safe=False)
+
+
+# Эндпоинт для получения списка ТКП
+@require_GET
+def api_tcos(request):
+    search = request.GET.get('search', '')
+    page = int(request.GET.get('page', 1))
+    per_page = 20
+
+    tcos = TechnicalCommercialOffer.objects.all()
+
+    if search:
+        tcos = tcos.filter(
+            Q(offer_number__icontains=search)
+        )
+
+    paginator = Paginator(tcos, per_page)
+    try:
+        page_obj = paginator.page(page)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    data = {
+        "results": [{
+            "id": tco.id,
+            "text": f"ТКП №{tco.offer_number}" or f"ТКП id {tco.id}"
+        } for tco in page_obj],
+        "pagination": {
+            "more": page_obj.has_next()
+        }
+    }
+    return JsonResponse(data, safe=False)
+
+
+# Эндпоинт для получения списка участников запроса (PQ)
+@require_GET
+def api_participants(request):
+    search = request.GET.get('search', '')
+    page = int(request.GET.get('page', 1))
+    per_page = 20
+
+    participants = PQ.objects.all()
+
+    if search:
+        participants = participants.filter(
+            Q(pq__icontains=search)
+        )
+
+    paginator = Paginator(participants, per_page)
+    try:
+        page_obj = paginator.page(page)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    data = {
+        "results": [{
+            "id": pq.id,
+            "text": pq.pq or f"ТКП id {pq.id}"
+        } for pq in page_obj],
+        "pagination": {
+            "more": page_obj.has_next()
+        }
+    }
+    return JsonResponse(data, safe=False)
+
+
+
+    participants = PQ.objects.all()
+    data = [{"id": p.id, "name": p.pq} for p in participants]
+    return JsonResponse(data, safe=False)
+
+
+# @require_GET
+# def api_orders(request):
+#     q = request.GET.get('q', '')
+#     orders = Order.objects.all()
+#     if q:
+#         orders = orders.filter(order_number__icontains=q)
+#     data = list(orders.values('id', 'order_number'))
+#     results = [{'id': item['id'], 'text': item['order_number']} for item in data]
+#     return JsonResponse({'results': results})
+#
+#
+# # Эндпоинт для получения списка ТКП
+# @require_GET
+# def api_tcos(request):
+#     q = request.GET.get('q', '')
+#     tcos = TechnicalCommercialOffer.objects.filter(
+#         Q(offer_number__icontains=q) | Q(id__icontains=q)
+#     )[:30]
+#
+#     results = [{
+#         "id": tco.id,
+#         "text": tco.offer_number or f"ТКП №{tco.id}"
+#     } for tco in tcos]
+#
+#     return JsonResponse({"results": results})
+#
+#
+# # Эндпоинт для получения списка участников запроса (PQ)
+# @require_GET
+# def api_participants(request):
+#     q = request.GET.get('q', '')
+#     participants = PQ.objects.all()
+#     if q:
+#         participants = participants.filter(pq__icontains=q)
+#
+#     data = list(participants.values('id', 'pq'))
+#     results = [{'id': item['id'], 'text': item['pq']} for item in data]
+#     return JsonResponse({'results': results})
+
+
+# Эндпоинт для получения списка спецификаций
+@require_GET
+def api_specifications(request):
+    specs = Specification.objects.all()
+    data = []
+    for spec in specs:
+        # Получаем все связанные ТКП через обратную связь many-to-many
+        tco_qs = spec.technicalcommercialoffer_set.all()
+        if tco_qs.exists():
+            # Выбираем первый ТКП (можно изменить на объединение всех)
+            tco = tco_qs.first()
+            tco_data = {
+                "id": tco.id,
+                "name": tco.offer_number if tco.offer_number else f"ТКП №{tco.id}"
+            }
+            # Участник запроса из ТКП
+            participant_data = {
+                "id": tco.pq.id,
+                "name": tco.pq.pq  # поле 'pq' содержит название участника
+            } if tco.pq else None
+            # Заказ из ТКП
+            order_data = {
+                "order_number": tco.order.order_number
+            } if tco.order else None
+        else:
+            tco_data = None
+            participant_data = None
+            order_data = None
+
+        data.append({
+            "id": spec.id,
+            "name": spec.name,
+            "tco": tco_data,
+            "participant": participant_data,
+            "order": order_data,
+        })
+    return JsonResponse(data, safe=False)
+
+
+@require_GET
+def api_specification_devices(request, spec_id):
+    try:
+        spec = Specification.objects.get(pk=spec_id)
+    except Specification.DoesNotExist:
+        return JsonResponse({"error": "Specification not found"}, status=404)
+
+    # Получаем связанные терминалы и шкафы
+    terminals = spec.terminals.all()       # связанные объекты TerminalInSpecification
+    cabinets = spec.cabinets.all()           # связанные объекты CabinetInSpecification
+
+    devices = []
+
+    # Группируем терминалы по названию
+    terminal_dict = {}
+    for terminal in terminals:
+        # Используем метод get_full_name для получения названия, если он определён
+        device_name = terminal.get_full_name() if hasattr(terminal, 'get_full_name') else str(terminal)
+        key = ("terminal", device_name)
+        if key in terminal_dict:
+            terminal_dict[key]["count"] += 1
+        else:
+            terminal_dict[key] = {
+                "id": terminal.id,  # id одного из объектов; для сгруппированного списка это необязательно
+                "name": device_name,
+                "count": 1,
+                "type": "terminal",
+                "creation_type": "from_specification"
+            }
+
+    # Группируем шкафы по названию
+    cabinet_dict = {}
+    for cabinet in cabinets:
+        device_name = cabinet.get_full_name() if hasattr(cabinet, 'get_full_name') else str(cabinet)
+        key = ("cabinet", device_name)
+        if key in cabinet_dict:
+            cabinet_dict[key]["count"] += 1
+        else:
+            cabinet_dict[key] = {
+                "id": cabinet.id,
+                "name": device_name,
+                "count": 1,
+                "type": "cabinet",
+                "creation_type": "from_specification"
+            }
+
+    # Объединяем результаты
+    devices.extend(terminal_dict.values())
+    devices.extend(cabinet_dict.values())
+
+    return JsonResponse(devices, safe=False)
+
+
+# Эндпоинт для получения списка типовых схем
+@require_GET
+def api_typical_schemes(request):
+    schemes = TypicalSchemes.objects.all()
+    data = []
+    for scheme in schemes:
+        terminal_count = sum(item.quantity for item in scheme.template_terminals.all())
+        cabinet_count = sum(item.quantity for item in scheme.template_cabinets.all())
+        device_count = terminal_count + cabinet_count
+        data.append({
+            "id": scheme.id,
+            "name": scheme.scheme_name,
+            "device_count": device_count,
+        })
+    return JsonResponse(data, safe=False)
+
+
+# Эндпоинт для получения устройств (терминалов) конкретной типовой схемы
+@require_GET
+def api_typical_scheme_devices(request, scheme_id):
+    try:
+        scheme = TypicalSchemes.objects.get(id=scheme_id)
+    except TypicalSchemes.DoesNotExist:
+        return JsonResponse({"error": "Схема не найдена"}, status=404)
+
+    # Получаем связанные записи из промежуточных моделей
+    terminals = scheme.template_terminals.all()  # SchemeTerminal объекты
+    cabinets = scheme.template_cabinets.all()      # SchemeCabinet объекты
+
+    # Формируем список устройств с учетом поля quantity
+    all_devices = [{
+        "id": terminal.id,
+        "name": str(terminal.template_terminal),  # строковое представление терминала
+        "type": "terminal",
+        "count": terminal.quantity,               # значение поля quantity из SchemeTerminal
+        "creation_type": "from_scheme"
+    } for terminal in terminals]
+
+    all_devices += [{
+        "id": cabinet.id,
+        "name": str(cabinet.template_cabinet),    # строковое представление шкафа
+        "type": "cabinet",
+        "count": cabinet.quantity,                # значение поля quantity из SchemeCabinet
+        "creation_type": "from_scheme"
+    } for cabinet in cabinets]
+
+    return JsonResponse(all_devices, safe=False)
+
+
+# Эндпоинт для создания спецификации (заглушка)
+@csrf_exempt
+@require_POST
+def api_create_specification(request):
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("Неверный JSON")
+
+    name = payload.get("name")
+    order_id = payload.get("order_id")
+    creation_type = payload.get("creation_type")
+
+    # Для создания спецификации можно будет добавить дополнительную логику.
+    # Здесь просто возвращаем успешный ответ с dummy id.
+    response_data = {
+        "status": "success",
+        "specification_id": 999,  # заглушка; здесь будет id созданной спецификации
+        "message": f"Спецификация '{name}' создана (тип создания: {creation_type})."
+    }
+    return JsonResponse(response_data)
+
+
+@require_GET
+def get_parameter_to_spec(request):
+    q = request.GET.get('q', '')
+    parameters = Parameter.objects.all()
+    if q:
+        parameters = parameters.filter(name__icontains=q)
+
+    data = list(parameters.values('id', 'name'))
+    results = [{'id': item['id'], 'text': item['name']} for item in data]
+    return JsonResponse({'results': results})

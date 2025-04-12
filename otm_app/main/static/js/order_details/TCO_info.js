@@ -215,23 +215,23 @@ document.addEventListener('DOMContentLoaded', function () {
                     
                         <div class="text-end my-2">
                             <div class="small text-muted mt-1">
-                                Выберите действие для коммерческого предложения
+                                Выберите действие для коммерческого предложения:
                             </div>
                             <div class="btn-group" role="group" aria-label="Действия с ТКП">
-                                <button type="button" class="btn btn-primary generate-tco-doc" data-tco-id="${tco.id}">
+                                <button type="button" class="btn btn-sm btn-primary generate-tco-doc" data-tco-id="${tco.id}">
                                     <i class="fas fa-file-word me-1"></i> Скачать DOCX
                                 </button>
-                                <button type="button" class="btn btn-secondary send-for-approval" data-tco-id="${tco.id}">
+                                <button type="button" class="btn btn-sm btn-secondary send-for-approval" data-tco-id="${tco.id}">
                                     <i class="fas fa-envelope me-1"></i> Отправить на согласование
                                 </button>
-                                <button type="button" class="btn btn-secondary send-for-signing" data-tco-id="${tco.id}">
+                                <button type="button" class="btn btn-sm btn-secondary send-for-signing" data-tco-id="${tco.id}">
                                     <i class="fas fa-signature me-1"></i> Отправить подписание
                                 </button>
                             </div>
                         </div>
                         
                         <!-- Основная информация -->
-                        <div class="card border-0 shadow-sm mb-4" id="TCOmain-section">
+                        <div class="card border-1 shadow-sm mb-4" id="TCOmain-section">
                             <div class="card-header bg-transparent py-3 d-flex align-items-center">
                                 <i class="fas fa-info-circle text-secondary me-2"></i>
                                 <h5 class="mb-0 flex-grow-1">Основная информация</h5>
@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <div class="form-control-plaintext"
                                              data-field="manager"
                                              data-id="${tco.manager?.id || ''}">
-                                            ${tco.manager?.last_name + ' ' + tco.manager?.first_name || 'Не указан'}
+                                            ${tco.manager ? (tco.manager.last_name + ' ' + tco.manager.first_name) : 'Не выбран'}
                                         </div>
                                     </div>
             
@@ -320,9 +320,44 @@ document.addEventListener('DOMContentLoaded', function () {
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- Спецификации -->
+                        <div class="card border-1 shadow-sm mb-4">
+                            <div class="card-header bg-transparent py-3 d-flex align-items-center">
+                                <i class="fas fa-boxes text-secondary me-2"></i>
+                                <button class="btn btn-sm btn-primary mx-2"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#addNewSpecificationToTCOModal">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <h5 class="mb-0 flex-grow-1">Спецификация оборудования</h5>
+                            </div>
+                            
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="input-group">
+                                        <select class="form-select"
+                                                id="specSelect_${tcoIndex}"
+                                                aria-label="Выбор спецификации">
+                                            ${specOptionsHtml}
+                                        </select>
+                                        <button class="btn btn-outline-secondary"
+                                                type="button"
+                                                data-bs-toggle="tooltip"
+                                                title="Обновить список">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div id="specTableContainer_${tcoIndex}">
+                                    <!-- Здесь будет отображаться таблица выбранной спецификации -->
+                                </div>
+                            </div>
+                        </div>
             
                         <!-- Условия оплаты -->
-                        <div class="card border-0 shadow-sm" id="payment-section">
+                        <div class="card border-1 shadow-sm mb-4" id="payment-section">
                             <div class="card-header bg-transparent py-3 d-flex align-items-center">
                                 <i class="fas fa-solid fa-percent text-secondary me-2"></i>
                                 <h5 class="mb-0 flex-grow-1">Условия оплаты</h5>
@@ -465,41 +500,6 @@ document.addEventListener('DOMContentLoaded', function () {
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Спецификации -->
-                        <div class="card border-0 shadow-sm mb-4">
-                            <div class="card-header bg-transparent py-3 d-flex align-items-center">
-                                <i class="fas fa-boxes text-secondary me-2"></i>
-                                <button class="btn btn-sm btn-primary mx-2"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#addNewSpecificationToTCOModal">
-                                    <i class="fas fa-plus"></i>
-                                </button>
-                                <h5 class="mb-0 flex-grow-1">Спецификация оборудования</h5>
-                            </div>
-                            
-                            <div class="card-body">
-                                <div class="mb-3">
-                                    <div class="input-group">
-                                        <select class="form-select"
-                                                id="specSelect_${tcoIndex}"
-                                                aria-label="Выбор спецификации">
-                                            ${specOptionsHtml}
-                                        </select>
-                                        <button class="btn btn-outline-secondary"
-                                                type="button"
-                                                data-bs-toggle="tooltip"
-                                                title="Обновить список">
-                                            <i class="fas fa-sync-alt"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                
-                                <div id="specTableContainer_${tcoIndex}">
-                                    <!-- Здесь будет отображаться таблица выбранной спецификации -->
                                 </div>
                             </div>
                         </div>

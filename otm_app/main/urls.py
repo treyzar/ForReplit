@@ -79,10 +79,10 @@ urlpatterns = [
     path('order/<int:order_number>/upload_file/', views.upload_file, name='upload_file'),
     path('track_modal_open/', views.track_modal_open, name='track_modal_open'),
 
-    path('orders/get_device_rza', views.get_device_rza, name='get_device_rza'),
-    path('order/<int:order_number>/get_mod_rza', views.get_mod_rza, name='get_mod_rza'),
-    path('order/<int:order_number>/get_device_rza', views.get_device_rza, name='get_order_device_rza'),
-    path('order/<int:order_number>/add_new_device_to_order/', views.add_new_device_to_order, name='add_new_device_to_order'),
+    # path('orders/get_device_rza', views.get_device_rza, name='get_device_rza'),
+    # path('order/<int:order_number>/get_mod_rza', views.get_mod_rza, name='get_mod_rza'),
+    # path('order/<int:order_number>/get_device_rza', views.get_device_rza, name='get_order_device_rza'),
+    # path('order/<int:order_number>/add_new_device_to_order/', views.add_new_device_to_order, name='add_new_device_to_order'),
 
     path('catalog', views.catalog, name='catalog'),
     path('catalog/devices_relay_terminals', views.devices_relay_terminals, name='devices_relay_terminals'),
@@ -181,12 +181,27 @@ urlpatterns = [
     path('order/<int:order_number>/delete_pq_from_order', views.delete_pq_from_order, name='delete_pq_from_order'),
 
     path('order/<int:order_number>/specification_data', views.specification_data, name='specification_data'),
-    path('get_device_types/', views.get_device_types, name='get_device_types'),
+    path('api/get_device_types/', views.get_device_types, name='get_device_types'),
     path('get_existing_specifications/', views.get_existing_specifications, name='get_existing_specifications'),
 
     path('get_tco_manager/', views.get_tco_manager, name='get_tco_manager'),
     path('get_tco_works/', views.get_tco_works, name='get_tco_works'),
     path('get_cities/', views.get_cities, name='get_cities'),
+
+    path('api/orders/', views.api_orders, name='api_orders'),
+    path('api/tcos/', views.api_tcos, name='api_tcos'),
+    path('api/participants/', views.api_participants, name='api_participants'),
+    path('api/specifications/', views.api_specifications, name='api_specifications'),
+    path('api/specifications/<int:spec_id>/devices/', views.api_specification_devices, name='api_specification_devices'),
+    path('api/typical-schemes/', views.api_typical_schemes, name='api_typical_schemes'),
+    path('api/typical-schemes/<int:scheme_id>/devices/', views.api_typical_scheme_devices,
+       name='api_typical_scheme_devices'),
+    path('api/create-specification/', views.api_create_specification, name='api_create_specification'),
+
+    path('api/get_device_rza/', views.get_device_rza, name='get_device_rza'),
+    path('api/get_mod_rza/', views.get_mod_rza, name='get_mod_rza'),
+
+    path('api/get_parameter_to_spec/', views.get_parameter_to_spec, name='get_parameter_to_spec'),
 
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order
