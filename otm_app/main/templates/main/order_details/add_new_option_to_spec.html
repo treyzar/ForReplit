@@ -1,0 +1,50 @@
+<div class="modal fade" id="addOptionModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false"
+     aria-labelledby="addOptionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content">
+            <!-- Заголовок модального окна -->
+            <div class="modal-header">
+                <h5 class="modal-title" id="addOptionModalLabel">
+                    <i class="fas fa-plus me-2"></i> Добавление опции
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <!-- Тело модального окна -->
+            <div class="modal-body">
+                <!-- Выбор типа опции -->
+                <div class="mb-3">
+                    <label for="optionTypeSelect" class="form-label fw-bold">Выберите тип опции</label>
+                    <select id="optionTypeSelect" class="form-select">
+                        <option value="">-- Выберите тип опции --</option>
+                        <option value="functional">Функционал</option>
+                        <option value="work">Работы</option>
+                        <option value="delivery">Доставка</option>
+                    </select>
+                </div>
+                <!-- Блок для опции "Функционал" -->
+                <div id="functionalOptionBlock" style="display: none;">
+                    <label for="functionalOptionSelect" class="form-label">Выберите параметр</label>
+                    <select id="functionalOptionSelect" class="form-select"></select>
+                </div>
+                <!-- Блок для опции "Работы" -->
+                <div id="workOptionBlock" style="display: none;">
+                    <label for="workOptionSelect" class="form-label">Выберите тип работ</label>
+                    <select id="workOptionSelect" class="form-select"></select>
+                </div>
+                <!-- Блок для опции "Доставка" -->
+                <div id="deliveryOptionBlock" style="display: none;">
+                    <label for="deliveryOptionSelect" class="form-label">Выберите вариант доставки</label>
+                    <select id="deliveryOptionSelect" class="form-select">
+                        <option value="yes">Есть</option>
+                        <option value="no">Нет</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Футер модального окна -->
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" id="saveOption" class="btn btn-primary">Сохранить опцию</button>
+            </div>
+        </div>
+    </div>
+</div>

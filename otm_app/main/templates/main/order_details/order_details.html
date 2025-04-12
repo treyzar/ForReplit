@@ -161,15 +161,21 @@
         </div>
     </div>
 
-    <!-- Модальное окно добавления новой спецификации в технико-коммерческое предложение -->
-    <div class="modal fade" {% block modal-add %} id="addNewSpecificationToTCOModal" {% endblock modal-add %} tabindex="-1"
+	<!-- Модальное окно добавления новой спецификации в технико-коммерческое предложение -->
+    <div class="modal fade" id="addNewSpecificationToTCOModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
          aria-labelledby="addNewSpecificationToTCOModal" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
-                {% include 'main/order_details/add_new_device_to_specification.html' %}
+                {% include 'main/order_details/create_specification.html' %}
             </div>
         </div>
     </div>
+
+    <!-- Модальное окно добавления нового устройства в спецификацию в технико-коммерческое предложение -->
+    {% include 'main/order_details/add_new_device_to_spec.html' %}
+
+    <!-- Модальное окно добавления новой опции в спецификацию в технико-коммерческое предложение -->
+    {% include 'main/order_details/add_new_option_to_spec.html' %}
     
     <!-- Модальное окно редактирования терминала в заказе -->
     <div class="modal fade" id="editTerminalModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
@@ -354,6 +360,9 @@
     
     <!-- обработчики редактирования условий оплаты ТКП -->
     <script src="{% static "js/order_details/TCO_edit_payment.js" %}"></script>
+
+    <!-- обработчики создания расчёта спецификации -->
+    <script src="{% static "js/order_details/TCO_create_specification.js" %}"></script>
     
     <!-- заполнение полей в блоках "Договор" и "Условия оплаты" во вкладке Коммерческая информация -->
     <script src="{% static "js/order_details/contract.js" %}"></script>

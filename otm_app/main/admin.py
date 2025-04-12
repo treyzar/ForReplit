@@ -335,6 +335,45 @@ class ContractAdmin(admin.ModelAdmin):
     search_fields = ('order', 'contract_number',)
 
 
+@admin.register(Specification)
+class SpecificationAdmin(admin.ModelAdmin):
+    list_display = ('name', 'created_at')
+    list_filter = ('name', 'created_at',)
+    search_fields = ('name', 'created_at',)
+
+
+@admin.register(TechnicalCommercialOffer)
+class TCOAdmin(admin.ModelAdmin):
+    list_display = ['status', 'order', 'pq', 'offer_number', 'offer_number', 'version', 'created_at', 'expiration_days',
+                    'manager', 'note', 'get_specifications', 'spec_advance', 'spec_intermediate_payment',
+                    'spec_post_payment', 'spec_contract_amount', 'spec_payment_deadline_days', 'spec_production_time',
+                    'get_spec_works', 'delivery', 'additional_conditions', 'tax_rate', 'delivery_city', ]
+
+    def get_specifications(self, obj):
+        return "\n".join([p.name for p in obj.specification.all()]).upper()
+    get_specifications.short_description = 'Спецификации'
+
+    def get_spec_works(self, obj):
+        return "\n".join([p.TypeOfWork for p in obj.spec_works.all()])
+    get_spec_works.short_description = 'Тип работ'
+
+
+@admin.register(CabinetInSpecification)
+class CabinetInSpecificationAdmin(admin.ModelAdmin):
+
+    model = CabinetInSpecification
+    list_display = ['id', 'spec_index', 'specification', 'cabinet_in_object', 'cabinet_number', 'device_class', 'device_type',
+                    'supply_voltage', ]
+
+
+@admin.register(TerminalInSpecification)
+class TerminalInSpecificationAdmin(admin.ModelAdmin):
+
+    model = TerminalInSpecification
+    list_display = ['id', 'spec_index', 'cabinet', 'specification', 'terminal_in_object', 'terminal_number', 'terminal',
+                    'terminal_mod', 'device_class', 'device_type', 'supply_voltage', 'terminal_size', ]
+
+
 admin.site.register(Order, OrderAdmin)
 admin.site.register(Country, CountryAdmin)
 admin.site.register(Customer, CustomerAdmin)

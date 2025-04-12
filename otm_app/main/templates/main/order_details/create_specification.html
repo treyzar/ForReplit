@@ -1,0 +1,294 @@
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+<style>
+    /* Кастомные стили для модального окна */
+    #addNewSpecificationToTCOModal .modal-dialog {
+        max-width: 98vw; /* Занимаем почти всю ширину экрана */
+        width: 1400px; /* Фиксированная ширина для больших экранов */
+        min-height: 80vh;    /* Минимальная высота 80% от высоты экрана */
+        height: auto;         /* Автоматическая высота при большом контенте */
+    }
+
+    #addNewSpecificationToTCOModal .modal-content {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .calculation-block {
+        min-height: 400px;
+        height: calc(100% - 60px); /* Вычитаем высоту заголовка и футера */
+        overflow-y: auto;
+    }
+
+    .compact-table th,
+    .compact-table td {
+        padding: 0.4rem !important;
+        font-size: 0.9em;
+    }
+
+    .responsive-column {
+        min-width: 300px; /* Минимальная ширина колонок */
+    }
+
+    .compact-table {
+        font-size: 0.9em;
+    }
+
+    .compact-table th,
+    .compact-table td {
+        padding: 0.5rem;
+        vertical-align: middle;
+    }
+
+    .scrollable-content {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .calculation-block {
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sticky-toolbar {
+        top: 0;
+        background: white;
+        z-index: 100;
+        padding: 0.5rem 0;
+    }
+</style>
+
+<div class="modal-header">
+    <h1 class="modal-title fs-5" id="addNewSpecificationToTCOModal">
+        <i class="fas fa-plus"></i>&nbsp;&nbsp; Добавление спецификации
+    </h1>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<div class="modal-body-container container-fluid">
+    <div class="row gx-2 h-100">
+        
+        <!-- Левая колонка -->
+        <div class="col-md-6 responsive-column">
+            <div class="h-100 d-flex flex-column">
+                <div class="sticky-toolbar">
+                    <!-- Кнопки, стилизованные как вкладки -->
+                    <div class="nav nav-tabs mb-3">
+                        <button type="button" class="nav-link spec-option" data-option="existing">Выбрать существующую
+                        </button>
+                        <button type="button" class="nav-link spec-option" data-option="scheme">Из типовых схем</button>
+                        <button type="button" class="nav-link spec-option" data-option="new">Создать новую</button>
+                    </div>
+                    
+                    <!-- Блок для варианта "Выбрать существующую" -->
+                    <div id="existing-spec-panel" class="spec-panel">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="tcoFilter" class="form-label">Фильтр по ТКП</label>
+                                <select id="tcoFilter" class="form-select">
+                                    <!-- Заполнится динамически -->
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="participantFilter" class="form-label">Участник запроса</label>
+                                <select id="participantFilter" class="form-select">
+                                    <!-- Заполнится динамически -->
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="orderFilter" class="form-label">Номер заказа</label>
+                                <select id="orderFilter" class="form-select">
+                                    <!-- Заполнится динамически -->
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive compact-table mt-3">
+                            <table class="table table-hover" id="existingSpecificationsTable">
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Название</th>
+                                    <th>ТКП</th>
+                                    <th>Участник</th>
+                                    <th>Заказ</th>
+                                    <th>Действие</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <!-- Заполнится динамически -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Блок для варианта "Из типовых схем" -->
+                    <div id="scheme-spec-panel" class="spec-panel" style="display: none;">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="schemeSearch" class="form-label">Поиск по названию</label>
+                                <input type="text" id="schemeSearch" class="form-control"
+                                       placeholder="Введите название схемы">
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive mt-3">
+                            <table class="table table-hover" id="typicalSchemesTable">
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Название схемы</th>
+                                    <th>Количество устройств</th>
+                                    <th>Действие</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <!-- Заполнится динамически -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div id="selectedSchemePreview" class="mt-4" style="display: none;">
+                            <h5>Предпросмотр выбранной схемы</h5>
+                            <div class="card">
+                                <div class="card-body">
+                                    <h6 class="card-title" id="previewSchemeTitle"></h6>
+                                    <table class="table table-sm">
+                                        <thead>
+                                        <tr>
+                                            <th>Устройство</th>
+                                            <th>Количество</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody id="previewSchemeDevices">
+                                        <!-- Заполнится динамически -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Блок для варианта "Создать новую" -->
+                    <div id="new-spec-panel" class="spec-panel" style="display: none;">
+                        <!-- <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> Функциональность создания новой нуля будет дополнена позже.
+                        </div> -->
+                    </div>
+                    
+                    <!-- Ввод названия спецификации (показывается, когда выбран один из вариантов) -->
+                    <div id="specNameContainer" class="mt-4" style="display: none;">
+                        <div class="mb-3">
+                            <label for="newSpecificationName" class="form-label">Название новой спецификации</label>
+                            <input type="text" id="newSpecificationName" class="form-control"
+                                   placeholder="Введите название для создаваемой спецификации">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Правая колонка -->
+        <div class="col-md-6 responsive-column">
+            <div class="calculation-block">
+                <div class="sticky-toolbar">
+                    <h6 class="px-2 mb-0">
+                        <button type="button" id="addDeviceButton" class="btn btn-sm btn-outline">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <i class="fas fa-calculator me-2"></i>Расчет
+                    </h6>
+                    
+                </div>
+                
+                <div class="scrollable-content position-relative">
+                    <!-- Добавляем контейнер для сообщения -->
+                    <div id="calculationPlaceholder"
+                         class="d-flex align-items-center justify-content-center h-100 w-100 position-absolute top-0 start-0">
+                        <div class="text-center text-muted pt-4">
+                            Выберите спецификацию или схему для начала работы
+                        </div>
+                    </div>
+                    <table class="table compact-table">
+                        <thead>
+                        <tr>
+                            <th>Устройство</th>
+                            <th>Цена за ед., руб</th>
+                            <th>Скидка, %</th>
+                            <th>Кол-во</th>
+                            <th>Сумма</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody id="calculationBody">
+
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-auto border-top p-2 bg-white">
+                    <div class="d-flex justify-content-between">
+                        <span class="small text-muted">Позиций: <b>0</b></span>
+                        <button class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-eraser"></i> Очистить
+                        </button>
+                    </div>
+                </div>
+                <div class="sticky-toolbar">
+                    <h6 class="px-2 mb-0">
+                        <button type="button" id="addOptionButton" class="btn btn-sm btn-outline">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <i class="fas fa-calculator me-2"></i> Опции
+                    </h6>
+
+                </div>
+
+                <div class="scrollable-content position-relative">
+                    <!-- Добавляем контейнер для сообщения -->
+                    <div id="calculationPlaceholderOption"
+                         class="d-flex align-items-center justify-content-center h-100 w-100 position-absolute top-0 start-0">
+                        <div class="text-center text-muted pt-4">
+                            Выберите опцию
+                        </div>
+                    </div>
+                    <table class="table compact-table">
+                        <thead>
+                        <tr>
+                            <th>Наименовании опции</th>
+                            <th>В цену</th>
+                            <th>Отдельно</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody id="calculationBodyOption">
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-auto border-top p-2 bg-white counter-otions">
+                    <div class="d-flex justify-content-between">
+                        <span class="small text-muted">Позиций: <b>0</b></span>
+                        <button class="btn btn-sm btn-outline-danger clear-options">
+                            <i class="fas fa-eraser"></i> Очистить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+    
+    </div>
+    
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+        <button type="button" class="btn btn-primary" id="createSpecification" disabled>Создать спецификацию</button>
+    </div>
+</div>
+
