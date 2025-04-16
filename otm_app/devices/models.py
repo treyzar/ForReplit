@@ -604,6 +604,7 @@ class ComponentType(models.Model):
         return self.name
 
     class Meta:
+        db_table = 'ComponentType'
         verbose_name = 'Тип компонента'
         verbose_name_plural = 'Типы компонентов'
 
