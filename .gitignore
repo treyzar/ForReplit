@@ -16,3 +16,4 @@ __pycache__/
 /otm_app/celerybeat-schedule.bak
 /otm_app/celerybeat-schedule.dat
 /otm_app/celerybeat-schedule.dir
+/otm_app/devices/log
