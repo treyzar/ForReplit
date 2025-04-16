@@ -589,12 +589,17 @@ TerminalSystem.Modal = {
             return;
         }
 
+        // Для отладки: выводим все текущие параметры перед сохранением
+        console.log("Параметры перед сохранением:", JSON.parse(JSON.stringify(this.terminalData.parameters)));
+
         // Собираем данные для отправки
         const formData = this.collectTerminalDataForSave();
         if (!formData) {
             TerminalSystem.utils.showValidationPopover('#saveTerminalButton', 'Ошибка сбора данных формы');
             return;
         }
+
+        console.log("Данные для отправки:", formData);
 
         // Отправка данных на сервер
         this.sendTerminalData(terminalId, formData);

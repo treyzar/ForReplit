@@ -459,3 +459,7 @@ from celery.schedules import crontab
 
 # Настройка периодических задач с библиотекой django-celery-beat (в админке)
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+
+SPRING_USERNAME = env('SPRING_USERNAME')
+SPRING_PASSWORD = env('SPRING_PASSWORD')

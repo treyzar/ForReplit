@@ -1189,15 +1189,101 @@ TerminalSystem.Parameters = {
         $('#parameters-container').off('change', '.parameter-radio');
         $('#parameters-container').off('input', '.custom-value-input');
 
+        // Отслеживаем переключение вкладок для корневых параметров
+        $('#parameters-container').on('click', '[data-bs-toggle="tab"]', function(e) {
+            const $tabButton = $(this);
+            const tabId = $tabButton.attr('id');
+            const paramId = tabId.split('-').pop(); // Получаем ID параметра из ID вкладки
+
+            console.log(`Переключение на вкладку: ${tabId}, параметр ID: ${paramId}`);
+
+            // Важно: при переключении на новую вкладку, нужно сначала сбросить выбор в старой
+            // Мы сбрасываем все параметры, относящиеся к текущей группе параметров
+            const $rootGroup = $tabButton.closest('.parameter-group');
+            const rootParamId = $rootGroup.data('param-id');
+
+            console.log(`Корневой параметр ID: ${rootParamId}`);
+
+            // При переключении вкладки, сбрасываем все выбранные параметры для этого корневого параметра
+            if (TerminalSystem.Modal.terminalData && TerminalSystem.Modal.terminalData.parameters) {
+                const parametersToReset = {};
+
+                for (const [pid, pdata] of Object.entries(TerminalSystem.Modal.terminalData.parameters)) {
+                    const $param = $(`[data-param-id="${pid}"]`).first();
+                    if ($param.length) {
+                        const prootId = $param.closest('.parameter-group[data-root-param-id]').data('root-param-id');
+                        if (prootId === rootParamId) {
+                            parametersToReset[pid] = true;
+                        }
+                    }
+                }
+
+                console.log('Параметры для сброса:', parametersToReset);
+
+                // Сбрасываем параметры перед переключением вкладки
+                for (const pid in parametersToReset) {
+                    delete TerminalSystem.Modal.terminalData.parameters[pid];
+                    console.log(`Сброшен параметр ID: ${pid}`);
+                }
+            }
+        });
+
         // Обработчик для радио-кнопок
-            $('#parameters-container').on('change', '.parameter-radio', function() {
+        $('#parameters-container').on('change', '.parameter-radio', function() {
             const $radio = $(this);
             const paramId = $radio.data('param-id');
             const rootParamId = $radio.data('root-param-id');
             const value = $radio.val();
             const isCustomOption = $radio.data('is-custom-option') === true;
             const valueId = $radio.data('value-id');
-            const inputGroupId = $radio.data('input-group-id');
+
+            console.log(`Выбрана радиокнопка: param=${paramId}, root=${rootParamId}, value=${value}`);
+
+            // Получаем информацию об активной вкладке
+            const $tabPane = $radio.closest('.tab-pane');
+            const tabId = $tabPane.length ? $tabPane.attr('id') : null;
+
+            console.log(`Активная вкладка: ${tabId}`);
+
+            // Находим непосредственного родителя в DOM - группу параметров
+            const $immediateGroup = $radio.closest('.parameter-group');
+            const immediateGroupId = $immediateGroup.data('param-id');
+
+            // Сбрасываем все конфликтующие параметры в модели данных
+            if (TerminalSystem.Modal.terminalData && TerminalSystem.Modal.terminalData.parameters) {
+                for (const [pid, pdata] of Object.entries(TerminalSystem.Modal.terminalData.parameters)) {
+                    // Пропускаем текущий параметр
+                    if (pid == paramId) continue;
+
+                    const pidNum = parseInt(pid, 10);
+
+                    // Если это параметр того же типа (например, все SC/LC выборы в разных группах)
+                    // или параметр из той же непосредственной группы (но не текущий)
+                    const $otherParam = $(`[data-param-id="${pid}"]`).first();
+                    if ($otherParam.length) {
+                        const $otherParamGroup = $otherParam.closest('.parameter-group');
+                        const otherImmediateGroupId = $otherParamGroup.data('param-id');
+                        const otherRootParamId = $otherParamGroup.data('root-param-id');
+
+                        // Случай 1: Параметр из той же непосредственной группы (например, другая радиокнопка в той же группе)
+                        const sameImmediateGroup = (otherImmediateGroupId === immediateGroupId);
+
+                        // Случай 2: Параметр с тем же именем/значением, но в другой группе в той же вкладке
+                        const sameNameDifferentGroup = false; // Если нужно, можно добавить логику для этого случая
+
+                        // Случай 3: Параметр из той же вкладки, который должен быть сброшен
+                        const $otherTabPane = $otherParam.closest('.tab-pane');
+                        const otherTabId = $otherTabPane.length ? $otherTabPane.attr('id') : null;
+                        const sameTabDifferentGroup = (tabId && otherTabId === tabId && otherRootParamId === rootParamId && !sameImmediateGroup);
+
+                        // Если это одна из наших категорий, сбрасываем параметр
+                        if (sameImmediateGroup || sameNameDifferentGroup || sameTabDifferentGroup) {
+                            delete TerminalSystem.Modal.terminalData.parameters[pid];
+                            console.log(`Сброшен конфликтующий параметр ID: ${pid}, причина: ${sameImmediateGroup ? 'та же группа' : (sameNameDifferentGroup ? 'то же имя' : 'та же вкладка')}`);
+                        }
+                    }
+                }
+            }
 
             // Обновляем стили всех радио-кнопок в этой группе
             const groupName = $radio.attr('name');
@@ -1210,10 +1296,12 @@ TerminalSystem.Parameters = {
             const $group = $radio.closest('.parameter-group');
             self.handleChildParametersOnParentChange($group, TerminalSystem.Modal.terminalData);
 
-            // Обработка пользовательского ввода с использованием уникального ID
-            if (isCustomOption && inputGroupId) {
-                // Показываем только конкретное поле ввода по его уникальному ID
-                $(`#${inputGroupId}`).slideDown(200, function() {
+            // Обработка пользовательского ввода
+            const $customInputGroup = $radio.closest('.tab-pane, .parameter-group').find(`.custom-value-input[data-param-id="${paramId}"]`);
+
+            if (isCustomOption) {
+                // Если выбран вариант "Другое", показываем поле ввода
+                $customInputGroup.slideDown(200, function() {
                     const $input = $(this).find('input');
                     $input.focus();
 
@@ -1221,10 +1309,8 @@ TerminalSystem.Parameters = {
                     self.updateParameterValue(paramId, value, true, $input.val(), valueId, true);
                 });
             } else {
-                // Скрываем поле ввода только для этого параметра в этом контексте
-                if (inputGroupId) {
-                    $(`#${inputGroupId}`).slideUp(200);
-                }
+                // Для обычных опций скрываем поле ввода
+                $customInputGroup.slideUp(200);
                 self.updateParameterValue(paramId, value, false, null, valueId, true);
             }
         });
