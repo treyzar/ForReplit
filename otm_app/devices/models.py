@@ -596,18 +596,33 @@ class CompositeFieldValue(models.Model):
         return f"{self.field.name}: {self.value}"
 
 
+class ComponentType(models.Model):
+    """Модель типов терминалов"""
+    name = models.CharField(max_length=350, unique=True, verbose_name='Название типа компонента')
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'Тип компонента'
+        verbose_name_plural = 'Типы компонентов'
+
+
 class DeviceComponent(models.Model):
     """Модель компонентов терминала (универсальная)"""
-    BLOCK_TYPES = []
-
     produx_id = models.IntegerField(default=0, verbose_name='Идентификатор в БД ProdUX')
     component_name = models.CharField(max_length=500, verbose_name='Наименование компонента')
-    component_type = models.CharField(max_length=150, choices=BLOCK_TYPES, verbose_name='Тип компонента')
+    component_type = models.ForeignKey(
+        ComponentType,
+        on_delete=models.CASCADE,
+        verbose_name='Тип компонента',
+        related_name='components'
+    )
     is_active = models.BooleanField(default=True, verbose_name='Статус')
     additional_data = models.JSONField(blank=True, null=True, verbose_name='Дополнительные данные')
 
     def __str__(self):
-        return f"{self.component_name} ({self.get_component_type_display()})"
+        return f"{self.component_name} ({self.component_type.name})"
 
     class Meta:
         db_table = 'DeviceComponent'

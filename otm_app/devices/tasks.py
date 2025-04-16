@@ -5,54 +5,68 @@ from logging.handlers import RotatingFileHandler
 
 import requests
 from celery import shared_task
-from celery.bin.control import status
 from django.conf import settings
 from urllib3 import request
 
-from .models import DeviceComponent
+from .models import ComponentType, DeviceComponent
 
 
 def setup_logging():
     """Настройка логирования в файл"""
+    try:
+        # Создаем директорию Log, если она не существует
+        devices_dir = os.path.join(settings.BASE_DIR, 'devices')
+        log_dir = os.path.join(devices_dir, 'log')
 
-    # Создаем директорию Log, если она не существует
-    devices_dir = os.path.join(settings.BASE_DIR, 'devices')
-    log_dir = os.path.join(devices_dir, 'log')
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
+        if not os.path.exists(log_dir):
+            os.makedirs(log_dir, exist_ok=True)
 
-    # Путь к файлу логов
-    log_file = os.path.join(log_dir, 'components_import.log')
+        # Путь к файлу логов
+        log_file = os.path.join(log_dir, 'components_import.log')
 
-    # Настройка логгера
-    logger = logging.getLogger('components_import')
-    logger.setLevel(logging.INFO)
+        # Настройка логгера
+        logger = logging.getLogger('components_import')
+        logger.setLevel(logging.INFO)
 
-    # Создаем обработчик с ротацией файлов (максимум 5 файлов по 2 МБ)
-    handler = RotatingFileHandler(
-        log_file,
-        maxBytes=2*1024*1024,   # 2 МБ
-        backupCount=5,
-        encoding='utf-8'
-    )
+        # Удаляем существующие обработчики
+        for handler in logger.handlers[:]:
+            logger.removeHandler(handler)
 
-    # Формат сообщений
-    formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
-    handler.setFormatter(formatter)
+        # Создаем обработчик с ротацией файлов (максимум 5 файлов по 2 МБ)
+        handler = RotatingFileHandler(
+            log_file,
+            maxBytes=2 * 1024 * 1024,  # 2 МБ
+            backupCount=5,
+            encoding='utf-8'
+        )
 
-    # Добавляем обработчик к логгеру
-    logger.addHandler(handler)
+        # Формат сообщений
+        formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+        handler.setFormatter(formatter)
 
-    return logger
+        # Добавляем обработчик к логгеру
+        logger.addHandler(handler)
+
+        return logger
+    except Exception as e:
+        print(f"Ошибка при настройке логирования: {str(e)}")
+        # В случае ошибки логирования возвращаем базовый логгер без файлового вывода
+        logger = logging.getLogger('components_import')
+        logger.setLevel(logging.INFO)
+        console = logging.StreamHandler()
+        console.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+        logger.addHandler(console)
+        return logger
 
 
 @shared_task
 def import_components():
     """Задача импорта компонентов из JSON"""
 
-    # Настраиваем логирование
+    # Теперь настраиваем логирование
     logger = setup_logging()
     logger.info("Начало импорта компонентов")
+
 
     # При тестировании используем локальный JSON-файл
     # file_path = os.path.join(settings.BASE_DIR, 'devices', 'tasks', 'блоки терминалов.json')
@@ -70,6 +84,11 @@ def import_components():
             "username": settings.SPRING_USERNAME,
             "password": settings.SPRING_PASSWORD
         }
+
+        # Проверка наличия реквизитов для авторизации
+        if not hasattr(settings, 'SPRING_USERNAME') or not hasattr(settings, 'SPRING_PASSWORD'):
+            logger.error("Отсутствуют настройки SPRING_USERNAME или SPRING_PASSWORD")
+            return
 
         logger.info("Выполняем запрос на получение токена")
         # Получаем JWT-токен
@@ -125,12 +144,10 @@ def import_components():
                 logger.debug(f"Пропускаем элемент с main_name: {main_name}")
                 continue
 
-            # Если main_name ещё не присутствует в BLOCK_TYPES, добавляем его.
-            # BLOCK_TYPES предполагается как список кортежей вида (value, display)
-            current_types = [item[0] for item in DeviceComponent.BLOCK_TYPES]
-            if main_name not in current_types:
-                DeviceComponent.BLOCK_TYPES.append((main_name, main_name))
-                logger.info(f"Добавили новый тип компонента в BLOCK_TYPES: {main_name}")
+            # Если main_name еще не присутствует в ComponentType, добавляем его
+            comp_type, created = ComponentType.objects.get_or_create(name=main_name)
+            if created:
+                logger.info(f"Добавили новый тип компонента: {main_name}")
 
             # Проверяем, что category.name равен "Блоки терминалов"
             category_name = element.get("category", {}).get("name")
@@ -148,10 +165,8 @@ def import_components():
 
                 # Наименование компонента берём из dip["name"]
                 comp_name = dip.get("name")
-                # Поле component_type берем из main_name
-                comp_type = main_name
 
-                # Значение id из JSON сохраняется в нвое поле produx_id
+                # Значение id из JSON сохраняется в новое поле produx_id
                 produx_id = dip.get("id")
                 # Сохраняем дополнительные параметры в отдельном словаре с ключом "import_params"
                 additional_data = {
@@ -167,7 +182,7 @@ def import_components():
 
                 if existing_component:
                     # Если изменились параметры (имя, тип или дополнительные данные), обновляем запись:
-                    if (existing_component.component_type != comp_type or
+                    if (existing_component.component_type.name != comp_type.name or
                             existing_component.component_name != comp_name or
                             existing_component.additional_data.get("import_params") != additional_data.get(
                                 "import_params")):
