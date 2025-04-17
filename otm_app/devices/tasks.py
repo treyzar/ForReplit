@@ -28,7 +28,7 @@ def import_components():
 
     try:
         # 1. Получение токена
-        auth_url = "https://app.bresler.ru/login"
+        auth_url = "https://app.bresler.ru:7007/jwt_login"
         credentials = {
             "username": settings.SPRING_USERNAME,
             "password": settings.SPRING_PASSWORD
@@ -44,7 +44,7 @@ def import_components():
         auth_response = requests.post(
             auth_url,
             json=credentials,
-            timeout=10
+            timeout=30
         )
 
         # Проверка статуса ответа на запрос токена
