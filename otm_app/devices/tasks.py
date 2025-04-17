@@ -1,72 +1,21 @@
 import os
 import json
 import logging
-from logging.handlers import RotatingFileHandler
-
 import requests
 from celery import shared_task
 from django.conf import settings
-from urllib3 import request
 
 from .models import ComponentType, DeviceComponent
 
 
-def setup_logging():
-    """Настройка логирования в файл"""
-    try:
-        # Создаем директорию Log, если она не существует
-        devices_dir = os.path.join(settings.BASE_DIR, 'devices')
-        log_dir = os.path.join(devices_dir, 'log')
-
-        if not os.path.exists(log_dir):
-            os.makedirs(log_dir, exist_ok=True)
-
-        # Путь к файлу логов
-        log_file = os.path.join(log_dir, 'components_import.log')
-
-        # Настройка логгера
-        logger = logging.getLogger('components_import')
-        logger.setLevel(logging.INFO)
-
-        # Удаляем существующие обработчики
-        for handler in logger.handlers[:]:
-            logger.removeHandler(handler)
-
-        # Создаем обработчик с ротацией файлов (максимум 5 файлов по 2 МБ)
-        handler = RotatingFileHandler(
-            log_file,
-            maxBytes=2 * 1024 * 1024,  # 2 МБ
-            backupCount=5,
-            encoding='utf-8'
-        )
-
-        # Формат сообщений
-        formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
-        handler.setFormatter(formatter)
-
-        # Добавляем обработчик к логгеру
-        logger.addHandler(handler)
-
-        return logger
-    except Exception as e:
-        print(f"Ошибка при настройке логирования: {str(e)}")
-        # В случае ошибки логирования возвращаем базовый логгер без файлового вывода
-        logger = logging.getLogger('components_import')
-        logger.setLevel(logging.INFO)
-        console = logging.StreamHandler()
-        console.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-        logger.addHandler(console)
-        return logger
-
+# Получаем логгер из настроек Django
+logger = logging.getLogger('devices.components_import')
 
 @shared_task
 def import_components():
     """Задача импорта компонентов из JSON"""
 
-    # Теперь настраиваем логирование
-    logger = setup_logging()
     logger.info("Начало импорта компонентов")
-
 
     # При тестировании используем локальный JSON-файл
     # file_path = os.path.join(settings.BASE_DIR, 'devices', 'tasks', 'блоки терминалов.json')
