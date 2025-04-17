@@ -132,6 +132,14 @@ def import_components():
             data_response.raise_for_status()
             data = data_response.json()
             logger.info(f"Получены данные: {len(data)} элементов")
+
+            # Сохраняем JSON-ответ в файл для отладки
+            save_dir = os.path.join(settings.BASE_DIR, 'devices', 'tasks')
+            os.makedirs(save_dir, exist_ok=True)
+            json_file = os.path.join(save_dir, 'response_dump.json')
+            with open(json_file, 'w', encoding='utf-8') as jf:
+                json.dump(data, jf, ensure_ascii=False, indent=4)
+            logger.info(f"Сохранен JSON-ответ в файл: {json_file}")
         else:
             logger.error(f"Ошибка при запросе данных. Статус: {status_code}, Ответ: {data_response.text}")
             return  # Прерываем выполнение функции при ошибке запроса
