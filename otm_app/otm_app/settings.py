@@ -67,6 +67,10 @@ LOGGING = {
             'format': '{levelname} {message}',
             'style': '{',
         },
+        'components_import': {  # Переименован для ясности
+            'format': '{asctime} - {levelname} - {message}',
+            'style': '{',
+        },
     },
     'handlers': {
         'file': {
@@ -81,6 +85,15 @@ LOGGING = {
             'class': 'logging.StreamHandler',
             'formatter': 'simple',
         },
+        'import_file': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': os.path.join(BASE_DIR, 'django_info.log'),
+            'maxBytes': 2 * 1024 * 1024,  # 2 МБ
+            'backupCount': 5,
+            'formatter': 'components_import',
+            'encoding': 'utf-8',
+        }
     },
     'loggers': {
         'django': {
@@ -98,6 +111,11 @@ LOGGING = {
             'level': 'ERROR',
             'propagate': True,
         },
+        'devices.components_import': {  # Новый логгер для импорта компонентов
+            'handlers': ['import_file', 'console'],
+            'level': 'DEBUG',
+            'propagate': False,
+        }
     },
 }
 
