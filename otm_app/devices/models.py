@@ -617,7 +617,8 @@ class DeviceComponent(models.Model):
         ComponentType,
         on_delete=models.CASCADE,
         verbose_name='Тип компонента',
-        related_name='components'
+        related_name='components',
+        db_column='component_type_id',
     )
     is_active = models.BooleanField(default=True, verbose_name='Статус')
     additional_data = models.JSONField(blank=True, null=True, verbose_name='Дополнительные данные')

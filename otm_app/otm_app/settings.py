@@ -86,11 +86,9 @@ LOGGING = {
             'formatter': 'simple',
         },
         'import_file': {
-            'level': 'INFO',
-            'class': 'logging.handlers.RotatingFileHandler',
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
             'filename': os.path.join(BASE_DIR, 'django_info.log'),
-            'maxBytes': 2 * 1024 * 1024,  # 2 МБ
-            'backupCount': 5,
             'formatter': 'components_import',
             'encoding': 'utf-8',
         }
@@ -114,7 +112,7 @@ LOGGING = {
         'devices.components_import': {  # Новый логгер для импорта компонентов
             'handlers': ['import_file', 'console'],
             'level': 'DEBUG',
-            'propagate': False,
+            'propagate': True,
         }
     },
 }
