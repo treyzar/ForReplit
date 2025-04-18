@@ -462,6 +462,9 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_ACCEPT_CONTENT = ['json']
 
+CELERY_ENABLE_UTC = False       # отключаем UTC внутри Celery
+CELERY_TIMEZONE = 'Europe/Moscow'  # базовая таймзона
+
 # Настройка периодических задач через Celery Beat:
 from celery.schedules import crontab
 
