@@ -45,6 +45,13 @@
         enabled: yes
         state: restarted
 
+    - name: restart celery
+      systemd:
+        name: celery.service
+        daemon_reload: yes
+        enabled: yes
+        state: restarted
+
     - name: Change ownership of files to marketing
       ansible.builtin.shell:
         cmd: chown -R marketing:marketing /home/marketing/sites/marketing/otm_app
