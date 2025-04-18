@@ -28,7 +28,7 @@ def import_components():
 
     try:
         # 1. Получение токена
-        auth_url = "https://app.bresler.ru/login"
+        auth_url = "https://app.bresler.ru:7007/jwt_login"
         credentials = {
             "email": settings.SPRING_USERNAME,
             "password": settings.SPRING_PASSWORD
