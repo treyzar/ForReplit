@@ -56,7 +56,7 @@ def import_components():
 
         if auth_status == 200:
             auth_response.raise_for_status()
-            token = auth_response.json()['access_token']
+            token = auth_response.json()['token']
             logger.info("Токен успешно получен")
         else:
             logger.error(f"Ошибка при получении токена. Статус: {auth_status}, Ответ: {auth_response.text}")
