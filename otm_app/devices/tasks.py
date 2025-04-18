@@ -34,6 +34,9 @@ def import_components():
             "password": settings.SPRING_PASSWORD
         }
 
+        logger.info(f'username: {settings.SPRING_USERNAME}')
+        logger.info(f'password: {settings.SPRING_PASSWORD}')
+
         # Проверка наличия реквизитов для авторизации
         if not hasattr(settings, 'SPRING_USERNAME') or not hasattr(settings, 'SPRING_PASSWORD'):
             logger.error("Отсутствуют настройки SPRING_USERNAME или SPRING_PASSWORD")
