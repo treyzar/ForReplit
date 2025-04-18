@@ -30,11 +30,11 @@ def import_components():
         # 1. Получение токена
         auth_url = "https://app.bresler.ru/login"
         credentials = {
-            "username": settings.SPRING_USERNAME,
+            "email": settings.SPRING_USERNAME,
             "password": settings.SPRING_PASSWORD
         }
 
-        logger.info(f'username: {settings.SPRING_USERNAME}')
+        logger.info(f'email: {settings.SPRING_USERNAME}')
         logger.info(f'password: {settings.SPRING_PASSWORD}')
 
         # Проверка наличия реквизитов для авторизации
