@@ -1,0 +1,549 @@
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+<style>
+    /* Кастомные стили для модального окна */
+    #addNewSpecificationToTCOModal_test .modal-dialog {
+        max-width: 98vw; /* Занимаем почти всю ширину экрана */
+        width: 1400px; /* Фиксированная ширина для больших экранов */
+        min-height: 80vh; /* Минимальная высота 80% от высоты экрана */
+        height: auto; /* Автоматическая высота при большом контенте */
+    }
+
+    #addNewSpecificationToTCOModal_test .modal-content {
+        display: flex;
+        flex-direction: column;
+        height: 85vh; /* Фиксированная высота контента для лучшего скроллинга */
+    }
+
+    /* Make modal body scrollable */
+    #addNewSpecificationToTCOModal_test .modal-body-container {
+        overflow-y: auto;
+        flex-grow: 1; /* Allow body to take available space */
+        padding-bottom: 1rem; /* Add some padding at the bottom */
+    }
+
+
+    .calculation-block {
+        /* min-height: 400px; */
+        /* height: calc(100% - 60px); */ /* Removed fixed height calculation */
+        /* overflow-y: auto; */ /* Moved scroll to modal-body */
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+        height: 100%; /* Fill the column height */
+        display: flex;
+        flex-direction: column;
+    }
+
+    .compact-table th,
+    .compact-table td {
+        padding: 0.4rem !important;
+        font-size: 0.9em;
+        vertical-align: middle; /* Ensure vertical alignment */
+    }
+
+    .responsive-column {
+        min-width: 300px; /* Минимальная ширина колонок */
+        display: flex; /* Use flexbox for columns */
+        flex-direction: column; /* Stack items vertically */
+        max-height: 100%; /* Ensure columns don't exceed modal body height */
+    }
+
+    /* Ensure left column content scrolls if needed */
+    .left-column-content {
+        overflow-y: auto;
+        flex-grow: 1; /* Allow content to take available space */
+        padding-bottom: 1rem;
+    }
+
+
+    .compact-table {
+        font-size: 0.9em;
+    }
+
+    .scrollable-content {
+        flex: 1; /* Allow content to take available space */
+        min-height: 0; /* Prevent flex item from growing infinitely */
+        overflow-y: auto; /* Enable vertical scroll */
+        overflow-x: hidden; /* Hide horizontal scroll */
+        position: relative; /* Needed for placeholder positioning */
+        padding: 0 0.5rem; /* Add some padding */
+    }
+
+
+    .sticky-toolbar {
+        position: sticky; /* Make toolbar sticky */
+        top: 0; /* Stick to the top */
+        background: white;
+        z-index: 100;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #dee2e6; /* Add a bottom border */
+    }
+
+    /* Styles for sub-items */
+    .sub-item-row td:first-child {
+        padding-left: 2rem !important; /* Indent sub-item name */
+        position: relative;
+    }
+
+    /* Optional: Add a line to indicate hierarchy */
+    .sub-item-row td:first-child::before {
+        content: '';
+        position: absolute;
+        left: 1rem;
+        top: -0.6rem; /* Adjust vertical position */
+        width: 0.75rem;
+        height: 1.5rem; /* Adjust height */
+        border-left: 1px solid #ccc;
+        border-bottom: 1px solid #ccc;
+    }
+
+    .sub-item-row {
+        font-size: 0.95em; /* Slightly smaller font for sub-items */
+        background-color: #fdfdfe; /* Slightly different background */
+    }
+
+    .sub-item-row .device-quantity-input {
+        /* Make quantity input read-only or hidden for options */
+        /* visibility: hidden; */ /* Hide completely */
+        background-color: #e9ecef; /* Make it look disabled */
+        pointer-events: none; /* Disable interaction */
+    }
+
+    .sub-item-row.option-item .device-quantity-input {
+        visibility: hidden; /* Hide quantity for options */
+    }
+
+    .sub-item-row.option-item .row-sum {
+        /* visibility: hidden; */ /* Hide sum for options maybe? Or keep it? */
+    }
+
+    /* Ensure modal footer is always visible */
+    .modal-footer {
+        flex-shrink: 0; /* Prevent footer from shrinking */
+        border-top: 1px solid #dee2e6;
+    }
+
+    /* Style for active select button */
+    .select-specification.active,
+    .select-scheme.active {
+        background-color: #6c757d; /* Bootstrap secondary color */
+        color: white;
+    }
+
+
+</style>
+
+<div class="modal-header">
+    <h1 class="modal-title fs-5" id="addNewSpecificationToTCOModalLabel"><i class="fas fa-plus"></i>&nbsp;&nbsp;
+        Добавление спецификации
+    </h1>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<div class="modal-body modal-body-container">
+    <div class="row gx-2 h-100">
+
+        <div class="col-md-6 responsive-column">
+            <div class="sticky-toolbar px-2">
+                <div class="nav nav-tabs mb-3">
+                    <button type="button" class="nav-link spec-option active" data-option="existing">Выбрать
+                        существующую
+                    </button>
+                    <button type="button" class="nav-link spec-option" data-option="scheme">Из типовых схем</button>
+                    <button type="button" class="nav-link spec-option" data-option="new">Создать новую</button>
+                </div>
+
+                <div id="existing-spec-filters" class="spec-filters">
+                    <div class="row mb-2 gx-2">
+                        <div class="col-md-4">
+                            <label for="tcoFilter" class="form-label mb-1">Фильтр по ТКП</label>
+                            <select id="tcoFilter" class="form-select form-select-sm">
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="participantFilter" class="form-label mb-1">Участник запроса</label>
+                            <select id="participantFilter" class="form-select form-select-sm">
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="orderFilter" class="form-label mb-1">Номер заказа</label>
+                            <select id="orderFilter" class="form-select form-select-sm">
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div id="scheme-spec-filters" class="spec-filters" style="display: none;">
+                    <div class="row mb-2">
+                        <div class="col-md-8">
+                            <label for="schemeSearch" class="form-label mb-1">Поиск по названию</label>
+                            <input type="text" id="schemeSearch" class="form-control form-control-sm"
+                                   placeholder="Введите название схемы">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="left-column-content px-2">
+                <div id="existing-spec-panel" class="spec-panel mt-2">
+                    <div class="table-responsive compact-table">
+                        <table class="table table-hover table-sm" id="existingSpecificationsTable">
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Название</th>
+                                <th>ТКП</th>
+                                <th>Участник</th>
+                                <th>Заказ</th>
+                                <th>Действие</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="scheme-spec-panel" class="spec-panel mt-2" style="display: none;">
+                    <div class="table-responsive compact-table">
+                        <table class="table table-hover table-sm" id="typicalSchemesTable">
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Название схемы</th>
+                                <th>Кол-во устр.</th>
+                                <th>Действие</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="new-spec-panel" class="spec-panel mt-3" style="display: none;">
+                    <div class="alert alert-info alert-sm"><i class="fas fa-info-circle"></i> Новая спецификация будет
+                        создана пустой. Добавьте оборудование вручную в правой панели.
+                    </div>
+                </div>
+
+                <div id="specNameContainer" class="mt-auto pt-2 border-top" style="display: none; flex-shrink: 0;">
+                    <div class="mb-2">
+                        <label for="newSpecificationName" class="form-label mb-1 fw-bold">Название новой
+                            спецификации:</label>
+                        <input type="text" id="newSpecificationName" class="form-control form-control-sm"
+                               placeholder="Введите название для создаваемой спецификации">
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+
+        <div class="col-md-6 responsive-column">
+            <div class="calculation-block p-2">
+                <div class="sticky-toolbar px-2 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-calculator me-2"></i>Расчет оборудования и опций
+                    </h6>
+                    <div>
+                        <button type="button" id="addDeviceButton" class="btn btn-sm btn-outline-primary me-1"
+                                title="Добавить оборудование">
+                            <i class="fas fa-plus"></i> Оборудование
+                        </button>
+                        <button type="button" id="addOptionButton" class="btn btn-sm btn-outline-secondary"
+                                title="Добавить опцию">
+                            <i class="fas fa-plus"></i> Опция
+                        </button>
+                    </div>
+                </div>
+
+                <div class="scrollable-content mt-2">
+                    <div id="calculationPlaceholder" class="d-flex align-items-center justify-content-center h-100">
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-list-alt fa-2x mb-2"></i><br>
+                            Выберите существующую спецификацию/схему слева<br> или добавьте оборудование/опции вручную.
+                        </div>
+                    </div>
+                    <table class="table compact-table table-sm calculation-table">
+                        <thead>
+                        <tr>
+                            <th>Наименование</th>
+                            <th style="width: 100px;">Цена, руб</th>
+                            <th style="width: 80px;">Скидка, %</th>
+                            <th style="width: 80px;">Кол-во</th>
+                            <th style="width: 110px;">Сумма, руб</th>
+                            <th style="width: 40px;"></th>
+                        </tr>
+                        </thead>
+                        <tbody id="calculationBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-auto border-top p-2 bg-light" style="flex-shrink: 0;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="small text-muted me-3">Позиций: <b id="positionsCounter">0</b></span>
+                            <span class="small text-muted">Общая сумма: <b id="totalSumCounter">0.00</b> руб.</span>
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger clear-calculation">
+                            <i class="fas fa-eraser"></i> Очистить всё
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="calculation-block p-2 mt-2">
+                <div class="sticky-toolbar px-2">
+                    <h6 class="mb-0">
+                        <i class="fas fa-puzzle-piece me-2"></i> Опции (считаются отдельно)
+                    </h6>
+                </div>
+                <div class="scrollable-content mt-2">
+                    <div id="calculationPlaceholderOption"
+                         class="d-flex align-items-center justify-content-center h-100">
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-list-alt fa-2x mb-2"></i><br>
+                            Здесь будут опции, цена которых считается отдельно от оборудования.
+                        </div>
+                    </div>
+                    <table class="table compact-table table-sm">
+                        <thead>
+                        <tr>
+                            <th>Наименование опции</th>
+                            <th style="width: 100px;">Цена, руб</th>
+                            <th style="width: 80px;">Кол-во</th>
+                            <th style="width: 110px;">Сумма, руб</th>
+                            <th style="width: 40px;"></th>
+                        </tr>
+                        </thead>
+                        <tbody id="calculationBodyOption">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-auto border-top p-2 bg-light counter-options" style="flex-shrink: 0;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="small text-muted">Позиций опций (отдельно): <b id="optionsCounter">0</b></span>
+                            <span class="small text-muted ms-3">Сумма опций (отдельно): <b id="optionsTotalSumCounter">0.00</b> руб.</span>
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger clear-options">
+                            <i class="fas fa-eraser"></i> Очистить опции
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+    <button type="button" class="btn btn-primary" id="createSpecification" disabled>Создать спецификацию</button>
+</div>
+
+<div class="modal fade" id="addDeviceModal" tabindex="-1" aria-labelledby="addDeviceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addDeviceModalLabel">Добавить оборудование</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="deviceTypeSelect" class="form-label">Тип устройства</label>
+                    <select class="form-select" id="deviceTypeSelect">
+                        <option selected value="">-- Выберите тип --</option>
+                    </select>
+                </div>
+
+                <div id="terminal-form" style="display: none;">
+                    <h6>Параметры терминала</h6>
+                    <div class="row gx-2 mb-2">
+                        <div class="col-md-6">
+                            <label for="terminalRzaCode" class="form-label">Функциональный код</label>
+                            <select class="form-select select2-ajax" id="terminalRzaCode" style="width: 100%;">
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="terminalModCode" class="form-label">Код модификации</label>
+                            <select class="form-select select2-basic" id="terminalModCode" style="width: 100%;"
+                                    disabled>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row gx-2">
+                        <div class="col-md-4">
+                            <label for="terminalPrice" class="form-label">Цена, руб</label>
+                            <input type="number" class="form-control" id="terminalPrice" value="0" step="0.01">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="terminalDiscount" class="form-label">Скидка, %</label>
+                            <input type="number" class="form-control" id="terminalDiscount" value="0" step="0.01"
+                                   min="0" max="100">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="terminalQuantity" class="form-label">Количество</label>
+                            <input type="number" class="form-control" id="terminalQuantity" value="1" min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cabinet-form" style="display: none;">
+                    <h6>Параметры шкафа</h6>
+                    <div class="row gx-2 mb-3">
+                        <div class="col-md-4">
+                            <label for="cabinetPrice" class="form-label">Цена шкафа (без терминалов), руб</label>
+                            <input type="number" class="form-control" id="cabinetPrice" value="0" step="0.01">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="cabinetDiscount" class="form-label">Скидка на шкаф, %</label>
+                            <input type="number" class="form-control" id="cabinetDiscount" value="0" step="0.01" min="0"
+                                   max="100">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="cabinetQuantity" class="form-label">Количество шкафов</label>
+                            <input type="number" class="form-control" id="cabinetQuantity" value="1" min="1">
+                        </div>
+                    </div>
+                    <h6>Терминалы в составе шкафа</h6>
+                    <div id="cabinetTerminalsContainer">
+                        <div class="cabinet-terminal-entry mb-3 p-2 border rounded">
+                            <div class="row gx-2 mb-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Функциональный код терминала</label>
+                                    <select class="form-select cabinetTerminalRzaCode select2-ajax"
+                                            style="width: 100%;">
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Код модификации терминала</label>
+                                    <select class="form-select cabinetTerminalModCode select2-basic"
+                                            style="width: 100%;" disabled>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row gx-2">
+                                <div class="col-md-4">
+                                    <label class="form-label">Цена терминала, руб</label>
+                                    <input type="number" class="form-control form-control-sm cabinetTerminalPrice"
+                                           value="0" step="0.01">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Скидка, %</label>
+                                    <input type="number" class="form-control form-control-sm cabinetTerminalDiscount"
+                                           value="0" step="0.01" min="0" max="100">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Кол-во</label>
+                                    <input type="number" class="form-control form-control-sm cabinetTerminalQuantity"
+                                           value="1" min="1">
+                                </div>
+                                <div class="col-md-2 align-self-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger remove-cabinet-terminal w-100"
+                                            title="Удалить терминал из шкафа">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" id="addCabinetTerminal" class="btn btn-sm btn-outline-secondary mt-2">
+                        <i class="fas fa-plus"></i> Добавить еще терминал в шкаф
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="saveDevice">Добавить в расчет</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addOptionModal" tabindex="-1" aria-labelledby="addOptionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addOptionModalLabel">Добавить опцию к спецификации</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="optionTypeSelect" class="form-label">Тип опции</label>
+                    <select class="form-select" id="optionTypeSelect">
+                        <option selected value="">-- Выберите тип --</option>
+                        <option value="functional">Функциональный параметр</option>
+                        <option value="work">Тип работ</option>
+                        <option value="delivery">Доставка</option>
+                    </select>
+                </div>
+
+                <div id="functionalOptionBlock" style="display: none;">
+                    <div class="mb-3">
+                        <label for="functionalOptionSelect" class="form-label">Параметр</label>
+                        <select class="form-select select2-ajax" id="functionalOptionSelect" style="width: 100%;">
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="functionalOptionPrice" class="form-label">Цена опции, руб</label>
+                        <input type="number" class="form-control" id="functionalOptionPrice" value="0" step="0.01">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="functionalIncludeInPrice" checked>
+                        <label class="form-check-label" for="functionalIncludeInPrice">
+                            Включить в цену оборудования
+                        </label>
+                    </div>
+                </div>
+
+                <div id="workOptionBlock" style="display: none;">
+                    <div class="mb-3">
+                        <label for="workOptionSelect" class="form-label">Тип работ</label>
+                        <select class="form-select select2-ajax" id="workOptionSelect" style="width: 100%;">
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="workOptionPrice" class="form-label">Стоимость работ, руб</label>
+                        <input type="number" class="form-control" id="workOptionPrice" value="0" step="0.01">
+                    </div>
+                    <div class="mb-3">
+                        <label for="workOptionQuantity" class="form-label">Количество</label>
+                        <input type="number" class="form-control" id="workOptionQuantity" value="1" min="1">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="workIncludeInPrice">
+                        <label class="form-check-label" for="workIncludeInPrice">
+                            Включить в цену оборудования (не рекомендуется для работ)
+                        </label>
+                    </div>
+                </div>
+
+                <div id="deliveryOptionBlock" style="display: none;">
+                    <div class="mb-3">
+                        <label for="deliveryOptionSelect" class="form-label">Наличие доставки</label>
+                        <select class="form-select" id="deliveryOptionSelect">
+                            <option value="yes">Есть</option>
+                            <option value="no">Нет</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="deliveryOptionPrice" class="form-label">Стоимость доставки, руб</label>
+                        <input type="number" class="form-control" id="deliveryOptionPrice" value="0" step="0.01">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="deliveryIncludeInPrice">
+                        <label class="form-check-label" for="deliveryIncludeInPrice">
+                            Включить в цену оборудования
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="saveOption">Добавить опцию</button>
+            </div>
+        </div>
+    </div>
+</div>

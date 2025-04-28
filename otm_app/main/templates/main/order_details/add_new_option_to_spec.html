@@ -16,28 +16,70 @@
                     <label for="optionTypeSelect" class="form-label fw-bold">Выберите тип опции</label>
                     <select id="optionTypeSelect" class="form-select">
                         <option value="">-- Выберите тип опции --</option>
-                        <option value="functional">Функционал</option>
-                        <option value="work">Работы</option>
-                        <option value="delivery">Доставка</option>
+                        <option value="functional">Функциональный параметр</option>
+                        <option value="work">Тип работ</option>
+                        <option value="delivery">Вариант доставки</option>
                     </select>
                 </div>
-                <!-- Блок для опции "Функционал" -->
+
                 <div id="functionalOptionBlock" style="display: none;">
-                    <label for="functionalOptionSelect" class="form-label">Выберите параметр</label>
-                    <select id="functionalOptionSelect" class="form-select"></select>
+                    <div class="mb-3">
+                        <label for="functionalOptionSelect" class="form-label">Параметр</label>
+                        <select class="form-select" id="functionalOptionSelect" style="width: 100%;">
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="functionalOptionPrice" class="form-label">Цена опции, руб</label>
+                        <input type="number" class="form-control" id="functionalOptionPrice" value="0" step="0.01">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="" checked>
+                        <label class="form-check-label" for="functionalIncludeInPrice">
+                            Включить в цену оборудования
+                        </label>
+                    </div>
                 </div>
-                <!-- Блок для опции "Работы" -->
+
                 <div id="workOptionBlock" style="display: none;">
-                    <label for="workOptionSelect" class="form-label">Выберите тип работ</label>
-                    <select id="workOptionSelect" class="form-select"></select>
+                    <div class="mb-3">
+                        <label for="workOptionSelect" class="form-label">Тип работ</label>
+                        <select class="form-select" id="workOptionSelect" style="width: 100%;">
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="workOptionPrice" class="form-label">Стоимость работ, руб</label>
+                        <input type="number" class="form-control" id="workOptionPrice" value="0" step="0.01">
+                    </div>
+                    <!-- <div class="mb-3">
+                        <label for="workOptionQuantity" class="form-label">Количество</label>
+                        <input type="number" class="form-control" id="workOptionQuantity" value="1" min="1">
+                    </div> -->
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="workIncludeInPrice">
+                        <label class="form-check-label" for="workIncludeInPrice">
+                            Включить в цену оборудования (не рекомендуется для работ)
+                        </label>
+                    </div>
                 </div>
-                <!-- Блок для опции "Доставка" -->
+
                 <div id="deliveryOptionBlock" style="display: none;">
-                    <label for="deliveryOptionSelect" class="form-label">Выберите вариант доставки</label>
-                    <select id="deliveryOptionSelect" class="form-select">
-                        <option value="yes">Есть</option>
-                        <option value="no">Нет</option>
-                    </select>
+                    <div class="mb-3">
+                        <label for="deliveryOptionSelect" class="form-label">Наличие доставки</label>
+                        <select class="form-select" id="deliveryOptionSelect">
+                            <option value="yes">Есть</option>
+                            <!--<option value="no">Нет</option>-->
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="deliveryOptionPrice" class="form-label">Стоимость доставки, руб</label>
+                        <input type="number" class="form-control" id="deliveryOptionPrice" value="0" step="0.01">
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="" id="deliveryIncludeInPrice">
+                        <label class="form-check-label" for="deliveryIncludeInPrice">
+                            Включить в цену оборудования
+                        </label>
+                    </div>
                 </div>
             </div>
             <!-- Футер модального окна -->
