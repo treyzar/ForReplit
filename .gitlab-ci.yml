@@ -25,7 +25,7 @@ deploy-prod:
     - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
   script:
     - echo "Starting production deployment"
-    - sudo ansible-playbook -i localhost, -c local ansible/deploy_prod.yml
+    - sudo ansible-playbook -i localhost, -c local ansible/deploy_prod.yml -vvv
   only:
     - main
   
