@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
-
+    
     // Инициализация фильтров
     const tcoSelect2 = initSelect2WithAjax(
         '#tcoFilter',
@@ -53,19 +53,16 @@ document.addEventListener('DOMContentLoaded', function () {
     let participantFilter = null;
     let orderFilter = null;
     // Обработчики событий для Select2
-    $('#tcoFilter').on('change', function() {
+    $('#tcoFilter').on('change', function () {
         tcoFilter = $(this).val();
-        console.log('TCO selected:', tcoFilter, typeof tcoFilter);
         filterSpecifications();
     });
-    $('#participantFilter').on('change', function() {
+    $('#participantFilter').on('change', function () {
         participantFilter = $(this).val();
-        console.log('PQ selected:', participantFilter, typeof participantFilter);
         filterSpecifications();
     });
-    $('#orderFilter').on('change', function() {
+    $('#orderFilter').on('change', function () {
         orderFilter = $(this).val();
-        console.log('Order selected:', orderFilter, typeof orderFilter);
         filterSpecifications();
     });
     
@@ -98,12 +95,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 document.querySelectorAll('.spec-option').forEach(btn => btn.classList.remove('active'));
                 this.classList.add('active');
                 
-                // Сброс выбранных значений и скрытие панели ввода имени
-                selectedSpecificationId = null;
-                selectedSchemeId = null;
-                document.getElementById('specNameContainer').style.display = 'none';
-                document.getElementById('createSpecification').disabled = true;
-                
                 // Скрыть все панели вариантов
                 document.querySelectorAll('.spec-panel').forEach(panel => panel.style.display = 'none');
                 
@@ -111,17 +102,58 @@ document.addEventListener('DOMContentLoaded', function () {
                 let option = this.getAttribute('data-option');
                 if (option === 'existing') {
                     document.getElementById('existing-spec-panel').style.display = 'block';
-                    loadSpecifications();
+                    // Если ранее была выбрана спецификация, повторно выделяем её в таблице
+                    if (selectedSpecificationId) {
+                        const activeButton = document.querySelector(`#existingSpecificationsTable button[data-spec-id="${selectedSpecificationId}"]`);
+                        if (activeButton) {
+                            activeButton.classList.add('active');
+                            // Добавляем класс для строки таблицы
+                            activeButton.closest('tr').classList.add('table-primary');
+                        }
+                    } else {
+                        loadSpecifications();
+                    }
                 } else if (option === 'scheme') {
                     document.getElementById('scheme-spec-panel').style.display = 'block';
-                    loadTypicalSchemes();
+                    if (selectedSchemeId) {
+                        const activeButton = document.querySelector(`#typicalSchemesTable button[data-scheme-id="${selectedSchemeId}"]`);
+                        if (activeButton) {
+                            activeButton.classList.add('active');
+                            activeButton.closest('tr').classList.add('table-primary');
+                        }
+                    } else {
+                        loadTypicalSchemes();
+                    }
                 } else if (option === 'new') {
                     document.getElementById('new-spec-panel').style.display = 'block';
                     document.getElementById('specNameContainer').style.display = 'block';
-                    document.getElementById('createSpecification').disabled = false;
                 }
             });
         });
+    }
+    
+    function updateCreateSpecificationButton() {
+        const hasEquipment = $('#calculationBody').children('tr').length > 0;
+        const hasName = $('#newSpecificationName').val().trim().length > 0;
+        
+        // Кнопка активна только когда есть и то, и другое
+        $('#createSpecification').prop('disabled', !(hasEquipment && hasName));
+    }
+    
+    $('#newSpecificationName').on('input', updateCreateSpecificationButton);
+    
+    function resetActiveSpecification() {
+        // Сброс выбора существующей спецификации, если таковая была выбрана
+        selectedSpecificationId = null;
+        document.querySelectorAll('#existingSpecificationsTable .select-specification').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('#existingSpecificationsTable tbody tr').forEach(row => row.classList.remove('table-primary'));
+    }
+    
+    function resetActiveScheme() {
+        // Сброс выбора типовой схемы, если таковая была выбрана
+        selectedSchemeId = null;
+        document.querySelectorAll('#typicalSchemesTable .select-scheme').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('#typicalSchemesTable tbody tr').forEach(row => row.classList.remove('table-primary'));
     }
     
     function loadInitialData() {
@@ -246,10 +278,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 // Проверяем наличие данных в таблице
                 if (!(await confirmOverride())) return;
                 
+                // Сброс выбора типовой схемы, если таковая была выбрана
+                resetActiveScheme()
+                
                 // Сброс активного класса у всех кнопок и назначение его на текущую
                 document.querySelectorAll('.select-specification').forEach(btn => btn.classList.remove('active'));
                 this.classList.add('active');
-                
                 selectedSpecificationId = this.getAttribute('data-spec-id');
                 
                 // Выделите выбранную строку
@@ -260,11 +294,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 // Отобразить ввод имени спецификации и включить кнопку создания
                 document.getElementById('specNameContainer').style.display = 'block';
-                document.getElementById('createSpecification').disabled = false;
                 
                 // Предварительно введите предложенное название, основанное на выбранной спецификации
                 const selectedSpec = cachedSpecifications.find(spec => spec.id == selectedSpecificationId);
                 document.getElementById('newSpecificationName').value = `Копия ${selectedSpec.name}`;
+                updateCreateSpecificationButton();
                 
                 const specId = this.getAttribute('data-spec-id');
                 
@@ -318,10 +352,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 // Проверяем наличие данных в таблице
                 if (!(await confirmOverride())) return;
                 
+                // Сброс выбора существующей спецификации, если таковая была выбрана
+                resetActiveSpecification()
+                
                 // Сброс активного класса у всех кнопок и назначение его на текущую
                 document.querySelectorAll('.select-scheme').forEach(btn => btn.classList.remove('active'));
                 this.classList.add('active');
-                
                 selectedSchemeId = this.getAttribute('data-scheme-id');
                 
                 // Выделите выбранную строку
@@ -335,11 +371,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 // Отобразить ввод имени спецификации и включить кнопку создания
                 document.getElementById('specNameContainer').style.display = 'block';
-                document.getElementById('createSpecification').disabled = false;
                 
                 // Предварительно заполните предложенное название на основе выбранной схемы
                 const selectedScheme = cachedSchemes.find(scheme => scheme.id == selectedSchemeId);
                 document.getElementById('newSpecificationName').value = `Спецификация на основе ${selectedScheme.name}`;
+                updateCreateSpecificationButton();
             });
         });
     }
@@ -417,7 +453,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // Функции фильтра
     function filterSpecifications() {
         const tcoId = tcoFilter;
-        console.log('tcoId',tcoId, typeof tcoId);
         const participantId = participantFilter;
         const orderNumber = orderFilter;
         
@@ -425,7 +460,6 @@ document.addEventListener('DOMContentLoaded', function () {
         
         if (tcoId) {
             filteredSpecs = filteredSpecs.filter(spec => spec.tco && spec.tco.id == tcoId);
-            console.log('if tcoId - filteredSpecs', filteredSpecs);
         }
         
         if (participantId) {
@@ -435,8 +469,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (orderNumber) {
             filteredSpecs = filteredSpecs.filter(spec => spec.order && spec.order.id == orderNumber);
         }
-        
-        console.log('filteredSpecs', filteredSpecs);
         
         populateSpecificationsTable(filteredSpecs);
     }
@@ -454,65 +486,6 @@ document.addEventListener('DOMContentLoaded', function () {
         populateSchemesTable(filteredSchemes);
     }
     
-    // Создать спецификацию
-    function createSpecification() {
-        const specificationName = document.getElementById('newSpecificationName').value.trim();
-        
-        if (!specificationName) {
-            alert('Пожалуйста, введите название для новой спецификации');
-            return;
-        }
-        
-        const activeOption = document.querySelector('.spec-option.active').getAttribute('data-option');
-        let requestData = {
-            name: specificationName,
-            order_number: orderNumber
-        };
-        
-        if (activeOption === 'existing') {
-            requestData.source_specification_id = selectedSpecificationId;
-            requestData.creation_type = 'from_existing';
-        } else if (activeOption === 'scheme') {
-            requestData.source_scheme_id = selectedSchemeId;
-            requestData.creation_type = 'from_scheme';
-        } else {
-            alert('Пожалуйста, выберите спецификацию или схему');
-            return;
-        }
-        
-        // Отправить запрос на создание спецификации
-        fetch('/api/create-specification/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRFToken': getCookie('csrftoken')
-            },
-            body: JSON.stringify(requestData)
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
-            .then(data => {
-                // Закрыть модальное окно добавления спецификации
-                const modal = bootstrap.Modal.getInstance(document.getElementById('addNewSpecificationToTCOModal'));
-                modal.hide();
-                
-                // Показать сообщение об успешном создании спецификации
-                alert('Спецификация успешно создана!');
-                
-                // После успешного создания спецификации перезагрузите страницу
-                window.location.reload();
-            })
-            .catch(error => {
-                console.error('Error creating specification:', error);
-                alert('Произошла ошибка при создании спецификации');
-            });
-    }
-    
     // Функция для заполнения таблицы расчёта на правой панели
     function populateCalculationTable(devices) {
         const tbody = document.getElementById('calculationBody');
@@ -524,122 +497,305 @@ document.addEventListener('DOMContentLoaded', function () {
             placeholder.remove();
         }
         
-        devices.forEach(device => {
-            const row = document.createElement('tr');
-            // Сохраняем в data-атрибутах необходимые значения
-            row.setAttribute('data-creation-type', device.creation_type); // "from_specification", "from_scheme" или "from_manual"
-            row.setAttribute('data-device-type', device.type);  // "terminal" или "cabinet"
-            row.setAttribute('data-source-id', device.id);        // исходный id устройства из API
+        // Группируем: объекты → категории → массив устройств
+        const byObject = {};
+        devices.forEach(dev => {
+            const obj = dev.object || 'Без объекта';
+            const cat = dev.device_category || 'Без категории';
+            byObject[obj] = byObject[obj] || {};
+            byObject[obj][cat] = byObject[obj][cat] || [];
+            byObject[obj][cat].push(dev);
+        });
+        
+        console.log("Объекты и их категории:", byObject);
+        
+        // Идём по объектам
+        Object.keys(byObject).forEach(objName => {
+            // Строка-заголовок “Объект”
+            const objRow = document.createElement('tr');
+            objRow.classList.add('group-object');
+            objRow.innerHTML = `<td colspan="7">${objName}</td>`;
+            tbody.appendChild(objRow);
             
-            row.innerHTML = `
-                <td>${device.name}</td>
-                <td>
-                    <input type="number" class="form-control price-input" value="0" step="0.01">
-                </td>
-                <td>
-                    <input type="number" class="form-control discount-input" value="0" step="0.01" min="0" max="100">
-                </td>
-                <td>
-                    <input type="number" class="form-control device-quantity-input" value="${device.count || 0}" min="1">
-                </td>
-                <td class="row-sum">0.00</td>
-                <td>
-                    <button type="button" class="btn btn-sm btn-outline-danger remove-row">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                </td>
-            `;
-            tbody.appendChild(row);
-            
-            // Добавляем обработчики для пересчёта суммы при изменении цены, скидки или количества
-            const priceInput = row.querySelector('.price-input');
-            priceInput.addEventListener('input', () => recalcRow(row));
-            priceInput.addEventListener('change', () => recalcRow(row));
-            
-            const discountInput = row.querySelector('.discount-input');
-            discountInput.addEventListener('input', () => recalcRow(row));
-            discountInput.addEventListener('change', () => recalcRow(row));
-            
-            const quantityInput = row.querySelector('.device-quantity-input');
-            quantityInput.addEventListener('input', () => recalcRow(row));
-            quantityInput.addEventListener('change', () => recalcRow(row));
-            
-            // Обработчик для кнопки удаления строки
-            row.querySelector('.remove-row').addEventListener('click', function () {
-                row.remove();
-                updatePositionsCount();
-                // Если после удаления строк таблица пуста, показываем placeholder
-                if (!tbody.hasChildNodes()) {
-                    const scrollableContent = document.querySelector('.scrollable-content');
-                    scrollableContent.appendChild(createCalculationPlaceholder());
-                }
+            // Для каждой категории внутри объекта
+            Object.keys(byObject[objName]).forEach(catName => {
+                const catRow = document.createElement('tr');
+                catRow.classList.add('group-category');
+                catRow.innerHTML = `<td colspan="7">${catName}</td>`;
+                tbody.appendChild(catRow);
+                
+                // А теперь сами устройства
+                byObject[objName][catName].forEach(device => {
+                    const row = document.createElement('tr');
+                    row.classList.add('main-item-row');
+                    row.setAttribute('data-device-type', device.type);
+                    row.setAttribute('data-creation-type', device.creation_type);
+                    row.setAttribute('data-source-id', device.id);
+                    
+                    row.innerHTML = `
+                        <td>${device.name}</td>
+                        <td><input type="number" class="form-control price-input" value="${device.price.toFixed(2)}" min="0" step="0.01"></td>
+                        <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01"></td>
+                        <td><input type="number" class="form-control discount-input" value="0" step="0.01" min="0" max="100"></td>
+                        <td><input type="number" class="form-control device-quantity-input" value="${device.count}" min="1"></td>
+                        <td class="row-sum">0.00</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-danger remove-row">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                    
+                    // Добавляем обработчики для пересчёта суммы при изменении цены, скидки или количества
+                    const priceInput = row.querySelector('.price-input');
+                    priceInput.addEventListener('input', () => recalcRow(row));
+                    priceInput.addEventListener('change', () => recalcRow(row));
+                    
+                    const discountInput = row.querySelector('.discount-input');
+                    discountInput.addEventListener('input', () => recalcRow(row));
+                    discountInput.addEventListener('change', () => recalcRow(row));
+                    
+                    const quantityInput = row.querySelector('.device-quantity-input');
+                    quantityInput.addEventListener('input', () => recalcRow(row));
+                    quantityInput.addEventListener('change', () => recalcRow(row));
+                    
+                    // Подстроки для терминалов в шкафу
+                    if (device.type === 'cabinet' && device.terminals) {
+                        device.terminals.forEach(terminal => {
+                            const subRow = createSubTerminalRow(terminal, device.count);
+                            tbody.appendChild(subRow);
+                        });
+                        recalcRow(row);
+                    }
+                    
+                    // Подстроки для опций "в цену"
+                    document.querySelectorAll('#calculationBodyOption tr').forEach(optionRow => {
+                        if (optionRow.querySelector('input[type="checkbox"]:checked')) {
+                            const optionSubRow = createOptionSubRow(optionRow, device.count);
+                            tbody.appendChild(optionSubRow);
+                        }
+                        recalcRow(row);
+                    });
+                });
             });
         });
         
         updatePositionsCount();
+        updateTotalSum();
+        updateCreateSpecificationButton();
+    }
+    
+    function createSubTerminalRow(terminal, parentQuantity) {
+        const subRow = document.createElement('tr');
+        subRow.classList.add('sub-item-row', 'align-middle');
+        subRow.innerHTML = `
+            <td class="ps-4">${terminal.name}</td>
+            <td><input type="number" class="form-control price-input"
+                       value="${terminal.price || 0}" step="0.01" readonly></td>
+            <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01"></td>
+            <td><input type="number" class="form-control discount-input"
+                       value="0" step="0.01" readonly></td>
+            <td><input type="number" class="form-control device-quantity-input"
+                       value="${parentQuantity}" min="1" readonly></td>
+            <td class="row-sum">${((terminal.price || 0) * parentQuantity).toFixed(2)}</td>
+            <td></td>
+        `;
+        return subRow;
+    }
+    
+    function createOptionSubRow(optionRow, parentQuantity) {
+        const optionName = optionRow.querySelector('td:first-child').textContent;
+        const optionPrice = parseFloat(optionRow.querySelector('.price-input').value) || 0;
+        
+        const subRow = document.createElement('tr');
+        subRow.classList.add('sub-item-row', 'option-item');
+        subRow.innerHTML = `
+        <td class="ps-4">${optionName}</td>
+        <td><input type="number" class="form-control price-input"
+                   value="${optionPrice}" step="0.01" readonly></td>
+        <td><input type="number" class="form-control discount-input"
+                   value="0" step="0.01" readonly></td>
+        <td><input type="number" class="form-control device-quantity-input"
+                   value="${parentQuantity}" min="1" readonly></td>
+        <td class="row-sum">${(optionPrice * parentQuantity).toFixed(2)}</td>
+        <td></td>
+    `;
+        return subRow;
+    }
+    
+    // Обработчик удаления строк
+    $('#calculationBody').on('click', '.remove-row', function () {
+        const $row = $(this).closest('tr');
+        $row.remove();
+        
+        // Обновляем счетчики
+        updatePositionsCount();
+        updateTotalSum();
+        checkCalculationPlaceholder()
+        updateCreateSpecificationButton();
+    });
+    
+    
+    // Функция пересчёта суммы для конкретной строки
+    function recalcRow(row) {
+        const price = parseFloat(row.querySelector('.price-input').value) || 0;
+        const discount = parseFloat(row.querySelector('.discount-input').value) || 0;
+        const quantity = parseFloat(row.querySelector('.device-quantity-input').value) || 0;
+        
+        
+        // 2. Для удобства — заведём переменную-аккумулятор суммы
+        //    сначала считаем базовую сумму главной строки с учётом скидки
+        let sum = price * quantity * (1 - discount / 100);
+        
+        // 3. Идём по всем следующими соседям-подстрокам
+        let sibling = row.nextElementSibling;
+        while (sibling && sibling.classList.contains('sub-item-row')) {
+            // 3.1. Копируем quantity в подстроку
+            const subQtyInput = sibling.querySelector('.device-quantity-input');
+            if (subQtyInput) {
+                subQtyInput.value = quantity;
+            }
+            
+            // 3.2. Берём цену подстроки
+            const subPrice = parseFloat(sibling.querySelector('.price-input').value) || 0;
+            // (в подстроках discount-input обычно readonly, но если нужно, можно учесть аналогично)
+            // 3.3. Пересчитываем сумму подстроки
+            const subSum = (subPrice * quantity);
+            const subSumCell = sibling.querySelector('.row-sum');
+            if (subSumCell) {
+                subSumCell.textContent = subSum.toFixed(2);
+            }
+            
+            // 3.4. Добавляем к общей сумме
+            sum += subSum;
+            
+            // идём к следующей строке
+            sibling = sibling.nextElementSibling;
+        }
+        
+        // 4. Записываем в главную строку
+        row.querySelector('.row-sum').textContent = sum.toFixed(2);
+        
+        // 5. Обновляем общую сумму
+        updateTotalSum();
+    }
+    
+    // Функция обновления счетчика позиций (отображается в футере справа)
+    function updatePositionsCount() {
+        // Считаем количество строк <tr> в теле таблицы
+        const count = document.querySelectorAll('#calculationBody tr').length;
+        
+        // Находим <b id="positionsCounter">
+        const counterElem = document.getElementById('positionsCounter');
+        if (counterElem) {
+            counterElem.textContent = count;
+        }
+    }
+    
+    function updateTotalSum() {
+        let total = 0;
+        // Перебираем все ячейки .row-sum в таблице расчёта оборудования
+        document.querySelectorAll('#calculationBody .row-sum').forEach(cell => {
+            // Извлекаем текст, удаляем всё кроме цифр, точки и минуса
+            const raw = cell.textContent.trim().replace(/[^\d.-]/g, '');
+            const val = parseFloat(raw);
+            if (!isNaN(val)) {
+                total += val;
+            }
+        });
+        
+        // Обновляем счётчик
+        const totalElem = document.getElementById('totalSumCounter');
+        if (totalElem) {
+            totalElem.textContent = total.toFixed(2);
+        }
+    }
+    
+    // Функция обновления счетчика позиций (отображается в футере справа)
+    function updateOptionsCount() {
+        // Считаем количество строк <tr> в теле таблицы
+        const count = document.querySelectorAll('#calculationBodyOption tr').length;
+        
+        // Находим <b id="positionsCounter">
+        const counterElem = document.getElementById('optionsCounter');
+        if (counterElem) {
+            counterElem.textContent = count;
+        }
+    }
+    
+    function updateOptionsSum() {
+        let total = 0;
+        // Перебираем все ячейки .row-sum в таблице расчёта оборудования
+        document.querySelectorAll('#calculationBody .row-sum').forEach(cell => {
+            // Извлекаем текст, удаляем всё кроме цифр, точки и минуса
+            const raw = cell.textContent.trim().replace(/[^\d.-]/g, '');
+            const val = parseFloat(raw);
+            if (!isNaN(val)) {
+                total += val;
+            }
+        });
+        
+        // Обновляем счётчик
+        const totalElem = document.getElementById('totalSumCounter');
+        if (totalElem) {
+            totalElem.textContent = total.toFixed(2);
+        }
+    }
+    
+    $('.clear-calculation').on('click', clearCalculationTable);
+    
+    function clearCalculationTable() {
+        Swal.fire({ // Use SweetAlert for confirmation
+            title: 'Очистить расчет?',
+            text: "Все оборудование и опции 'в цену' будут удалены.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33', // Red for danger
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Да, очистить',
+            cancelButtonText: 'Отмена'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                resetCalculationTable();
+                resetActiveScheme();
+                resetActiveSpecification();
+            }
+        });
+    }
+    
+    function resetCalculationTable() {
+        $('#calculationBody').empty();
+        updatePositionsCount();
+        updateTotalSum();
+        checkCalculationPlaceholder();
+        updateCreateSpecificationButton();
+    }
+    
+    function checkCalculationPlaceholder() {
+        const placeholder = $('#calculationPlaceholder');
+        const tbody = $('#calculationBody');
+        if (tbody.children('tr').length > 0) {
+            placeholder.remove();
+        } else {
+            placeholder.remove();
+            const scrollableContent = document.querySelector('.scrollable-content');
+            scrollableContent.prepend(createCalculationPlaceholder());
+        }
     }
     
     // Функция создания элемента placeholder для таблицы расчёта
     function createCalculationPlaceholder() {
         const placeholder = document.createElement('div');
         placeholder.id = "calculationPlaceholder";
-        placeholder.className = "d-flex align-items-center justify-content-center h-100 w-100 position-absolute top-0 start-0";
+        placeholder.className = "d-flex align-items-center justify-content-center h-100";
         placeholder.innerHTML = `
-        <div class="text-center text-muted py-4">
-            Выберите спецификацию или схему для начала работы
+        <div class="text-center text-muted p-4">
+            <i class="fas fa-list-alt fa-2x mb-2"></i><br>
+            Выберите существующую спецификацию/схему слева<br> или добавьте оборудование/опции вручную.
         </div>
     `;
         return placeholder;
-    }
-    
-    // Функция пересчёта суммы для конкретной строки
-    function recalcRow(row) {
-        const price = parseFloat(row.querySelector('.price-input').value) || 0;
-        const discount = parseFloat(row.querySelector('.discount-input').value) || 0;
-        // Получаем количество из input, так как поле теперь редактируемое
-        const quantity = parseFloat(row.querySelector('.device-quantity-input').value) || 0;
-        // Считаем сумму по формуле: (price - price * (discount / 100)) * quantity
-        const sum = (price - price * (discount / 100)) * quantity;
-        row.querySelector('.row-sum').textContent = sum.toFixed(2);
-    }
-    
-    // Функция обновления счетчика позиций (отображается в футере справа)
-    function updatePositionsCount() {
-        const tbody = document.getElementById('calculationBody');
-        const count = tbody.childElementCount;
-        // Предполагается, что в футере есть элемент, где указан счетчик, например:
-        // <span class="small text-muted">Позиций: <b>0</b></span>
-        // Обновляем содержимое <b>:
-        const footerCount = document.querySelector('.modal-body-container .mt-auto b');
-        if (footerCount) {
-            footerCount.textContent = count;
-        }
-    }
-    
-    // Обработчик для кнопки "Очистить" в футере правой колонки
-    document.querySelector('.btn-outline-danger').addEventListener('click', function () {
-        const tbody = document.getElementById('calculationBody');
-        tbody.innerHTML = '';
-        updatePositionsCount();
-        // Показываем placeholder, если таблица пуста
-        const scrollableContent = document.querySelector('.scrollable-content');
-        scrollableContent.appendChild(createCalculationPlaceholder());
-    });
-    
-    // Полезная функция для получения токена CSRF из файлов cookie
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
     }
     
     // При клике на addDeviceButton открываем модальное окно
@@ -665,6 +821,19 @@ document.addEventListener('DOMContentLoaded', function () {
             });
     }
     
+    $('#addDeviceModal').on('hidden.bs.modal', function () {
+        // Сбрасываем все select-элементы (если используется плагин select2, надо сбрасывать и trigger 'change')
+        $(this).find('select').prop('selectedIndex', 0).trigger('change');
+        
+        // Если используете select2, можно сбросить и их так:
+        $('#terminalRzaCode, #terminalModCode, .cabinetTerminalRzaCode, .cabinetTerminalModCode')
+            .val(null)
+            .trigger('change');
+        
+        // Скрываем формы терминала и шкафа (если открывались ранее)
+        $('#terminal-form, #cabinet-form').hide();
+    });
+    
     // При выборе типа устройства отображаем соответствующую форму (модальное окно добавления устройства)
     document.getElementById('deviceTypeSelect').addEventListener('change', function () {
         const selectedText = this.options[this.selectedIndex].text.toLowerCase();
@@ -686,23 +855,32 @@ document.addEventListener('DOMContentLoaded', function () {
         const newEntry = document.createElement('div');
         newEntry.className = 'cabinet-terminal-entry mb-2';
         newEntry.innerHTML = `
-          <div class="row">
-             <div class="col-md-6">
+          <div class="row row g-3 align-items-center">
+             <div class="col-md-5">
                <label class="form-label">Функциональный код терминала</label>
                <select class="form-select cabinetTerminalRzaCode">
                  <!-- Опции загрузятся динамически -->
                </select>
              </div>
-             <div class="col-md-6">
+             <div class="col-md-5">
                <label class="form-label">Код модификации терминала</label>
                <select class="form-select cabinetTerminalModCode">
                  <!-- Опции загрузятся динамически -->
                </select>
              </div>
+             <div class="col-md-2 text-center">
+                <button type="button" class="btn btn-danger btn-sm mt-4 remove-terminal-entry">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
           </div>
         `;
         container.appendChild(newEntry);
-        // При необходимости можно загрузить опции для новых select-ов
+        
+        // Обработчик удаления строки
+        newEntry.querySelector('.remove-terminal-entry').addEventListener('click', function () {
+            this.closest('.cabinet-terminal-entry').remove();
+        });
         
         $(newEntry).find('.cabinetTerminalModCode').prop("disabled", true);
         
@@ -721,7 +899,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 processResults: function (data) {
                     return {
                         results: $.map(data, function (item) {
-                            return {id: item.id, text: item.rza_code};
+                            return {id: item.id, text: item.rza_code, nameRod: item.rza_name_rod};
                         })
                     };
                 }
@@ -759,7 +937,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 });
             } else {
-		        $(newEntry).find('.cabinetTerminalModCode').prop("disabled", true).val(null).trigger('change');
+                $(newEntry).find('.cabinetTerminalModCode').prop("disabled", true).val(null).trigger('change');
             }
         });
         
@@ -770,38 +948,6 @@ document.addEventListener('DOMContentLoaded', function () {
             dropdownParent: $(newEntry),
             placeholder: 'Выберите модификацию...',
             allowClear: true,
-            // ajax: {
-            //     url: '/api/get_mod_rza/',
-            //     dataType: 'json',
-            //     type: "GET",
-            //     delay: 250,
-            //     // Передаем параметр terminalId для фильтрации модификаций (при необходимости можно обновлять при изменении первого селекта)
-            //     data: function (params) {
-            //         // Берем текущее значение из селекта функционального кода внутри этого блока
-            //         const terminalId = $(newEntry).find('.cabinetTerminalRzaCode').val();
-            //         return {
-            //             q: params.term,
-            //             terminalId: terminalId
-            //         };
-            //     },
-            //     processResults: function (data) {
-            //         return {
-            //             results: $.map(data, function (item) {
-            //                 return {id: item.id, text: item.mod_code};
-            //             })
-            //         };
-            //     }
-            // },
-            // templateResult: function (data) {
-            //     if (data.loading) {
-            //         return "Loading...";
-            //     }
-            //     return data.text;
-            // },
-            // dropdownCssClass: "bigdrop",
-            // escapeMarkup: function (m) {
-            //     return m;
-            // }
         });
     });
     
@@ -811,16 +957,23 @@ document.addEventListener('DOMContentLoaded', function () {
         const selectedText = deviceTypeSelect.options[deviceTypeSelect.selectedIndex].text.toLowerCase();
         let newDevice = {};
         
-        // Удаляем placeholder, если он существует
-        const placeholder = document.getElementById('calculationPlaceholder');
-        if (placeholder) {
-            placeholder.remove();
-        }
-        
         // Если выбран терминал
         if (selectedText.indexOf('терминал') !== -1) {
-            const rzaSelect = document.getElementById('terminalRzaCode');
-            const modSelect = document.getElementById('terminalModCode');
+            const rzaSelect = $('#terminalRzaCode');
+            const modSelect = $('#terminalModCode');
+            
+            // Проверка заполнения полей
+            if (!rzaSelect.val() || !modSelect.val()) {
+                Swal.fire({
+                    title: 'Внимание!',
+                    text: 'Пожалуйста, выберите терминал и модификацию!',
+                    icon: 'warning',
+                });
+                return;
+            }
+            
+            const rzaData = rzaSelect.select2('data')[0];
+            const modData = modSelect.select2('data')[0];
             newDevice = {
                 type: 'terminal',
                 creation_type: 'from_manual', // вручную добавленное устройство
@@ -828,12 +981,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 discount: parseFloat(document.getElementById('terminalDiscount').value) || 0,
                 quantity: parseFloat(document.getElementById('terminalQuantity').value) || 0,
                 // Сохраняем id из моделей DeviceRZA и ModRZA
-                device_rza_id: rzaSelect.value,
-                mod_rza_id: modSelect.value
+                device_rza_id: rzaData.id,
+                mod_rza_id: modData.id,
             };
-            // Название можно задать на основе выбранного функционального кода
-            newDevice.name = "Терминал Бреслер-0107."+ (rzaSelect.options[rzaSelect.selectedIndex].text)
-                          + "." + (modSelect.options[modSelect.selectedIndex].text || "");
+            // Название на основе выбранного функционального кода
+            newDevice.name = `Терминал ${rzaData.nameRod} Бреслер-0107.${rzaData?.text || ''}.${modData?.text || ''}`;
         }
         // Если выбран шкаф
         else if (selectedText.indexOf('шкаф') !== -1) {
@@ -848,30 +1000,52 @@ document.addEventListener('DOMContentLoaded', function () {
             let terminals = [];
             const entries = document.querySelectorAll('#cabinetTerminalsContainer .cabinet-terminal-entry');
             entries.forEach(entry => {
-                const rzaSelect = entry.querySelector('.cabinetTerminalRzaCode');
-                const modSelect = entry.querySelector('.cabinetTerminalModCode');
+                const rzaSelect = $(entry).find('.cabinetTerminalRzaCode');
+                const modSelect = $(entry).find('.cabinetTerminalModCode');
+                
+                if (!rzaSelect.val() || !modSelect.val()) {
+                    Swal.fire({
+                        title: 'Внимание!',
+                        text: 'Пожалуйста, выберите терминал и модификацию!',
+                        icon: 'warning',
+                    });
+                    throw new Error('Validation failed');
+                }
+                
+                const rzaData = rzaSelect.select2('data')[0];
+                const modData = modSelect.select2('data')[0];
                 let term = {
-                    device_rza_id: rzaSelect.value,
-                    mod_rza_id: modSelect.value,
-                    name: (rzaSelect.options[rzaSelect.selectedIndex].text) + "." + (modSelect.options[modSelect.selectedIndex].text || "")
+                    device_rza_id: rzaData.id,
+                    mod_rza_id: modData.id,
+                    nameRod: rzaData?.nameRod || '',
+                    nameCode: `${rzaData?.text || ''}.${modData?.text || ''}`,
+                    name: `Терминал ${rzaData?.nameRod || ''} Бреслер-0107.${rzaData?.text || ''}.${modData?.text || ''}`,
                 };
                 terminals.push(term);
             });
+            
             newDevice.terminals = terminals;
             // Формируем имя шкафа на основе собранных терминалов
             if (terminals.length > 0) {
-                // Пример: "Шкаф 075.02,075.02 Бреслер-0117"
-                let termNames = terminals.map(t => t.name);
-                newDevice.name = "Шкаф Бреслер-0117." + termNames.join(".");
+                let termNamesRod = terminals.map(t => t.nameRod);
+                let termNamesCode = terminals.map(t => t.nameCode);
+                newDevice.name = "Шкаф " + termNamesRod.join(", ") + " Бреслер-0117." + termNamesCode.join(".");
             } else {
                 newDevice.name = "Новый шкаф";
             }
+        }
+        
+        // Удаляем placeholder, если он существует
+        const placeholder = document.getElementById('calculationPlaceholder');
+        if (placeholder) {
+            placeholder.remove();
         }
         
         // Добавляем новую строку в таблицу расчёта
         addNewDeviceRow(newDevice);
         
         // Закрываем модальное окно
+        // После сохранения вызываем ручной сброс
         const addDeviceModalEl = document.getElementById('addDeviceModal');
         const addDeviceModal = bootstrap.Modal.getInstance(addDeviceModalEl);
         addDeviceModal.hide();
@@ -884,6 +1058,11 @@ document.addEventListener('DOMContentLoaded', function () {
         row.setAttribute('data-device-type', device.type);
         row.setAttribute('data-creation-type', device.creation_type);
         row.setAttribute('data-source-id', device.source_id ? device.source_id : '');
+        
+        // Если устройство — терминал, сохраняем данные в data-атрибуте
+        if (device.type === 'terminal') {
+            row.setAttribute('data-terminal', JSON.stringify(device));
+        }
         
         // Если устройство — шкаф и имеются терминалы, сохраняем их данные в data-атрибуте
         if (device.type === 'cabinet' && device.terminals) {
@@ -910,6 +1089,22 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
         tbody.appendChild(row);
         
+        // Добавляем подстроки для терминалов шкафа
+        if (device.type === 'cabinet' && device.terminals) {
+            device.terminals.forEach(terminal => {
+                const subRow = createSubTerminalRow(terminal, device.quantity);
+                tbody.appendChild(subRow);
+            });
+        }
+        
+        // Добавляем подстроки для активных опций
+        document.querySelectorAll('#calculationBodyOption tr').forEach(optionRow => {
+            if (optionRow.querySelector('input[type="checkbox"]:checked')) {
+                const optionSubRow = createOptionSubRow(optionRow, device.quantity);
+                tbody.appendChild(optionSubRow);
+            }
+        });
+        
         // Назначаем обработчики для пересчёта
         const priceInput = row.querySelector('.price-input');
         priceInput.addEventListener('input', () => recalcRow(row));
@@ -923,16 +1118,10 @@ document.addEventListener('DOMContentLoaded', function () {
         quantityInput.addEventListener('input', () => recalcRow(row));
         quantityInput.addEventListener('change', () => recalcRow(row));
         
-        row.querySelector('.remove-row').addEventListener('click', function () {
-            row.remove();
-            updatePositionsCount();
-            if (!tbody.hasChildNodes()) {
-                const scrollableContent = document.querySelector('.scrollable-content');
-                scrollableContent.appendChild(createCalculationPlaceholder());
-            }
-        });
         updatePositionsCount();
+        updateTotalSum();
         recalcRow(row);
+        updateCreateSpecificationButton();
     }
     
     $('#terminalModCode').prop("disabled", true);
@@ -955,7 +1144,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 return {
                     results: $.map(data, function (item) {
-                        return {id: item.id, text: item.rza_code};
+                        return {id: item.id, text: item.rza_code, nameRod: item.rza_name_rod};
                     })
                 };
             }
@@ -1024,7 +1213,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 return {
                     results: $.map(data, function (item) {
-                        return {id: item.id, text: item.rza_code};
+                        return {id: item.id, text: item.rza_code, nameRod: item.rza_name_rod};
                     })
                 };
             }
@@ -1157,7 +1346,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Для доставки обычный select без AJAX
         }
     });
-
+    
     // Обработчик сохранения опции
     document.getElementById('saveOption').addEventListener('click', function () {
         var optionType = document.getElementById('optionTypeSelect').value;
@@ -1167,18 +1356,21 @@ document.addEventListener('DOMContentLoaded', function () {
             newOption = {
                 option_type: 'functional',
                 parameter_id: $('#functionalOptionSelect').val(), // id параметра из модели Parameter
-                parameter_text: $('#functionalOptionSelect option:selected').text()
+                parameter_text: $('#functionalOptionSelect option:selected').text(),
+                price: parseFloat($('#functionalOptionPrice').val()) || 0,
             };
         } else if (optionType === 'work') {
             newOption = {
                 option_type: 'work',
                 work_type_id: $('#workOptionSelect').val(), // id типа работ из модели TypeOfWork
-                work_type_text: $('#workOptionSelect option:selected').text()
+                work_type_text: $('#workOptionSelect option:selected').text(),
+                price: parseFloat($('#workOptionPrice').val()) || 0,
             };
         } else if (optionType === 'delivery') {
             newOption = {
                 option_type: 'delivery',
-                delivery: $('#deliveryOptionSelect').val()  // значение "yes" или "no"
+                delivery: $('#deliveryOptionSelect').val(),  // значение "yes" или "no"
+                price: parseFloat($('#deliveryOptionPrice').val()) || 0,
             };
         }
         
@@ -1195,38 +1387,134 @@ document.addEventListener('DOMContentLoaded', function () {
         if (placeholder) {
             placeholder.remove();
         }
+        // получаем только что добавленный <tr> в таблице опций
+        const optionRow = document.querySelector('#calculationBodyOption tr:last-child');
+        
+        // для каждой основной строки оборудования создаём подстроку
+        document.querySelectorAll('#calculationBody tr.main-item-row').forEach(mainRow => {
+            // текущее количество родительского оборудования
+            const parentQty = parseFloat(mainRow.querySelector('input.device-quantity-input').value) || 1;
+            // создаём sub‑row, используя вашу функцию
+            const sub = createOptionSubRow(optionRow, parentQty);
+            // вставляем сразу после основной строки
+            mainRow.parentNode.insertBefore(sub, mainRow.nextSibling);
+            // сразу же пересчитываем главную строку (она посчитает и sub‑row)
+            recalcRow(mainRow);
+        });
     });
-
+    
     // Пример функции добавления строки в таблицу опций
     function addNewOptionRow(optionData) {
         const tbody = document.getElementById('calculationBodyOption');
         const row = document.createElement('tr');
+        const price = parseFloat(optionData.price) || 0;
         // Здесь можно формировать строку в зависимости от типа опции
         if (optionData.option_type === 'functional') {
             row.innerHTML = `
             <td>${optionData.parameter_text}</td>
             <td><input type="checkbox" class="form-check-input" disabled checked></td>
-            <td><input type="checkbox" class="form-check-input"></td>
+            <td><input type="checkbox" class="form-check-input" disabled></td>
+            <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
             <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
         `;
         } else if (optionData.option_type === 'work') {
             row.innerHTML = `
             <td>${optionData.work_type_text}</td>
-            <td><input type="checkbox" class="form-check-input"></td>
+            <td><input type="checkbox" class="form-check-input" disabled></td>
             <td><input type="checkbox" class="form-check-input" disabled checked></td>
+            <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
             <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
         `;
         } else if (optionData.option_type === 'delivery') {
             row.innerHTML = `
-            <td>Доставка</td>
-            <td colspan="2">${optionData.delivery === 'yes' ? 'Есть' : 'Нет'}</td>
+            <td>Доставка (${optionData.delivery === 'yes' ? 'Есть' : 'Нет'})</td>
+            <td><input type="checkbox" class="form-check-input" disabled></td>
+            <td><input type="checkbox" class="form-check-input" disabled checked></td>
+            <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
             <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
         `;
         }
         tbody.appendChild(row);
-        row.querySelector('.remove-option').addEventListener('click', function () {
-            row.remove();
-            // Обновить счётчик опций, если необходимо
+        updateOptionsCount();
+    }
+    
+    $('.clear-options').on('click', clearOptionTable);
+    
+    function clearOptionTable() {
+        Swal.fire({
+            title: 'Очистить опции?',
+            text: "Все опции, включая опции используемые в расчёте оборудования будут удалены.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33', // Red for danger
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Да, очистить',
+            cancelButtonText: 'Отмена'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                resetOptionTable();
+            }
         });
+    }
+    
+    function resetOptionTable() {
+        $('#calculationBodyOption').empty();
+        updateOptionsCount();
+        checkOptionPlaceholder();
+    }
+    
+    // Функция создания элемента placeholder для таблицы опций
+    function createOptionPlaceholder() {
+        const placeholder = document.createElement('div');
+        placeholder.id = "calculationPlaceholderOption";
+        placeholder.className = "d-flex align-items-center justify-content-center h-100";
+        placeholder.innerHTML = `
+        <div class="text-center text-muted p-4">
+            <i class="fas fa-list-alt fa-2x mb-2"></i><br>
+            Здесь будут опции, цена которых считается отдельно от оборудования.
+        </div>
+    `;
+        return placeholder;
+    }
+    
+    function checkOptionPlaceholder() {
+        const placeholder = $('#calculationPlaceholderOption');
+        const tbody = $('#calculationBodyOption');
+        if (tbody.children('tr').length > 0) {
+            placeholder.remove();
+        } else {
+            placeholder.remove();
+            const $scrollable = tbody.closest('.scrollable-content');
+            $scrollable.prepend(createOptionPlaceholder());
+        }
+    }
+    
+    // Обработчик удаления строк
+    $('#calculationBodyOption').on('click', '.remove-option', function () {
+        const $row = $(this).closest('tr');
+        $row.remove();
+        
+        // Обновляем счетчики
+        updateOptionsCount();
+        checkOptionPlaceholder()
+    });
+    
+    document.getElementById('calculationBodyOption').addEventListener('input', function (e) {
+        if (e.target.classList.contains('price-input')) {
+            updateAllSubRows();
+        }
+    });
+    
+    function updateAllSubRows() {
+        document.querySelectorAll('#calculationBody tr.main-item-row').forEach(mainRow => {
+            const quantity = parseFloat(mainRow.querySelector('.device-quantity-input').value) || 1;
+            const parentId = mainRow.getAttribute('data-id');
+            
+            document.querySelectorAll(`tr[data-parent="${parentId}]`).forEach(subRow => {
+                const subPrice = parseFloat(subRow.querySelector('.price-input').value) || 0;
+                subRow.querySelector('.row-sum').textContent = (subPrice * quantity).toFixed(2);
+            });
+        });
+        updateTotalSum();
     }
 });

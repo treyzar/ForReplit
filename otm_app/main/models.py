@@ -6,6 +6,8 @@
 #   * Remove `managed = False` lines if you wish to allow Django to create, modify, and delete the table
 # Feel free to rename the models, but don't rename db_table values or field names.
 import os
+from decimal import Decimal
+
 from django.utils.translation import gettext_lazy as _
 from dataclasses import field
 
@@ -349,6 +351,21 @@ class Specification(models.Model):
         return self.name
 
 
+class SpecificationDeviceGroup(models.Model):
+    specification    = models.ForeignKey('Specification', on_delete=models.CASCADE, related_name='device_groups')
+    object           = models.ForeignKey('Object',        on_delete=models.CASCADE, related_name='device_groups')
+    device_category  = models.ForeignKey(DeviceCategory,on_delete=models.CASCADE, related_name='device_groups')
+    project_coefficient  = models.DecimalField('Проектный %', max_digits=5, decimal_places=2, default=100)
+    discount_coefficient = models.DecimalField('Скидочный %', max_digits=5, decimal_places=2, default=100)
+
+    class Meta:
+        db_table = 'SpecificationDeviceGroup'
+        ordering = ["specification"]
+        verbose_name = "Группа оборудования в спецификации"
+        verbose_name_plural = "Группа оборудования в спецификации"
+        unique_together = ('specification','object','device_category')
+
+
 class TerminalInSpecification(models.Model):
     IN = 'Y'
     NOT_IN = 'N'
@@ -359,6 +376,7 @@ class TerminalInSpecification(models.Model):
     ]
 
     spec_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс терминала в спецификации")
+    device_category = models.ForeignKey(DeviceCategory, on_delete=models.SET_NULL, null=True, blank=True)
     cabinet = models.ForeignKey("CabinetInSpecification", on_delete=models.SET_NULL, null=True, blank=True,
                                 related_name='specification_terminals', verbose_name="Шкаф")
     specification = models.ForeignKey(Specification, on_delete=models.CASCADE, related_name='terminals',
@@ -374,7 +392,7 @@ class TerminalInSpecification(models.Model):
                                        verbose_name='Напряжение питания терминала')
     terminal_size = models.ForeignKey(TerminalSize, models.DO_NOTHING, blank=True, null=True,
                                       verbose_name='Габариты терминала')
-    terminal_port = models.ManyToManyField(TerminalPort, blank=True, null=True, verbose_name='Порты терминала')
+    terminal_port = models.ManyToManyField(TerminalPort, blank=True, verbose_name='Порты терминала')
     terminal_in_cab = models.CharField(blank=True, null=True, max_length=1, choices=in_cab,
                                        verbose_name="В составе шкафа")
     engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
@@ -383,6 +401,10 @@ class TerminalInSpecification(models.Model):
                                              verbose_name="Цена за единицу")
     total_price_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
                                                verbose_name="Цена")
+    project_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                       verbose_name='Проектный % (override)')
+    discount_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                        verbose_name='Скидочный % (override)')
 
     class Meta:
         db_table = 'TerminalInSpecification'
@@ -422,12 +444,38 @@ class TerminalInSpecification(models.Model):
         return f"{base_name}{code}{mod}"
 
     def save(self, *args, **kwargs):
-        self.full_clean()   # Вызываем полную валидацию
+        # 1) Валидируем входные данные
+        self.full_clean()
+
+        # 2) Берём из override, если задан, иначе — из группы (object + category)
+        if self.project_coefficient_override is not None:
+            proj_pc = self.project_coefficient_override / Decimal('100')
+        else:
+            grp = SpecificationDeviceGroup.objects.get_or_create(
+                specification=self.specification,
+                object=self.terminal_in_object,
+                device_category=self.device_category,
+                defaults={'project_coefficient': 100, 'discount_coefficient': 100}
+            )[0]
+            proj_pc = grp.project_coefficient / Decimal('100')
+
+        if self.discount_coefficient_override is not None:
+            disc_pc = self.discount_coefficient_override / Decimal('100')
+        else:
+            # grp уже загружен выше, если не было override
+            disc_pc = grp.discount_coefficient / Decimal('100')
+
+        # 3) Считаем итоговую цену и сохраняем в total_price_terminal
+        base_price = self.price_per_terminal or Decimal('0')
+        self.total_price_terminal = (base_price * proj_pc * disc_pc).quantize(Decimal('0.01'))
+
+        # 4) Сохраняем
         super().save(*args, **kwargs)
 
 
 class CabinetInSpecification(models.Model):
     spec_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс шкафа в спецификации")
+    device_category = models.ForeignKey(DeviceCategory, on_delete=models.SET_NULL, null=True, blank=True)
     specification = models.ForeignKey(Specification, on_delete=models.CASCADE, related_name='cabinets',
                                       verbose_name="Спецификация")
     cabinet_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
@@ -453,6 +501,10 @@ class CabinetInSpecification(models.Model):
                                             verbose_name="Цена за единицу")
     total_price_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
                                               verbose_name="Цена")
+    project_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                       verbose_name='Проектный % (override)')
+    discount_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                        verbose_name='Скидочный % (override)')
 
     class Meta:
         db_table = 'CabinetInSpecification'
@@ -501,6 +553,34 @@ class CabinetInSpecification(models.Model):
         name += key_str
 
         return name
+
+    def save(self, *args, **kwargs):
+        # 1) Валидация
+        self.full_clean()
+
+        # 2) Override или групповая запись
+        if self.project_coefficient_override is not None:
+            proj_pc = self.project_coefficient_override / Decimal('100')
+        else:
+            grp = SpecificationDeviceGroup.objects.get_or_create(
+                specification=self.specification,
+                object=self.cabinet_in_object,
+                device_category=self.device_category,
+                defaults={'project_coefficient': 100, 'discount_coefficient': 100}
+            )[0]
+            proj_pc = grp.project_coefficient / Decimal('100')
+
+        if self.discount_coefficient_override is not None:
+            disc_pc = self.discount_coefficient_override / Decimal('100')
+        else:
+            disc_pc = grp.discount_coefficient / Decimal('100')
+
+        # 3) Подсчёт итоговой цены
+        base_price = self.price_per_cabinet or Decimal('0')
+        self.total_price_cabinet = (base_price * proj_pc * disc_pc).quantize(Decimal('0.01'))
+
+        # 4) Сохраняем
+        super().save(*args, **kwargs)
 
 
 class TechnicalCommercialOffer(models.Model):

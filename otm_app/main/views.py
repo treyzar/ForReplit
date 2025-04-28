@@ -966,9 +966,9 @@ def order_edit(request, order_number, *args, **kwargs):
 def get_device_rza(request, order_number=None):
     if 'q' in request.GET:
         q = request.GET.get('q')
-        data = DeviceRZA.objects.all().filter(rza_code__icontains=q).values('id', 'rza_code')
+        data = DeviceRZA.objects.filter(rza_code__icontains=q).values('id', 'rza_code', 'rza_name_rod')
     else:
-        data = DeviceRZA.objects.all().values('id', 'rza_code')
+        data = DeviceRZA.objects.all().values('id', 'rza_code', 'rza_name_rod')
     return JsonResponse(list(data), safe=False)
 
 
@@ -3607,48 +3607,64 @@ def api_specification_devices(request, spec_id):
     except Specification.DoesNotExist:
         return JsonResponse({"error": "Specification not found"}, status=404)
 
-    # Получаем связанные терминалы и шкафы
-    terminals = spec.terminals.all()       # связанные объекты TerminalInSpecification
-    cabinets = spec.cabinets.all()           # связанные объекты CabinetInSpecification
-
     devices = []
 
-    # Группируем терминалы по названию
+    # Группировка независимых терминалов (не в шкафах)
     terminal_dict = {}
-    for terminal in terminals:
-        # Используем метод get_full_name для получения названия, если он определён
-        device_name = terminal.get_full_name() if hasattr(terminal, 'get_full_name') else str(terminal)
+    for terminal in spec.terminals.filter(cabinet__isnull=True):
+        device_name = terminal.get_full_name()
         key = ("terminal", device_name)
+
         if key in terminal_dict:
             terminal_dict[key]["count"] += 1
         else:
             terminal_dict[key] = {
-                "id": terminal.id,  # id одного из объектов; для сгруппированного списка это необязательно
+                "id": terminal.id,
                 "name": device_name,
-                "count": 1,
                 "type": "terminal",
+                "count": 1,
+                "price": float(terminal.price_per_terminal),
+                "object": terminal.terminal_in_object.object if terminal.terminal_in_object else "–",
+                "device_category": terminal.device_category.device_category if terminal.device_category else "–",
                 "creation_type": "from_specification"
             }
 
-    # Группируем шкафы по названию
+    # Группировка шкафов с их терминалами
     cabinet_dict = {}
-    for cabinet in cabinets:
-        device_name = cabinet.get_full_name() if hasattr(cabinet, 'get_full_name') else str(cabinet)
+    for cabinet in spec.cabinets.all():
+        device_name = cabinet.get_full_name()
         key = ("cabinet", device_name)
+
         if key in cabinet_dict:
+            # Увеличиваем счетчик шкафов
             cabinet_dict[key]["count"] += 1
         else:
+            # Собираем терминалы только для первого шкафа в группе
+            cabinet_terminals = []
+            for terminal in cabinet.specification_terminals.all():
+                terminal_data = {
+                    "id": terminal.id,
+                    "name": terminal.get_full_name(),
+                    "type": "terminal",
+                    "count": 1,
+                    "price": float(terminal.price_per_terminal)
+                }
+                cabinet_terminals.append(terminal_data)
+
             cabinet_dict[key] = {
                 "id": cabinet.id,
                 "name": device_name,
-                "count": 1,
                 "type": "cabinet",
-                "creation_type": "from_specification"
+                "count": 1,
+                "price": float(cabinet.price_per_cabinet),
+                "object": cabinet.cabinet_in_object.object if cabinet.cabinet_in_object else "–",
+                "device_category": cabinet.device_category.device_category if cabinet.device_category else "–",
+                "creation_type": "from_specification",
+                "terminals": cabinet_terminals
             }
 
-    # Объединяем результаты
-    devices.extend(terminal_dict.values())
-    devices.extend(cabinet_dict.values())
+    # Формируем итоговый список
+    devices = list(terminal_dict.values()) + list(cabinet_dict.values())
 
     return JsonResponse(devices, safe=False)
 

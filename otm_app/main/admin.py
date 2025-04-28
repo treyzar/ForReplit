@@ -362,16 +362,17 @@ class TCOAdmin(admin.ModelAdmin):
 class CabinetInSpecificationAdmin(admin.ModelAdmin):
 
     model = CabinetInSpecification
-    list_display = ['id', 'spec_index', 'specification', 'cabinet_in_object', 'cabinet_number', 'device_class', 'device_type',
-                    'supply_voltage', ]
+    list_display = ['id', 'spec_index', 'device_category', 'specification', 'cabinet_in_object', 'cabinet_number',
+                    'device_class', 'device_type', 'supply_voltage', ]
 
 
 @admin.register(TerminalInSpecification)
 class TerminalInSpecificationAdmin(admin.ModelAdmin):
 
     model = TerminalInSpecification
-    list_display = ['id', 'spec_index', 'cabinet', 'specification', 'terminal_in_object', 'terminal_number', 'terminal',
-                    'terminal_mod', 'device_class', 'device_type', 'supply_voltage', 'terminal_size', ]
+    list_display = ['id', 'spec_index', 'device_category', 'cabinet', 'specification', 'terminal_in_object',
+                    'terminal_number', 'terminal', 'terminal_mod', 'device_class', 'device_type', 'supply_voltage',
+                    'terminal_size', ]
 
 
 admin.site.register(Order, OrderAdmin)
