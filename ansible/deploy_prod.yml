@@ -4,7 +4,7 @@
   tasks:
     - name: Download or update code from GitLab
       ansible.builtin.git:
-        repo: git@gitlab.dev.artintech.ru:2222/marketing_develop/marketing.git
+        repo: git@gitlab.dev.artintech.ru/marketing_develop/marketing.git
         dest: /home/marketing/sites/marketing
         accept_hostkey: yes
         force: yes
