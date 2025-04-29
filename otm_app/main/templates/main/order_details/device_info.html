@@ -15,6 +15,23 @@
         <!-- Контейнер содержимого аккордеона -->
         <div id="deviceTableCollapse" class="accordion-collapse collapse show" aria-labelledby="deviceHeading">
             <div class="accordion-body">
+                <!-- Добавляем кнопку над таблицей -->
+                <div class="action-panel mb-3 p-2 bg-light rounded border" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="table-info">
+                            <span class="badge bg-warning text-dark me-2">Внимание</span>
+                            <span class="text-muted small">В заказе есть терминалы без привязанных номеров</span>
+                        </div>
+                        <div>
+                            <button id="assignTerminalNumbersBtn" class="btn btn-orange btn-sm" 
+                                    data-bs-toggle="tooltip" data-bs-placement="left"
+                                    title="Массовое присвоение номеров терминалам">
+                                <i class="fas fa-link me-1"></i>Привязать номера терминалам
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
                 <!-- Таблица DataTables -->
                 <div class="row d-flex">
                     <div class="col-12">

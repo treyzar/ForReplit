@@ -2,7 +2,7 @@ from django.shortcuts import render
 
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_GET
 from django.core.exceptions import ValidationError
 
 from .models import (
@@ -550,3 +550,87 @@ def check_terminal_number_uniqueness(request):
 
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=400)
+
+
+@require_POST
+def save_terminal_numbers(request):
+    """
+    Обработчик сохранения номеров терминалов при массовом назначении
+    """
+    try:
+        # Парсим переданные данные из JSON
+        terminals_data = json.loads(request.POST.get('terminals', '[]'))
+
+        if not terminals_data:
+            return JsonResponse({'status': 'error', 'message': 'Нет данных для сохранения'}, status=400)
+
+        # Сохраняем номера для каждого терминала
+        successful_updates = 0
+        errors = []
+
+        for terminal_data in terminals_data:
+            try:
+                # Получаем терминал по ID
+                terminal = get_object_or_404(TerminalInOrder, id=terminal_data['id'])
+
+                # Устанавливаем новый номер
+                terminal.terminal_number = terminal_data['terminal_number']
+
+                # Проверяем на уникальность номера в пределах одного типа терминала
+                try:
+                    terminal.full_clean()   # Вызываем валидацию модели
+                    terminal.save()
+                    successful_updates += 1
+                except ValidationError as e:
+                    errors.append({
+                        'id': terminal_data['id'],
+                        'error': str(e)
+                    })
+            except Exception as e:
+                errors.append({
+                    'id': terminal_data['id'],
+                    'error': str(e)
+                })
+
+        # Возвращаем результат
+        response_data = {
+            'status': 'success',
+            'message': f'Обновлено {successful_updates} терминалов'
+        }
+
+        if errors:
+            response_data['status'] = 'partial'
+            response_data['errors'] = errors
+
+        return JsonResponse(response_data)
+
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+@require_GET
+def get_terminals_without_numbers(request, order_number):
+    try:
+        # Получение терминалов без номеров для указанного заказа
+        terminals = TerminalInOrder.objects.filter(
+            order_number__order_number=order_number,
+            terminal_number__isnull=True
+        ).select_related('terminal', 'terminal_mod')
+
+        # Формирование списка терминалов
+        terminals_data = []
+        for terminal in terminals:
+            # Добавление данных терминала в список
+            terminals_data.append({
+                'id': terminal.id,
+                'terminal_code': terminal.terminal.rza_code if terminal.terminal else '',
+                'terminal_name': terminal.terminal.rza_name if terminal.terminal else '',
+                'device_id': terminal.terminal.id if terminal.terminal else None,
+                'device_mod_id': terminal.terminal_mod.id if terminal.terminal_mod else None,
+                'mod_code': terminal.terminal_mod.mod_code if terminal.terminal_mod else '',
+            })
+
+        return JsonResponse({'data': terminals_data})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
