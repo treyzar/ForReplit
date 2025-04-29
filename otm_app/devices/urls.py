@@ -5,4 +5,6 @@ urlpatterns = [
     path('get_terminal_data/<int:terminal_id>/', views.get_terminal_data, name='get_terminal_data'),
     path('save_terminal_data/<int:terminal_id>/', views.save_terminal_data, name='save_terminal_data'),
     path('check_terminal_number_uniqueness/', views.check_terminal_number_uniqueness, name='check_terminal_number_uniqueness'),
+    path('save_terminal_numbers/', views.save_terminal_numbers, name='save_terminal_numbers'),
+    path('get_terminals_without_numbers/<int:order_number>/', views.get_terminals_without_numbers, name='get_terminals_without_numbers'),
 ]

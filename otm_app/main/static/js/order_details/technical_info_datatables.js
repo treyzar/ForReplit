@@ -107,24 +107,12 @@ TerminalSystem.DataTables = {
                 $(this).css('opacity', 0);
                 $(this).animate({ opacity: 1 }, 100 + (index * 50));
             });
-
-            // Обновляем панель действий
-            TerminalSystem.updateFloatingActionBar();
         });
 
         // Обработчик чекбокса в заголовке
         $('#device_table thead').on('change', '.header-checkbox', function () {
             const isChecked = $(this).is(':checked');
             $('#device_table tbody .row-checkbox').prop('checked', isChecked);
-            TerminalSystem.updateFloatingActionBar();
-        });
-
-        // Обработчик чекбоксов в строках
-        $('#device_table tbody').on('change', '.row-checkbox', function () {
-            const totalCheckboxes = $('#device_table tbody .row-checkbox').length;
-            const checkedCheckboxes = $('#device_table tbody .row-checkbox:checked').length;
-            $('#device_table thead .header-checkbox').prop('checked', totalCheckboxes === checkedCheckboxes);
-            TerminalSystem.updateFloatingActionBar();
         });
 
         // Обработчик на кнопку "Редактировать" терминал
@@ -141,7 +129,6 @@ TerminalSystem.DataTables = {
         // Сбрасываем выбор при сворачивании/разворачивании аккордеона
         $('#deviceTableCollapse').on('hide.bs.collapse show.bs.collapse', function () {
             self.resetSelection();
-            TerminalSystem.updateFloatingActionBar();
         });
     },
 

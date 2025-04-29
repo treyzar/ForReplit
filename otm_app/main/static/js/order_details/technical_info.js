@@ -23,12 +23,10 @@ const TerminalSystem = {
         this.DataTables.init();
         this.Modal.init();
         this.Parameters.init();
+        this.AssignNumbers.init()
 
         // Инициализируем UI для взаимодействия между модулями
         this.initUI();
-
-        // Инициализируем панель действий
-        this.initFloatingActionBar();
     },
 
     // Инициализация общих UI элементов и обработчиков событий
@@ -77,94 +75,6 @@ const TerminalSystem = {
         $('#editTerminalModal').on('hidden.bs.modal', function () {
             TerminalSystem.Modal.onModalHidden();
         });
-    },
-
-    // Инициализация плавающей панели действий
-    initFloatingActionBar: function() {
-        const self = this;
-        const $deviceTable = $('#device_table');
-        const $floatingActionBar = $('#floatingActionBar');
-
-        // Обработчик для чекбокса в заголовке таблицы
-        $deviceTable.find('thead').on('change', '.header-checkbox', function () {
-            const isChecked = $(this).is(':checked');
-            $deviceTable.find('tbody .row-checkbox').prop('checked', isChecked);
-            self.updateFloatingActionBar();
-        });
-
-        // Обработчик для чекбоксов в строках таблицы
-        $deviceTable.find('tbody').on('change', '.row-checkbox', function () {
-            const totalCheckboxes = $deviceTable.find('tbody .row-checkbox').length;
-            const checkedCheckboxes = $deviceTable.find('tbody .row-checkbox:checked').length;
-            $deviceTable.find('thead .header-checkbox').prop('checked', totalCheckboxes === checkedCheckboxes);
-            self.updateFloatingActionBar();
-        });
-
-        // Обработчик для кнопки закрытия
-        $('#closeActionBar').on('click', function () {
-            $deviceTable.find('.row-checkbox, .header-checkbox').prop('checked', false);
-            self.updateFloatingActionBar();
-        });
-
-        // Обработчики для остальных кнопок
-        $('#moreActions').on('click', function () {
-            console.log('Нажата кнопка "Ещё"');
-        });
-
-        $('#printSelected').on('click', function () {
-            console.log('Нажата кнопка "Печать"');
-        });
-
-        $('#editSelected').on('click', function () {
-            console.log('Нажата кнопка "Редактировать"');
-            // Здесь можно добавить логику для редактирования выбранных элементов
-        });
-
-        $('#deleteSelected').on('click', function () {
-            console.log('Нажата кнопка "Удалить"');
-            // Здесь можно добавить логику для удаления выбранных элементов
-        });
-
-        // Обновление позиции при прокрутке
-        $(window).on('scroll', function() {
-            self.updateFloatingActionBar();
-        });
-
-        // Обновление при изменении размеров окна
-        $(window).on('resize', function() {
-            self.updateFloatingActionBar();
-        });
-
-        // Сбрасываем выбор при сворачивании/разворачивании аккордеона
-        $('#deviceTableCollapse').on('hide.bs.collapse show.bs.collapse', function () {
-            $deviceTable.find('.row-checkbox, .header-checkbox').prop('checked', false);
-            self.updateFloatingActionBar();
-        });
-    },
-
-    // Функция для обновления плавающей панели действий
-    updateFloatingActionBar: function() {
-        const $deviceTable = $('#device_table');
-        const $floatingActionBar = $('#floatingActionBar');
-
-        const selectedCount = $deviceTable.find('tbody .row-checkbox:checked').length;
-        if (selectedCount > 0) {
-            $('#selectedCount').text(selectedCount + ' выбрано');
-            $floatingActionBar.fadeIn();
-
-            // Позиционирование панели относительно таблицы
-            const tableBottom = $deviceTable.offset().top + $deviceTable.outerHeight();
-            const windowBottom = $(window).scrollTop() + $(window).height();
-            const barTop = Math.min(tableBottom, windowBottom) - $floatingActionBar.outerHeight() - 20;
-
-            $floatingActionBar.css({
-                position: 'absolute',
-                top: barTop,
-                bottom: 'auto'
-            });
-        } else {
-            $floatingActionBar.fadeOut();
-        }
     },
 
     // Вспомогательные функции

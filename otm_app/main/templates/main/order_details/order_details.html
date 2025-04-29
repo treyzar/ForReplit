@@ -285,34 +285,6 @@
         <!-- Здесь будут появляться toast-уведомления -->
     </div>
 
-    <div id="floatingActionBar" class="floating-action-bar" style="display: none;">
-        <div class="action-bar-left">
-            <button id="closeActionBar" class="action-button">
-                <i class="fas fa-times"></i>
-            </button>
-            <span id="selectedCount"></span>
-        </div>
-        <div class="action-bar-right">
-            <button id="moreActions" class="action-button">
-                <i class="fas fa-ellipsis-h"></i>
-            </button>
-            {#            <button id="sendSelected" class="action-button">#}
-            {#                <i class="fas fa-paper-plane"></i>#}
-            {#            </button>#}
-            <button id="printSelected" class="action-button">
-                <i class="fas fa-print"></i>
-            </button>
-            <button id="editSelected" class="action-button">
-                <i class="fas fa-edit"></i>
-
-            </button>
-            <button id="deleteSelected" class="action-button delete-button">
-                <i class="fas fa-trash-alt"></i>
-                Удалить
-            </button>
-        </div>
-    </div>
-
     <!-- URL для передачи в JS код -->
     <div>
         <!-- Получение номера заказа из Django-->
@@ -380,6 +352,7 @@
     <script src="{% static "js/order_details/technical_info_datatables.js" %}"></script>
     <script src="{% static "js/order_details/technical_info_parameters.js" %}"></script>
     <script src="{% static "js/order_details/technical_info_modal.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info_assign_numbers.js" %}"></script>
     
     
 {% endblock %}
