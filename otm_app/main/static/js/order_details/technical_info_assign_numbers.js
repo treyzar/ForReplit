@@ -46,19 +46,34 @@ TerminalSystem.AssignNumbers = {
         $(document).on('click', '.apply-numbering', function() {
             const rzaCode = $(this).data('rza-code');
             self.applyGroupNumbering(rzaCode);
+            // Проверяем на ошибки после нумерации
+            self.handleFormChanges();
         });
 
         // Обработчик для кнопки очистки всех номеров
         $(document).on('click', '#clearAllNumbers', function() {
-            self.clearAllNumbers();
+            $('.terminal-number').val('');
+
+            // Очищаем все сообщения об ошибках
+            self.clearAllErrorMessages();
+
+            self.updateFullNumbers();
+            self.updateSaveButtonState();
+            self.handleFormChanges();
         });
 
         // Обработчики для кнопок очистки отдельных номеров
         $(document).on('click', '.clear-number', function() {
-            const $input = $(this).closest('.terminal-card').find('.terminal-number');
+            const $card = $(this).closest('.terminal-card');
+            const $input = $card.find('.terminal-number');
             $input.val('');
+
+            // Очищаем сообщения об ошибках
+            self.clearErrorMessages($card);
+
             self.updateFullNumbers();
             self.updateSaveButtonState();
+            self.handleFormChanges();
         });
 
         // Обработчики изменения номеров терминалов
@@ -74,8 +89,12 @@ TerminalSystem.AssignNumbers = {
             // Очищаем сообщения об ошибках при изменении значения
             self.clearErrorMessages($card);
 
+            // Обновляем полные номера и состояние кнопки
             self.updateFullNumbers();
             self.updateSaveButtonState();
+
+            // Обрабатываем изменения в форме
+            self.handleFormChanges();
         });
 
         // Обработчики изменения номеров для автоматической сортировки
@@ -88,6 +107,8 @@ TerminalSystem.AssignNumbers = {
         // Обработчик для автонумерации
         $(document).on('click', '#autoNumbering', function() {
             self.applyAutoNumbering();
+            // Проверяем на ошибки после автонумерации
+            self.handleFormChanges();
         });
     },
 
@@ -700,41 +721,6 @@ TerminalSystem.AssignNumbers = {
         }
     },
 
-    // Очистка всех номеров
-    clearAllNumbers: function() {
-        $('.terminal-number').val('');
-        this.updateFullNumbers();
-        this.updateSaveButtonState();
-    },
-
-    // Проверка на дублирующиеся номера (при автонумерации)
-    checkForDuplicateNumbers: function() {
-        const numbers = {};
-        let hasDuplicates = false;
-
-        $('.terminal-card').each(function() {
-            const rzaCode = $(this).data('rza-code');
-            const $numberInput = $(this).find('.terminal-number');
-            const value = $numberInput.val();
-
-            if (value) {
-                const key = `${rzaCode}-${value}`;
-
-                if (numbers[key]) {
-                    $numberInput.addClass('is-invalid');
-                    hasDuplicates = true;
-                } else {
-                    numbers[key] = true;
-                    $numberInput.removeClass('is-invalid');
-                }
-            } else {
-                $numberInput.removeClass('is-invalid');
-            }
-        });
-
-        return !hasDuplicates;
-    },
-
     // Функция для проверки дублирующих номеров терминалов (при сохранении)
     checkDuplicateNumbersToSave: function() {
         // Структура для хранения информации о номерах по группам
@@ -1165,5 +1151,20 @@ TerminalSystem.AssignNumbers = {
 
         // Обновляем состояние кнопки сохранения
         self.updateSaveButtonState();
+    },
+
+    // Функция для очистки всех сообщений об ошибках
+    clearAllErrorMessages: function() {
+        // Удаляем классы ошибок со всех полей ввода
+        $('.terminal-number')
+            .removeClass('is-invalid is-server-conflict is-server-error');
+
+        // Удаляем все сообщения об ошибках
+        $('.duplicate-warning, .server-conflict-warning, .server-save-error')
+            .remove();
+
+        // Удаляем глобальные предупреждения
+        $('#serverConflictsWarning, #duplicatesWarning, #serverSaveErrorsWarning')
+            .remove();
     },
 };
