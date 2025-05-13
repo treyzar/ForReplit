@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
+    let _rowIdCounter = 0;
+    
     function initSelect2WithAjax(selector, url, placeholder) {
         return $(selector).select2({
             placeholder: placeholder,
@@ -489,54 +491,68 @@ document.addEventListener('DOMContentLoaded', function () {
     // Функция для заполнения таблицы расчёта на правой панели
     function populateCalculationTable(devices) {
         const tbody = document.getElementById('calculationBody');
-        tbody.innerHTML = ''; // Очищаем предыдущие данные
+        tbody.innerHTML = '';
         
-        // Удаляем placeholder, если он существует
+        // Удаляем placeholder
         const placeholder = document.getElementById('calculationPlaceholder');
-        if (placeholder) {
-            placeholder.remove();
-        }
+        if (placeholder) placeholder.remove();
         
-        // Группируем: объекты → категории → массив устройств
-        const byObject = {};
+        // 1) Группируем, сохраняя id
+        const byObject = {};  // { objName: { id, categories: { catName: { id, items: [...] } } } }
         devices.forEach(dev => {
-            const obj = dev.object || 'Без объекта';
-            const cat = dev.device_category || 'Без категории';
-            byObject[obj] = byObject[obj] || {};
-            byObject[obj][cat] = byObject[obj][cat] || [];
-            byObject[obj][cat].push(dev);
+            const objName = dev.object || 'Без объекта';
+            const objId = dev.object_id;
+            const catName = dev.device_category || 'Без категории';
+            const catId = dev.device_category_id;
+            
+            if (!byObject[objName]) {
+                byObject[objName] = {id: objId, categories: {}};
+            }
+            const objGroup = byObject[objName];
+            
+            if (!objGroup.categories[catName]) {
+                objGroup.categories[catName] = {id: catId, items: []};
+            }
+            objGroup.categories[catName].items.push(dev);
         });
         
-        console.log("Объекты и их категории:", byObject);
-        
-        // Идём по объектам
-        Object.keys(byObject).forEach(objName => {
-            // Строка-заголовок “Объект”
+        // 2) Рендерим
+        Object.entries(byObject).forEach(([objName, objGroup]) => {
+            // Объект
             const objRow = document.createElement('tr');
             objRow.classList.add('group-object');
+            objRow.dataset.objectId   = objGroup.id;
+            objRow.dataset.objectName = objName;
             objRow.innerHTML = `<td colspan="7">${objName}</td>`;
             tbody.appendChild(objRow);
             
-            // Для каждой категории внутри объекта
-            Object.keys(byObject[objName]).forEach(catName => {
+            // По категориям
+            Object.entries(objGroup.categories).forEach(([catName, catGroup]) => {
                 const catRow = document.createElement('tr');
                 catRow.classList.add('group-category');
+                catRow.dataset.objectId     = objGroup.id;
+                catRow.dataset.categoryId   = catGroup.id;
+                catRow.dataset.categoryName = catName;
                 catRow.innerHTML = `<td colspan="7">${catName}</td>`;
                 tbody.appendChild(catRow);
                 
-                // А теперь сами устройства
-                byObject[objName][catName].forEach(device => {
+                // Устройства
+                catGroup.items.forEach(device => {
                     const row = document.createElement('tr');
                     row.classList.add('main-item-row');
+                    row.dataset.rowId = `row-${_rowIdCounter++}`;
                     row.setAttribute('data-device-type', device.type);
                     row.setAttribute('data-creation-type', device.creation_type);
                     row.setAttribute('data-source-id', device.id);
+                    // сохраняем объект и категорию
+                    row.setAttribute('data-object-id', device.object_id);
+                    row.setAttribute('data-category-id', device.device_category_id);
                     
                     row.innerHTML = `
                         <td>${device.name}</td>
                         <td><input type="number" class="form-control price-input" value="${device.price.toFixed(2)}" min="0" step="0.01"></td>
-                        <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01"></td>
-                        <td><input type="number" class="form-control discount-input" value="0" step="0.01" min="0" max="100"></td>
+                        <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01" readonly></td>
+                        <td><input type="number" class="form-control discount-input" value="0" min="0" step="0.01" readonly></td>
                         <td><input type="number" class="form-control device-quantity-input" value="${device.count}" min="1"></td>
                         <td class="row-sum">0.00</td>
                         <td>
@@ -547,33 +563,33 @@ document.addEventListener('DOMContentLoaded', function () {
                     `;
                     tbody.appendChild(row);
                     
-                    // Добавляем обработчики для пересчёта суммы при изменении цены, скидки или количества
-                    const priceInput = row.querySelector('.price-input');
-                    priceInput.addEventListener('input', () => recalcRow(row));
-                    priceInput.addEventListener('change', () => recalcRow(row));
+                    // Навешиваем recalc
+                    ['price-input', 'project-price-input', 'discount-input', 'device-quantity-input']
+                        .forEach(cls => {
+                            row.querySelector(`.${cls}`)
+                                .addEventListener('input', () => recalcRow(row));
+                            updateTotalSum();
+                        });
                     
-                    const discountInput = row.querySelector('.discount-input');
-                    discountInput.addEventListener('input', () => recalcRow(row));
-                    discountInput.addEventListener('change', () => recalcRow(row));
-                    
-                    const quantityInput = row.querySelector('.device-quantity-input');
-                    quantityInput.addEventListener('input', () => recalcRow(row));
-                    quantityInput.addEventListener('change', () => recalcRow(row));
-                    
-                    // Подстроки для терминалов в шкафу
+                    // Терминалы внутри шкафа
                     if (device.type === 'cabinet' && device.terminals) {
                         device.terminals.forEach(terminal => {
-                            const subRow = createSubTerminalRow(terminal, device.count);
+                            const subRow = createSubTerminalRow(terminal, device.count, row);
+                            // и явно сохраняем объект/категорию от родителя
+                            subRow.setAttribute('data-object-id', device.object_id);
+                            subRow.setAttribute('data-category-id', device.device_category_id);
                             tbody.appendChild(subRow);
                         });
                         recalcRow(row);
                     }
                     
-                    // Подстроки для опций "в цену"
+                    // Опции «в цену»
                     document.querySelectorAll('#calculationBodyOption tr').forEach(optionRow => {
-                        if (optionRow.querySelector('input[type="checkbox"]:checked')) {
-                            const optionSubRow = createOptionSubRow(optionRow, device.count);
-                            tbody.appendChild(optionSubRow);
+                        if (optionRow.querySelector('input[type="checkbox"]').checked) {
+                            const optionSub = createOptionSubRow(optionRow, device.count);
+                            optionSub.setAttribute('data-object-id', device.object_id);
+                            optionSub.setAttribute('data-category-id', device.device_category_id);
+                            tbody.appendChild(optionSub);
                         }
                         recalcRow(row);
                     });
@@ -586,17 +602,19 @@ document.addEventListener('DOMContentLoaded', function () {
         updateCreateSpecificationButton();
     }
     
-    function createSubTerminalRow(terminal, parentQuantity) {
+    function createSubTerminalRow(terminal, parentQuantity, parentRow) {
         const subRow = document.createElement('tr');
         subRow.classList.add('sub-item-row', 'align-middle');
+        subRow.dataset.parentId = parentRow.dataset.rowId;
         subRow.innerHTML = `
             <td class="ps-4">${terminal.name}</td>
-            <td><input type="number" class="form-control price-input"
+            <td><input type="number" class="form-control price-input" style="font-size: 12px;"
                        value="${terminal.price || 0}" step="0.01" readonly></td>
-            <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01"></td>
-            <td><input type="number" class="form-control discount-input"
+            <td><input type="number" class="form-control project-price-input" style="font-size: 12px;"
+                       value="0" min="0" step="0.01" readonly></td>
+            <td><input type="number" class="form-control discount-input" style="font-size: 12px;"
                        value="0" step="0.01" readonly></td>
-            <td><input type="number" class="form-control device-quantity-input"
+            <td><input type="number" class="form-control device-quantity-input" style="font-size: 12px;"
                        value="${parentQuantity}" min="1" readonly></td>
             <td class="row-sum">${((terminal.price || 0) * parentQuantity).toFixed(2)}</td>
             <td></td>
@@ -612,81 +630,115 @@ document.addEventListener('DOMContentLoaded', function () {
         subRow.classList.add('sub-item-row', 'option-item');
         subRow.innerHTML = `
         <td class="ps-4">${optionName}</td>
-        <td><input type="number" class="form-control price-input"
+        <td><input type="number" class="form-control price-input" style="font-size: 12px;"
                    value="${optionPrice}" step="0.01" readonly></td>
-        <td><input type="number" class="form-control discount-input"
+        <td><input type="number" class="form-control discount-input" style="font-size: 12px;"
+                       value="0" step="0.01" readonly></td>
+        <td><input type="number" class="form-control discount-input" style="font-size: 12px;"
                    value="0" step="0.01" readonly></td>
-        <td><input type="number" class="form-control device-quantity-input"
+        <td><input type="number" class="form-control device-quantity-input" style="font-size: 12px;"
                    value="${parentQuantity}" min="1" readonly></td>
         <td class="row-sum">${(optionPrice * parentQuantity).toFixed(2)}</td>
         <td></td>
     `;
         return subRow;
     }
-    
+
     // Обработчик удаления строк
     $('#calculationBody').on('click', '.remove-row', function () {
+        // 1) Удаляем саму строку и её подстроки (sub-item-row)
         const $row = $(this).closest('tr');
+        let $next = $row.next();
         $row.remove();
+        while ($next.length && $next.hasClass('sub-item-row')) {
+            const $toRemove = $next;
+            $next = $next.next();
+            $toRemove.remove();
+        }
         
-        // Обновляем счетчики
+        // 2) Чистим пустые категории
+        $('#calculationBody .group-category').each(function () {
+            const $cat = $(this);
+            let $s = $cat.next();
+            let hasItem = false;
+            // до следующей категории или объекта
+            while ($s.length && !$s.hasClass('group-category') && !$s.hasClass('group-object')) {
+                if ($s.hasClass('main-item-row')) {
+                    hasItem = true;
+                    break;
+                }
+                $s = $s.next();
+            }
+            if (!hasItem) {
+                // удалить заголовок категории
+                $cat.remove();
+            }
+        });
+        
+        // 3) Чистим пустые объекты
+        $('#calculationBody .group-object').each(function () {
+            const $obj = $(this);
+            let $s = $obj.next();
+            let hasCat = false;
+            // до следующего объекта
+            while ($s.length && !$s.hasClass('group-object')) {
+                if ($s.hasClass('group-category')) {
+                    hasCat = true;
+                    break;
+                }
+                $s = $s.next();
+            }
+            if (!hasCat) {
+                // удалить заголовок объекта
+                $obj.remove();
+            }
+        });
+        
+        // 4) Обновляем остальное
         updatePositionsCount();
         updateTotalSum();
-        checkCalculationPlaceholder()
+        checkCalculationPlaceholder();
         updateCreateSpecificationButton();
     });
     
     
     // Функция пересчёта суммы для конкретной строки
     function recalcRow(row) {
-        const price = parseFloat(row.querySelector('.price-input').value) || 0;
-        const discount = parseFloat(row.querySelector('.discount-input').value) || 0;
-        const quantity = parseFloat(row.querySelector('.device-quantity-input').value) || 0;
         
+        // 1) Базовая цена
+        const basePrice = parseFloat(row.querySelector('.price-input').value) || 0;
         
-        // 2. Для удобства — заведём переменную-аккумулятор суммы
-        //    сначала считаем базовую сумму главной строки с учётом скидки
-        let sum = price * quantity * (1 - discount / 100);
+        // 2) Коэффициент из data (например, "15" → 15%)
+        const projectRatioPercent = parseFloat(row.dataset.projectRatio) || 0;
         
-        // 3. Идём по всем следующими соседям-подстрокам
-        let sibling = row.nextElementSibling;
-        while (sibling && sibling.classList.contains('sub-item-row')) {
-            // 3.1. Копируем quantity в подстроку
-            const subQtyInput = sibling.querySelector('.device-quantity-input');
-            if (subQtyInput) {
-                subQtyInput.value = quantity;
-            }
-            
-            // 3.2. Берём цену подстроки
-            const subPrice = parseFloat(sibling.querySelector('.price-input').value) || 0;
-            // (в подстроках discount-input обычно readonly, но если нужно, можно учесть аналогично)
-            // 3.3. Пересчитываем сумму подстроки
-            const subSum = (subPrice * quantity);
-            const subSumCell = sibling.querySelector('.row-sum');
-            if (subSumCell) {
-                subSumCell.textContent = subSum.toFixed(2);
-            }
-            
-            // 3.4. Добавляем к общей сумме
-            sum += subSum;
-            
-            // идём к следующей строке
-            sibling = sibling.nextElementSibling;
-        }
+        // 3) Проектная цена
+        const projectPrice = basePrice * (1 + projectRatioPercent / 100);
+        row.querySelector('.project-price-input').value = projectPrice.toFixed(2);
         
-        // 4. Записываем в главную строку
-        row.querySelector('.row-sum').textContent = sum.toFixed(2);
+        // 4) Коэффициент из data (например, "15" → 15%)
+        const discountRatioPercent = parseFloat(row.dataset.discountRatio) || 0;
         
-        // 5. Обновляем общую сумму
+        // 5) Скидка
+        const discountPrice = projectPrice - (projectPrice * discountRatioPercent / 100);
+        row.querySelector('.discount-input').value = discountPrice.toFixed(2);
+        
+        // 6) Количество
+        const qty = parseFloat(row.querySelector('.device-quantity-input').value) || 0;
+        
+        // 7) Итог по строке
+        const rowSum = discountPrice * qty;
+        row.querySelector('.row-sum').textContent = rowSum.toFixed(2);
+        
+        // 8. Обновляем общую сумму
         updateTotalSum();
     }
     
     // Функция обновления счетчика позиций (отображается в футере справа)
     function updatePositionsCount() {
-        // Считаем количество строк <tr> в теле таблицы
-        const count = document.querySelectorAll('#calculationBody tr').length;
+        // Считаем только основные строки устройств
+        const count = document.querySelectorAll('#calculationBody tr.main-item-row').length;
         
-        // Находим <b id="positionsCounter">
+        // Обновляем элемент с id="positionsCounter"
         const counterElem = document.getElementById('positionsCounter');
         if (counterElem) {
             counterElem.textContent = count;
@@ -799,10 +851,76 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     
     // При клике на addDeviceButton открываем модальное окно
-    document.getElementById('addDeviceButton').addEventListener('click', function () {
-        const addDeviceModal = new bootstrap.Modal(document.getElementById('addDeviceModal'));
-        addDeviceModal.show();
-        loadDeviceTypes();
+    // document.getElementById('addDeviceButton').addEventListener('click', function () {
+    //     const addDeviceModal = new bootstrap.Modal(document.getElementById('addDeviceModal'));
+    //     addDeviceModal.show();
+    //     loadDeviceTypes();
+    // });
+    
+    async function loadOrderObjects() {
+        const select = document.getElementById('deviceObjectSelect');
+        select.disabled = true;
+        select.innerHTML = '<option value="">Загрузка объектов...</option>';
+        
+        try {
+            const resp = await fetch(`/api/${orderNumber}/get_tco_order_objects/`);
+            if (!resp.ok) throw new Error(`Status ${resp.status}`);
+            const data = await resp.json();
+            
+            // Берём объекты из objects_order_ex
+            const objects = Array.isArray(data) ? data : data.objects_order_ex || [];
+            select.innerHTML = '<option value="">-- Выберите объект --</option>';
+            objects.forEach(obj => {
+                select.insertAdjacentHTML('beforeend',
+                    `<option value="${obj.id}">${obj.object}</option>`);
+            });
+            select.disabled = false;
+        } catch (err) {
+            console.error('Не удалось загрузить объекты:', err);
+            select.innerHTML = '<option value="">Ошибка загрузки</option>';
+        }
+    }
+    
+    const objSelect = document.getElementById('deviceObjectSelect');
+    const typeSelect = document.getElementById('deviceTypeSelect');
+    
+    document.getElementById('addDeviceButton').addEventListener('click', async () => {
+        // 1) Очищаем предыдущий выбор
+        objSelect.value = '';
+        typeSelect.value = '';
+        typeSelect.disabled = true;
+        
+        // 2) Скрываем все панели
+        document.getElementById('terminal-form').style.display = 'none';
+        document.getElementById('cabinet-form').style.display = 'none';
+        
+        // 3) Загружаем объекты и ждём завершения
+        try {
+            await loadOrderObjects();
+        } catch (err) {
+            console.error('Ошибка при загрузке объектов:', err);
+        }
+        
+        // 4) Открываем модалку
+        new bootstrap.Modal(document.getElementById('addDeviceModal')).show();
+    });
+    
+    objSelect.addEventListener('change', () => {
+        const objId = objSelect.value;
+        
+        console.log('Выбран объект:', objId);
+        
+        // Сброс форм внутри модалки
+        typeSelect.innerHTML = '<option value="">-- Выберите тип устройства --</option>';
+        document.getElementById('terminal-form').style.display = 'none';
+        document.getElementById('cabinet-form').style.display = 'none';
+        
+        if (objId) {
+            typeSelect.disabled = false;
+            loadDeviceTypes(objId);  // ← передаём objectId
+        } else {
+            typeSelect.disabled = true;
+        }
     });
     
     // Загружаем типы устройств через API (модальное окно добавления устройства)
@@ -899,7 +1017,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 processResults: function (data) {
                     return {
                         results: $.map(data, function (item) {
-                            return {id: item.id, text: item.rza_code, nameRod: item.rza_name_rod};
+                            return {id: item.id,
+                                    text: item.rza_code,
+                                    nameRod: item.rza_name_rod,
+                                    deviceCategory: item.device_category,
+                                    deviceCategoryName: item.device_category_name
+                            };
                         })
                     };
                 }
@@ -955,6 +1078,11 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('saveDevice').addEventListener('click', function () {
         const deviceTypeSelect = document.getElementById('deviceTypeSelect');
         const selectedText = deviceTypeSelect.options[deviceTypeSelect.selectedIndex].text.toLowerCase();
+        
+        const objSelect = document.getElementById('deviceObjectSelect');
+        const objectId = objSelect.value;
+        const objectName = objSelect.options[objSelect.selectedIndex].text.trim();
+        
         let newDevice = {};
         
         // Если выбран терминал
@@ -978,23 +1106,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 type: 'terminal',
                 creation_type: 'from_manual', // вручную добавленное устройство
                 price: parseFloat(document.getElementById('terminalPrice').value) || 0,
-                discount: parseFloat(document.getElementById('terminalDiscount').value) || 0,
+                // discount: parseFloat(document.getElementById('terminalDiscount').value) || 0,
                 quantity: parseFloat(document.getElementById('terminalQuantity').value) || 0,
                 // Сохраняем id из моделей DeviceRZA и ModRZA
                 device_rza_id: rzaData.id,
                 mod_rza_id: modData.id,
+                device_category: rzaData.deviceCategory,
+                category_name: rzaData.deviceCategoryName,
+                object_id: objectId,
+                object_name: objectName,
             };
             // Название на основе выбранного функционального кода
             newDevice.name = `Терминал ${rzaData.nameRod} Бреслер-0107.${rzaData?.text || ''}.${modData?.text || ''}`;
         }
+        
         // Если выбран шкаф
         else if (selectedText.indexOf('шкаф') !== -1) {
             newDevice = {
                 type: 'cabinet',
                 creation_type: 'from_manual',
                 price: parseFloat(document.getElementById('cabinetPrice').value) || 0,
-                discount: parseFloat(document.getElementById('cabinetDiscount').value) || 0,
+                // discount: parseFloat(document.getElementById('cabinetDiscount').value) || 0,
                 quantity: parseFloat(document.getElementById('cabinetQuantity').value) || 0,
+                object_id: objectId,
+                object_name: objectName,
             };
             // Собираем информацию о терминалах внутри шкафа
             let terminals = [];
@@ -1020,6 +1155,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     nameRod: rzaData?.nameRod || '',
                     nameCode: `${rzaData?.text || ''}.${modData?.text || ''}`,
                     name: `Терминал ${rzaData?.nameRod || ''} Бреслер-0107.${rzaData?.text || ''}.${modData?.text || ''}`,
+                    device_category: rzaData.deviceCategory,
+                    category_name: rzaData.deviceCategoryName,
                 };
                 terminals.push(term);
             });
@@ -1030,6 +1167,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 let termNamesRod = terminals.map(t => t.nameRod);
                 let termNamesCode = terminals.map(t => t.nameCode);
                 newDevice.name = "Шкаф " + termNamesRod.join(", ") + " Бреслер-0117." + termNamesCode.join(".");
+                newDevice.device_category = terminals[0].device_category;
+                newDevice.category_name = terminals[0].category_name;
             } else {
                 newDevice.name = "Новый шкаф";
             }
@@ -1054,7 +1193,77 @@ document.addEventListener('DOMContentLoaded', function () {
     // Функция добавления новой строки в таблицу расчёта (аналогична ранее описанной) (модальное окно добавления устройства)
     function addNewDeviceRow(device) {
         const tbody = document.getElementById('calculationBody');
+        
+        const objId = device.object_id;
+        const objName = device.object_name;
+        const catId = device.device_category;
+        const catName = device.category_name;
+        
+        // Ищем строку объекта
+        let objRow = tbody.querySelector(`tr.group-object[data-object-id="${objId}"]`);
+        if (!objRow) {
+            // Если нет ― создаём её в конце таблицы
+            objRow = document.createElement('tr');
+            objRow.classList.add('group-object');
+            objRow.dataset.objectId = objId;
+            objRow.dataset.objectName = objName;
+            objRow.innerHTML = `<td colspan="7">${objName}</td>`;
+            tbody.appendChild(objRow);
+        }
+        
+        // Ищем строку категории внутри этого объекта
+        // Т.е. <tr class="group-category" data-object-id="..." data-category-id="...">
+        let catRow = tbody.querySelector(
+            `tr.group-category[data-object-id="${objId}"][data-category-id="${catId}"]`
+        );
+        if (!catRow) {
+            // Создаём новую категорию сразу **после** objRow и любых уже существующих категорий этого объекта
+            catRow = document.createElement('tr');
+            catRow.classList.add('group-category');
+            catRow.dataset.objectId = objId;
+            catRow.dataset.categoryId = catId;
+            catRow.dataset.categoryName = catName;
+            catRow.innerHTML = `<td colspan="7">${catName}</td>`;
+            
+            // Собираем все имеющиеся категории этого объекта
+            const existingCats = Array.from(
+                tbody.querySelectorAll(`tr.group-category[data-object-id="${objId}"]`)
+            )
+            // Сортируем их по числовому ID
+            existingCats.sort((a, b) =>
+                Number(a.dataset.categoryId) - Number(b.dataset.categoryId)
+            );
+
+            // Определяем, куда вставлять новую категорию
+            let insertAfter = objRow;  // по умолчанию — сразу после objRow
+            existingCats.forEach(cat => {
+                const existingId = Number(cat.dataset.categoryId);
+                if (existingId <= catId) {
+                    // 3.1) найдём конец блока этой категории:
+                    let last = cat;
+                    let sib = cat.nextElementSibling;
+                    while (
+                        sib &&
+                        // пока не встретим новую категорию того же объекта
+                        !(sib.matches('tr.group-category') && sib.dataset.objectId === String(objId))
+                        ) {
+                        last = sib;
+                        sib = sib.nextElementSibling;
+                    }
+                    insertAfter = last;
+                }
+            });
+
+            // Вставляем новую категорию сразу после найденного узла
+            insertAfter.insertAdjacentElement('afterend', catRow);
+        }
+        
+        // Теперь вставляем саму строку «main-item-row» сразу после catRow и любых уже существующих устройств этой категории
         const row = document.createElement('tr');
+        row.classList.add('main-item-row');
+        row.dataset.rowId = `row-${_rowIdCounter++}`;
+        row.dataset.objectId = objId;
+        row.dataset.categoryId = catId;
         row.setAttribute('data-device-type', device.type);
         row.setAttribute('data-creation-type', device.creation_type);
         row.setAttribute('data-source-id', device.source_id ? device.source_id : '');
@@ -1071,15 +1280,10 @@ document.addEventListener('DOMContentLoaded', function () {
         
         row.innerHTML = `
           <td>${device.name}</td>
-          <td>
-              <input type="number" class="form-control price-input" value="${device.price}" step="0.01">
-          </td>
-          <td>
-              <input type="number" class="form-control discount-input" value="${device.discount}" step="0.01" min="0" max="100">
-          </td>
-          <td>
-              <input type="number" class="form-control device-quantity-input" value="${device.quantity}" min="1">
-          </td>
+          <td><input type="number" class="form-control price-input" value="${device.price}" step="0.01"></td>
+          <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01" readonly></td>
+          <td><input type="number" class="form-control discount-input" value="0" min="0" step="0.01" readonly></td>
+          <td><input type="number" class="form-control device-quantity-input" value="${device.quantity}" min="1"></td>
           <td class="row-sum">0.00</td>
           <td>
               <button type="button" class="btn btn-sm btn-outline-danger remove-row">
@@ -1087,13 +1291,33 @@ document.addEventListener('DOMContentLoaded', function () {
               </button>
           </td>
         `;
-        tbody.appendChild(row);
+        
+        let insertAfter = catRow;
+        
+        // Вставляем после всех существующих main-item-row этой категории
+        const existingItems = Array.from(tbody.querySelectorAll(
+            `tr.main-item-row[data-object-id="${objId}"][data-category-id="${catId}"]`
+        ));
+        if (existingItems.length) {
+            // берём последний уже вставленный main-row
+            const lastMain = existingItems[existingItems.length - 1];
+            insertAfter = lastMain;
+            // затем «проскролливаем» все его sub-item-row
+            let sib = lastMain.nextElementSibling;
+            while (sib && sib.matches('tr.sub-item-row') && sib.dataset.parentId === lastMain.dataset.rowId) {
+                insertAfter = sib;
+                sib = sib.nextElementSibling;
+            }
+        }
+
+        // наконец, вставляем новый main-row после найденного узла
+        insertAfter.insertAdjacentElement('afterend', row);
         
         // Добавляем подстроки для терминалов шкафа
         if (device.type === 'cabinet' && device.terminals) {
             device.terminals.forEach(terminal => {
-                const subRow = createSubTerminalRow(terminal, device.quantity);
-                tbody.appendChild(subRow);
+                const subRow = createSubTerminalRow(terminal, device.quantity, row);
+                row.insertAdjacentElement('afterend', subRow);
             });
         }
         
@@ -1105,22 +1329,16 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
         
-        // Назначаем обработчики для пересчёта
-        const priceInput = row.querySelector('.price-input');
-        priceInput.addEventListener('input', () => recalcRow(row));
-        priceInput.addEventListener('change', () => recalcRow(row));
-        
-        const discountInput = row.querySelector('.discount-input');
-        discountInput.addEventListener('input', () => recalcRow(row));
-        discountInput.addEventListener('change', () => recalcRow(row));
-        
-        const quantityInput = row.querySelector('.device-quantity-input');
-        quantityInput.addEventListener('input', () => recalcRow(row));
-        quantityInput.addEventListener('change', () => recalcRow(row));
+        ['price-input', 'project-price-input', 'discount-input', 'device-quantity-input']
+            .forEach(cls => {
+                row.querySelector(`.${cls}`)
+                    .addEventListener('input', () => recalcRow(row));
+                updateTotalSum();
+            });
         
         updatePositionsCount();
-        updateTotalSum();
         recalcRow(row);
+        updateTotalSum();
         updateCreateSpecificationButton();
     }
     
@@ -1144,7 +1362,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 return {
                     results: $.map(data, function (item) {
-                        return {id: item.id, text: item.rza_code, nameRod: item.rza_name_rod};
+                        return {id: item.id,
+                                text: item.rza_code,
+                                nameRod: item.rza_name_rod,
+                                deviceCategory: item.device_category,
+                                deviceCategoryName: item.device_category_name
+                        };
                     })
                 };
             }
@@ -1213,7 +1436,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 return {
                     results: $.map(data, function (item) {
-                        return {id: item.id, text: item.rza_code, nameRod: item.rza_name_rod};
+                        return {id: item.id,
+                                text: item.rza_code,
+                                nameRod: item.rza_name_rod,
+                                deviceCategory: item.device_category,
+                                deviceCategoryName: item.device_category_name
+                        };
                     })
                 };
             }
@@ -1517,4 +1745,299 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         updateTotalSum();
     }
+    
+    
+    
+    const projectRatioMap = {};
+    
+    // Открыть модалку
+    document.getElementById('btnProjectRatio').addEventListener('click', () => {
+        fillProjectRatioModal();
+        renderAppliedProjectRatio();
+        new bootstrap.Modal(document.getElementById('projectRatioModal')).show();
+    });
+    
+    function getObjectName(id) {
+        return document
+            .querySelector(`#calculationBody tr.group-object[data-object-id="${id}"]`)
+            ?.dataset.objectName || '';
+    }
+    
+    function getCategoryName(id) {
+        return document
+            .querySelector(`#calculationBody tr.group-category[data-category-id="${id}"]`)
+            ?.dataset.categoryName || '';
+    }
+    
+    function fillProjectRatioModal() {
+        const objs = new Set(), cats = new Set();
+        document.querySelectorAll('#calculationBody tr.main-item-row').forEach(r => {
+            objs.add(r.dataset.objectId);
+            cats.add(r.dataset.categoryId);
+            console.log(objs, cats)
+        });
+        const objContainer = document.getElementById('ProjectRatioObjects');
+        const catContainer = document.getElementById('ProjectRatioCategories');
+        objContainer.innerHTML = '';
+        catContainer.innerHTML = '';
+        
+        objs.forEach(id => {
+            objContainer.insertAdjacentHTML('beforeend', `
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="${id}" id="obj${id}">
+                    <label class="form-check-label" for="obj${id}">${getObjectName(id)}</label>
+                </div>`);
+            });
+        cats.forEach(id => {
+            catContainer.insertAdjacentHTML('beforeend', `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="${id}" id="cat${id}">
+                <label class="form-check-label" for="cat${id}">${getCategoryName(id)}</label>
+            </div>`);
+        });
+    }
+    
+    // Применение коэффициента
+    document.getElementById('saveProjectRatio').addEventListener('click', () => {
+        const RatioPercent = parseFloat(document.getElementById('inputProjectRatio').value);
+        const selObjs = Array.from(
+            document.querySelectorAll('#ProjectRatioObjects input:checked')
+        ).map(el => el.value);
+        const selCats = Array.from(
+            document.querySelectorAll('#ProjectRatioCategories input:checked')
+        ).map(el => el.value);
+        
+        // Валидация
+        if (!selObjs.length || !selCats.length) {
+            alert('Нужно выбрать как минимум один объект и одну категорию устройства.');
+            return;
+        }
+        if (isNaN(RatioPercent)) {
+            alert('Введите корректный числовой коэффициент.');
+            return;
+        }
+        
+        // Применяем
+        selObjs.forEach(objId => {
+            selCats.forEach(catId => {
+                const key = `${objId}:${catId}`;
+                projectRatioMap[key] = RatioPercent;
+                
+                // Строки устройств
+                document.querySelectorAll(
+                    `#calculationBody tr.main-item-row[data-object-id="${objId}"][data-category-id="${catId}"]`
+                ).forEach(row => {
+                    row.dataset.projectRatio = RatioPercent;
+                    const base = parseFloat(row.querySelector('.price-input').value) || 0;
+                    const newVal = (base * (1 + RatioPercent / 100)).toFixed(2);
+                    row.querySelector('.project-price-input').value = newVal;
+                    recalcRow(row);
+                });
+                
+                // Группа-объект
+                const objGroupRow = document.querySelector(
+                    `#calculationBody tr.group-object[data-object-id="${objId}"]`
+                );
+                if (objGroupRow) {
+                    objGroupRow.dataset.projectRatio = RatioPercent;
+                }
+                
+                // Группа-категория
+                const catGroupRow = document.querySelector(
+                    `#calculationBody tr.group-category[data-category-id="${catId}"]`
+                );
+                if (catGroupRow) {
+                    catGroupRow.dataset.projectRatio = RatioPercent;
+                }
+            });
+        });
+        
+        renderAppliedProjectRatio();
+        updateTotalSum();
+        bootstrap.Modal.getInstance(document.getElementById('projectRatioModal')).hide();
+    });
+    
+    function renderAppliedProjectRatio() {
+        const ul = document.getElementById('appliedProjectRatio');
+        ul.innerHTML = '';
+        Object.entries(projectRatioMap).forEach(([key, Ratio]) => {
+            const [objId, catId] = key.split(':');
+            const objName = getObjectName(objId);
+            const catName = getCategoryName(catId);
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-center';
+            li.dataset.key = key;
+            li.innerHTML = `
+              <div>
+                <strong>${objName}</strong> / <em>${catName}</em> → ${Ratio.toFixed(2)}%
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger remove-ratio">&times;</button>
+            `;
+            ul.appendChild(li);
+        });
+        
+        // Навешиваем обработчики на кнопки удаления
+        ul.querySelectorAll('.remove-ratio').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const li = btn.closest('li');
+                const key = li.dataset.key;
+                delete projectRatioMap[key];
+                // Убираем data-project-ratio у всех строк этой группы
+                const [objId, catId] = key.split(':');
+                document.querySelectorAll(
+                    `#calculationBody tr.main-item-row[data-object-id="${objId}"][data-category-id="${catId}"]`
+                ).forEach(row => {
+                    delete row.dataset.projectRatio;
+                    // Пересчитаем в базис: сбросим project-price на price и recalc
+                    const base = parseFloat(row.querySelector('.price-input').value) || 0;
+                    row.querySelector('.project-price-input').value = base.toFixed(2);
+                    recalcRow(row);
+                });
+                renderAppliedProjectRatio();
+                updateTotalSum();
+            });
+        });
+    }
+    
+    
+    
+    const discountRatioMap = {};
+    
+    // Открыть модалку
+    document.getElementById('btnDiscountRatio').addEventListener('click', () => {
+        fillDiscountRatioModal();
+        renderAppliedDiscountRatio();
+        new bootstrap.Modal(document.getElementById('discountRatioModal')).show();
+    });
+    
+    
+    function fillDiscountRatioModal() {
+        const objs = new Set(), cats = new Set();
+        document.querySelectorAll('#calculationBody tr.main-item-row').forEach(r => {
+            objs.add(r.dataset.objectId);
+            cats.add(r.dataset.categoryId);
+        });
+        const objContainer = document.getElementById('DiscountRatioObjects');
+        const catContainer = document.getElementById('DiscountRatioCategories');
+        objContainer.innerHTML = '';
+        catContainer.innerHTML = '';
+        
+        objs.forEach(id => {
+            objContainer.insertAdjacentHTML('beforeend', `
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="${id}" id="obj${id}">
+                    <label class="form-check-label" for="obj${id}">${getObjectName(id)}</label>
+                </div>`);
+            });
+        cats.forEach(id => {
+            catContainer.insertAdjacentHTML('beforeend', `
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="${id}" id="cat${id}">
+                <label class="form-check-label" for="cat${id}">${getCategoryName(id)}</label>
+            </div>`);
+        });
+    }
+    
+    // Применение коэффициента
+    document.getElementById('saveDiscountRatio').addEventListener('click', () => {
+        const DiscountRatioPercent = parseFloat(document.getElementById('inputDiscountRatio').value);
+        const selDiscountObjs = Array.from(
+            document.querySelectorAll('#DiscountRatioObjects input:checked')
+        ).map(el => el.value);
+        const selCats = Array.from(
+            document.querySelectorAll('#DiscountRatioCategories input:checked')
+        ).map(el => el.value);
+        
+        // Валидация
+        if (!selDiscountObjs.length || !selCats.length) {
+            alert('Нужно выбрать как минимум один объект и одну категорию устройства.');
+            return;
+        }
+        if (isNaN(DiscountRatioPercent)) {
+            alert('Введите корректный числовой коэффициент.');
+            return;
+        }
+        
+        // Применяем
+        selDiscountObjs.forEach(objId => {
+            selCats.forEach(catId => {
+                const key = `${objId}:${catId}`;
+                discountRatioMap[key] = DiscountRatioPercent;
+                
+                // Строки устройств
+                document.querySelectorAll(
+                    `#calculationBody tr.main-item-row[data-object-id="${objId}"][data-category-id="${catId}"]`
+                ).forEach(row => {
+                    row.dataset.discountRatio = DiscountRatioPercent;
+                    const base = parseFloat(row.querySelector('.project-price-input').value) || 0;
+                    const newVal = (base - (base * DiscountRatioPercent / 100)).toFixed(2);
+                    row.querySelector('.discount-input').value = newVal;
+                    recalcRow(row);
+                });
+                
+                // Группа-объект
+                const objGroupRow = document.querySelector(
+                    `#calculationBody tr.group-object[data-object-id="${objId}"]`
+                );
+                if (objGroupRow) {
+                    objGroupRow.dataset.discountRatio = DiscountRatioPercent;
+                }
+                
+                // Группа-категория
+                const catGroupRow = document.querySelector(
+                    `#calculationBody tr.group-category[data-category-id="${catId}"]`
+                );
+                if (catGroupRow) {
+                    catGroupRow.dataset.discountRatio = DiscountRatioPercent;
+                }
+            });
+        });
+        
+        renderAppliedDiscountRatio();
+        updateTotalSum();
+        bootstrap.Modal.getInstance(document.getElementById('discountRatioModal')).hide();
+    });
+    
+    function renderAppliedDiscountRatio() {
+        const ul = document.getElementById('appliedDiscountRatio');
+        ul.innerHTML = '';
+        Object.entries(discountRatioMap).forEach(([key, Ratio]) => {
+            const [objId, catId] = key.split(':');
+            const objName = getObjectName(objId);
+            const catName = getCategoryName(catId);
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-center';
+            li.dataset.key = key;
+            li.innerHTML = `
+              <div>
+                <strong>${objName}</strong> / <em>${catName}</em> → ${Ratio.toFixed(2)}%
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger remove-discount-ratio">&times;</button>
+            `;
+            ul.appendChild(li);
+        });
+        
+        // Навешиваем обработчики на кнопки удаления
+        ul.querySelectorAll('.remove-discount-ratio').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const li = btn.closest('li');
+                const key = li.dataset.key;
+                delete discountRatioMap[key];
+                // Убираем data-discount-ratio у всех строк этой группы
+                const [objId, catId] = key.split(':');
+                document.querySelectorAll(
+                    `#calculationBody tr.main-item-row[data-object-id="${objId}"][data-category-id="${catId}"]`
+                ).forEach(row => {
+                    delete row.dataset.discountRatio;
+                    // Пересчитаем в базис: сбросим discount-price на price и recalc
+                    const base = parseFloat(row.querySelector('.price-input').value) || 0;
+                    row.querySelector('.discount-input').value = base.toFixed(2);
+                    recalcRow(row);
+                });
+                renderAppliedDiscountRatio();
+                updateTotalSum();
+            });
+        });
+    }
+    
 });
