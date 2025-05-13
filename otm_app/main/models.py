@@ -224,11 +224,14 @@ class FileOtm(models.Model):
 
 
 class OrderPQ(models.Model):
-    order = models.ForeignKey("Order", on_delete=models.CASCADE)
-    pq = models.ForeignKey("PQ", on_delete=models.CASCADE)
-    order_index = models.PositiveIntegerField(default=0)  # Поле для сохранения порядка добавления
+    order = models.ForeignKey("Order", on_delete=models.CASCADE, verbose_name="Заказ")
+    pq = models.ForeignKey("PQ", on_delete=models.CASCADE, verbose_name="Участник запроса")
+    order_index = models.PositiveIntegerField(default=0, verbose_name="Порядок добавления")
 
     class Meta:
+        db_table = 'OrderPQ'
+        verbose_name = "Участник запроса в заказе"
+        verbose_name_plural = "Участники запроса в заказах"
         ordering = ['order_index']
 
 

@@ -130,6 +130,11 @@ class FileOtmAdmin(admin.ModelAdmin):
     list_display = ('id', 'file_otm')
 
 
+@admin.register(OrderPQ)
+class OrderPQAdmin(admin.ModelAdmin):
+    list_display = ('id', 'pq', 'order', 'order_index')
+
+
 class OrderAdmin(admin.ModelAdmin):
     list_display = ['order_number', 'tender_number', 'order_status', 'country', 'customer', 'get_affiliates',
                     'get_divisions', 'get_objects_order', 'get_equipments', 'get_pqs', 'get_works', 'get_contacts',

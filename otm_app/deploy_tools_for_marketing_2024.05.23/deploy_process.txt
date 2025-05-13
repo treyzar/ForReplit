@@ -163,6 +163,8 @@
     - \du - вывести список пользователей
     - \l - список баз данных
     - \c database_name - подключиться к БД
+    - \dt – список таблиц
+    - SELECT * FROM mytablename; - вывести все данные из конкретной таблицы
     - dropdb database_name - удалить БД
 2. Удалить пользователя: sudo -u postgres dropuser -e username
 
