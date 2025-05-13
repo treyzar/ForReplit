@@ -1,3 +1,4 @@
+from django.db.models import Subquery, Max, F
 from django.shortcuts import render
 
 from django.shortcuts import render, get_object_or_404
@@ -564,7 +565,57 @@ def save_terminal_numbers(request):
         if not terminals_data:
             return JsonResponse({'status': 'error', 'message': 'Нет данных для сохранения'}, status=400)
 
-        # Сохраняем номера для каждого терминала
+        # Предварительная проверка на валидность ID и номеров
+        for terminal_data in terminals_data:
+            if 'id' not in terminal_data or terminal_data['id'] is None:
+                return JsonResponse({
+                    'status': 'error',
+                    'message': 'Отсутствует идентификатор терминала'
+                }, status=400)
+
+            if 'terminal_number' not in terminal_data or terminal_data['terminal_number'] is None:
+                return JsonResponse({
+                    'status': 'error',
+                    'message': 'Отсутствует номер терминала'
+                }, status=400)
+
+        # Проверка уникальности в базе перед сохранением
+        conflicts = []
+
+        for terminal_data in terminals_data:
+            terminal_id = terminal_data['id']
+            terminal_number = terminal_data['terminal_number']
+
+            try:
+                terminal = get_object_or_404(TerminalInOrder, id=terminal_id)
+
+                # Проверяем, существует ли уже такой номер для этого устройства
+                if terminal.terminal:
+                    existing = TerminalInOrder.objects.filter(
+                        terminal=terminal.terminal,
+                        terminal_number=terminal_number
+                    ).exclude(id=terminal_id).first()
+
+                    if existing:
+                        conflicts.append({
+                            'id': terminal_id,
+                            'error': f"Номер {terminal_number} уже существует."
+                        })
+            except TerminalInOrder.DoesNotExist:
+                conflicts.append({
+                    'id': terminal_id,
+                    'error': f"Терминал с ID {terminal_id} не найден"
+                })
+
+        # Если обнаружены конфликты, возвращаем их без сохранения
+        if conflicts:
+            return JsonResponse({
+                'status': 'conflict',
+                'message': 'Обнаружены конфликты с существующими номерами',
+                'errors': conflicts
+            })
+
+        # Сохраняем номера для каждого терминала, если нет конфликтов
         successful_updates = 0
         errors = []
 
@@ -576,16 +627,10 @@ def save_terminal_numbers(request):
                 # Устанавливаем новый номер
                 terminal.terminal_number = terminal_data['terminal_number']
 
-                # Проверяем на уникальность номера в пределах одного типа терминала
-                try:
-                    terminal.full_clean()   # Вызываем валидацию модели
-                    terminal.save()
-                    successful_updates += 1
-                except ValidationError as e:
-                    errors.append({
-                        'id': terminal_data['id'],
-                        'error': str(e)
-                    })
+                # Сохраняем с выключенной валидацией,
+                # так как мы уже выполнили проверку на конфликты
+                terminal.save(validate=False)
+                successful_updates += 1
             except Exception as e:
                 errors.append({
                     'id': terminal_data['id'],
@@ -604,7 +649,12 @@ def save_terminal_numbers(request):
 
         return JsonResponse(response_data)
 
+    except json.JSONDecodeError:
+        return JsonResponse({'status': 'error', 'message': 'Некорректный формат JSON'}, status=400)
     except Exception as e:
+        import traceback
+        print(f"Ошибка при сохранении номеров терминалов: {str(e)}")
+        print(traceback.format_exc())
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
 
@@ -634,3 +684,96 @@ def get_terminals_without_numbers(request, order_number):
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 
+
+@require_GET
+def get_max_terminal_numbers(request, order_number):
+    try:
+        # Получаем все rza_code из указанного заказа
+        rza_codes_subquery = TerminalInOrder.objects.filter(
+            order_number__order_number=order_number,
+            terminal__isnull=False
+        ).values_list('terminal__rza_code', flat=True).distinct()
+
+        # Для всех TerminalInOrder находим максимальный terminal_number по каждому rza_code
+        max_numbers_queryset = TerminalInOrder.objects.filter(
+            terminal__rza_code__in=Subquery(rza_codes_subquery),
+            terminal_number__isnull=False
+        ).values('terminal__rza_code').annotate(max_number=Max('terminal_number'))
+
+        # Преобразуем в словарь {rza_code: max_number}
+        max_numbers = {
+            item['terminal__rza_code']: item['max_number']
+            for item in max_numbers_queryset
+        }
+
+        return JsonResponse({'data': max_numbers})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@require_POST
+def check_batch_terminal_numbers(request):
+    """
+    Проверяет уникальность номеров терминалов в одном запросе.
+    """
+    try:
+        # Парсим JSON-данные запроса
+        terminals_data = json.loads(request.body.decode('utf-8'))
+
+        # Словарь для хранения конфликтующих номеров
+        conflicting_numbers = []
+
+        # Проверяем каждый терминал
+        for item in terminals_data:
+            terminal_id = item.get('id')
+            terminal_number = item.get('terminal_number')
+
+            # Пропускаем записи без номера
+            if terminal_number is None:
+                continue
+
+            # Получаем терминал по ID
+            try:
+                terminal = TerminalInOrder.objects.get(id=terminal_id)
+
+                # Ищем терминалы с таким же номером для того же устройства
+                if terminal.terminal:
+                    existing = TerminalInOrder.objects.filter(
+                        terminal=terminal.terminal,
+                        terminal_number=terminal_number
+                    ).exclude(id=terminal_id).first()
+
+                    if existing:
+                        conflicting_numbers.append({
+                            'device_id': terminal.terminal.id,
+                            'terminal_number': terminal_number,
+                            'rza_code': terminal.terminal.rza_code if terminal.terminal else None,
+                            'existing_id': existing.id,
+                            'message': f"Номер {terminal_number} уже существует"
+                        })
+            except TerminalInOrder.DoesNotExist:
+                # Если терминал не найден, добавляем сообщение об ошибке
+                conflicting_numbers.append({
+                    'id': terminal_id,
+                    'message': f"Терминал с ID {terminal_id} не найден"
+                })
+
+        # Возвращаем результат
+        if conflicting_numbers:
+            return JsonResponse({
+                'status': 'conflict',
+                'conflicts': conflicting_numbers
+            })
+        else:
+            return JsonResponse({
+                'status': 'ok'
+            })
+
+    except Exception as e:
+        import traceback
+        print(f"Ошибка при проверке номеров терминалов: {str(e)}")
+        print(traceback.format_exc())
+        return JsonResponse({
+            'status': 'error',
+            'message': str(e)
+        }, status=500)

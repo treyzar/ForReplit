@@ -242,72 +242,235 @@
     color: #f5a742 !important;
 }
 
-.terminal-card {
-    transition: all 0.3s ease;
-    border-left: 4px solid transparent;
+/* Улучшенные стили для групп терминалов и заголовков */
+
+/* Контейнер группы терминалов */
+.rza-code-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-right: 15px;
 }
-.terminal-card:hover {
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+
+.rza-group-container:last-child {
+    border-bottom: none;
 }
-.terminal-card .form-control-plaintext {
-    transition: background-color 0.3s ease;
-}
-.terminal-card .form-control-plaintext:focus {
-    background-color: #f8f9fa;
-    outline: none;
-    box-shadow: none;
-}
-.terminal-card .badge-rza {
-    font-size: 0.75rem;
-    background-color: #e9ecef;
-    color: #495057;
-}
-.terminal-card .form-control-number {
-    max-width: 120px;
-    text-align: center;
-}
-.animation-fade-in {
-    animation: fadeIn 0.5s ease-in-out;
-}
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
+
+/* Заголовок группы RZA с улучшенной структурой */
 .rza-group-header {
-    background-color: #f8f9fa;
-    border-left: 4px solid #6c757d;
-    padding: 10px 15px;
-    margin-bottom: 10px;
-    border-radius: 4px;
-    font-weight: 500;
+    padding: 12px 15px;
+    margin-bottom: 15px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
 }
+
+/* Левая часть заголовка с информацией о группе */
+.rza-group-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    flex-grow: 1; /* Занимает доступное пространство */
+}
+
+/* Бейдж с кодом RZA */
 .rza-code-badge {
     font-size: 1rem;
     padding: 0.35em 0.65em;
     border-radius: 0.25rem;
     font-weight: 600;
     display: inline-block;
-    margin-right: 10px;
+    margin-bottom: 4px; /* Отступ между кодом и количеством */
     background-color: #e9ecef;
     color: #212529;
     border: 1px solid #ced4da;
 }
-.rza-group-container {
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px dashed #dee2e6;
+
+/* Контейнер для названия терминала */
+.rza-type-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center; /* Центрирование по вертикали */
+    flex-grow: 1; /* Занимает доступное пространство */
 }
-.rza-group-container:last-child {
-    border-bottom: none;
+
+/* Название типа терминала */
+.rza-type-name {
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center; /* Центрирование текста */
+    margin-right: 15px;
 }
-.badge-rza {
+
+/* Количество терминалов */
+.group-count {
     font-size: 0.75rem;
-    padding: 0.35em 0.65em;
-    border-radius: 0.25rem;
+    color: #6c757d;
+    text-align: center;
 }
-.rza-200 { border-left-color: #007bff; }
-.rza-230 { border-left-color: #28a745; }
-.rza-800 { border-left-color: #fd7e14; }
+
+/* Правая часть заголовка с элементами управления */
+.rza-group-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Группа с полем ввода стартового номера */
+.start-number-group {
+    min-width: 200px;
+    max-width: 300px;
+    height: calc(1.5em + 0.75rem + 2px);
+}
+
+/* Компактная кнопка применения нумерации */
+.apply-button {
+    width: 40px;
+    height: calc(1.5em + 0.75rem + 2px);
+    border-radius: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+    transition: all 0.2s ease;
+    border-color: #dee2e6;
+}
+
+.apply-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.apply-button:active {
+    transform: translateY(0);
+}
+
+/* Цветовые стили для групп */
+.rza-200 { border-left: 4px solid #007bff; background-color: #f8f9fa; }
+.rza-230 { border-left: 4px solid #28a745; background-color: #f8f9fa; }
+.rza-800 { border-left: 4px solid #fd7e14; background-color: #f8f9fa; }
+
+/* Стили для бейджей */
 .badge-rza-200 { background-color: #cfe2ff; color: #0d6efd; }
 .badge-rza-230 { background-color: #d1e7dd; color: #198754; }
 .badge-rza-800 { background-color: #ffe5d0; color: #fd7e14; }
+
+/* Карточки терминалов */
+.terminal-card {
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+    margin-bottom: 10px;
+}
+
+.terminal-card:hover {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    background-color: #f8f9fa;
+}
+
+/* Стили для анимации появления */
+.animation-fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Поле номера терминала */
+.form-control-number {
+    max-width: 120px;
+    text-align: center;
+}
+
+/* Кнопка очистки номера */
+.clear-number {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 6px;
+    padding: 0;
+    transition: all 0.2s ease;
+}
+
+.clear-number:hover {
+    background-color: #dc3545;
+    color: white;
+    border-color: #dc3545;
+}
+
+.terminal-info {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* Отступ между элементами */
+}
+
+.badge-card {
+    flex-shrink: 0; /* Бейдж не должен сжиматься */
+}
+
+.terminal-description {
+    flex-grow: 1; /* Текст займёт всё доступное пространство */
+    word-wrap: break-word; /* Перенос длинных слов */
+    overflow: hidden; /* Обрезать текст, если он слишком длинный */
+}
+
+/* Стили для информации о максимальном номере */
+.max-number-info {
+    margin-top: 4px;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+/* Плавный переход для подсветки */
+.terminal-number {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Стили для кнопки автонумерации */
+/*#autoNumbering {*/
+/*    background-color: #c5c9cc; !* Легкий голубой фон *!*/
+/*    border-color: #6c95ce;*/
+/*    color: #1e3c72;*/
+/*}*/
+
+/*#autoNumbering:hover {*/
+/*    background-color: #d0e5ff;*/
+/*    border-color: #5383c1;*/
+/*}*/
+
+/* Стиль для подсветки конфликтов с сервером */
+.terminal-number.is-server-conflict {
+    border-color: #dc3545;
+    background-color: #fff8f8;
+}
+
+.server-conflict-warning {
+    font-size: 0.8rem;
+    color: #dc3545;
+}
+
+/* Стили для подсветки ошибок сохранения */
+.terminal-number.is-server-error {
+    border-color: #ffc107;
+    background-color: #fffbf0;
+}
+
+.server-save-error {
+    font-size: 0.8rem;
+    color: #856404;
+}
+
+.terminal-number, .server-conflict-warning, .duplicate-warning, .server-save-error {
+    transition: all 0.3s ease;
+}
+
+.terminal-number.is-server-conflict,
+.terminal-number.is-invalid,
+.terminal-number.is-server-error {
+    transition: all 0.3s ease;
+}

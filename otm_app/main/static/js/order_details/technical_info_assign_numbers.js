@@ -48,11 +48,6 @@ TerminalSystem.AssignNumbers = {
             self.applyGroupNumbering(rzaCode);
         });
 
-        // Обработчик для кнопки сортировки по коду RZA
-        $(document).on('click', '#sortByRzaCode', function() {
-            self.sortByRzaCode();
-        });
-
         // Обработчик для кнопки очистки всех номеров
         $(document).on('click', '#clearAllNumbers', function() {
             self.clearAllNumbers();
@@ -63,16 +58,24 @@ TerminalSystem.AssignNumbers = {
             const $input = $(this).closest('.terminal-card').find('.terminal-number');
             $input.val('');
             self.updateFullNumbers();
+            self.updateSaveButtonState();
         });
 
         // Обработчики изменения номеров терминалов
         $(document).on('input', '.terminal-number', function() {
+            const $input = $(this);
+            const $card = $input.closest('.terminal-card');
+
             // Проверка на пустую строку или отрицательное значение
-            if ($(this).val() === '' || parseInt($(this).val()) < 1) {
-                $(this).val('');
+            if ($input.val() === '' || parseInt($input.val()) < 1) {
+                $input.val('');
             }
 
+            // Очищаем сообщения об ошибках при изменении значения
+            self.clearErrorMessages($card);
+
             self.updateFullNumbers();
+            self.updateSaveButtonState();
         });
 
         // Обработчики изменения номеров для автоматической сортировки
@@ -80,6 +83,167 @@ TerminalSystem.AssignNumbers = {
             const $card = $(this).closest('.terminal-card');
             const rzaCode = $card.data('rza-code');
             self.reorganizeByNumbers(rzaCode);
+        });
+
+        // Обработчик для автонумерации
+        $(document).on('click', '#autoNumbering', function() {
+            self.applyAutoNumbering();
+        });
+    },
+
+    // Получение максимальных номеров для всех серий терминалов
+    getMaxTerminalNumbers: function() {
+        const self = this;
+
+        // Получаем номер заказа из URL
+        const currentUrl = TerminalSystem.data.orderUrl;
+        const orderNumber = currentUrl.split('/')[currentUrl.split('/').indexOf('order') + 1];
+
+        // Формируем URL для запроса
+        const apiUrl = `/devices/get_max_terminal_numbers/${orderNumber}/`;
+
+        // Показываем индикатор загрузки для кнопки
+        $('#autoNumbering').prop('disabled', true).html(
+            '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Загрузка...'
+        );
+
+        // Выполняем запрос
+        return fetch(apiUrl, {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': TerminalSystem.data.csrfToken,
+                'Content-Type': 'application/json'
+            }
+        }).then(response => {
+            if (!response.ok) {
+                throw new Error('Ошибка получения максимальных номеров: ' + response.status);
+            }
+            return response.json();
+        }).then(data => {
+            // Восстанавливаем кнопку
+            $('#autoNumbering').prop('disabled', false).html(
+                '<i class="fas fa-magic me-1"></i>Автонумерация'
+            );
+
+            // Возвращаем данные о масимальных номерах
+            return data.data || {};
+        }).catch(error => {
+            console.error('Ошибка при получении максимальных номеров:', error);
+
+            // Восстанавливаем кнопку
+            $('#autoNumbering').prop('disabled', false).html(
+                '<i class="fas fa-magic me-1"></i>Автонумерация'
+            );
+
+            // Показывам уведомление об ошибке
+            TerminalSystem.utils.showToast('Ошибка при получении максимальных номеров', false);
+
+            // Возвращаем пустой объект в случае ошибки
+            return {};
+        })
+    },
+
+    // Применение автоматической нумерации на основе максимальных существующих номеров
+    applyAutoNumbering: function() {
+        const self = this;
+
+        // Получаем максимальные номера для всех серий
+        this.getMaxTerminalNumbers().then(maxNumbers => {
+            // Группируем терминалы по rzaCode
+            const terminalsByRzaCode = {};
+            // Собираем все уже использованные номера для каждой серии
+            const usedNumbersByRzaCode = {};
+
+            // Сначала соберем информацию о всех имеющихся номерах
+            $('.terminal-card').each(function() {
+                const $card = $(this);
+                const rzaCode = $card.data('rza-code');
+                const $input = $card.find('.terminal-number');
+                const value = $input.val();
+
+                if (!terminalsByRzaCode[rzaCode]) {
+                    terminalsByRzaCode[rzaCode] = [];
+                    usedNumbersByRzaCode[rzaCode] = new Set();
+                }
+
+                terminalsByRzaCode[rzaCode].push($card);
+
+                // Если у карточки уже есть номер, добавляем его в список использованных
+                if (value && value.trim() !== '') {
+                    usedNumbersByRzaCode[rzaCode].add(parseInt(value));
+                }
+            });
+
+            // Добавляем информацию о максимальных номерах в заголовки групп
+            for (const rzaCode in terminalsByRzaCode) {
+                const maxNumber = maxNumbers[rzaCode] || 0;
+
+                // Форматируем полный номер (серия + номер с ведущими нулями)
+                const formattedMaxNumber = String(maxNumber).padStart(4, '0');
+                const fullFormattedNumber = `${rzaCode}${formattedMaxNumber}`;
+
+                // Обновляем значение в поле стартового номера
+                $(`#startNumber${rzaCode}`).val(maxNumber + 1);
+
+                // Добавляем информацию о максимальном номере
+                if (!$(`.rza-group-container[data-rza-code="${rzaCode}"] .max-number-info`).length) {
+                    const $groupHeader = $(`.rza-group-container[data-rza-code="${rzaCode}"] .rza-group-header`);
+                    $groupHeader.find('.rza-type-info').append(
+                        `<div class="max-number-info text-muted small">Макс. заводской номер: <span class="fw-bold">${fullFormattedNumber}</span></div>`
+                    );
+                } else {
+                    $(`.rza-group-container[data-rza-code="${rzaCode}"] .max-number-info .fw-bold`).text(fullFormattedNumber);
+                }
+            }
+
+            // Нумеруем терминалы для каждой серии с проверкой на уникальность
+            for (const rzaCode in terminalsByRzaCode) {
+                const $cards = terminalsByRzaCode[rzaCode];
+                const maxNumber = maxNumbers[rzaCode] || 0;
+                let nextNumber = maxNumber + 1;
+
+                // Сортируем карточки по их изначальному порядку
+                $cards.sort(function(a, b) {
+                    return $(a).data('original-index') - $(b).data('original-index');
+                });
+
+                // Нумеруем терминалы с проверкой на уникальность
+                $cards.forEach($card => {
+                    const $input = $card.find('.terminal-number');
+
+                    // Присваиваем номер только если поле пустое
+                    if (!$input.val()) {
+                        // Находим следующий уникальный номер, который не используется
+                        while (usedNumbersByRzaCode[rzaCode].has(nextNumber)) {
+                            nextNumber++;
+                        }
+
+                        $input.val(nextNumber);
+                        usedNumbersByRzaCode[rzaCode].add(nextNumber);
+
+                        // Подсвечиваем обновленное поле
+                        $input.addClass('bg-success text-white');
+                        setTimeout(() => {
+                            $input.removeClass('bg-success text-white');
+                        }, 1500);
+
+                        nextNumber++;
+                    }
+                });
+            }
+
+            // Обновляем отображение полных номеров
+            this.updateFullNumbers();
+            // Проверка дубликатов
+            this.updateSaveButtonState();
+
+            // Сортируем терминалы в каждой группе по номерам
+            for (const rzaCode in terminalsByRzaCode) {
+                this.reorganizeByNumbers(rzaCode);
+            }
+
+            // Показываем уведомление об успешной операции
+            TerminalSystem.utils.showToast('Автоматическая нумерация применена', true);
         });
     },
 
@@ -97,7 +261,7 @@ TerminalSystem.AssignNumbers = {
                 <div class="modal-content">
                     <div class="modal-header bg-light">
                         <h5 class="modal-title" id="assignTerminalNumbersLabel">
-                            <i class="fas fa-hashtag me-2 text-orange"></i>Назначение номеров терминалов
+                            Назначение номеров терминалов
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                     </div>
@@ -110,11 +274,11 @@ TerminalSystem.AssignNumbers = {
                         
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
-                                <h6 class="mb-0">Терминалы (<span id="numberedCount">0</span>/<span id="totalCount">0</span>)</h6>
+                                <h6 class="mb-0">Назначено номеров: <span id="numberedCount">0</span> из <span id="totalCount">0</span></h6>
                             </div>
                             <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-secondary" id="sortByRzaCode">
-                                    <i class="fas fa-sort-alpha-down me-1"></i>Сортировать по коду RZA
+                                <button class="btn btn-sm btn-outline-secondary" id="autoNumbering" title="Нумеровать терминалы автоматически, начиная со следующего после максимального существующего для каждой серии">
+                                    <i class="fas fa-magic me-1"></i>Автонумерация
                                 </button>
                                 <button class="btn btn-sm btn-outline-secondary" id="clearAllNumbers">
                                     <i class="fas fa-trash-alt me-1"></i>Очистить все
@@ -209,7 +373,7 @@ TerminalSystem.AssignNumbers = {
         assignModal.show();
 
         // Формируем URL для запроса
-        const apiUrl = `/get_terminals_without_numbers/${orderNumber}/`;
+        const apiUrl = `/devices/get_terminals_without_numbers/${orderNumber}/`;
 
         // Получаем CSFR-токен для POST-запросов
         const csrfToken = TerminalSystem.data.csrfToken;
@@ -240,17 +404,17 @@ TerminalSystem.AssignNumbers = {
                 id: terminal.id,
                 rzaCode: this.extractRzaCode(terminal.terminal_code),
                 deviceDescription: terminal.terminal_name || '',
-                suggestedNumber: 1
+                suggestedNumber: null
             }));
 
             // Обновляем счетчик общего количества терминалов
-            $('totalCount').text(terminalsWithoutNumbers.length);
+            $('#totalCount').text(terminalsWithoutNumbers.length);
 
             // Подбираем предлагаемые номера для каждого типа терминала
             const terminalsByRzaCode = this.groupTerminalsByRzaCode(terminalsWithoutNumbers);
 
             // расчет предлагаемых номеров для каждой группы
-            this.calculateSuggestedNumbers(terminalsByRzaCode);
+            // this.calculateSuggestedNumbers(terminalsByRzaCode);
 
             // Формируем HTML для каждой группы
             let containersHTML = '';
@@ -264,52 +428,67 @@ TerminalSystem.AssignNumbers = {
                 // Заголовок группы
                 containersHTML += `
                 <div class="rza-group-container" data-rza-code="${rzaCode}">
-                    <div class="rza-group-header ${colorClass} d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="rza-code-badge">${rzaCode}</span>
-                            Терминалы - ${terminals[0].deviceDescription || 'Неизвестный тип'} (<span class="group-count">${terminals.length}</span>)
+                    <div class="rza-group-header ${colorClass}">
+                        <!-- Левая часть с информацией о группе -->
+                        <div class="rza-group-info">
+                            <div class="rza-code-container">
+                                <span class="rza-code-badge">${rzaCode}</span>
+                                <div class="group-count">${terminals.length} шт.</div>
+                            </div>
+                            <div class="rza-type-info">
+                                <div class="rza-type-name">${terminals[0].deviceDescription || 'Неизвестный тип'}</div>
+                            </div>
                         </div>
-                        <div class="d-flex align-items-center">
-                            <div class="input-group me-2" style="width: 200px;">
+                        
+                        <!-- Правая часть с элементами управления -->
+                        <div class="rza-group-controls">
+                            <div class="input-group start-number-group">
                                 <span class="input-group-text">Стартовый номер</span>
                                 <input type="number" class="form-control start-number" id="startNumber${rzaCode}" placeholder="1" min="1" value="1">
                             </div>
-                            <button class="btn btn-outline-primary apply-numbering" data-rza-code="${rzaCode}">
-                                <i class="fas fa-list-ol me-1"></i>Применить
+                            <button class="btn btn-light apply-button apply-numbering" data-rza-code="${rzaCode}" title="Применить нумерацию">
+                                <i class="fas fa-check"></i>
                             </button>
                         </div>
                     </div>
+                </div>
                 `;
 
                 // Карточки терминалов
                 terminals.forEach((terminal, index) => {
-                    containersHTML += `
-                    <div class="terminal-card card mb-2 animation-fade-in" data-terminal-id="${terminal.id}" data-rza-code="${rzaCode}" data-original-index="${index}">
-                        <div class="card-body p-3 d-flex align-items-center">
-                            <div class="flex-grow-1 row align-items-center">
-                                <div class="col-lg-6">
-                                    <span class="badge badge-rza ${this.getRzaBadgeClass(rzaCode)} me-2">${rzaCode}</span>
-                                    <span class="text-muted">${terminal.deviceDescription || 'Терминал'}</span>
+                containersHTML += `
+                <div class="terminal-card card mb-2 animation-fade-in" 
+                    data-terminal-id="${terminal.id}" 
+                    data-device-id="${terminal.device_id || ''}" 
+                    data-rza-code="${rzaCode}" 
+                    data-original-index="${index}">
+                    <div class="card-body p-3 d-flex align-items-center">
+                        <div class="flex-grow-1 row align-items-center">
+                            <div class="col-lg-6">
+                                <div class="terminal-info">
+                                    <span class="badge-card badge badge-rza ${this.getRzaBadgeClass(rzaCode)}">${rzaCode}</span>
+                                    <span class="terminal-description text-muted">${terminal.deviceDescription || 'Терминал'}</span>
                                 </div>
-                                <div class="col-lg-3 text-center">
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-light border-end-0">${rzaCode}</span>
-                                        <input type="number" class="form-control form-control-number border-start-0 terminal-number" min="1" placeholder="№" value="${terminal.suggestedNumber || ''}">
-                                    </div>
+                            </div>
+                            <div class="col-lg-3 text-center">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">${rzaCode}</span>
+                                    <input type="number" class="form-control form-control-number border-start-0 terminal-number" min="1" placeholder="№" value="">
                                 </div>
-                                <div class="col-lg-2 text-end">
-                                    <span class="text-secondary full-number"></span>
-                                </div>
-                                <div class="col-lg-1 text-end">
-                                    <button class="btn btn-sm btn-outline-danger clear-number" title="Очистить номер">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </div>
+                            </div>
+                            <div class="col-lg-2 text-end">
+                                <span class="text-secondary full-number"></span>
+                            </div>
+                            <div class="col-lg-1 text-end">
+                                <button class="btn btn-sm btn-outline-danger clear-number" title="Очистить номер">
+                                    <i class="fas fa-times"></i>
+                                </button>
                             </div>
                         </div>
                     </div>
-                    `;
-                })
+                </div>
+                `;
+            });
 
                 // Закрываем группу
                 containersHTML += `</div>`;
@@ -320,6 +499,9 @@ TerminalSystem.AssignNumbers = {
 
             // Обновляем отображение полных номеров
             this.updateFullNumbers();
+
+            // Проверяем дубликаты
+            this.updateSaveButtonState();
         }).catch(error => {
             console.error('Ошибка при получении терминалов без номеров:', error);
 
@@ -334,26 +516,6 @@ TerminalSystem.AssignNumbers = {
             // Показываем уведомление
             TerminalSystem.utils.showToast('Ошибка при получении данных о терминалах', false);
         });
-    },
-
-    // Метод для расчета предлагаемых номеров
-    calculateSuggestedNumbers: function(terminalsByRzaCode) {
-      // Для каждой группы терминалов
-      for (const rzaCode in terminalsByRzaCode) {
-          const terminals = terminalsByRzaCode[rzaCode];
-
-          // Получение существующих номеров для этого типа терминала
-          const existingNumbers = this.getExistingNumbers(rzaCode);
-
-          // Находим максимальный существующий номер
-          const maxExistingNumber = existingNumbers.size > 0 ? Math.max(...existingNumbers) : 0;
-
-          // начинаем с номера, следующего за максимальным существующим
-          let nextNumber = maxExistingNumber + 1;
-
-          // Присваиваем номера терминалам
-
-      }
     },
 
     // Группировка терминалов по RZA-коду
@@ -445,22 +607,45 @@ TerminalSystem.AssignNumbers = {
             }
         });
 
-        // Обновляем счетчик пронумерованных терминалов
+        // Обновляем счетчики
         $('#numberedCount').text(numberedCount);
     },
 
     // Применение нумерации для группы терминалов
     applyGroupNumbering: function(rzaCode) {
         const $startNumberInput = $(`#startNumber${rzaCode}`);
-        const startNumber = parseInt($startNumberInput.val(), 10) || 1;
+        let startNumber = parseInt($startNumberInput.val(), 10) || 1;
+
+        // Собираем все уже используемые номера для этой серии
+        const usedNumbers = new Set();
+        $(`.terminal-card[data-rza-code="${rzaCode}"]`).each(function() {
+            const $input = $(this).find('.terminal-number');
+            const value = $input.val();
+            if (value && value.trim() !== '') {
+                usedNumbers.add(parseInt(value));
+            }
+        });
 
         // Получаем все карточки этого типа
         const $typeCards = $(`.terminal-card[data-rza-code="${rzaCode}"]`);
 
-        // Нумеруем их
+        // Нумеруем их с проверкой на уникальность
         $typeCards.each(function(index) {
             const $numberInput = $(this).find('.terminal-number');
-            $numberInput.val(startNumber + index);
+
+            // Если уже есть номер, пропускаем
+            if ($numberInput.val() && $numberInput.val().trim() !== '') {
+                return;
+            }
+
+            // Находим следующий свободный номер
+            while (usedNumbers.has(startNumber)) {
+                startNumber++;
+            }
+
+            $numberInput.val(startNumber);
+            usedNumbers.add(startNumber);
+            startNumber++;
 
             // Подсветка обновленного поля
             $numberInput.addClass('bg-light');
@@ -471,40 +656,7 @@ TerminalSystem.AssignNumbers = {
 
         this.updateFullNumbers();
         this.reorganizeByNumbers(rzaCode);
-    },
-
-    // Сортировка терминалов по коду RZA
-    sortByRzaCode: function() {
-        // Сортируем группы
-        const $containers = $('.rza-group-container').toArray();
-        $containers.sort((a, b) => {
-            return parseInt($(a).data('rza-code')) - parseInt($(b).data('rza-code'));
-        });
-
-        // Удаляем и добавляем группы обратно в отсортированном порядке
-        const $terminalsContainer = $('#terminalsContainer');
-        $containers.forEach(container => {
-            $terminalsContainer.append(container);
-        });
-
-        // Внутри каждой группы сортируем карточки
-        $containers.forEach(container => {
-            const $container = $(container);
-            const rzaCode = $container.data('rza-code');
-            const $cardsArray = $container.find('.terminal-card').toArray();
-
-            // Сортировка по ID внутри группы
-            $cardsArray.sort((a, b) => {
-                return parseInt($(a).data('terminal-id')) - parseInt($(b).data('terminal-id'));
-            });
-
-            // Удаляем карточки из группы и добавляем в отсортированном порядке
-            $cardsArray.forEach(card => {
-                $container.append($(card).detach().removeClass('animation-fade-in').addClass('animation-fade-in'));
-            });
-        });
-
-        this.updateFullNumbers();
+        this.updateSaveButtonState();
     },
 
     // Реорганизация порядка карточек при изменении номеров
@@ -552,9 +704,10 @@ TerminalSystem.AssignNumbers = {
     clearAllNumbers: function() {
         $('.terminal-number').val('');
         this.updateFullNumbers();
+        this.updateSaveButtonState();
     },
 
-    // Проверка на дублирующиеся номера
+    // Проверка на дублирующиеся номера (при автонумерации)
     checkForDuplicateNumbers: function() {
         const numbers = {};
         let hasDuplicates = false;
@@ -582,12 +735,142 @@ TerminalSystem.AssignNumbers = {
         return !hasDuplicates;
     },
 
+    // Функция для проверки дублирующих номеров терминалов (при сохранении)
+    checkDuplicateNumbersToSave: function() {
+        // Структура для хранения информации о номерах по группам
+        const numberMap = {};
+        // Список дубликатов
+        const duplicates = [];
+
+        // Проходим по всем карточкам терминалов
+        $('.terminal-card').each(function() {
+            const $card = $(this);
+            const terminalId = $card.data('terminal-id');
+            const rzaCode = $card.data('rza-code');
+            const $input = $card.find('.terminal-number');
+            const value = $input.val();
+
+            // Пропускаем пустые значения
+            if (!value || value.trim() === '') {
+                return;
+            }
+
+            // Создаем ключ вида "rzaCode-номер"
+            const key = `${rzaCode}-${value}`;
+
+            // Если такой номер уже существует в этой группе
+            if (numberMap[key]) {
+                duplicates.push({
+                    key: key,
+                    rzaCode: rzaCode,
+                    number: value,
+                    elements: [numberMap[key].element, $input]
+                });
+            } else {
+                // Сохраняем информацию о номере
+                numberMap[key] = {
+                    terminalId: terminalId,
+                    element: $input
+                };
+            }
+        });
+
+        return {
+            hasDuplicates: duplicates.length > 0,
+            duplicates: duplicates,
+            numberMap: numberMap
+        };
+    },
+
+    // Функция для визуализации дублирующихся номеров
+    visualizeDuplicateNumbers: function() {
+        // Сначала очищаем предыдущую визуализацию
+        $('.terminal-number').removeClass('is-invalid');
+        $('.duplicate-warning').remove();
+
+        // Проверяем наличие дубликатов
+        const result = this.checkDuplicateNumbersToSave();
+
+        if (result.hasDuplicates) {
+            // Для каждого найденного дубликата
+            result.duplicates.forEach(duplicateInfo => {
+                const rzaCode = duplicateInfo.rzaCode;
+                const number = duplicateInfo.number;
+
+                // Подсвечиваем поля с дублирующимися номерами
+                duplicateInfo.elements.forEach($element => {
+                    $element.addClass('is-invalid');
+
+                    // Добавляем предупреждение под полем ввода
+                    const $card = $element.closest('.terminal-card');
+                    if (!$card.find('.duplicate-warning').length) {
+                        $card.find('.input-group').after(
+                            `<div class="text-danger small mt-1 duplicate-warning">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                Номер ${number} уже используется
+                            </div>`
+                        );
+                    }
+                });
+            });
+
+            // Показываем общее предупреждение
+            if (!$('#duplicatesWarning').length) {
+                $('#terminalsContainer').prepend(
+                    `<div id="duplicatesWarning" class="alert alert-danger mb-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Внимание!</strong> Обнаружены дублирующиеся номера терминалов. 
+                        Пожалуйста, исправьте их перед сохранением.
+                    </div>`
+                );
+            }
+        } else {
+            // Если дубликатов нет, удаляем предупреждение
+            $('#duplicatesWarning').remove();
+        }
+
+        return result.hasDuplicates;
+    },
+
+    // Функция для обновления состояния кнопки сохранения
+    updateSaveButtonState: function() {
+        // Проверяем на дубликаты
+        const duplicatesExist = this.visualizeDuplicateNumbers();
+
+        // Проверяем наличие серверных конфликтов
+        const serverConflictsExist = $('.terminal-number.is-server-conflict').length > 0;
+
+        // Блокируем кнопку, если есть дубликаты или серверные конфликты
+        const hasErrors = duplicatesExist || serverConflictsExist;
+        $('#saveTerminalNumbers').prop('disabled', hasErrors);
+
+        // Обновляем текст кнопки
+        if (duplicatesExist) {
+            $('#saveTerminalNumbers').html(
+                '<i class="fas fa-ban me-2"></i>Исправьте дублирующиеся номера'
+            );
+        } else if (serverConflictsExist) {
+            $('#saveTerminalNumbers').html(
+                '<i class="fas fa-exclamation-triangle me-2"></i>Исправьте конфликты'
+            );
+        } else {
+            $('#saveTerminalNumbers').html(
+                '<i class="fas fa-save me-2"></i>Сохранить'
+            );
+        }
+
+        // Удаляем глобальные предупреждения, если нет ошибок
+        if (!hasErrors) {
+            $('#serverConflictsWarning, #duplicatesWarning, #serverSaveErrorsWarning').remove();
+        }
+    },
+
     // Сохранение присвоенных номеров
     saveAssignedNumbers: function() {
         const self = this;
 
-        // Проверка на дублирующиеся номера
-        if (!this.checkForDuplicateNumbers()) {
+        // Проверка на локальные дублирующиеся номера
+        if (this.visualizeDuplicateNumbers()) {
             TerminalSystem.utils.showToast('Обнаружены дублирующиеся номера терминалов. Пожалуйста, исправьте их перед сохранением.', false);
             return;
         }
@@ -597,13 +880,17 @@ TerminalSystem.AssignNumbers = {
 
         $('.terminal-card').each(function() {
             const terminalId = $(this).data('terminal-id');
+            const deviceId = $(this).data('device-id');
             const rzaCode = $(this).data('rza-code');
             const $numberInput = $(this).find('.terminal-number');
+            const numberValue = $numberInput.val();
 
-            if ($numberInput.val()) {
+            if (numberValue && numberValue.trim() !== '') {
                 terminalData.push({
                     id: terminalId,
-                    terminal_number: parseInt($numberInput.val())
+                    device_id: deviceId,
+                    rza_code: rzaCode,
+                    terminal_number: parseInt(numberValue)
                 });
             }
         });
@@ -616,37 +903,267 @@ TerminalSystem.AssignNumbers = {
 
         // Отображаем индикатор загрузки
         $('#saveTerminalNumbers').prop('disabled', true).html(
+            '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Проверка...'
+        );
+
+        // Выполняем проверку номеров на конфликты
+        this.checkTerminalNumbersForConflicts(terminalData);
+    },
+
+    // Проверка номеров на конфликты с существующими в БД
+    checkTerminalNumbersForConflicts: function(terminalData) {
+        const self = this;
+
+        // Отображаем индикатор загрузки
+        $('#saveTerminalNumbers').prop('disabled', true).html(
+            '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Проверка...'
+        );
+
+        // Выполняем запрос к API для проверки конфликтов
+        fetch('/devices/check_batch_terminal_numbers/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': TerminalSystem.data.csrfToken
+            },
+            body: JSON.stringify(terminalData)
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Ошибка HTTP: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.status === 'conflict') {
+                // Обнаружены конфликты
+                this.visualizeServerConflicts(data.conflicts);
+
+                // Обновляем кнопку (уже сделано в updateSaveButtonState)
+                this.updateSaveButtonState();
+
+                // Показываем предупреждение
+                TerminalSystem.utils.showToast('Обнаружены конфликты с существующими номерами в базе данных', false);
+            } else if (data.status === 'ok') {
+                // Конфликтов нет, можно сохранять
+                this.performSave(terminalData);
+            } else {
+                // Какая-то другая ошибка
+                TerminalSystem.utils.showToast(data.message || 'Неизвестная ошибка при проверке номеров', false);
+
+                // Восстанавливаем кнопку
+                $('#saveTerminalNumbers').prop('disabled', false).html(
+                    '<i class="fas fa-save me-2"></i>Сохранить'
+                );
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка при проверке номеров:', error);
+
+            // Восстанавливаем кнопку
+            $('#saveTerminalNumbers').prop('disabled', false).html(
+                '<i class="fas fa-save me-2"></i>Сохранить'
+            );
+
+            // Показываем уведомление об ошибке
+            TerminalSystem.utils.showToast('Ошибка при проверке номеров терминалов: ' + error.message, false);
+        });
+    },
+
+    // Выполнение фактического сохранения
+    performSave: function(terminalData) {
+        const self = this;
+
+        // Отображаем индикатор загрузки
+        $('#saveTerminalNumbers').prop('disabled', true).html(
             '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Сохранение...'
         );
 
+        // Преобразуем данные для сохранения
+        const saveData = terminalData.map(item => ({
+            id: item.id,
+            terminal_number: item.terminal_number
+        }));
+
         // Отправляем данные на сервер
         $.ajax({
-            url: '/save-terminal-numbers/',
+            url: '/devices/save_terminal_numbers/',
             type: 'POST',
             data: {
-                terminals: JSON.stringify(terminalData),
+                terminals: JSON.stringify(saveData),
                 csrfmiddlewaretoken: TerminalSystem.data.csrfToken
             },
             success: function(response) {
-                // Закрываем модальное окно
-                bootstrap.Modal.getInstance(document.getElementById('assignTerminalNumbersModal')).hide();
+                if (response.status === 'success') {
+                    // Закрываем модальное окно
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('assignTerminalNumbersModal'));
+                    if (modal) modal.hide();
 
-                // Обновляем таблицу
-                TerminalSystem.DataTables.reloadTable();
+                    // Обновляем таблицу
+                    TerminalSystem.DataTables.reloadTable();
 
-                // Показываем уведомление об успехе
-                TerminalSystem.utils.showToast('Номера терминалов успешно сохранены', true);
+                    // Показываем уведомление об успехе
+                    TerminalSystem.utils.showToast('Номера терминалов успешно сохранены', true);
+                } else if (response.status === 'conflict') {
+                    // Обнаружены конфликты с существующими номерами
+                    if (response.errors && response.errors.length > 0) {
+                        self.visualizeServerSaveErrors(response.errors);
+                    }
+
+                    // Показываем уведомление
+                    TerminalSystem.utils.showToast('Обнаружены конфликты с существующими номерами в базе данных', false);
+
+                    // Обновляем кнопку сохранения
+                    $('#saveTerminalNumbers').prop('disabled', false).html(
+                        '<i class="fas fa-exclamation-triangle me-2"></i>Исправьте конфликты'
+                    );
+                } else if (response.status === 'partial') {
+                    // Частичное сохранение - показываем предупреждение
+                    TerminalSystem.utils.showToast(`${response.message}, но некоторые номера не удалось сохранить`, false);
+
+                    // Показываем ошибки, если они есть
+                    if (response.errors && response.errors.length > 0) {
+                        self.visualizeServerSaveErrors(response.errors);
+                    }
+
+                    // Обновляем кнопку сохранения
+                    $('#saveTerminalNumbers').prop('disabled', false).html(
+                        '<i class="fas fa-save me-2"></i>Сохранить'
+                    );
+                } else {
+                    // Другой статус
+                    TerminalSystem.utils.showToast(response.message || 'Неизвестная ошибка при сохранении', false);
+
+                    // Восстанавливаем кнопку
+                    $('#saveTerminalNumbers').prop('disabled', false).html(
+                        '<i class="fas fa-save me-2"></i>Сохранить'
+                    );
+                }
             },
             error: function(xhr) {
-                TerminalSystem.utils.showToast('Ошибка при сохранении номеров терминалов', false);
+                // Анализируем ошибку
+                let errorMessage = 'Ошибка при сохранении номеров терминалов';
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.message) {
+                        errorMessage = response.message;
+                    }
+                } catch (e) {
+                    console.error('Ошибка при парсинге ответа сервера:', e);
+                }
+
+                TerminalSystem.utils.showToast(errorMessage, false);
                 console.error('Ошибка при сохранении номеров терминалов:', xhr);
-            },
-            complete: function() {
+
                 // Восстанавливаем кнопку
                 $('#saveTerminalNumbers').prop('disabled', false).html(
                     '<i class="fas fa-save me-2"></i>Сохранить'
                 );
             }
         });
-    }
+    },
+
+    // Визуализация конфликтов с сервера
+    visualizeServerConflicts: function(conflicts) {
+        // Сначала очищаем предыдущую визуализацию серверных конфликтов
+        $('.server-conflict-warning').remove();
+        $('.terminal-number').removeClass('is-server-conflict');
+
+        // Удаляем общее предупреждение, если оно есть
+        $('#serverConflictsWarning').remove();
+
+        // Если нет конфликтов, просто выходим
+        if (!conflicts || conflicts.length === 0) {
+            return;
+        }
+
+        // Добавляем общее предупреждение
+        $('#terminalsContainer').prepend(
+            `<div id="serverConflictsWarning" class="alert alert-danger mb-3">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Внимание!</strong> Обнаружены конфликты с существующими номерами в базе данных. 
+                Пожалуйста, исправьте эти номера перед сохранением.
+            </div>`
+        );
+
+        // Для каждого конфликта находим соответствующую карточку и подсвечиваем
+        conflicts.forEach(conflict => {
+            const rzaCode = conflict.rza_code;
+            const number = conflict.terminal_number;
+            const message = conflict.message || `Номер ${number} уже используется`;
+
+            // Поиск карточки по терминалу
+            if (conflict.id) {
+                // Если есть ID терминала, ищем по нему
+                const $card = $(`.terminal-card[data-terminal-id="${conflict.id}"]`);
+                if ($card.length) {
+                    const $input = $card.find('.terminal-number');
+
+                    // Подсвечиваем поле и добавляем сообщение
+                    $input.addClass('is-server-conflict');
+
+                    if (!$card.find('.server-conflict-warning').length) {
+                        $card.find('.input-group').after(
+                            `<div class="text-danger small mt-1 server-conflict-warning">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                ${message}
+                            </div>`
+                        );
+                    }
+                }
+            } else if (rzaCode && number) {
+                // Если есть RZA код и номер, ищем карточки с этими данными
+                $(`.terminal-card[data-rza-code="${rzaCode}"]`).each(function() {
+                    const $card = $(this);
+                    const $input = $card.find('.terminal-number');
+
+                    // Если номер совпадает с конфликтующим
+                    if (parseInt($input.val()) === number) {
+                        // Подсвечиваем поле и добавляем сообщение
+                        $input.addClass('is-server-conflict');
+
+                        if (!$card.find('.server-conflict-warning').length) {
+                            $card.find('.input-group').after(
+                                `<div class="text-danger small mt-1 server-conflict-warning">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    ${message}
+                                </div>`
+                            );
+                        }
+                    }
+                });
+            }
+        });
+
+        // Обновляем состояние кнопки сохранения
+        this.updateSaveButtonState();
+    },
+
+    // Новая функция для очистки сообщений об ошибках
+    clearErrorMessages: function($card) {
+        // Удаляем классы ошибок с input
+        $card.find('.terminal-number')
+             .removeClass('is-invalid is-server-conflict is-server-error');
+
+        // Удаляем сообщения об ошибках
+        $card.find('.duplicate-warning, .server-conflict-warning, .server-save-error')
+             .remove();
+    },
+
+    // Функция для реакции на изменения в форме
+    handleFormChanges: function() {
+        const self = this;
+
+        // Очищаем глобальные предупреждения, если все поля валидны
+        const hasErrors = $('.terminal-number.is-invalid, .terminal-number.is-server-conflict, .terminal-number.is-server-error').length > 0;
+
+        if (!hasErrors) {
+            $('#serverConflictsWarning, #duplicatesWarning, #serverSaveErrorsWarning').fadeOut(300, function() {
+                $(this).remove();
+            });
+        }
+
+        // Обновляем состояние кнопки сохранения
+        self.updateSaveButtonState();
+    },
 };
