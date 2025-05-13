@@ -85,6 +85,13 @@ LOGGING = {
             'class': 'logging.StreamHandler',
             'formatter': 'simple',
         },
+        'import_file': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': os.path.join(BASE_DIR, 'django_info.log'),
+            'formatter': 'components_import',
+            'encoding': 'utf-8',
+        }
     },
     'loggers': {
         'django': {
