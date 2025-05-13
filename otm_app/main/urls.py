@@ -183,6 +183,8 @@ urlpatterns = [
     path('order/<int:order_number>/specification_data', views.specification_data, name='specification_data'),
     path('api/get_device_types/', views.get_device_types, name='get_device_types'),
     path('get_existing_specifications/', views.get_existing_specifications, name='get_existing_specifications'),
+    path('api/specifications/<int:spec_id>/groups/', views.api_spec_groups, name='api_spec_groups'),
+    path('api/<int:order_number>/get_tco_order_objects/', views.get_tco_order_objects, name='get_tco_order_objects'),
 
     path('get_tco_manager/', views.get_tco_manager, name='get_tco_manager'),
     path('get_tco_works/', views.get_tco_works, name='get_tco_works'),
@@ -202,6 +204,8 @@ urlpatterns = [
     path('api/get_mod_rza/', views.get_mod_rza, name='get_mod_rza'),
 
     path('api/get_parameter_to_spec/', views.get_parameter_to_spec, name='get_parameter_to_spec'),
+
+
 
 #    path('order/<str:order_id>', views.view_order, name='order'),
 #    # Path to Edit Order

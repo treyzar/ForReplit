@@ -199,7 +199,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const deleteBtn = document.createElement('a');
                 deleteBtn.type = 'button';
                 deleteBtn.id = 'delete-pq';
-                deleteBtn.className = 'btn btn-danger btn-sm';
+                deleteBtn.className = 'btn btn-sm btn-outline-danger';
                 deleteBtn.style.position = 'absolute';
                 deleteBtn.style.right = '10px';
                 deleteBtn.style.top = '50%';

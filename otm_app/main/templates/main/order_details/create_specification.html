@@ -57,7 +57,7 @@
 
 
     .compact-table {
-        font-size: 0.9em;
+        font-size: 0.8em;
     }
 
     .scrollable-content {
@@ -66,7 +66,7 @@
         overflow-y: auto; /* Enable vertical scroll */
         overflow-x: hidden; /* Hide horizontal scroll */
         position: relative; /* Needed for placeholder positioning */
-        padding: 0 0.5rem; /* Add some padding */
+        /* padding: 0 0.5rem;  Add some padding */
     }
 
 
@@ -100,6 +100,16 @@
     .sub-item-row {
         font-size: 0.95em; /* Slightly smaller font for sub-items */
         background-color: #fdfdfe; /* Slightly different background */
+    }
+
+    .main-item-row .project-price-input {
+        background-color: #e9ecef !important;
+        border-color: #ced4da !important;
+    }
+
+    .main-item-row .discount-input {
+        background-color: #e9ecef !important;
+        border-color: #ced4da !important;
     }
 
     .sub-item-row .device-quantity-input {
@@ -161,7 +171,7 @@
     .group-category td {
         background: #f1f3f5;
         font-style: italic;
-        padding-left: 1.5rem !important;
+        /* padding-left: 1.5rem !important; */
     }
 </style>
 
@@ -324,11 +334,38 @@
                         <thead>
                         <tr>
                             <th>Наименование</th>
-                            <th style="width: 100px;">Цена прайс, руб</th>
-                            <th style="width: 100px;">Проектная цена, руб</th>
-                            <th style="width: 80px;">Цена со скидкой, %</th>
-                            <th style="width: 80px;">Кол-во</th>
-                            <th style="width: 110px;">Сумма, руб</th>
+                            <th style="width: 100px; text-align: center">Цена прайс, руб</th>
+                            <th style="width: 100px; text-align: center">
+                                Проектная цена, руб
+                            </th>
+                            <th style="width: 100px; text-align: center">
+                                Цена со скидкой, руб
+                            </th>
+                            <th style="width: 80px; text-align: center">Кол-во</th>
+                            <th style="width: 110px; text-align: center">Сумма, руб</th>
+                            <th style="width: 40px; text-align: center"></th>
+                        </tr>
+                        <tr>
+                            <th></th>
+                            <th style="width: 100px;"></th>
+                            <th style="width: 100px; text-align: center">
+                                <button type="button" class="btn btn-link p-0 ms-1"
+                                        id="btnProjectRatio"
+                                        title="Управление проектными коэффициентами"
+                                        >
+                                    <i class="fas fa-sliders" style="color: #e8450e;"></i>
+                                </button>
+                            </th>
+                            <th style="width: 100px; text-align: center">
+                                <button type="button" class="btn btn-link p-0 ms-1"
+                                        id="btnDiscountRatio"
+                                        title="Управление скидочными коэффициентами"
+                                        >
+                                    <i class="fas fa-sliders" style="color: #e8450e;"></i>
+                                </button>
+                            </th>
+                            <th style="width: 80px;"></th>
+                            <th style="width: 110px;"></th>
                             <th style="width: 40px;"></th>
                         </tr>
                         </thead>
@@ -403,3 +440,88 @@
     </div>
 </div>
 
+<!-- Модальное окно проектных коэффициентов -->
+<div class="modal fade" id="projectRatioModal" tabindex="-1" aria-labelledby="projectRatioLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="projectRatioLabel">Установить проектный коэффициент</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3 row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="inputRatio" class="form-label">Коэффициент, %</label>
+                            <input type="number" class="form-control" id="inputProjectRatio" min="0" max="1000" step="0.01" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Объекты</label>
+                            <div id="ProjectRatioObjects" class="form-check-group">
+                                <!-- JS наполнит чекбоксами по data-object-id -->
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Категории устройств</label>
+                            <div id="ProjectRatioCategories" class="form-check-group">
+                                <!-- JS наполнит чекбоксами по data-category-id -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Уже применено:</label>
+                        <ul id="appliedProjectRatio" class="list-group">
+                            <!-- JS наполняет сюда <li>…</li> -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="saveProjectRatio" class="btn btn-primary">Применить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно скидочных коэффициентов -->
+<div class="modal fade" id="discountRatioModal" tabindex="-1" aria-labelledby="discountRatioLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="discountRatioLabel">Установить скидочный коэффициент</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3 row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="inputDiscountRatio" class="form-label">Коэффициент, %</label>
+                            <input type="number" class="form-control" id="inputDiscountRatio" min="0" max="1000" step="0.01" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Объекты</label>
+                            <div id="DiscountRatioObjects" class="form-check-group">
+                                <!-- JS наполнит чекбоксами по data-object-id -->
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Категории устройств</label>
+                            <div id="DiscountRatioCategories" class="form-check-group">
+                                <!-- JS наполнит чекбоксами по data-category-id -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Уже применено:</label>
+                        <ul id="appliedDiscountRatio" class="list-group">
+                            <!-- JS наполняет сюда <li>…</li> -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="saveDiscountRatio" class="btn btn-primary">Применить</button>
+            </div>
+        </div>
+    </div>
+</div>

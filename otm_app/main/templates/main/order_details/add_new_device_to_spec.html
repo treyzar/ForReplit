@@ -13,10 +13,19 @@
 
             <!-- Тело модального окна -->
             <div class="modal-body">
+                <!-- Шаг 0: Выбор объекта -->
+                <div class="mb-4">
+                    <label for="deviceObjectSelect" class="form-label fw-bold">Выберите объект</label>
+                    <select id="deviceObjectSelect" class="form-select" disabled>
+                        <option value="">Загрузка объектов...</option>
+                    </select>
+                </div>
+
+
                 <!-- Шаг 1: Выбор типа устройства -->
                 <div class="mb-4">
                     <label for="deviceTypeSelect" class="form-label fw-bold">Выберите тип устройства</label>
-                    <select id="deviceTypeSelect" class="form-select">
+                    <select id="deviceTypeSelect" class="form-select" disabled>
                         <option value="">-- Выберите тип устройства --</option>
                         {# Опции будут подгружаться через API #}
                     </select>
@@ -41,16 +50,16 @@
                                     {# Опции с поиском по mod_code #}
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <label for="terminalPrice" class="form-label">Сумма за единицу</label>
+                            <div class="col-md-6">
+                                <label for="terminalPrice" class="form-label">Прайсовая цена, руб</label>
                                 <input type="number" id="terminalPrice" class="form-control" step="0.01" value="0">
                             </div>
-                            <div class="col-md-4">
+                            <!--<div class="col-md-4">
                                 <label for="terminalDiscount" class="form-label">Скидка (%)</label>
                                 <input type="number" id="terminalDiscount" class="form-control" step="0.01" value="0"
                                        min="0" max="100">
-                            </div>
-                            <div class="col-md-4">
+                            </div> -->
+                            <div class="col-md-6">
                                 <label for="terminalQuantity" class="form-label">Количество</label>
                                 <input type="number" id="terminalQuantity" class="form-control" value="1" min="1">
                             </div>
@@ -65,16 +74,16 @@
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
-                            <div class="col-md-4">
-                                <label for="cabinetPrice" class="form-label">Сумма за единицу</label>
+                            <div class="col-md-6">
+                                <label for="cabinetPrice" class="form-label">Прайсовая цена, руб</label>
                                 <input type="number" id="cabinetPrice" class="form-control" step="0.01" value="0">
                             </div>
-                            <div class="col-md-4">
+                            <!-- <div class="col-md-4">
                                 <label for="cabinetDiscount" class="form-label">Скидка (%)</label>
                                 <input type="number" id="cabinetDiscount" class="form-control" step="0.01" value="0"
                                        min="0" max="100">
-                            </div>
-                            <div class="col-md-4">
+                            </div> -->
+                            <div class="col-md-6">
                                 <label for="cabinetQuantity" class="form-label">Количество шкафов</label>
                                 <input type="number" id="cabinetQuantity" class="form-control" value="1" min="1">
                             </div>

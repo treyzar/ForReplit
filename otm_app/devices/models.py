@@ -762,7 +762,8 @@ class TemplateTerminal(models.Model):
         (IN, "да"),
         (NOT_IN, "нет")
     ]
-
+    device_category = models.ForeignKey(DeviceCategory, on_delete=models.SET_NULL, null=True, blank=True,
+                                        verbose_name="Категория устройства")
     template_terminal_cabinet = models.ForeignKey("TemplateCabinet", on_delete=models.SET_NULL, null=True, blank=True,
                                                    related_name='template_terminals', verbose_name="Шкаф")
     template_terminal_device = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True,
@@ -784,6 +785,10 @@ class TemplateTerminal(models.Model):
                                                        verbose_name="Прайсовая цена")
     template_terminal_cost_price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
                                                        verbose_name="Цена себестоимости")
+    project_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                       verbose_name='Проектный % (override)')
+    discount_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                        verbose_name='Скидочный % (override)')
 
     def __str__(self):
         return f"Терминал Бреслер-0107.{self.template_terminal_device.rza_code}.{self.template_terminal_mod.mod_code}"
@@ -797,6 +802,8 @@ class TemplateTerminal(models.Model):
 
 class TemplateCabinet(models.Model):
     """Модель для шаблонных шкафов"""
+    device_category = models.ForeignKey(DeviceCategory, on_delete=models.SET_NULL, null=True, blank=True,
+                                        verbose_name="Категория устройства")
     template_cabinet_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
                                      verbose_name='Вид устройства', related_name='template_cabinets')
     template_cabinet_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True,
@@ -817,6 +824,10 @@ class TemplateCabinet(models.Model):
     template_cabinet_cost_price = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True,
                                                        null=True,
                                                        verbose_name="Цена себестоимости")
+    project_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                       verbose_name='Проектный % (override)')
+    discount_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                                        verbose_name='Скидочный % (override)')
 
     def __str__(self):
         return self.get_full_name()
