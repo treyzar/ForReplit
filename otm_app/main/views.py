@@ -567,7 +567,7 @@ def get_related_orders(request, order_number=None):
             return JsonResponse(json_data, safe=False)
 
 
-@login_required
+@login_required(login_url='/users/login/')
 def orders(request, *args, **kwargs):
     return render(request, 'main/orders.html')
 
@@ -1178,6 +1178,7 @@ def main_page(request):
     return render(request, 'main/main_page.html')
 
 
+@login_required(login_url='/users/login/')
 def catalog(request):
     return render(request, 'main/catalog.html')
 
@@ -1713,11 +1714,12 @@ def edit_nku_device(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-
+@login_required(login_url='/users/login/')
 def directories(request):
     return render(request, 'main/directories/directories.html')
 
 
+@login_required(login_url='/users/login/')
 def directory_customers(request):
     countries = Country.objects.all().order_by('country')
     context = {
@@ -1855,6 +1857,7 @@ def add_customer_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required(login_url='/users/login/')
 def directory_affiliates(request):
     customers = Customer.objects.all().order_by('customer')
     context = {
@@ -1993,6 +1996,7 @@ def add_affiliate_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required(login_url='/users/login/')
 def directory_divisions(request):
     affiliates = Affiliate.objects.all().order_by('affiliate')
     context = {
@@ -2132,6 +2136,7 @@ def add_division_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required(login_url='/users/login/')
 def directory_objects(request):
     divisions = Division.objects.all().order_by('division')
     context = {
@@ -2272,6 +2277,7 @@ def add_object_directory(request):
 
 
 
+@login_required(login_url='/users/login/')
 def directory_intermediaries(request):
     intermediaries = Intermediary.objects.all().order_by('intermediary')
     context = {
@@ -2402,6 +2408,7 @@ def add_intermediary_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required(login_url='/users/login/')
 def directory_pqs(request):
     pqs = PQ.objects.all().order_by('pq')
     contacts = Contact.objects.all()
