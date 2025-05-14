@@ -1125,6 +1125,43 @@ TerminalSystem.AssignNumbers = {
         this.updateSaveButtonState();
     },
 
+    // Визуализация ошибок сохранения с сервера
+    visualizeServerSaveErrors: function(errors) {
+        // Добавляем предупреждение в контейнер
+        if (!$('#serverSaveErrorsWarning').length) {
+            $('#terminalsContainer').prepend(
+                `<div id="serverSaveErrorsWarning" class="alert alert-warning mb-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Внимание!</strong> Некоторые номера не удалось сохранить из-за ошибок.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>`
+            );
+        }
+
+        // Для каждой ошибки подсвечиваем соответствующую карточку
+        errors.forEach(error => {
+            const terminalId = error.id;
+            const $card = $(`.terminal-card[data-terminal-id="${terminalId}"]`);
+
+            if ($card.length) {
+                const $input = $card.find('.terminal-number');
+
+                // Добавляем класс для подсветки
+                $input.addClass('is-server-error');
+
+                // Добавляем сообщение об ошибке под полем ввода
+                if (!$card.find('.server-save-error').length) {
+                    $card.find('.input-group').after(
+                        `<div class="text-warning small mt-1 server-save-error">
+                            <i class="fas fa-exclamation-circle me-1"></i>
+                            ${error.error}
+                        </div>`
+                    );
+                }
+            }
+        });
+    },
+
     // Новая функция для очистки сообщений об ошибках
     clearErrorMessages: function($card) {
         // Удаляем классы ошибок с input

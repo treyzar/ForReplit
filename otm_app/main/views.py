@@ -10,7 +10,7 @@ from django.db import transaction, IntegrityError
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse, HttpResponseBadRequest
 from django.views import generic, View
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from docxtpl import DocxTemplate
 # from rest_framework import generics, viewsets
 from rest_framework.pagination import PageNumberPagination
@@ -40,6 +40,7 @@ from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case
 
 
 @require_GET
+@login_required
 def get_countries(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -56,6 +57,7 @@ def get_countries(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_country(request):
     existing_country = request.POST.get('country')
     if existing_country:
@@ -69,6 +71,7 @@ def check_country(request):
 
 
 @require_POST
+@login_required
 def add_country(request):
     new_country = request.POST.get('country')
     if new_country:
@@ -83,6 +86,7 @@ def add_country(request):
 
 
 @require_GET
+@login_required
 def get_customers(request, order_number=None):
     country_id = request.GET.get('countryId', None)
     if order_number is not None:
@@ -100,6 +104,7 @@ def get_customers(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_customer(request):
     existing_customer = request.POST.get('customer')
     if existing_customer:
@@ -113,6 +118,7 @@ def check_customer(request):
 
 
 @require_POST
+@login_required
 def add_customer(request):
     new_customer = request.POST.get('customerName')
     new_country_id = request.POST.get('countryId')
@@ -129,6 +135,7 @@ def add_customer(request):
 
 
 @require_GET
+@login_required
 def get_affiliates(request, order_number=None):
     customer_id = request.GET.get('customerIds', None)
     if order_number is not None:
@@ -146,6 +153,7 @@ def get_affiliates(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_affiliate(request):
     existing_affiliate = request.POST.get('affiliate')
     if existing_affiliate:
@@ -159,6 +167,7 @@ def check_affiliate(request):
 
 
 @require_POST
+@login_required
 def add_affiliate(request):
     new_affiliate = request.POST.get('affiliateName')
     new_customer_id = request.POST.get('customerId')
@@ -175,6 +184,7 @@ def add_affiliate(request):
 
 
 @require_GET
+@login_required
 def get_divisions(request, order_number=None):
     affiliate_ids = request.GET.getlist('affiliateIds[]')
     if order_number is not None:
@@ -192,6 +202,7 @@ def get_divisions(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_division(request):
     existing_division = request.POST.get('division')
     existing_affiliate_id = request.POST.get('affiliateId')
@@ -207,6 +218,7 @@ def check_division(request):
 
 
 @require_POST
+@login_required
 def add_division(request):
     new_division = request.POST.get('divisionName')
     new_affiliate_id = request.POST.get('affiliateId')
@@ -223,6 +235,7 @@ def add_division(request):
 
 
 @require_GET
+@login_required
 def get_objects(request, order_number=None):
     division_id = request.GET.getlist('divisionIds[]')
     if order_number is not None:
@@ -242,6 +255,7 @@ def get_objects(request, order_number=None):
 
 
 @require_GET
+@login_required
 def get_all_objects(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -258,6 +272,7 @@ def get_all_objects(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_order_object(request):
     existing_order_object = request.POST.get('OrderObject')
     existing_division_id = request.POST.get('divisionId')
@@ -280,6 +295,7 @@ def check_order_object(request):
 
 
 @require_POST
+@login_required
 def add_order_object(request):
     new_order_object = request.POST.get('OrderObjectName')
     new_division_id = request.POST.get('divisionId')
@@ -305,6 +321,7 @@ def add_order_object(request):
 
 
 @require_GET
+@login_required
 def get_equipments(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -321,6 +338,7 @@ def get_equipments(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_equipment(request):
     existing_equipment = request.POST.get('equipment')
     if existing_equipment:
@@ -334,6 +352,7 @@ def check_equipment(request):
 
 
 @require_POST
+@login_required
 def add_equipment(request):
     new_equipment = request.POST.get('equipment')
     if new_equipment:
@@ -348,6 +367,7 @@ def add_equipment(request):
 
 
 @require_GET
+@login_required
 def get_pqs(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -364,6 +384,7 @@ def get_pqs(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_pq(request):
     existing_pq = request.POST.get('pq')
     if existing_pq:
@@ -377,6 +398,7 @@ def check_pq(request):
 
 
 @require_POST
+@login_required
 def add_pq(request):
     # Проверяем источник данных в зависимости от типа запроса (если application/json, то это в скрипте для order_detail
     # "добавление нового участника запроса и обновления списка участников"
@@ -400,6 +422,7 @@ def add_pq(request):
 
 
 @require_GET
+@login_required
 def get_works(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -416,6 +439,7 @@ def get_works(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_work(request):
     existing_work = request.POST.get('TypeOfWork')
     if existing_work:
@@ -429,6 +453,7 @@ def check_work(request):
 
 
 @require_POST
+@login_required
 def add_work(request):
     new_work = request.POST.get('TypeOfWork')
     if new_work:
@@ -443,6 +468,7 @@ def add_work(request):
 
 
 @require_GET
+@login_required
 def get_intermediary(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -459,6 +485,7 @@ def get_intermediary(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_intermediary(request):
     existing_intermediary = request.POST.get('intermediary')
     if existing_intermediary:
@@ -472,6 +499,7 @@ def check_intermediary(request):
 
 
 @require_POST
+@login_required
 def add_intermediary(request):
     new_intermediary = request.POST.get('intermediary')
     if new_intermediary:
@@ -486,6 +514,7 @@ def add_intermediary(request):
 
 
 @require_GET
+@login_required
 def get_designer(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -502,6 +531,7 @@ def get_designer(request, order_number=None):
 
 
 @require_POST
+@login_required
 def check_designer(request):
     existing_designer = request.POST.get('designer')
     if existing_designer:
@@ -515,6 +545,7 @@ def check_designer(request):
 
 
 @require_POST
+@login_required
 def add_designer(request):
     new_designer = request.POST.get('designer')
     if new_designer:
@@ -528,6 +559,7 @@ def add_designer(request):
         return JsonResponse({'error': 'Invalid designer data'}, status=400)
 
 
+@login_required
 def get_manager(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -552,6 +584,7 @@ def get_manager(request, order_number=None):
 
 
 @require_GET
+@login_required
 def get_related_orders(request, order_number=None):
     if order_number is not None:
         if 'q' in request.GET:
@@ -567,7 +600,7 @@ def get_related_orders(request, order_number=None):
             return JsonResponse(json_data, safe=False)
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def orders(request, *args, **kwargs):
     return render(request, 'main/orders.html')
 
@@ -610,6 +643,7 @@ def orders(request, *args, **kwargs):
 logging.basicConfig(level=logging.DEBUG)
 
 
+@login_required
 def orders_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -690,6 +724,7 @@ def orders_data(request):
     })
 
 
+@login_required
 def add_order(request, *args, **kwargs):
     if request.method == 'POST':
         form = OrderForm(request.POST)
@@ -743,6 +778,7 @@ def add_order(request, *args, **kwargs):
         return render(request, 'main/add_new_order.html', context)
 
 
+@login_required
 def order_details(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
     contract = Contract.objects.filter(order=order).first()
@@ -896,6 +932,9 @@ def order_details(request, order_number):
 
 
 logger = logging.getLogger(__name__)
+
+
+@login_required
 def order_edit(request, order_number, *args, **kwargs):
     order = get_object_or_404(Order, order_number=order_number)
     if request.method == 'POST':
@@ -963,6 +1002,7 @@ def order_edit(request, order_number, *args, **kwargs):
         return render(request, 'main/order_edit.html', context)
 
 
+@login_required
 def get_device_rza(request, order_number=None):
     qs = DeviceRZA.objects.all().select_related('device_category')
     if 'q' in request.GET:
@@ -990,6 +1030,7 @@ def get_device_rza(request, order_number=None):
     return JsonResponse(result, safe=False)
 
 
+@login_required
 def get_mod_rza(request, order_number=None):
     terminal_id = request.GET.get('terminalId', None)
     if order_number is not None:
@@ -1006,6 +1047,7 @@ def get_mod_rza(request, order_number=None):
             return JsonResponse([], safe=False)
 
 
+@login_required
 def add_new_device_to_order(request, order_number):
     order = get_object_or_404(Order, order_number=order_number)
 
@@ -1178,11 +1220,12 @@ def main_page(request):
     return render(request, 'main/main_page.html')
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def catalog(request):
     return render(request, 'main/catalog.html')
 
 
+@login_required
 def devices_relay_terminals(request, *args, **kwargs):
     devices = DeviceRZA.objects.all().order_by('id')
     device_categories = DeviceCategory.objects.all()
@@ -1197,6 +1240,7 @@ def devices_relay_terminals(request, *args, **kwargs):
     return render(request, 'main/devices_relay_terminals.html', context)
 
 
+@login_required
 def relay_terminals_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -1274,6 +1318,7 @@ def relay_terminals_data(request):
 
 
 @require_POST
+@login_required
 def add_relay_terminal(request):
     try:
         rza_name = request.POST.get('rza_name')
@@ -1309,6 +1354,7 @@ def add_relay_terminal(request):
 
 
 @require_POST
+@login_required
 def delete_relay_terminal(request, terminal_id):
     terminal = get_object_or_404(DeviceRZA, id=terminal_id)
     try:
@@ -1323,6 +1369,7 @@ def delete_relay_terminal(request, terminal_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_relay_terminals(request):
     try:
         data = json.loads(request.body)
@@ -1341,6 +1388,7 @@ def delete_multiple_relay_terminals(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_relay_terminal(request, terminal_id):
     terminal = get_object_or_404(DeviceRZA, id=terminal_id)
     return JsonResponse({
@@ -1355,6 +1403,7 @@ def get_relay_terminal(request, terminal_id):
 
 
 @require_POST
+@login_required
 def edit_relay_terminal(request):
     terminal_id = request.POST.get('id')
     terminal = get_object_or_404(DeviceRZA, id=terminal_id)
@@ -1378,6 +1427,7 @@ def edit_relay_terminal(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required
 def devices_power_devices(request, *args, **kwargs):
     devices = DevicePOWER.objects.all().order_by('id')
     context = {
@@ -1386,6 +1436,7 @@ def devices_power_devices(request, *args, **kwargs):
     return render(request, 'main/devices_power_equipment.html', context)
 
 
+@login_required
 def power_devices_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -1458,6 +1509,7 @@ def power_devices_data(request):
 
 
 @require_POST
+@login_required
 def add_power_device(request):
     try:
         power_name = request.POST.get('power_name')
@@ -1487,6 +1539,7 @@ def add_power_device(request):
 
 
 @require_POST
+@login_required
 def delete_power_device(request, power_device_id):
     power_device = get_object_or_404(DevicePOWER, id=power_device_id)
     try:
@@ -1501,6 +1554,7 @@ def delete_power_device(request, power_device_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_power_devices(request):
     try:
         data = json.loads(request.body)
@@ -1519,6 +1573,7 @@ def delete_multiple_power_devices(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_power_device(request, power_device_id):
     power_device = get_object_or_404(DevicePOWER, id=power_device_id)
     return JsonResponse({
@@ -1531,6 +1586,7 @@ def get_power_device(request, power_device_id):
 
 
 @require_POST
+@login_required
 def edit_power_device(request):
     power_device_id = request.POST.get('id')
     power_device = get_object_or_404(DevicePOWER, id=power_device_id)
@@ -1546,6 +1602,7 @@ def edit_power_device(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required
 def devices_nku_devices(request, *args, **kwargs):
     devices = DeviceNKU.objects.all().order_by('id')
     context = {
@@ -1554,6 +1611,7 @@ def devices_nku_devices(request, *args, **kwargs):
     return render(request, 'main/devices_nku.html', context)
 
 
+@login_required
 def nku_devices_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -1626,6 +1684,7 @@ def nku_devices_data(request):
 
 
 @require_POST
+@login_required
 def add_nku_device(request):
     try:
         nku_name = request.POST.get('nku_name')
@@ -1655,6 +1714,7 @@ def add_nku_device(request):
 
 
 @require_POST
+@login_required
 def delete_nku_device(request, nku_device_id):
     nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
     try:
@@ -1669,6 +1729,7 @@ def delete_nku_device(request, nku_device_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_nku_devices(request):
     try:
         data = json.loads(request.body)
@@ -1687,6 +1748,7 @@ def delete_multiple_nku_devices(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_nku_device(request, nku_device_id):
     nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
     return JsonResponse({
@@ -1699,6 +1761,7 @@ def get_nku_device(request, nku_device_id):
 
 
 @require_POST
+@login_required
 def edit_nku_device(request):
     nku_device_id = request.POST.get('id')
     nku_device = get_object_or_404(DeviceNKU, id=nku_device_id)
@@ -1714,12 +1777,12 @@ def edit_nku_device(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directories(request):
     return render(request, 'main/directories/directories.html')
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directory_customers(request):
     countries = Country.objects.all().order_by('country')
     context = {
@@ -1727,6 +1790,8 @@ def directory_customers(request):
     }
     return render(request, 'main/directories/directory_customers.html', context)
 
+
+@login_required
 def customers_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -1785,7 +1850,9 @@ def customers_data(request):
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
 
+
 @require_POST
+@login_required
 def delete_customer(request, customer_id):
     customer = get_object_or_404(Customer, id=customer_id)
     try:
@@ -1800,6 +1867,7 @@ def delete_customer(request, customer_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_customers(request):
     try:
         data = json.loads(request.body)
@@ -1818,6 +1886,7 @@ def delete_multiple_customers(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_customer(request, customer_id):
     customer = get_object_or_404(Customer, id=customer_id)
     return JsonResponse({
@@ -1826,7 +1895,9 @@ def get_customer(request, customer_id):
         'country': customer.country.id if customer.country else None
     })
 
+
 @require_POST
+@login_required
 def edit_customer(request):
     customer_id = request.POST.get('id')
     customer = get_object_or_404(Customer, id=customer_id)
@@ -1844,6 +1915,7 @@ def edit_customer(request):
 
 
 @require_POST
+@login_required
 def add_customer_directory(request):
     try:
         customer_name = request.POST.get('customer')
@@ -1857,7 +1929,7 @@ def add_customer_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directory_affiliates(request):
     customers = Customer.objects.all().order_by('customer')
     context = {
@@ -1866,6 +1938,7 @@ def directory_affiliates(request):
     return render(request, 'main/directories/directory_affiliates.html', context)
 
 
+@login_required
 def affiliates_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -1924,7 +1997,9 @@ def affiliates_data(request):
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
 
+
 @require_POST
+@login_required
 def delete_affiliate(request, affiliate_id):
     affiliate = get_object_or_404(Affiliate, id=affiliate_id)
     try:
@@ -1939,6 +2014,7 @@ def delete_affiliate(request, affiliate_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_affiliates(request):
     try:
         data = json.loads(request.body)
@@ -1957,6 +2033,7 @@ def delete_multiple_affiliates(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_affiliate(request, affiliate_id):
     affiliate = get_object_or_404(Affiliate, id=affiliate_id)
     return JsonResponse({
@@ -1965,7 +2042,9 @@ def get_affiliate(request, affiliate_id):
         'customer': affiliate.customer.id if affiliate.customer else None,
     })
 
+
 @require_POST
+@login_required
 def edit_affiliate(request):
     affiliate_id = request.POST.get('id')
     affiliate = get_object_or_404(Affiliate, id=affiliate_id)
@@ -1983,6 +2062,7 @@ def edit_affiliate(request):
 
 
 @require_POST
+@login_required
 def add_affiliate_directory(request):
     try:
         affiliate_name = request.POST.get('affiliate')
@@ -1996,7 +2076,7 @@ def add_affiliate_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directory_divisions(request):
     affiliates = Affiliate.objects.all().order_by('affiliate')
     context = {
@@ -2005,6 +2085,7 @@ def directory_divisions(request):
     return render(request, 'main/directories/directory_divisions.html', context)
 
 
+@login_required
 def divisions_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -2063,7 +2144,9 @@ def divisions_data(request):
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
 
+
 @require_POST
+@login_required
 def delete_division(request, division_id):
     division = get_object_or_404(Division, id=division_id)
     try:
@@ -2078,6 +2161,7 @@ def delete_division(request, division_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_divisions(request):
     try:
         data = json.loads(request.body)
@@ -2096,6 +2180,7 @@ def delete_multiple_divisions(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_division(request, division_id):
     division = get_object_or_404(Division, id=division_id)
     return JsonResponse({
@@ -2106,6 +2191,7 @@ def get_division(request, division_id):
 
 
 @require_POST
+@login_required
 def edit_division(request):
     division_id = request.POST.get('id')
     division = get_object_or_404(Division, id=division_id)
@@ -2123,6 +2209,7 @@ def edit_division(request):
 
 
 @require_POST
+@login_required
 def add_division_directory(request):
     try:
         division_name = request.POST.get('division')
@@ -2136,7 +2223,7 @@ def add_division_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directory_objects(request):
     divisions = Division.objects.all().order_by('division')
     context = {
@@ -2145,6 +2232,7 @@ def directory_objects(request):
     return render(request, 'main/directories/directory_objects.html', context)
 
 
+@login_required
 def objects_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -2203,7 +2291,9 @@ def objects_data(request):
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
 
+
 @require_POST
+@login_required
 def delete_object(request, object_id):
     del_object = get_object_or_404(Object, id=object_id)
     try:
@@ -2218,6 +2308,7 @@ def delete_object(request, object_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_objects(request):
     try:
         data = json.loads(request.body)
@@ -2236,6 +2327,7 @@ def delete_multiple_objects(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_object_dir(request, object_id):
     dir_object = get_object_or_404(Object, id=object_id)
     return JsonResponse({
@@ -2246,6 +2338,7 @@ def get_object_dir(request, object_id):
 
 
 @require_POST
+@login_required
 def edit_object(request):
     object_id = request.POST.get('id')
     dir_object = get_object_or_404(Object, id=object_id)
@@ -2263,6 +2356,7 @@ def edit_object(request):
 
 
 @require_POST
+@login_required
 def add_object_directory(request):
     try:
         object_name = request.POST.get('object')
@@ -2277,7 +2371,7 @@ def add_object_directory(request):
 
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directory_intermediaries(request):
     intermediaries = Intermediary.objects.all().order_by('intermediary')
     context = {
@@ -2286,6 +2380,7 @@ def directory_intermediaries(request):
     return render(request, 'main/directories/directory_intermediaries.html', context)
 
 
+@login_required
 def intermediaries_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -2343,7 +2438,9 @@ def intermediaries_data(request):
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
 
+
 @require_POST
+@login_required
 def delete_intermediary(request, intermediary_id):
     intermediary = get_object_or_404(Intermediary, id=intermediary_id)
     try:
@@ -2358,6 +2455,7 @@ def delete_intermediary(request, intermediary_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_intermediaries(request):
     try:
         data = json.loads(request.body)
@@ -2376,6 +2474,7 @@ def delete_multiple_intermediaries(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_intermediary_dir(request, intermediary_id):
     intermediary = get_object_or_404(Intermediary, id=intermediary_id)
     return JsonResponse({
@@ -2385,6 +2484,7 @@ def get_intermediary_dir(request, intermediary_id):
 
 
 @require_POST
+@login_required
 def edit_intermediary(request):
     intermediary_id = request.POST.get('id')
     intermediary = get_object_or_404(Intermediary, id=intermediary_id)
@@ -2397,6 +2497,7 @@ def edit_intermediary(request):
 
 
 @require_POST
+@login_required
 def add_intermediary_directory(request):
     try:
         intermediary_name = request.POST.get('intermediary')
@@ -2408,7 +2509,7 @@ def add_intermediary_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-@login_required(login_url='/users/login/')
+@login_required
 def directory_pqs(request):
     pqs = PQ.objects.all().order_by('pq')
     contacts = Contact.objects.all()
@@ -2419,6 +2520,7 @@ def directory_pqs(request):
     return render(request, 'main/directories/directory_pqs.html', context)
 
 
+@login_required
 def pqs_data(request):
     search_value = request.GET.get('search[value]', '')
     order_column_index = request.GET.get('order[0][column]', '')
@@ -2476,7 +2578,9 @@ def pqs_data(request):
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
 
+
 @require_POST
+@login_required
 def delete_pq(request, pq_id):
     pq = get_object_or_404(PQ, id=pq_id)
     try:
@@ -2492,6 +2596,7 @@ def delete_pq(request, pq_id):
 
 
 @require_POST
+@login_required
 def delete_multiple_pqs(request):
     try:
         data = json.loads(request.body)
@@ -2510,6 +2615,7 @@ def delete_multiple_pqs(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+@login_required
 def get_pq_dir(request, pq_id):
     pq = get_object_or_404(PQ, id=pq_id)
     # Получаем связанные контакты через обратное отношение (default: contact_set)
@@ -2522,6 +2628,7 @@ def get_pq_dir(request, pq_id):
 
 
 @require_POST
+@login_required
 def edit_pq(request):
     pq_id = request.POST.get('id')
     pq = get_object_or_404(PQ, id=pq_id)
@@ -2541,6 +2648,7 @@ def edit_pq(request):
 
 
 @require_POST
+@login_required
 def add_pq_directory(request):
     try:
         pq_name = request.POST.get('pq')
@@ -2559,6 +2667,7 @@ def add_pq_directory(request):
 
 
 @require_POST
+@login_required
 def add_contact(request):
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
@@ -2600,10 +2709,12 @@ def add_contact(request):
     return JsonResponse({'success': False, 'error': 'Некорректный запрос'}, status=400)
 
 
+@login_required
 def products(request):
     return render(request, 'main/products.html')
 
 
+@login_required
 def personal(request):
     return render(request, 'main/personal.html')
 
@@ -2620,6 +2731,7 @@ def sign_up(request):
     return render(request, 'main/sign_up.html')
 
 
+@login_required
 def recent_actions(request):
     actions = UserAction.objects.all().order_by('-timestamp')
 
@@ -2629,6 +2741,7 @@ def recent_actions(request):
     return render(request, 'main/recent_actions.html', context)
 
 
+@login_required
 def order_history_view(request, order_number, *args, **kwargs):
     order = get_object_or_404(Order, order_number=order_number)
     history = order.history.all()  # Получение всех исторических записей для данного заказа
@@ -2654,6 +2767,7 @@ def order_history_view(request, order_number, *args, **kwargs):
     return render(request, 'main/order_history.html', {'order': order, 'history_with_diff': history_with_diff})
 
 
+@login_required
 def upload_file(request, order_number):
     if request.method == 'POST':
         form = FileUploadForm(request.POST, request.FILES)
@@ -2699,6 +2813,7 @@ def upload_file(request, order_number):
     return render(request, 'main/order_details/order_details.html', {'form': form})
 
 
+@login_required
 def track_modal_open(request):
     if request.method == 'POST':
         user = request.user
@@ -2708,6 +2823,7 @@ def track_modal_open(request):
 
 
 @require_POST
+@login_required
 def update_contract_main(request, order_number):
     new_number = request.POST.get('new_number')
     new_date = request.POST.get('new_date')
@@ -2776,6 +2892,7 @@ def update_contract_main(request, order_number):
 
 
 @require_POST
+@login_required
 def update_contract_condition(request, order_number):
     new_advance = request.POST.get('new_advance')
     new_intermediate_payment = request.POST.get('new_intermediate_payment')
@@ -2853,6 +2970,7 @@ def update_contract_condition(request, order_number):
 
 
 @require_POST
+@login_required
 def update_contract_status(request, order_number):
     data = json.loads(request.body)
     new_status = data.get('new_status')
@@ -2869,6 +2987,7 @@ def update_contract_status(request, order_number):
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
 
+@login_required
 def check_tco(request, order_number, pq_id):
     try:
         order = Order.objects.get(order_number=order_number)
@@ -2939,6 +3058,7 @@ def check_tco(request, order_number, pq_id):
         return JsonResponse({'error': 'PQ does not exist'})
 
 
+@login_required
 def create_tco(request, order_number):
     if request.method == 'POST':
         try:
@@ -2970,6 +3090,7 @@ def create_tco(request, order_number):
 
 
 @require_POST
+@login_required
 def update_tco(request, tco_id):
     if request.method == "POST":
         try:
@@ -3047,6 +3168,7 @@ def update_tco(request, tco_id):
     return JsonResponse({'success': False, 'error': 'Invalid request'})
 
 
+@login_required
 def generate_tco_doc(request, tco_id):
     # Получаем объект ТКП
     tco = get_object_or_404(TechnicalCommercialOffer, id=tco_id)
@@ -3084,6 +3206,7 @@ def generate_tco_doc(request, tco_id):
 
 
 @require_POST
+@login_required
 def update_pq_from_order(request, order_number):
     if request.method == "POST":
         data = json.loads(request.body)
@@ -3115,6 +3238,7 @@ def update_pq_from_order(request, order_number):
 
 
 @require_POST
+@login_required
 def delete_pq_from_order(request, order_number):
     if request.method == "POST":
         try:
@@ -3150,7 +3274,7 @@ def delete_pq_from_order(request, order_number):
             return JsonResponse({'success': False, 'message': f'Ошибка: {str(e)}'}, status=500)
 
 
-
+@login_required
 def order_detail_data(request, order_number):
     #Параметры из GET запроса
     draw = int(request.GET.get('draw', 1))
@@ -3239,6 +3363,8 @@ def order_detail_data(request, order_number):
 
     return JsonResponse(response)
 
+
+@login_required
 def specification_data(request, order_number):
     specification_id = request.GET.get('specification_id')
     search_value = request.GET.get('search[value]', '').strip()
@@ -3405,6 +3531,7 @@ def specification_data(request, order_number):
 
 
 @require_GET
+@login_required
 def get_existing_specifications(request):
     specifications = Specification.objects.all()
     return JsonResponse({
@@ -3416,6 +3543,7 @@ def get_existing_specifications(request):
 
 
 @require_GET
+@login_required
 def get_device_types(request):
     device_types = DeviceType.objects.all()
     return JsonResponse({
@@ -3427,6 +3555,7 @@ def get_device_types(request):
 
 
 @require_GET
+@login_required
 def get_tco_order_objects(request, order_number):
     """
     Отдаёт JSON-массив объектов, привязанных к заказу order_number.
@@ -3444,11 +3573,14 @@ def get_tco_order_objects(request, order_number):
 
 
 @require_GET
+@login_required
 def get_tco_manager(request):
     tco_manager = list(User.objects.filter(groups__name='менеджер по региону').values('id', 'last_name', 'first_name'))
     return JsonResponse(tco_manager, safe=False)
 
+
 @require_GET
+@login_required
 def get_tco_works(request):
     q = request.GET.get('q', '')
     tco_works = list(TypeOfWork.objects.filter(TypeOfWork__icontains=q).values('id', 'TypeOfWork'))
@@ -3456,12 +3588,14 @@ def get_tco_works(request):
 
 
 @require_GET
+@login_required
 def get_cities(request):
     cities = list(City.objects.all().values('id', 'city'))
     return JsonResponse(cities, safe=False)
 
 
 @require_GET
+@login_required
 def api_orders(request):
     search = request.GET.get('search', '')
     page = int(request.GET.get('page', 1))
@@ -3495,6 +3629,7 @@ def api_orders(request):
 
 # Эндпоинт для получения списка ТКП
 @require_GET
+@login_required
 def api_tcos(request):
     search = request.GET.get('search', '')
     page = int(request.GET.get('page', 1))
@@ -3527,6 +3662,7 @@ def api_tcos(request):
 
 # Эндпоинт для получения списка участников запроса (PQ)
 @require_GET
+@login_required
 def api_participants(request):
     search = request.GET.get('search', '')
     page = int(request.GET.get('page', 1))
@@ -3599,6 +3735,7 @@ def api_participants(request):
 
 # Эндпоинт для получения списка спецификаций
 @require_GET
+@login_required
 def api_specifications(request):
     specs = Specification.objects.all()
     data = []
@@ -3637,6 +3774,7 @@ def api_specifications(request):
 
 
 @require_GET
+@login_required
 def api_specification_devices(request, spec_id):
     try:
         spec = Specification.objects.get(pk=spec_id)
@@ -3720,6 +3858,7 @@ def api_specification_devices(request, spec_id):
 
 # Эндпоинт для получения списка типовых схем
 @require_GET
+@login_required
 def api_typical_schemes(request):
     schemes = TypicalSchemes.objects.all()
     data = []
@@ -3737,6 +3876,7 @@ def api_typical_schemes(request):
 
 # Эндпоинт для получения устройств (терминалов) конкретной типовой схемы
 @require_GET
+@login_required
 def api_typical_scheme_devices(request, scheme_id):
     try:
         scheme = TypicalSchemes.objects.get(pk=scheme_id)
@@ -3822,6 +3962,7 @@ def api_typical_scheme_devices(request, scheme_id):
 # Эндпоинт для создания спецификации (заглушка)
 @csrf_exempt
 @require_POST
+@login_required
 def api_create_specification(request):
     try:
         payload = json.loads(request.body)
@@ -3843,6 +3984,7 @@ def api_create_specification(request):
 
 
 @require_GET
+@login_required
 def get_parameter_to_spec(request):
     q = request.GET.get('q', '')
     parameters = Parameter.objects.all()
@@ -3855,6 +3997,7 @@ def get_parameter_to_spec(request):
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def api_spec_groups(request, spec_id):
     spec = get_object_or_404(Specification, pk=spec_id)
     if request.method == 'GET':
