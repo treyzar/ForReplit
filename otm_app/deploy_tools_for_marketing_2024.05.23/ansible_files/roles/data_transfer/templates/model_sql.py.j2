@@ -102,7 +102,7 @@ class PQ(Base):
     pq = Column(String)
     ParticipantsQueries_guid = Column(String)
     Contact = relationship("Contact", secondary="Contact_pqs")
-    Order = relationship("Order", secondary="Order_pqs")
+    Order = relationship("Order", secondary="OrderPQ")
 
 
 # создание класса сущности "Посредники"
@@ -240,7 +240,7 @@ class Order(Base):
     Object = relationship("Object", secondary="Order_objects_order")
     Equipment = relationship("Equipment", secondary="Order_equipments")
     TypeOfWork = relationship("TypeOfWork", secondary="Order_works")
-    PQ = relationship("PQ", secondary="Order_pqs")
+    PQ = relationship("PQ", secondary="OrderPQ")
     Contact = relationship("Contact", secondary="Order_contacts")
 
 
@@ -291,11 +291,12 @@ class OrderTypeOfWork(Base):
 
 # создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Участники запроса"
 class OrderPQ(Base):
-    __tablename__ = "Order_pqs"
+    __tablename__ = "OrderPQ"
 
     id = Column(Integer, primary_key=True)
     order_id = Column(Integer, ForeignKey("Order.id"))
     pq_id = Column(Integer, ForeignKey("PQ.id"))
+    order_index = Column(Integer, default=0)
 
 
 # создание класса сущности (вспомогательная таблица для отношения многие-ко-многим) "Заказы-Контакты"
