@@ -4,6 +4,7 @@ from django.shortcuts import render
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST, require_GET
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 
 from .models import (
@@ -25,6 +26,7 @@ def get_values_for_parameter(parameter, mod_rza=None):
     """Получаем допустимые значения параметра."""
     global_values = parameter.values.all()
     return [{'value': gv.value, 'is_custom_value': gv.is_custom_value} for gv in global_values]
+
 
 def build_tree_with_values(parameters_qs, mod_rza):
     """
@@ -79,7 +81,6 @@ def build_tree_with_values(parameters_qs, mod_rza):
     return recursive_build(annotated_parameters)
 
 
-# Функция для обогащения дерева параметров информацией о composite полях
 def enrich_parameters_with_composite_fields(parameters):
     """Добавляет информацию о полях составного параметра к дереву параметров."""
     for param in parameters:
@@ -117,6 +118,7 @@ def enrich_parameters_with_composite_fields(parameters):
             enrich_parameters_with_composite_fields(param['children'])
 
 
+@login_required
 def get_terminal_data(request, terminal_id):
     """
     Загружаем данные терминала, включая дерево параметров.
@@ -273,7 +275,9 @@ def get_terminal_data(request, terminal_id):
 
 
 @require_POST
+@login_required
 def save_terminal_data(request, terminal_id):
+    """Сохранить данные терминала (форма редактирования)"""
     try:
         data = json.loads(request.body.decode('utf-8'))
         terminal = get_object_or_404(TerminalInOrder, pk=terminal_id)
@@ -534,8 +538,9 @@ def save_terminal_data(request, terminal_id):
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
 
 
-
+@login_required
 def check_terminal_number_uniqueness(request):
+    """Проверка номера терминала на уникальность"""
     terminal_number = request.GET.get('terminal_number')
     current_terminal_id = request.GET.get('current_terminal_id')
     terminal_device_id = request.GET.get('terminal_device_id')
@@ -554,6 +559,7 @@ def check_terminal_number_uniqueness(request):
 
 
 @require_POST
+@login_required
 def save_terminal_numbers(request):
     """
     Обработчик сохранения номеров терминалов при массовом назначении
@@ -621,19 +627,24 @@ def save_terminal_numbers(request):
 
         for terminal_data in terminals_data:
             try:
-                # Получаем терминал по ID
-                terminal = get_object_or_404(TerminalInOrder, id=terminal_data['id'])
+                terminal_id = terminal_data['id']
+                terminal_number = terminal_data['terminal_number']
 
-                # Устанавливаем новый номер
-                terminal.terminal_number = terminal_data['terminal_number']
+                # Обновляем напрямую через update() для пропуска валидации
+                updated = TerminalInOrder.objects.filter(id=terminal_id).update(
+                    terminal_number=terminal_number
+                )
 
-                # Сохраняем с выключенной валидацией,
-                # так как мы уже выполнили проверку на конфликты
-                terminal.save(validate=False)
-                successful_updates += 1
+                if updated:
+                    successful_updates += 1
+                else:
+                    errors.append({
+                        'id': terminal_id,
+                        'error': "Терминал не найден"
+                    })
             except Exception as e:
                 errors.append({
-                    'id': terminal_data['id'],
+                    'id': terminal_data.get('id', 'unknown'),
                     'error': str(e)
                 })
 
@@ -659,7 +670,9 @@ def save_terminal_numbers(request):
 
 
 @require_GET
+@login_required
 def get_terminals_without_numbers(request, order_number):
+    """Выдает список терминалов без номеров в заказе"""
     try:
         # Получение терминалов без номеров для указанного заказа
         terminals = TerminalInOrder.objects.filter(
@@ -686,7 +699,9 @@ def get_terminals_without_numbers(request, order_number):
 
 
 @require_GET
+@login_required
 def get_max_terminal_numbers(request, order_number):
+    """Ищет максимальный номер для конкретной серии/серий в БД"""
     try:
         # Получаем все rza_code из указанного заказа
         rza_codes_subquery = TerminalInOrder.objects.filter(
@@ -712,6 +727,7 @@ def get_max_terminal_numbers(request, order_number):
 
 
 @require_POST
+@login_required
 def check_batch_terminal_numbers(request):
     """
     Проверяет уникальность номеров терминалов в одном запросе.
