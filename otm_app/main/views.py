@@ -608,40 +608,6 @@ def orders_update(request, *args, **kwargs):
     return render(request, 'main/orders_update.html')
 
 
-# def orders_data(request):
-#     cached_data = cache.get('orders_data')
-#     if cached_data:
-#         return JsonResponse({'data': cached_data})
-#
-#     orders_view = Order.objects.all().order_by('-order_number').select_related("country", "customer").prefetch_related(
-#         "affiliates", "objects_order", "works", "equipments")
-#     # Реализация пагинации
-#     paginator = Paginator(orders_view, len(orders_view))
-#     page_number = request.GET.get('page')
-#     page_orders = paginator.get_page(page_number)
-#
-#     serializer = OrderSerializer(page_orders, many=True)
-#
-#     data = []
-#     for order_data in serializer.data:
-#         formatted_data = {
-#             'order_number': order_data['order_number'],
-#             'country': order_data.get('country', []),
-#             'customer': order_data.get('customer', []),
-#             'affiliates': ', '.join(order_data.get('affiliates', [])),
-#             'objects_order': ', '.join(order_data.get('objects_order', [])),
-#             'equipments': ', '.join(order_data.get('equipments', [])),
-#             'works': ', '.join(order_data.get('works', [])),
-#             'tender_number': order_data['tender_number'],
-#             'order_status': order_data['order_status'],
-#             'ship_date': order_data['ship_date']
-#         }
-#         data.append(formatted_data)
-#
-#     #cache.set('orders_data', data, timeout=3600)  # Кэширование на 1 час
-#
-#     return JsonResponse({'data': data})
-
 # Настройка логирования
 logging.basicConfig(level=logging.DEBUG)
 
@@ -658,25 +624,28 @@ def orders_data(request):
 
     # Фильтрация поиска
     if search_value:
-        orders_view = orders_view.filter(
-            Q(order_number__icontains=search_value) |
-            Q(related_orders__order_number__icontains=search_value)  |
-            Q(country__country__icontains=search_value) |
-            Q(customer__customer__icontains=search_value) |
-            Q(affiliates__affiliate__icontains=search_value) |
-            Q(objects_order__object__icontains=search_value) |
-            Q(equipments__equipment__icontains=search_value) |
-            Q(works__TypeOfWork__icontains=search_value) |
-            Q(pqs__pq__icontains=search_value) |
-            Q(tender_number__icontains=search_value) |
-            Q(order_status__icontains=search_value) |
-            Q(ship_date__icontains=search_value)
-        ).distinct()
+        terms = search_value.split()
+        for term in terms:
+            orders_view = orders_view.filter(
+                Q(order_number__icontains=term) |
+                Q(related_orders__order_number__icontains=term) |
+                Q(country__country__icontains=term) |
+                Q(customer__customer__icontains=term) |
+                Q(affiliates__affiliate__icontains=term) |
+                Q(objects_order__object__icontains=term) |
+                Q(equipments__equipment__icontains=term) |
+                Q(works__TypeOfWork__icontains=term) |
+                Q(pqs__pq__icontains=term) |
+                Q(tender_number__icontains=term) |
+                Q(order_status__icontains=term) |
+                Q(ship_date__icontains=term)
+            )
+        orders_view = orders_view.distinct()
 
     # Сортировка
     order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer', 'affiliates__affiliate',
-                    'objects_order__object', 'equipments__equipment', 'works__TypeOfWork',
-                    'tender_number', 'order_status', 'ship_date']
+                    'objects_order__object', 'equipments__equipment', 'works__TypeOfWork', 'tender_number',
+                    'pqs__pq', 'order_status', 'ship_date']
     if order_column_index and order_dir:
         order_field = order_fields[int(order_column_index)]
         if order_dir == 'desc':
@@ -706,14 +675,14 @@ def orders_data(request):
     for order_data in serializer.data:
         formatted_data = {
             'order_number': order_data['order_number'],
-            'related_orders': ', '.join(order_data.get('related_orders', [])),
+            'related_orders': '; <br>'.join(order_data.get('related_orders', [])),
             'country': order_data.get('country', []),
             'customer': order_data.get('customer', []),
-            'affiliates': ', '.join(order_data.get('affiliates', [])),
-            'objects_order': ', '.join(order_data.get('objects_order', [])),
-            'equipments': ', '.join(order_data.get('equipments', [])),
-            'works': ', '.join(order_data.get('works', [])),
-            'pqs': ', '.join(order_data.get('pqs', [])),
+            'affiliates': '; <br>'.join(order_data.get('affiliates', [])),
+            'objects_order': '; <br>'.join(order_data.get('objects_order', [])),
+            'equipments': '; <br>'.join(order_data.get('equipments', [])),
+            'works': '; <br>'.join(order_data.get('works', [])),
+            'pqs': '; <br>'.join(order_data.get('pqs', [])),
             'tender_number': order_data['tender_number'],
             'order_status': order_data['order_status'],
             'ship_date': order_data['ship_date'],

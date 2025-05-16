@@ -183,13 +183,13 @@
     </style>
 
     <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
-        <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb" class="mb-4">
+        <!--<nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb" class="mb-4">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="/">Главная</a></li>
                 <li class="breadcrumb-item"><a href="{% url 'products' %}">Продукты</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Управление заказами</li>
             </ol>
-        </nav>
+        </nav> -->
 
         <div class="page-header d-flex align-items-center">
             <button class="btn btn-sm btn-primary mx-2" hx-get="{% url 'add_order' %}" hx-target="#dialogAddOrder">
@@ -203,14 +203,15 @@
                    style="width:100%; table-layout: fixed; word-wrap: break-word;">
                 <thead>
                 <tr>
-                    <th style="width: 6%; text-align: center;">№</th>
-                    <th style="width: 8%; text-align: center;">Страна</th>
-                    <th style="width: 12%; text-align: center;">Заказчик</th>
-                    <th style="width: 12%; text-align: center;">Филиал</th>
-                    <th style="width: 12%; text-align: center;">Объект</th>
+                    <th style="width: 5%; text-align: center;">№</th>
+                    <th style="width: 7%; text-align: center;">Страна</th>
+                    <th style="width: 10%; text-align: center;">Заказчик</th>
+                    <th style="width: 10%; text-align: center;">Филиал</th>
+                    <th style="width: 10%; text-align: center;">Объект</th>
                     <th style="width: 10%; text-align: center;">Оборудование</th>
                     <th style="width: 10%; text-align: center;">Работы</th>
                     <th style="width: 8%; text-align: center;">№ тендера</th>
+                    <th style="width: 10%; text-align: center;">Участник запроса</th>
                     <th style="width: 12%; text-align: center;">Статус заказа</th>
                     <th style="width: 8%; text-align: center;">Дата отгрузки</th>
                 </tr>
@@ -287,6 +288,7 @@
                     {data: 'equipments', className: 'text-center'},
                     {data: 'works', className: 'text-center'},
                     {data: 'tender_number', className: 'text-center'},
+                    {data: 'pqs', className: 'text-center'},
                     {data: 'order_status', className: 'text-center'},
                     {
                         data: 'ship_date',

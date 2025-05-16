@@ -55,6 +55,7 @@ class Customer(models.Model):
     customer = models.CharField(blank=True, null=True, verbose_name='Заказчик')
     country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name='Страна',
                                 related_name='customers')
+    customer_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование заказчика')
 
     class Meta:
         db_table = 'Customer'
@@ -82,15 +83,15 @@ class Affiliate(models.Model):
 
 
 class Division(models.Model):
-    division = models.CharField(blank=True, null=True, verbose_name='Отдел филиала')
+    division = models.CharField(blank=True, null=True, verbose_name='Производственное отделение')
     affiliate = models.ForeignKey(Affiliate, models.DO_NOTHING, blank=True, null=True, verbose_name='Филиал заказчика',
                                   related_name='divisions')
 
     class Meta:
         db_table = 'Division'
         ordering = ["division"]
-        verbose_name = 'Отдел филиала'
-        verbose_name_plural = 'Отделы филиала'
+        verbose_name = 'Производственное отделение'
+        verbose_name_plural = 'Производственные отделения'
 
     def __str__(self):
         return f"{self.division}"
@@ -98,7 +99,7 @@ class Division(models.Model):
 
 class Object(models.Model):
     object = models.CharField(blank=True, null=True, verbose_name='Объект')
-    division = models.ForeignKey(Division, models.DO_NOTHING, blank=True, null=True, verbose_name='Отдел филиала',
+    division = models.ForeignKey(Division, models.DO_NOTHING, blank=True, null=True, verbose_name='Производственное отделение',
                                  related_name='objects_order')
 
     class Meta:
@@ -152,6 +153,7 @@ class Designer(models.Model):
 
 class PQ(models.Model):
     pq = models.CharField(blank=True, null=True, verbose_name='Участник запроса')
+    pq_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование участника запроса')
 
     class Meta:
         db_table = 'PQ'
@@ -251,7 +253,7 @@ class Order(models.Model):
     ARCHIVE = 'A'
 
     statuses = [
-        (NEW, "Новый"),
+        (NEW, ""),
         (PROD, "Производство"),
         (COMPLETED, "Выполнен"),
         (TRANSPORT, "Отгружен"),
@@ -265,7 +267,7 @@ class Order(models.Model):
                                 related_name='countries')
     customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name="Заказчик")
     affiliates = models.ManyToManyField(Affiliate, blank=True, null=True, verbose_name="Филиалы")
-    divisions = models.ManyToManyField(Division, blank=True, null=True, verbose_name="Отделы филиала")
+    divisions = models.ManyToManyField(Division, blank=True, null=True, verbose_name="Производственные отделения")
     objects_order = models.ManyToManyField(Object, blank=True, null=True, verbose_name="Объекты")
     equipments = models.ManyToManyField(Equipment, blank=True, null=True, verbose_name="Оборудование")
     pqs = models.ManyToManyField("PQ", through=OrderPQ, blank=True, null=True, related_name="orders", verbose_name="Участники запроса")
