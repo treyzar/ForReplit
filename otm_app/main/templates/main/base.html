@@ -89,11 +89,11 @@
             </a>
 
             <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0">
-                <li><a href="{% url 'orders' %}" class="nav-link px-2 text-white">Продукты</a></li>
+                <li><a href="{% url 'orders' %}" class="nav-link px-2 text-white">Заказы</a></li>
                 <li><a href="{% url 'directories' %}" class="nav-link px-2 text-white">Справочники</a></li>
                 <li><a href="{% url 'catalog' %}" class="nav-link px-2 text-white">Каталоги</a></li>
-                <li><a href="{% url 'faq' %}" class="nav-link px-2 text-white">FAQs</a></li>
-                <li><a href="{% url 'about' %}" class="nav-link px-2 text-white">О нас</a></li>
+                <!-- <li><a href="{% url 'faq' %}" class="nav-link px-2 text-white">FAQs</a></li> -->
+                <!-- <li><a href="{% url 'about' %}" class="nav-link px-2 text-white">О нас</a></li> -->
             </ul>
 
             <!-- <form class="col-12 col-lg-auto mb-3 mb-lg-0 me-lg-3" role="search">
@@ -102,18 +102,34 @@
             </form> -->
 
             {% if user.is_authenticated %}
-                <div class="px-3">
-                    <a href="{% url 'account' %}">
-                        {{ user }}
+                <div class="dropdown px-3">
+                    <a class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
+                       href="#"
+                       id="userDropdown"
+                       data-bs-toggle="dropdown"
+                       aria-expanded="false">
+                        <img src="https://ui-avatars.com/api/?name={{ user.username }}&size=32&background=3568fd&color=fff"
+                             alt="avatar"
+                             class="rounded-circle me-2"
+                             width="32"
+                             height="32">
+                        {{ user.get_short_name|default:user.username }}
                     </a>
+                    <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="userDropdown">
+                        <li><a class="dropdown-item" href="{% url 'account' %}">Профиль</a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'logout' %}">Выйти</a></li>
+                    </ul>
                 </div>
             {% endif %}
             <div class="text-end">
                 {% if user.is_authenticated %}
-                    <a class="btn btn-outline-light me-2" href="{% url 'logout' %}">Выйти</a>
+                    <!-- <a class="btn btn-outline-light me-2" href="{% url 'logout' %}">Выйти</a> -->
                 {% else %}
                     <a class="btn btn-outline-light me-2" href="{% url 'login' %}">Войти</a>
-                    <a class="btn btn-primary" href="">Регистрация</a> <!-- ссылка на url 'register' убрана, так надо -->
+                    <a class="btn btn-primary" href="{% url 'register' %}">Регистрация</a> <!-- ссылка на url 'register' убрана, так надо -->
                 {% endif %}
             </div>
         </div>
@@ -130,11 +146,11 @@
 <footer class="footer mt-auto py-3 my-0 text-bg-dark">
     <div class="container-field ps-5 pe-5">
         <ul class="nav justify-content-center border-bottom pb-3 mb-3">
-            <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link px-2 text-white">Продукты</a></li>
+            <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link px-2 text-white">Заказы</a></li>
             <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link px-2 text-white">Справочники</a></li>
             <li class="nav-item"><a href="#" class="nav-link px-2 text-white">Каталоги</a></li>
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-white">FAQs</a></li>
-            <li class="nav-item"><a href="#" class="nav-link px-2 text-white">О программе</a></li>
+            <!-- <li class="nav-item"><a href="#" class="nav-link px-2 text-white">FAQs</a></li> -->
+            <!-- <li class="nav-item"><a href="#" class="nav-link px-2 text-white">О программе</a></li> -->
         </ul>
         <p class="text-center text-white">&copy; {% now "Y" %} ООО "НПП Бреслер". Все права защищены </p>
     </div>

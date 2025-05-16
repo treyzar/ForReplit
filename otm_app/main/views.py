@@ -604,6 +604,9 @@ def get_related_orders(request, order_number=None):
 def orders(request, *args, **kwargs):
     return render(request, 'main/orders.html')
 
+def orders_update(request, *args, **kwargs):
+    return render(request, 'main/orders_update.html')
+
 
 # def orders_data(request):
 #     cached_data = cache.get('orders_data')

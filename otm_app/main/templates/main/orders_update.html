@@ -1,0 +1,368 @@
+{% extends 'main/base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block title %}
+    Заказы - Обновленный Дизайн
+{% endblock %}
+
+{% block content %}
+    {# Рекомендуется разместить ссылку на Font Awesome в вашем базовом шаблоне base.html в <head> #}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <style>
+        /* Custom Styles for Enhanced UI/UX */
+        body {
+            background-color: #f8f9fa; /* Более светлый фон страницы */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+        }
+
+        .enhanced-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            padding: 2rem !important; /* Контролируемое пространство */
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb-item a {
+            color: #0056b3;
+            text-decoration: none;
+        }
+        .breadcrumb-item a:hover {
+            color: #003d80;
+            text-decoration: underline;
+        }
+        .breadcrumb-item.active {
+            color: #495057;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
+        }
+        .page-header h2 {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .btn-custom-primary {
+            background-color: #e43900;
+            border-color: #e83c00;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.95rem;
+            border-radius: 0.3rem;
+            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        .btn-custom-primary:hover {
+            background-color: #bd3000;
+            border-color: #ae2a00;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn-custom-primary i {
+            margin-right: 0.5em;
+        }
+
+        #order_table thead {
+            background-color: #e9ecef; /* Light grey background */
+            color: #212529; /* Dark text for contrast */
+            border-bottom: 2px solid #dee2e6; /* More distinct bottom border */
+        }
+        #order_table thead th {
+            font-weight: 600;
+            border-bottom-width: 1px;
+            padding: 0.75rem 0.5rem;
+            vertical-align: middle;
+        }
+
+        #order_table tbody tr:hover {
+            background-color: #f1f3f5; /* Более мягкий hover эффект */
+        }
+        #order_table td {
+            vertical-align: middle;
+            font-size: 0.875rem;
+            padding: 0.65rem 0.5rem;
+            line-height: 1.5;
+        }
+
+        .badge {
+            padding: 0.45em 0.7em;
+            font-size: 0.8em;
+            font-weight: 600;
+            border-radius: 0.25rem;
+            text-transform: capitalize;
+        }
+
+        .modal-content {
+            border-radius: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,.3);
+            border: none;
+        }
+        .modal-header {
+            background-color: #f0f2f5;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+        .modal-header .btn-close {
+            filter: invert(40%) grayscale(100%) brightness(150%);
+        }
+        .modal-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.25rem;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .dataTables_wrapper .dataTables_length select,
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 0.25rem;
+            border: 1px solid #ced4da;
+            margin-left: 0.5em;
+            margin-right: 0.5em;
+            box-shadow: inset 0 1px 1px rgba(0,0,0,.075);
+        }
+        .dataTables_wrapper .dataTables_filter input {
+            width: auto; /* Allow filter input to size naturally or be controlled by col-md-6 */
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            background: #0069d9 !important;
+            color: white !important;
+            border-color: #0062cc !important;
+        }
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: #e9ecef !important;
+            border-color: #dee2e6 !important;
+            color: #0056b3 !important;
+        }
+        .dataTables_info {
+            padding-top: 0.5em !important;
+        }
+
+
+        #order_table tbody tr {
+            cursor: pointer;
+        }
+
+        #order_table {
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+        }
+
+        #order_table thead tr:first-child th:first-child {
+            border-top-left-radius: 8px;
+        }
+
+        #order_table thead tr:first-child th:last-child {
+            border-top-right-radius: 8px;
+        }
+
+        #order_table tbody tr:last-child td:first-child {
+            border-bottom-left-radius: 8px;
+        }
+
+        #order_table tbody tr:last-child td:last-child {
+            border-bottom-right-radius: 8px;
+        }
+
+    </style>
+
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
+        <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Главная</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'products' %}">Продукты</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Управление заказами</li>
+            </ol>
+        </nav>
+
+        <div class="page-header d-flex align-items-center">
+            <button class="btn btn-sm btn-primary mx-2" hx-get="{% url 'add_order' %}" hx-target="#dialogAddOrder">
+                <i class="fas fa-plus"></i>
+            </button>
+            <h2 class="h4 mb-0">Список Заказов</h2>
+        </div>
+
+        <div class="table-responsive">
+            <table id="order_table" class="table table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: break-word;">
+                <thead>
+                <tr>
+                    <th style="width: 6%; text-align: center;">№</th>
+                    <th style="width: 8%; text-align: center;">Страна</th>
+                    <th style="width: 12%; text-align: center;">Заказчик</th>
+                    <th style="width: 12%; text-align: center;">Филиал</th>
+                    <th style="width: 12%; text-align: center;">Объект</th>
+                    <th style="width: 10%; text-align: center;">Оборудование</th>
+                    <th style="width: 10%; text-align: center;">Работы</th>
+                    <th style="width: 8%; text-align: center;">№ тендера</th>
+                    <th style="width: 12%; text-align: center;">Статус заказа</th>
+                    <th style="width: 8%; text-align: center;">Дата отгрузки</th>
+                </tr>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления нового заказа -->
+    <div id="modalAddOrder" class="modal fade" tabindex="-1" aria-labelledby="modalAddOrderLabel" aria-hidden="true">
+        <div id="dialogAddOrder" class="modal-dialog modal-xl" hx-target="this">
+        </div>
+    </div>
+
+
+    <script>
+        let modalAddOrderInstance;
+        const modalAddOrderEl = document.getElementById("modalAddOrder");
+        if (modalAddOrderEl) {
+            modalAddOrderInstance = new bootstrap.Modal(modalAddOrderEl);
+        }
+
+        htmx.on("htmx:afterSwap", (e) => {
+            if (e.detail.target.id === "dialogAddOrder" && modalAddOrderInstance) {
+                if (e.detail.xhr.response && e.detail.xhr.response.trim() !== "") {
+                    modalAddOrderInstance.show();
+                } else {
+                    modalAddOrderInstance.hide();
+                }
+            }
+        });
+
+        htmx.on("htmx:beforeSwap", (e) => {
+            if (e.detail.target.id === "dialogAddOrder" && !e.detail.xhr.response && modalAddOrderInstance) {
+                modalAddOrderInstance.hide();
+                e.detail.shouldSwap = false;
+            }
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            if ($.fn.DataTable.isDataTable('#order_table')) {
+                $('#order_table').DataTable().destroy();
+            }
+
+            var orderTable = $('#order_table').DataTable({
+                serverSide: true,
+                processing: true,
+                searchHighlight: true,
+                ajax: {
+                    url: '{% url "orders_data" %}',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;
+                        d.length = d.length;
+                    }
+                },
+                columns: [
+                    {
+                        data: 'order_number',
+                        className: 'text-center',
+                    },
+                    {
+                        data: 'country',
+                        className: 'text-center'
+                    },
+                    {data: 'customer', className: 'text-center'},
+                    {data: 'affiliates', className: 'text-center'},
+                    {data: 'objects_order', className: 'text-center'},
+                    {data: 'equipments', className: 'text-center'},
+                    {data: 'works', className: 'text-center'},
+                    {data: 'tender_number', className: 'text-center'},
+                    {data: 'order_status', className: 'text-center'},
+                    {
+                        data: 'ship_date',
+                        className: 'text-center',
+                        render: function (data) {
+                            return data ? data.split('-').reverse().join('.') : '';
+                            }
+                    },
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                responsive: true, // Enable DataTables Responsive extension if you plan to use it
+                dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
+                     "<'row'<'col-sm-12'tr>>" +
+                     "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+                "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
+                "iDisplayLength": 20,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}', // Ensure this file exists
+                    search: "", // Clear default search label, use placeholder instead
+                    searchPlaceholder: "Поиск..." 
+                },
+                initComplete: function (settings, json) {
+                    htmx.process('#order_table');
+                    // Add custom styling to search input if needed
+                    $('.dataTables_filter input').addClass('form-control-sm');
+                    $('.dataTables_length select').addClass('form-select-sm');
+                },
+                drawCallback: function( settings ) {
+                    var api = this.api();
+                    // For searchHighlight plugin (jquery.highlight.js)
+                    // if (api.search() && typeof $.fn.highlight === 'function') {
+                    //    $(api.table().body()).unhighlight();
+                    //    $(api.table().body()).highlight(api.search());
+                    // }
+                    htmx.process(api.table().body()); // Process HTMX content in table body after draw
+                }
+            });
+
+            // Обработчик клика по строке таблицы для перехода на страницу продукта
+            $('#order_table tbody').on('click', 'tr', function (event) {
+                // Игнорируем клики по кнопкам, иконкам и другим интерактивным элементам
+                if ($(event.target).closest('button, a, input, .dropdown, .bi-three-dots-vertical').length) {
+                    return;
+                }
+
+                // Получаем данные строки через DataTable API
+                var rowData = orderTable.row(this).data();
+
+                if (rowData && rowData.order_number) {
+                    window.location.href = `/order/${encodeURIComponent(rowData.order_number)}/`;
+                }
+            });
+
+            document.body.addEventListener("OrderListChanged", function (evt) {
+                orderTable.ajax.reload(function () {
+                    htmx.process('#order_table');
+                }, false); // false: don't reset pagination
+                
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: (evt.detail && evt.detail.message) ? evt.detail.message : 'Заказ успешно добавлен!',
+                        showConfirmButton: false,
+                        timer: 2500,
+                        toast: true,
+                        position: 'top-end',
+                        timerProgressBar: true
+                    });
+                } else {
+                    alert((evt.detail && evt.detail.message) ? evt.detail.message : 'Заказ успешно добавлен!');
+                }
+            });
+        });
+    </script>
+
+{% endblock %}
+

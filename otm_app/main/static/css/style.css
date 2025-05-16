@@ -49,9 +49,9 @@ body {
 # DATATABLES
 ----------------------------------- */
 /* Pagination */
-.dataTables_paginate {
-    margin-top: -30px !important;
-}
+/*.dataTables_paginate {*/
+/*    margin-top: -30px !important;*/
+/*}*/
 
 /* Input Search */
 .dataTables_filter {
@@ -586,11 +586,11 @@ section {
     border-bottom-color: #dee2e6
 }
 
-.rounded-circle {
-    border-radius: 50%;
-    width: 150px;
-    height: 150px;
-}
+/*.rounded-circle {*/
+/*    border-radius: 50%;*/
+/*    width: 150px;*/
+/*    height: 150px;*/
+/*}*/
 
 /*--------------------------------------------------------------
 # Статус договора
