@@ -68,7 +68,8 @@ urlpatterns = [
     path('orders/get_manager', views.get_manager, name='get_manager'),
     path('order/<int:order_number>/get_manager', views.get_manager, name='get_order_manager'),
 
-    path('orders/', views.orders, name='orders'),
+    #path('orders/', views.orders, name='orders'),
+    path('orders/', views.orders_update, name='orders'),
     path('orders/orders_data', views.orders_data, name='orders_data'),
     path('add_order', views.add_order, name='add_order'),
     path('order/<int:order_number>/', views.order_details, name='order_details'),

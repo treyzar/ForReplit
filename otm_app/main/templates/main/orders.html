@@ -31,7 +31,7 @@
                     <th style="width: 10%">Заказчик</th>
                     <th style="width: 10%">Филиал</th>
                     <th style="width: 12%">Объект</th>
-                    <th style="width: 10%">Оборуд-ие</th>
+                    <th style="width: 10%">Оборудование</th>
                     <th style="width: 10%">Работы</th>
                     <th style="width: 8%">№ тендера</th>
                     <th style="width: 8%">Статус заказа</th>
@@ -66,90 +66,8 @@
                 e.detail.shouldSwap = false
             }
         })
-    
+
     </script>
-    
-    <!-- <script>
-        $(document).ready(function () {
-            var orderTable = $('#order_table').DataTable({
-                serverSide: false,
-                processing: true,
-                ajax: {
-                    url: 'orders_data',
-                    type: 'GET',
-                },
-                columns: [
-                    {
-                        data: 'order_number',
-                        render: function (data, type, row) {
-                            return '<a href="/order/' + data + '">' + data + '</a>';
-                        }
-                    },
-                    {data: 'country'},
-                    {data: 'customer'},
-                    {data: 'affiliates'},
-                    {data: 'objects_order'},
-                    {data: 'equipments'},
-                    {data: 'works'},
-                    {data: 'tender_number'},
-                    {data: 'order_status'},
-                    {data: 'ship_date'},
-                ],
-                order: [],
-                select: true,
-                autoWidth: false,
-                dom: 'lBfrtip',
-                buttons: [
-                    {
-                        extend: 'pdf',
-                        text: '<i class="fas fa-file-pdf"></i>',
-                        className: 'btn btn-secondary',
-                        titleAttr: 'Pdf',
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
-                        }
-                    },
-                    {
-                        extend: 'copy',
-                        text: '<i class="fas fa-clone"></i>',
-                        className: 'btn btn-secondary',
-                        titleAttr: 'Copy',
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
-                        }
-                    },
-                    {
-                        extend: 'excel',
-                        text: '<i class="fas fa-file-excel"></i>',
-                        className: 'btn btn-secondary',
-                        titleAttr: 'Excel',
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
-                        }
-                    }
-                ],
-                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                "iDisplayLength": 10,
-                language: {
-                    url: '{% static "json/datatables_ru.json" %}',
-                },
-                "initComplete": function (settings, json) {
-                    htmx.process('#order_table');
-                },
-            });
-            document.body.addEventListener("OrderListChanged", function (evt) {
-                orderTable.ajax.reload(function () {
-                    htmx.process('#order_table');
-                }, false)
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Заказ добавлен',
-                    showConfirmButton: false,
-                    timer: 2000
-                });
-            })
-        });
-    </script> -->
 
     <script>
         $(document).ready(function () {
@@ -180,7 +98,7 @@
                     {data: 'works'},
                     {data: 'tender_number'},
                     {data: 'order_status'},
-                    {   
+                    {
                         data: 'ship_date',
                         render: function (data) {
                             return data ? data.split('-').reverse().join('.') : '';
@@ -190,36 +108,36 @@
                 order: [],
                 select: true,
                 autoWidth: false,
-                dom: 'lBfrtip',
-                buttons: [
-                    {
-                        extend: 'pdf',
-                        text: '<i class="fas fa-file-pdf"></i>',
-                        className: 'btn btn-secondary',
-                        titleAttr: 'Pdf',
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
-                        }
-                    },
-                    {
-                        extend: 'copy',
-                        text: '<i class="fas fa-clone"></i>',
-                        className: 'btn btn-secondary',
-                        titleAttr: 'Copy',
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
-                        }
-                    },
-                    {
-                        extend: 'excel',
-                        text: '<i class="fas fa-file-excel"></i>',
-                        className: 'btn btn-secondary',
-                        titleAttr: 'Excel',
-                        exportOptions: {
-                            columns: [0, 1, 2, 3, 4, 5, 7, 8]
-                        }
-                    }
-                ],
+                dom: 'lfrtip',
+                // buttons: [
+                //     {
+                //         extend: 'pdf',
+                //         text: '<i class="fas fa-file-pdf"></i>',
+                //         className: 'btn btn-secondary',
+                //         titleAttr: 'Pdf',
+                //         exportOptions: {
+                //             columns: [0, 1, 2, 3, 4, 5, 7, 8]
+                //         }
+                //     },
+                //     {
+                //         extend: 'copy',
+                //         text: '<i class="fas fa-clone"></i>',
+                //         className: 'btn btn-secondary',
+                //         titleAttr: 'Copy',
+                //         exportOptions: {
+                //             columns: [0, 1, 2, 3, 4, 5, 7, 8]
+                //         }
+                //     },
+                //     {
+                //         extend: 'excel',
+                //         text: '<i class="fas fa-file-excel"></i>',
+                //         className: 'btn btn-secondary',
+                //         titleAttr: 'Excel',
+                //         exportOptions: {
+                //             columns: [0, 1, 2, 3, 4, 5, 7, 8]
+                //         }
+                //     }
+                // ],
                 "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
                 "iDisplayLength": 10,
                 language: {
@@ -229,10 +147,10 @@
                     htmx.process('#order_table');
                 },
             });
-            
+
             orderTable.on( 'draw', function () {
                 var body = $( orderTable.table().body() );
-                
+
                 body.unhighlight();
                 body.highlight(orderTable.search());
             });
