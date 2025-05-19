@@ -38,6 +38,11 @@ from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case
 
 # from silk.profiling.profiler import silk_profile
 
+@login_required
+def get_next_order_number(request):
+    max_no = Order.objects.aggregate(Max('order_number'))['order_number__max'] or 0
+    return JsonResponse({'next': max_no + 1})
+
 
 @require_GET
 @login_required
@@ -571,6 +576,12 @@ def get_manager(request, order_number=None):
                      'last_name')
             json_data = list(data)
             return JsonResponse(json_data, safe=False)
+        else:
+            data = User.objects.filter(groups__name='менеджер по региону').values('id',
+                                                                                  'first_name',
+                                                                                  'last_name')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
     else:
         if 'q' in request.GET:
             q = request.GET.get('q')
@@ -579,6 +590,12 @@ def get_manager(request, order_number=None):
             ).values('id',
                      'first_name',
                      'last_name')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+        else:
+            data = User.objects.filter(groups__name='менеджер по региону').values('id',
+                                                                                  'first_name',
+                                                                                  'last_name')
             json_data = list(data)
             return JsonResponse(json_data, safe=False)
 
@@ -592,10 +609,18 @@ def get_related_orders(request, order_number=None):
             data = Order.objects.all().filter(order_number__icontains=q).values('id', 'order_number')
             json_data = list(data)
             return JsonResponse(json_data, safe=False)
+        else:
+            data = Order.objects.all().values('id', 'order_number')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
     else:
         if 'q' in request.GET:
             q = request.GET.get('q')
             data = Order.objects.all().filter(order_number__icontains=q).values('id', 'order_number')
+            json_data = list(data)
+            return JsonResponse(json_data, safe=False)
+        else:
+            data = Order.objects.all().values('id', 'order_number')
             json_data = list(data)
             return JsonResponse(json_data, safe=False)
 
@@ -748,6 +773,39 @@ def add_order(request, *args, **kwargs):
             'form': form,
         }
         return render(request, 'main/add_new_order.html', context)
+
+
+@login_required
+@require_POST
+def add_order_update(request):
+    """
+    Принимает JSON с полями заказа, валидирует через OrderForm,
+    сохраняет заказ и создаёт папку на диске.
+    Возвращает JSON { success: True, order_id: ... } или { success: False, errors: {...} }.
+    """
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse(
+            {'success': False, 'errors': {'__all__': ['Некорректный формат JSON']}},
+            status=400
+        )
+
+    # Используем Django Form для валидации
+    form = OrderForm(data)
+    if not form.is_valid():
+        # form.errors — dict: поле → список сообщений
+        return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
+    # Сохраняем модель
+    order: Order = form.save()
+
+    # Создание папки на локальном диске по заданному пути
+    folder_path = '/home/marketing/disk_otm/dogovor' + str(order.order_number)  # Адрес, где будет лежать папка
+    os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
+
+    # Успешный ответ
+    return JsonResponse({'success': True, 'order_id': order.pk})
 
 
 @login_required

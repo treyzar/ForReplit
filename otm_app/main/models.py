@@ -257,7 +257,7 @@ class Order(models.Model):
         (PROD, "Производство"),
         (COMPLETED, "Выполнен"),
         (TRANSPORT, "Отгружен"),
-        (ARCHIVE, " ")
+        (ARCHIVE, "")
     ]
 
     order_number = models.PositiveIntegerField(blank=True, unique=True, verbose_name="Номер заказа", default=number)
