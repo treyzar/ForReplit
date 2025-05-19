@@ -27,7 +27,8 @@ class OrderForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super(OrderForm, self).__init__(*args, **kwargs)
         self.fields['order_number'].required = True
-        for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts']:
+        for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works',
+                           'contacts', 'designer']:
             self.fields[field_name].required = False
             self.fields[field_name].choices = []
         self.fields['note'].required = False

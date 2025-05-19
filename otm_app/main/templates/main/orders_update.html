@@ -8,7 +8,9 @@
 
 {% block content %}
     {# Рекомендуется разместить ссылку на Font Awesome в вашем базовом шаблоне base.html в <head> #}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+          integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA=="
+          crossorigin="anonymous" referrerpolicy="no-referrer"/>
 
     <style>
         /* Custom Styles for Enhanced UI/UX */
@@ -30,10 +32,12 @@
             color: #0056b3;
             text-decoration: none;
         }
+
         .breadcrumb-item a:hover {
             color: #003d80;
             text-decoration: underline;
         }
+
         .breadcrumb-item.active {
             color: #495057;
         }
@@ -43,6 +47,7 @@
             align-items: center;
             margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
         }
+
         .page-header h2 {
             color: #333;
             font-weight: 600;
@@ -57,12 +62,14 @@
             border-radius: 0.3rem;
             transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
         }
+
         .btn-custom-primary:hover {
             background-color: #bd3000;
             border-color: #ae2a00;
             color: white;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
+
         .btn-custom-primary i {
             margin-right: 0.5em;
         }
@@ -72,6 +79,7 @@
             color: #212529; /* Dark text for contrast */
             border-bottom: 2px solid #dee2e6; /* More distinct bottom border */
         }
+
         #order_table thead th {
             font-weight: 600;
             border-bottom-width: 1px;
@@ -82,6 +90,7 @@
         #order_table tbody tr:hover {
             background-color: #f1f3f5; /* Более мягкий hover эффект */
         }
+
         #order_table td {
             vertical-align: middle;
             font-size: 0.875rem;
@@ -99,25 +108,30 @@
 
         .modal-content {
             border-radius: 0.5rem;
-            box-shadow: 0 5px 15px rgba(0,0,0,.3);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, .3);
             border: none;
         }
+
         .modal-header {
             background-color: #f0f2f5;
             border-bottom: 1px solid #dee2e6;
             padding: 1rem 1.5rem;
         }
+
         .modal-header .btn-close {
             filter: invert(40%) grayscale(100%) brightness(150%);
         }
+
         .modal-title {
             font-weight: 600;
             color: #333;
             font-size: 1.25rem;
         }
+
         .modal-body {
             padding: 1.5rem;
         }
+
         .modal-footer {
             padding: 1rem 1.5rem;
             background-color: #f8f9fa;
@@ -130,8 +144,9 @@
             border: 1px solid #ced4da;
             margin-left: 0.5em;
             margin-right: 0.5em;
-            box-shadow: inset 0 1px 1px rgba(0,0,0,.075);
+            box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
         }
+
         .dataTables_wrapper .dataTables_filter input {
             width: auto; /* Allow filter input to size naturally or be controlled by col-md-6 */
         }
@@ -142,11 +157,13 @@
             color: white !important;
             border-color: #0062cc !important;
         }
+
         .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
             background: #e9ecef !important;
             border-color: #dee2e6 !important;
             color: #0056b3 !important;
         }
+
         .dataTables_info {
             padding-top: 0.5em !important;
         }
@@ -192,7 +209,11 @@
         </nav> -->
 
         <div class="page-header d-flex align-items-center">
-            <button class="btn btn-sm btn-primary mx-2" hx-get="{% url 'add_order' %}" hx-target="#dialogAddOrder">
+            <!-- <button class="btn btn-sm btn-primary mx-2" hx-get="{% url 'add_order' %}" hx-target="#dialogAddOrder">
+                <i class="fas fa-plus"></i>
+            </button> -->
+
+            <button class="btn btn-sm btn-primary mx-2" id="dialogAddOrder_update">
                 <i class="fas fa-plus"></i>
             </button>
             <h2 class="h4 mb-0">Список Заказов</h2>
@@ -228,6 +249,460 @@
         <div id="dialogAddOrder" class="modal-dialog modal-xl" hx-target="this">
         </div>
     </div>
+
+
+    <!-- Модальное окно добавления нового заказа -->
+    <div id="modalAddOrder_update" class="modal fade" tabindex="-1" aria-labelledby="modalAddOrderLabel_update"
+         aria-hidden="true">
+        <div id="dialogAddOrder_update" class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="addModalLabel_update">
+                        {% block modal-title %} <i class="fas fa-plus"></i>&nbsp;&nbsp; Новый
+                            заказ {% endblock modal-title %}
+                    </h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="container mt-4">
+                    <form id="addOrderForm_update" method="post" data-url="{% url 'add_order_update' %}">
+                        {% csrf_token %}
+                        <h5 class="pb-2 border-bottom">Общие сведения</h5>
+                        <div class="row">
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="order_number" class="form-label">Номер заказа</label>
+                                    <input type="text" id="order_number" name="order_number" class="form-control" required readonly>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="related_orders" class="form-label">Связанные заказы</label>
+                                    <select id="related_orders" name="related_orders" class="form-select" multiple>
+                                        <option value="">Выберите связанный заказ...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="order_status" class="form-label">Статус</label>
+                                    <select id="order_status" name="order_status" class="form-select">
+                                        <option value="N">Новый</option>
+                                        <option value="P">Производство</option>
+                                        <option value="C">Выполнен</option>
+                                        <option value="T">Отгружен</option>
+                                        <option value="A">Отгружен</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="manager" class="form-label">Менеджер</label>
+                                    <select id="manager" name="manager" class="form-select">
+                                        <option value="">Выберите менеджера...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="start_date" class="form-label">Дата запуска в производство</label>
+                                    <input type="date" id="start_date" name="start_date" class="form-control">
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="ship_date" class="form-label">Предполагаемая дата отгрузки</label>
+                                    <input type="date" id="ship_date" name="ship_date" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения о заказчике</h5>
+                        <div class="row">
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="country" class="form-label">Страна</label>
+                                    <select id="country" name="country" class="form-select">
+                                        <option value="">Выберите страну...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="customer" class="form-label">Заказчик</label>
+                                    <select id="customer" name="customer" class="form-select">
+                                        <option value="">Выберите заказчика...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="affiliates" class="form-label">Филиал заказчика</label>
+                                    <select id="affiliates" name="affiliates" class="form-select" multiple>
+                                        <option value="">Выберите филиал...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="divisions" class="form-label">Производственное отделение</label>
+                                    <select id="divisions" name="divisions" class="form-select" multiple>
+                                        <option value="">Выберите отделение...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения об объекте</h5>
+                        <div class="row">
+                            <div style="width: 50%;">
+                                <div class="mb-3">
+                                    <label for="objects_order" class="form-label">Объект</label>
+                                    <select id="objects_order" name="objects_order" class="form-select" multiple>
+                                        <option value="">Выберите объект...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <input class="form-check-input" type="checkbox" value="" id="check_objects_order"
+                                           style="margin-top: 2.5rem;">
+                                    <label class="form-check-label" for="flexCheckDefault" style="margin-top: 2.2rem;">
+                                        Объект без привязки к производственному отделению
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения об оборудовании и работах</h5>
+                        <div class="row">
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="equipments" class="form-label">Оборудование</label>
+                                    <select id="equipments" name="equipments" class="form-select" multiple>
+                                        <option value="">Выберите оборудование...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="works" class="form-label">Работы</label>
+                                    <select id="works" name="works" class="form-select" multiple>
+                                        <option value="">Выберите тип работ...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="pb-2 pt-3 border-bottom">Сведения о закупке</h5>
+                        <div class="row">
+                            <div class="col">
+                                <div class="mb-3">
+                                    <label for="tender_number" class="form-label">Номер тендера</label>
+                                    <input type="text" id="tender_number" name="tender_number" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="pqs" class="form-label">Участник запроса</label>
+                                    <select id="pqs" name="pqs" class="form-select" multiple>
+                                        <option value="">Выберите участника запроса...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="width: 50%">
+                                <div class="mb-3">
+                                    <label for="intermediary" class="form-label">Фирма-контрагент</label>
+                                    <select id="intermediary" name="intermediary" class="form-select">
+                                        <option value="">Выберите контрагента...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h5 class="pb-2 pt-3 border-bottom">Дополнительные сведения</h5>
+                        <div>
+                            <div class="mb-3">
+                                <label for="note" class="form-label">Примечание</label>
+                                <input type="text" id="note" name="note" class="form-control">
+                            </div>
+                        </div>
+
+                        <div class="mt-4" style="width: 100%">
+                            <button type="submit" id="saveNewOrder_update" class="btn btn-primary mb-3">Сохранить
+                            </button>
+                            <button type="button" class="btn btn-secondary mb-3" data-bs-dismiss="modal">Отмена</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления новой страны -->
+    <div id="addCountryModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление новой страны</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newCountryInput" class="form-control"
+                           placeholder="Введите название новой страны">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveCountryBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления нового заказчика -->
+    <div id="addCustomerModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового заказчика</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newCustomerInput" class="form-control"
+                           placeholder="Введите название нового заказчика">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveCustomerBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления нового филиала заказчика -->
+    <div id="addAffiliateModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового филиала заказчика</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newAffiliateInput" class="form-control"
+                           placeholder="Введите название нового филиала">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveAffiliateBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Модальное окно для добавления нового производственного отдела -->
+    <div id="addDivisionModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового отдела заказчика</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 0.5rem">Выберите филиал</p>
+                    <select id="modalAffiliateSelect" class="select form-select">
+                    </select>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 0.5rem">Новый отдел</p>
+                    <input type="text" id="newDivisionInput" class="form-control"
+                           placeholder="Введите название нового отдела">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveDivisionBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно "добавление нового объекта" с привязкой к отделу -->
+    <div id="addOrderObjectModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавить новый объект</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 0.5rem">Выберите отдел филиала</p>
+                    <select id="modalDivisionSelect" class="select form-select">
+                    </select>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 0.5rem">Новый объект</p>
+                    <input type="text" id="newOrderObjectInput" class="form-control"
+                           placeholder="Введите название нового объекта">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveOrderObjectBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно "добавление нового объекта" без привязки к отделу -->
+    <div id="addOrderObjectModal_d" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавить новый объект</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom: 0.5rem">Новый объект</p>
+                    <input type="text" id="newOrderObjectInput_d" class="form-control"
+                           placeholder="Введите название нового объекта">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveOrderObjectBtn_d">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления нового оборудования -->
+    <div id="addEquipmentModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового оборудования</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newEquipmentInput" class="form-control"
+                           placeholder="Введите название нового оборудования">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveEquipmentBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления нового участника запроса -->
+    <div id="addPqModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового участника запроса</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newPqInput" class="form-control"
+                           placeholder="Введите название нового участника запроса">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="savePqBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления нового типа работ -->
+    <div id="addWorkModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового типа работ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newWorkInput" class="form-control"
+                           placeholder="Введите название нового типа работ">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveWorkBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления новой фирмы-контрагента -->
+    <div id="addIntermediaryModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление новой фирмы-контрагента</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newIntermediaryInput" class="form-control"
+                           placeholder="Введите название новой фирмы-контрагента">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveIntermediaryBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal window to Add new designer -->
+    <div id="addDesignerModal" class="modal fade" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавление нового проектировщика</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newDesignerInput" class="form-control"
+                           placeholder="Введите название нового проектировщика">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="saveDesignerBtn">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $('#dialogAddOrder_update').click(function () {
+            $('#modalAddOrder_update').modal('show');
+        });
+
+        // Как только модалка начинает открываться — запрашиваем следующий номер
+        $('#modalAddOrder_update').on('show.bs.modal', async function () {
+            try {
+                const resp = await fetch("{% url 'orders_next_number' %}", {
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+                if (!resp.ok) throw new Error('Ошибка сети');
+                const data = await resp.json();
+                $('#order_number').val(data.next);
+            } catch (err) {
+                console.error('Не удалось получить следующий номер заказа:', err);
+                // на случай ошибки можно очистить или оставить предыдущее
+                $('#order_number').val('');
+            }
+        });
+    </script>
 
 
     <script>
@@ -295,7 +770,7 @@
                         className: 'text-center',
                         render: function (data) {
                             return data ? data.split('-').reverse().join('.') : '';
-                            }
+                        }
                     },
                 ],
                 order: [],
@@ -303,30 +778,19 @@
                 autoWidth: false,
                 responsive: true, // Enable DataTables Responsive extension if you plan to use it
                 dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
-                     "<'row'<'col-sm-12'tr>>" +
-                     "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+                    "<'row'<'col-sm-12'tr>>" +
+                    "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
                 "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
                 "iDisplayLength": 20,
                 language: {
                     url: '{% static "json/datatables_ru.json" %}', // Ensure this file exists
                     search: "", // Clear default search label, use placeholder instead
-                    searchPlaceholder: "Поиск..." 
+                    searchPlaceholder: "Поиск..."
                 },
                 initComplete: function (settings, json) {
-                    htmx.process('#order_table');
-                    // Add custom styling to search input if needed
                     $('.dataTables_filter input').addClass('form-control-sm');
                     $('.dataTables_length select').addClass('form-select-sm');
                 },
-                drawCallback: function( settings ) {
-                    var api = this.api();
-                    // For searchHighlight plugin (jquery.highlight.js)
-                    // if (api.search() && typeof $.fn.highlight === 'function') {
-                    //    $(api.table().body()).unhighlight();
-                    //    $(api.table().body()).highlight(api.search());
-                    // }
-                    htmx.process(api.table().body()); // Process HTMX content in table body after draw
-                }
             });
 
             // Обработчик клика по строке таблицы для перехода на страницу продукта
@@ -345,22 +809,22 @@
             });
 
             document.body.addEventListener("OrderListChanged", function (evt) {
-                orderTable.ajax.reload(function () {
-                    htmx.process('#order_table');
-                }, false); // false: don't reset pagination
-                
+                orderTable.ajax.reload(null, false);
+                const msg = (evt.detail && evt.detail.message)
+                    ? evt.detail.message
+                    : 'Заказ успешно добавлен!';
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         icon: 'success',
-                        title: (evt.detail && evt.detail.message) ? evt.detail.message : 'Заказ успешно добавлен!',
-                        showConfirmButton: false,
-                        timer: 2500,
+                        title: msg,
                         toast: true,
-                        position: 'top-end',
+                        position: 'center',
+                        showConfirmButton: false,
+                        timer: 1000,
                         timerProgressBar: true
                     });
                 } else {
-                    alert((evt.detail && evt.detail.message) ? evt.detail.message : 'Заказ успешно добавлен!');
+                    alert(msg);
                 }
             });
         });
@@ -368,3 +832,7 @@
 
 {% endblock %}
 
+{% block extra_js %}
+    <!-- Логика добавления нового заказа -->
+    <script src="{% static "js/orders/add_new_order.js" %}"></script>
+{% endblock %}

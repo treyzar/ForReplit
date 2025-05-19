@@ -1,0 +1,1699 @@
+$(document).ready(function () {
+    
+    var csrfToken = $('input[name="csrfmiddlewaretoken"]').val();
+    var checkbox = $('#check_objects_order');
+    
+    $('#customer').prop("disabled", true);
+    $('#affiliates').prop("disabled", true);
+    $('#divisions').prop("disabled", true);
+    $('#objects_order').prop("disabled", true);
+    
+    
+    // кнопка добавления новой страны и функционал модального окна добавления новой страны
+    $(document).on('click', '.create-new-country', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#country').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addCountryModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newCountryInput').val(term).trigger('input');
+    });
+    $('#saveCountryBtn').on('click', function () {
+        var enteredCountry = $('#newCountryInput').val();
+        $('#newCountryInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newCountryInput').removeClass('is-invalid');
+            $('#countryErrorMessage').remove();
+        });
+        // Make an AJAX request to check if the country already exists in the database
+        $.ajax({
+            url: 'check_country',
+            type: 'POST',
+            data: {
+                country: enteredCountry,
+                csrfmiddlewaretoken: csrfToken
+            },
+            success: function (response) {
+                if (response.exists) {
+                    // Add red border color to the input field
+                    $('#newCountryInput').addClass('is-invalid');
+                    // Display the message in red and smaller font size
+                    $('#newCountryInput').after('<p class="text-danger" id="countryErrorMessage">Данная страна существует в базе данных</p>');
+                    console.log('Country already exists in the database');
+                } else {
+                    // If the country doesn't exist, make another AJAX request to add it to the database
+                    $.ajax({
+                        url: 'add_country',
+                        type: 'POST',
+                        data: {
+                            country: enteredCountry,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            var newCountryId = response.id;
+                            var newCountryName = response.country;
+                            var newOption = $('<option>', {
+                                value: newCountryId,
+                                text: newCountryName
+                            });
+                            $('#country').append(newOption).val(newCountryId);
+                            console.log('New country added:', response);
+                            $('#country').trigger('change');
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to add new country:', errorThrown);
+                        }
+                    });
+                    $('#addCountryModal').modal('hide');
+                }
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Failed to check country:', errorThrown);
+            }
+        });
+    });
+    
+    
+    // создание выпадающего списка select2 для поля "Страна" и функционал по добавлению новой страны
+    // через кнопку с всплывающим модальным окном
+    $('#country').select2({
+        theme: 'bootstrap-5',
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-country">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        allowClear: true,
+        minimumInputLength: 1,
+        dropdownParent: $('#country').parent(),
+        width: "100%",
+        placeholder: 'Выберите страну... ',
+        ajax: {
+            url: 'get_countries',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                var results = $.map(data, function (item) {
+                    return {id: item.id, text: item.country};
+                });
+                
+                // Проверка, нет ли введенной страны в результатах
+                var enteredCountry = $('#country').val();
+                var countryExists = results.some(function (item) {
+                    return item.text.toLowerCase() === enteredCountry.toLowerCase();
+                });
+                
+                // Если введенная страна не существует, добавьте ее в результаты
+                if (enteredCountry && !countryExists) {
+                    results.push({id: enteredCountry, text: enteredCountry});
+                }
+                
+                return {results: results};
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('AJAX request failed:', errorThrown);
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        },
+    }).on('change', function () {
+        var countryId = $(this).val();
+        console.log('Выбрана страна:', countryId)
+        if (countryId) {
+            $('#customer').prop("disabled", false);
+            $('#customer').val(null);
+            // Load cities for the selected country
+            $.ajax({
+                url: 'get_customers',  // Replace with your URL to retrieve cities based on countryId
+                dataType: 'json',
+                type: 'GET',
+                data: {
+                    countryId: countryId
+                },
+                success: function (data) {
+                    $('#customer').html('<option value="">Выберите заказчика... </option>');
+                    $.each(data, function (index, item) {
+                        $('#customer').append('<option value="' + item.id + '">' + item.customer + '</option>');
+                    });
+                },
+                error: function () {
+                    // Handle any error that may occur
+                }
+            });
+        } else {
+            $('#customer').prop("disabled", true).val(null);
+        }
+    });
+    
+    // кнопка добавления нового заказчика
+    $(document).on('click', '.create-new-customer', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#customer').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addCustomerModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newCustomerInput').val(term).trigger('input');
+    });
+    
+    // функционал модального окна добавления нового заказчика
+    $('#saveCustomerBtn').on('click', function () {
+        var selectedCountryId = $('#country').val();
+        console.log(selectedCountryId)
+        var enteredCustomer = $('#newCustomerInput').val();
+        console.log(enteredCustomer)
+        $('#newCustomerInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newCustomerInput').removeClass('is-invalid');
+            $('#customerErrorMessage').remove();
+        });
+        
+        if (selectedCountryId && enteredCustomer) {
+            // Make an AJAX request to check if the customer already exists in the database
+            $.ajax({
+                url: 'check_customer',
+                type: 'POST',
+                data: {
+                    customer: enteredCustomer,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function (response) {
+                    if (response.exists) {
+                        // Add red border color to the input field
+                        $('#newCustomerInput').addClass('is-invalid');
+                        // Display the message in red and smaller font size
+                        $('#newCustomerInput').after('<p class="text-danger" id="customerErrorMessage">Данный заказчик существует в базе данных</p>');
+                        console.log('Customer already exists in the database');
+                    } else {
+                        // Make an AJAX request to save the new customer to the database
+                        $.ajax({
+                            url: 'add_customer',
+                            type: 'POST',
+                            data: {
+                                countryId: selectedCountryId,
+                                customerName: enteredCustomer,
+                                csrfmiddlewaretoken: csrfToken
+                            },
+                            success: function (response) {
+                                console.log('New customer added:', response);
+                                var newCustomerId = response.id;
+                                var newCustomerName = response.customer;
+                                var newOption = $('<option>', {
+                                    value: newCustomerId,
+                                    text: newCustomerName
+                                });
+                                $('#customer').append(newOption).val(newCustomerId);
+                                $('#customer').trigger('change');
+                                // Optionally, you can update the customer dropdown here
+                                $('#addCustomerModal').modal('hide');
+                            },
+                            error: function (xhr, textStatus, errorThrown) {
+                                console.error('Failed to add new customer:', errorThrown);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, textStatus, errorThrown) {
+                    console.error('Failed to check customer:', errorThrown);
+                }
+            });
+        }
+    });
+    
+    
+    // создание выпадающего списка select2 для поля "Заказчик" и функционал по добавлению нового заказчика
+    // через кнопку с всплывающим модальным окном
+    $('#customer').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-customer">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#customer').parent(),
+        placeholder: 'Выберите заказчика... ',
+        minimumInputLength: 1,
+        allowClear: true
+    }).on('change', function () {
+        var customerIds = $(this).val();
+        console.log('Выбран заказчик:', customerIds)
+        if (customerIds) {
+            $('#affiliates').prop("disabled", false);
+            $('#affiliates').val(null);
+            $.ajax({
+                url: 'get_affiliates',
+                dataType: 'json',
+                type: 'GET',
+                data: {
+                    customerIds: customerIds
+                },
+                success: function (data) {
+                    $('#affiliates').html('');
+                    $.each(data, function (index, item) {
+                        $('#affiliates').append('<option value="' + item.id + '">' + item.affiliate + '</option>');
+                    });
+                },
+                error: function () {
+                    // Handle any error that may occur
+                }
+            });
+        } else {
+            $('#affiliates').prop("disabled", true).val(null).trigger('change');
+            console.log('триггер')
+        }
+    });
+    
+    
+    // кнопка добавления нового филиала
+    $(document).on('click', '.create-new-affiliate', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#affiliates').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addAffiliateModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newAffiliateInput').val(term).trigger('input');
+    });
+    
+    // функционал модального окна добавления нового филиала
+    $('#saveAffiliateBtn').on('click', function () {
+        var selectedCustomerId = $('#customer').val();
+        console.log(selectedCustomerId)
+        var enteredAffiliate = $('#newAffiliateInput').val();
+        console.log(enteredAffiliate)
+        $('#newAffiliateInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newAffiliateInput').removeClass('is-invalid');
+            $('#affiliateErrorMessage').remove();
+        });
+        
+        if (selectedCustomerId && enteredAffiliate) {
+            // Make an AJAX request to check if the affiliate already exists in the database
+            $.ajax({
+                url: 'check_affiliate',
+                type: 'POST',
+                data: {
+                    affiliate: enteredAffiliate,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function (response) {
+                    if (response.exists) {
+                        // Add red border color to the input field
+                        $('#newAffiliateInput').addClass('is-invalid');
+                        // Display the message in red and smaller font size
+                        $('#newAffiliateInput').after('<p class="text-danger" id="affiliateErrorMessage">Данный филиал существует в базе данных</p>');
+                        console.log('Affiliate already exists in the database');
+                    } else {
+                        // Make an AJAX request to save the new customer to the database
+                        $.ajax({
+                            url: 'add_affiliate',
+                            type: 'POST',
+                            data: {
+                                customerId: selectedCustomerId,
+                                affiliateName: enteredAffiliate,
+                                csrfmiddlewaretoken: csrfToken
+                            },
+                            success: function (response) {
+                                console.log('New affiliate added:', response);
+                                var newAffiliateId = response.id;
+                                var newAffiliateName = response.affiliate;
+                                var newOption = $('<option>', {
+                                    value: newAffiliateId,
+                                    text: newAffiliateName
+                                });
+                                $('#affiliates').append(newOption);
+                                
+                                // Получение текущих выбранных значений
+                                var currentSelection = $('#affiliates').val() || [];
+                                // Добавление нового филиала к выбранным
+                                currentSelection.push(newAffiliateId);
+                                // Установление обновленного списка выбранных филиалов
+                                $('#affiliates').val(currentSelection).trigger('change');
+                                // Закрытие модального окна
+                                $('#addAffiliateModal').modal('hide');
+                            },
+                            error: function (xhr, textStatus, errorThrown) {
+                                console.error('Failed to add new affiliate:', errorThrown);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, textStatus, errorThrown) {
+                    console.error('Failed to check affiliate:', errorThrown);
+                }
+            });
+        }
+    });
+    
+    
+    // создание выпадающего списка select2 для поля "Филиал" и функционал по добавлению нового филиала
+    // через кнопку с всплывающим модальным окном
+    $('#affiliates').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-affiliate">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#affiliates').parent(),
+        placeholder: 'Выберите филиал... ',
+        minimumInputLength: 1,
+        allowClear: true
+    }).on('change', function () {
+        var affiliateIds = $(this).val();
+        console.log('выбран филиал:', affiliateIds)
+        if (affiliateIds.length > 0) {
+            $('#divisions').prop("disabled", false);
+            $('#divisions').val(null);
+            // Assuming you have an endpoint or function to retrieve districts based on cityIds
+            $.ajax({
+                url: 'get_divisions',
+                dataType: 'json',
+                type: 'GET',
+                data: {
+                    affiliateIds: affiliateIds
+                },
+                success: function (data) {
+                    $('#divisions').html('');
+                    $.each(data, function (index, item) {
+                        $('#divisions').append('<option value="' + item.id + '">' + item.division + '</option>');
+                    });
+                    
+                    // Populate the modalAffiliateSelect field with selected affiliates
+                    var selectedAffiliateIds = $('#affiliates').val();
+                    $('#modalAffiliateSelect').html('');
+                    $.each(selectedAffiliateIds, function (index, affiliateId) {
+                        var affiliateName = $('#affiliates option[value="' + affiliateId + '"]').text();
+                        $('#modalAffiliateSelect').append('<option value="' + affiliateId + '">' + affiliateName + '</option>');
+                    });
+                },
+                error: function () {
+                    // Handle any error that may occur
+                }
+            });
+        } else {
+            $('#divisions').prop("disabled", true).val(null).trigger('change');
+        }
+    });
+    
+    
+    // кнопка добавления нового отдела
+    $(document).on('click', '.create-new-division', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#divisions').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addDivisionModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newDivisionInput').val(term).trigger('input');
+    });
+    
+    // функционал модального окна добавления нового отдела
+    $('#saveDivisionBtn').on('click', function () {
+        var selectedAffiliateId = $('#modalAffiliateSelect').val();
+        console.log(selectedAffiliateId)
+        var enteredDivision = $('#newDivisionInput').val();
+        console.log(enteredDivision)
+        $('#newDivisionInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newDivisionInput').removeClass('is-invalid');
+            $('#divisionErrorMessage').remove();
+        });
+        
+        if (selectedAffiliateId && enteredDivision) {
+            // Make an AJAX request to check if the affiliate already exists in the database
+            $.ajax({
+                url: 'check_division',
+                type: 'POST',
+                data: {
+                    affiliateId: selectedAffiliateId,
+                    division: enteredDivision,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function (response) {
+                    if (response.exists) {
+                        // Add red border color to the input field
+                        $('#newDivisionInput').addClass('is-invalid');
+                        // Display the message in red and smaller font size
+                        $('#newDivisionInput').after('<p class="text-danger" id="divisionErrorMessage">Данный отдел существует в базе данных</p>');
+                        console.log('Division already exists in the database');
+                    } else {
+                        // Make an AJAX request to save the new customer to the database
+                        $.ajax({
+                            url: 'add_division',
+                            type: 'POST',
+                            data: {
+                                affiliateId: selectedAffiliateId,
+                                divisionName: enteredDivision,
+                                csrfmiddlewaretoken: csrfToken
+                            },
+                            success: function (response) {
+                                console.log('New division added:', response);
+                                var newDivisionId = response.id;
+                                var newDivisionName = response.division;
+                                var newOption = $('<option>', {
+                                    value: newDivisionId,
+                                    text: newDivisionName
+                                });
+                                $('#divisions').append(newOption);
+                                // Получение текущих выбранных значений
+                                var currentSelection = $('#divisions').val() || [];
+                                // Добавление нового отдела к выбранным
+                                currentSelection.push(newDivisionId);
+                                // Установление обновленного списка выбранных филиалов
+                                $('#divisions').val(currentSelection).trigger('change');
+                                // Закрытие модального окна
+                                $('#addDivisionModal').modal('hide');
+                            },
+                            error: function (xhr, textStatus, errorThrown) {
+                                console.error('Failed to add new division:', errorThrown);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, textStatus, errorThrown) {
+                    console.error('Failed to check division:', errorThrown);
+                }
+            });
+        }
+    });
+    
+    
+    // создание выпадающего списка select2 для поля "Отдел" и функционал по добавлению нового филиала
+    // через кнопку с всплывающим модальным окном
+    $('#divisions').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-division">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#divisions').parent(),
+        placeholder: 'Выберите отдел филиала... ',
+        allowClear: true,
+        minimumInputLength: 1
+    }).on('change', function () {
+        var divisionIds = $(this).val();
+        console.log(divisionIds)
+        if (divisionIds.length > 0) {
+            $('#objects_order').prop("disabled", false);
+            $('#addOrderObjectBtn').prop('disabled', false);
+            $('#objects_order').val(null);
+            $.ajax({
+                url: 'get_objects',
+                dataType: 'json',
+                type: 'GET',
+                data: {
+                    divisionIds: divisionIds
+                },
+                success: function (data) {
+                    $('#objects_order').html('');
+                    $.each(data, function (index, item) {
+                        $('#objects_order').append('<option value="' + item.id + '">' + item.object + '</option>');
+                    });
+                    
+                    // Populate the modalDivisionSelect field with selected divisions
+                    var selectedDivisionIds = $('#divisions').val();
+                    $('#modalDivisionSelect').html('');
+                    $.each(selectedDivisionIds, function (index, divisionId) {
+                        var divisionName = $('#divisions option[value="' + divisionId + '"]').text();
+                        $('#modalDivisionSelect').append('<option value="' + divisionId + '">' + divisionName + '</option>');
+                    });
+                },
+                error: function () {
+                    // Handle any error that may occur
+                }
+            });
+        } else {
+            if (checkbox.is(':checked')) {
+                $('#objects_order').prop("disabled", false)
+            } else {
+                $('#objects_order').prop("disabled", true).val(null).trigger('change');
+            }
+        }
+    });
+    
+    
+    // кнопка добавления нового объекта
+    $(document).on('click', '.create-new-order-object', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#objects_order').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addOrderObjectModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newOrderObjectInput').val(term).trigger('input');
+    });
+    
+    $(document).on('click', '.create-new-order-object-d', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#objects_order').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addOrderObjectModal_d').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newOrderObjectInput_d').val(term).trigger('input');
+    });
+    
+    // функционал модального окна добавления нового объекта с привязкой к отделу
+    $('#saveOrderObjectBtn').on('click', function () {
+        var selectedDivisionId = $('#modalDivisionSelect').val();
+        console.log(selectedDivisionId)
+        var enteredOrderObject = $('#newOrderObjectInput').val();
+        console.log(enteredOrderObject)
+        $('#newOrderObjectInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newOrderObjectInput').removeClass('is-invalid');
+            $('#OrderObjectErrorMessage').remove();
+        });
+        if (checkbox.is(':checked') && enteredOrderObject) {
+            $.ajax({
+                url: 'check_order_object',
+                type: 'POST',
+                data: {
+                    OrderObject: enteredOrderObject,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function (response) {
+                    if (response.exists) {
+                        // Add red border color to the input field
+                        $('#newOrderObjectInput').addClass('is-invalid');
+                        // Display the message in red and smaller font size
+                        $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Данный объект существует в базе данных</p>');
+                        console.log('OrderObject already exists in the database');
+                    } else {
+                        $.ajax({
+                            url: 'add_order_object',
+                            type: 'POST',
+                            data: {
+                                divisionId: '',
+                                OrderObjectName: enteredOrderObject,
+                                csrfmiddlewaretoken: csrfToken
+                            },
+                            success: function (response) {
+                                console.log('Новый объект добавлен:', response);
+                                var newOrderObjectId = response.id;
+                                var newOrderObjectName = response.object;
+                                var newOption = $('<option>', {
+                                    value: newOrderObjectId,
+                                    text: newOrderObjectName
+                                });
+                                $('#objects_order').append(newOption);
+                                // Получение текущих выбранных значений
+                                var currentSelection = $('#objects_order').val() || [];
+                                // Добавление нового объекта к выбранным
+                                currentSelection.push(newOrderObjectId);
+                                // Установление обновленного списка выбранных филиалов
+                                $('#objects_order').val(currentSelection).trigger('change');
+                                // Закрытие модального окна
+                                $('#addOrderObjectModal').modal('hide');
+                            },
+                            error: function (xhr, textStatus, errorThrown) {
+                                console.error('Failed to add new order object:', errorThrown);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, textStatus, errorThrown) {
+                    console.error('Failed to check OrderObject:', errorThrown);
+                }
+            });
+        } else if (enteredOrderObject) {
+            $.ajax({
+                url: 'check_order_object',
+                type: 'POST',
+                data: {
+                    divisionId: selectedDivisionId,
+                    OrderObject: enteredOrderObject,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function (response) {
+                    if (response.exists) {
+                        // Add red border color to the input field
+                        $('#newOrderObjectInput').addClass('is-invalid');
+                        // Display the message in red and smaller font size
+                        $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Данный объект существует в базе данных</p>');
+                        console.log('OrderObject already exists in the database');
+                    } else {
+                        // Make an AJAX request to save the new customer to the database
+                        $.ajax({
+                            url: 'add_order_object',
+                            type: 'POST',
+                            data: {
+                                divisionId: selectedDivisionId,
+                                OrderObjectName: enteredOrderObject,
+                                csrfmiddlewaretoken: csrfToken
+                            },
+                            success: function (response) {
+                                console.log('Новый объект добавлен:', response);
+                                var newOrderObjectId = response.id;
+                                var newOrderObjectName = response.object;
+                                var newOption = $('<option>', {
+                                    value: newOrderObjectId,
+                                    text: newOrderObjectName
+                                });
+                                $('#objects_order').append(newOption);
+                                // Получение текущих выбранных значений
+                                var currentSelection = $('#objects_order').val() || [];
+                                // Добавление нового объекта к выбранным
+                                currentSelection.push(newOrderObjectId);
+                                // Установление обновленного списка выбранных филиалов
+                                $('#objects_order').val(currentSelection).trigger('change');
+                                // Закрытие модального окна
+                                $('#addOrderObjectModal').modal('hide');
+                            },
+                            error: function (xhr, textStatus, errorThrown) {
+                                console.error('Failed to add new order object:', errorThrown);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, textStatus, errorThrown) {
+                    console.error('Failed to check OrderObject:', errorThrown);
+                }
+            });
+        } else {
+            $('#newOrderObjectInput').addClass('is-invalid');
+            $('#newOrderObjectInput').after('<p class="text-danger" id="OrderObjectErrorMessage">Название объекта не введено</p>');
+        }
+    })
+    
+    // функционал модального окна добавления нового объекта без привязки к отделу
+    $('#objects_order').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-order-object">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#objects_order').parent(),
+        placeholder: 'Выберите Объект... ',
+        allowClear: true,
+        minimumInputLength: 1,
+    });
+    
+    
+    // функционал модального окна добавления нового объекта без привязки к отделу
+    $('#saveOrderObjectBtn_d').on('click', function () {
+        var enteredOrderObject = $('#newOrderObjectInput_d').val();
+        $('#newOrderObjectInput_d').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newOrderObjectInput_d').removeClass('is-invalid');
+            $('#OrderObjectErrorMessage_d').remove();
+        });
+        if (enteredOrderObject) {
+            $.ajax({
+                url: 'check_order_object',
+                type: 'POST',
+                data: {
+                    OrderObject: enteredOrderObject,
+                    csrfmiddlewaretoken: csrfToken
+                },
+                success: function (response) {
+                    if (response.exists) {
+                        // Add red border color to the input field
+                        $('#newOrderObjectInput_d').addClass('is-invalid');
+                        // Display the message in red and smaller font size
+                        $('#newOrderObjectInput_d').after('<p class="text-danger" id="OrderObjectErrorMessage_d">Данный объект существует в базе данных</p>');
+                        console.log('OrderObject already exists in the database');
+                    } else {
+                        // Make an AJAX request to save the new customer to the database
+                        $.ajax({
+                            url: 'add_order_object',
+                            type: 'POST',
+                            data: {
+                                divisionId: '',
+                                OrderObjectName: enteredOrderObject,
+                                csrfmiddlewaretoken: csrfToken
+                            },
+                            success: function (response) {
+                                console.log('Новый объект добавлен:', response);
+                                var newOrderObjectId = response.id;
+                                var newOrderObjectName = response.object;
+                                var newOption = $('<option>', {
+                                    value: newOrderObjectId,
+                                    text: newOrderObjectName
+                                });
+                                $('#objects_order').append(newOption).val(newOrderObjectId);
+                                $('#objects_order').trigger('change');
+                                // Optionally, you can update the customer dropdown here
+                                $('#addOrderObjectModal_d').modal('hide');
+                            },
+                            error: function (xhr, textStatus, errorThrown) {
+                                console.error('Failed to add new order object:', errorThrown);
+                            }
+                        });
+                    }
+                },
+                error: function (xhr, textStatus, errorThrown) {
+                    console.error('Failed to check OrderObject:', errorThrown);
+                }
+            });
+        } else {
+            $('#newOrderObjectInput_d').addClass('is-invalid');
+            $('#newOrderObjectInput_d').after('<p class="text-danger" id="OrderObjectErrorMessage_d">Название объекта не введено</p>');
+        }
+    })
+    
+    
+    checkbox.on('change', function () {
+        var objectsOrder = $('#objects_order');
+        var divisions = $('#divisions');
+        
+        if (checkbox.prop('checked')) {
+            
+            objectsOrder.prop("disabled", false).val(null).trigger('change');
+            objectsOrder.select2({
+                theme: 'bootstrap-5',
+                width: "100%",
+                language: {
+                    noResults: function () {
+                        // Берём текущее значение из строки поиска Select2
+                        const term = $('.select2-container--open .select2-search__field').val() || '';
+                        // Формируем HTML разметку
+                        return $(`
+                        <div class="text-center py-2">
+                          <div>Совпадений не найдено</div>
+                          <button type="button"
+                                  class="btn btn-primary btn-sm mt-2 create-new-order-object-d">
+                            Добавить «${term}»
+                          </button>
+                        </div>
+                      `);
+                    }
+                },
+                dropdownParent: objectsOrder.parent(),
+                placeholder: 'Выберите Объект... ',
+                allowClear: true,
+                minimumInputLength: 1,
+                ajax: {
+                    url: 'get_all_objects',
+                    dataType: 'json',
+                    type: "GET",
+                    delay: 250,
+                    processResults: function (data) {
+                        return {
+                            results: data.map(function (item) {
+                                return {id: item.id, text: item.object};
+                            })
+                        };
+                    }
+                },
+                templateResult: function (data) {
+                    if (data.loading) {
+                        return "Loading...";
+                    }
+                    return data.text;
+                },
+                dropdownCssClass: "bigdrop",
+                escapeMarkup: function (m) {
+                    return m;
+                }
+            });
+        } else {
+            if (divisions.val().length > 0) {
+                objectsOrder.select2('destroy');
+                objectsOrder.empty();
+                objectsOrder.select2({
+                    theme: 'bootstrap-5',
+                    width: "100%",
+                    language: {
+                        noResults: function () {
+                            // Берём текущее значение из строки поиска Select2
+                            const term = $('.select2-container--open .select2-search__field').val() || '';
+                            // Формируем HTML разметку
+                            return $(`
+                            <div class="text-center py-2">
+                              <div>Совпадений не найдено</div>
+                              <button type="button"
+                                      class="btn btn-primary btn-sm mt-2 create-new-order-object">
+                                Добавить «${term}»
+                              </button>
+                            </div>
+                          `);
+                        }
+                    },
+                    dropdownParent: objectsOrder.parent(),
+                    placeholder: 'Выберите Объект... ',
+                    allowClear: true,
+                    minimumInputLength: 1,
+                    ajax: {
+                        url: 'get_objects',
+                        dataType: 'json',
+                        type: 'GET',
+                        data: {
+                            divisionIds: divisions.val()
+                        },
+                        processResults: function (data) {
+                            return {
+                                results: data.map(function (item) {
+                                    return {id: item.id, text: item.object};
+                                })
+                            };
+                        }
+                    }
+                });
+            } else {
+                objectsOrder.prop("disabled", true).val(null).trigger('change');
+            }
+        }
+    });
+    
+    
+    $('#equipments').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-order-equipment">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#equipments').parent(),
+        placeholder: 'Выберите Оборудование... ',
+        allowClear: true,
+        minimumInputLength: 1,
+        ajax: {
+            url: 'get_equipments',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.equipment};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    
+    $('#pqs').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-order-pq">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#pqs').parent(),
+        placeholder: 'Выберите Участников запроса... ',
+        allowClear: true,
+        minimumInputLength: 1,
+        ajax: {
+            url: 'get_pqs',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.pq};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    $('#works').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-order-work">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#works').parent(),
+        placeholder: 'Выберите Тип работ... ',
+        allowClear: true,
+        minimumInputLength: 1,
+        ajax: {
+            url: 'get_works',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.TypeOfWork};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    
+    $('#intermediary').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        language: {
+            noResults: function () {
+                // Берём текущее значение из строки поиска Select2
+                const term = $('.select2-container--open .select2-search__field').val() || '';
+                // Формируем HTML разметку
+                return $(`
+                <div class="text-center py-2">
+                  <div>Совпадений не найдено</div>
+                  <button type="button"
+                          class="btn btn-primary btn-sm mt-2 create-new-order-intermediary">
+                    Добавить «${term}»
+                  </button>
+                </div>
+              `);
+            }
+        },
+        dropdownParent: $('#intermediary').parent(),
+        placeholder: 'Выберите фирму-контрагента... ',
+        minimumInputLength: 1,
+        allowClear: true,
+        ajax: {
+            url: 'get_intermediary',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.intermediary};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    $('#designer').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        dropdownParent: $('#designer').parent(),
+        placeholder: 'Выберите Проектировщика... ',
+        allowClear: true,
+        minimumInputLength: 1,
+        ajax: {
+            url: 'get_designer',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.designer};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    
+    $('#manager').select2({
+        theme: 'bootstrap-5',
+        language: 'ru',
+        width: "100%",
+        dropdownParent: $('#manager').parent(),
+        placeholder: 'Выберите менеджера... ',
+        allowClear: true,
+        ajax: {
+            url: 'get_manager',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.first_name + " " + item.last_name};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    
+    
+    $('#related_orders').select2({
+        theme: 'bootstrap-5',
+        width: "100%",
+        dropdownParent: $('#related_orders').parent(),
+        placeholder: 'Выберите связанные заказы... ',
+        // allowClear: true,
+        ajax: {
+            url: 'get_related_orders',
+            dataType: 'json',
+            type: "GET",
+            delay: 250,
+            processResults: function (data) {
+                return {
+                    results: $.map(data, function (item) {
+                        return {id: item.id, text: item.order_number};
+                    })
+                };
+            }
+        },
+        templateResult: function (data) {
+            if (data.loading) {
+                return "Loading...";
+            }
+            return data.text;
+        },
+        dropdownCssClass: "bigdrop",
+        escapeMarkup: function (m) {
+            return m;
+        }
+    });
+    
+    
+    // кнопка добавления нового оборудования и функционал модального окна добавления нового оборудования
+    $(document).on('click', '.create-new-equipment', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#equipments').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addEquipmentModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newEquipmentInput').val(term).trigger('input');
+    });
+    $('#saveEquipmentBtn').on('click', function () {
+        var enteredEquipment = $('#newEquipmentInput').val();
+        $('#newEquipmentInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newEquipmentInput').removeClass('is-invalid');
+            $('#equipmentErrorMessage').remove();
+        });
+        // Make an AJAX request to check if the equipment already exists in the database
+        $.ajax({
+            url: 'check_equipment',
+            type: 'POST',
+            data: {
+                equipment: enteredEquipment,
+                csrfmiddlewaretoken: csrfToken
+            },
+            success: function (response) {
+                if (response.exists) {
+                    // Add red border color to the input field
+                    $('#newEquipmentInput').addClass('is-invalid');
+                    // Display the message in red and smaller font size
+                    $('#newEquipmentInput').after('<p class="text-danger" id="equipmentErrorMessage">Данное оборудование существует в базе данных</p>');
+                    console.log('Equipment already exists in the database');
+                } else {
+                    // If the equipment doesn't exist, make another AJAX request to add it to the database
+                    $.ajax({
+                        url: 'add_equipment',
+                        type: 'POST',
+                        data: {
+                            equipment: enteredEquipment,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            var newEquipmentId = response.id;
+                            var newEquipmentName = response.equipment;
+                            var newOption = $('<option>', {
+                                value: newEquipmentId,
+                                text: newEquipmentName
+                            });
+                            $('#equipments').append(newOption);
+                            // Получение текущих выбранных значений
+                            var currentSelection = $('#equipments').val() || [];
+                            // Добавление нового оборудования к выбранным
+                            currentSelection.push(newEquipmentId);
+                            // Установление обновленного списка выбранных филиалов
+                            $('#equipments').val(currentSelection).trigger('change');
+                            console.log('New equipment added:', response);
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to add new equipment:', errorThrown);
+                        }
+                    });
+                    $('#addEquipmentModal').modal('hide');
+                }
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Failed to check country:', errorThrown);
+            }
+        });
+    });
+    
+    // кнопка добавления нового участника запроса и функционал модального окна добавления нового участника запроса
+    $(document).on('click', '.create-new-pq', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#pqs').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addPqModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newPqInput').val(term).trigger('input');
+    });
+    $('#savePqBtn').on('click', function () {
+        var enteredPq = $('#newPqInput').val();
+        $('#newPqInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newPqInput').removeClass('is-invalid');
+            $('#pqErrorMessage').remove();
+        });
+        // Make an AJAX request to check if the Pq already exists in the database
+        $.ajax({
+            url: 'check_pq',
+            type: 'POST',
+            data: {
+                pq: enteredPq,
+                csrfmiddlewaretoken: csrfToken
+            },
+            success: function (response) {
+                if (response.exists) {
+                    // Add red border color to the input field
+                    $('#newPqInput').addClass('is-invalid');
+                    // Display the message in red and smaller font size
+                    $('#newPqInput').after('<p class="text-danger" id="pqErrorMessage">Данный участник запроса существует в базе данных</p>');
+                    console.log('Pq already exists in the database');
+                } else {
+                    // If the PQ doesn't exist, make another AJAX request to add it to the database
+                    $.ajax({
+                        url: 'add_pq',
+                        type: 'POST',
+                        data: {
+                            pq: enteredPq,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            var newPqId = response.id;
+                            var newPqName = response.pq;
+                            var newOption = $('<option>', {
+                                value: newPqId,
+                                text: newPqName
+                            });
+                            $('#pqs').append(newOption);
+                            // Получение текущих выбранных значений
+                            var currentSelection = $('#pqs').val() || [];
+                            // Добавление нового участника запроса к выбранным
+                            currentSelection.push(newPqId);
+                            // Установление обновленного списка выбранных филиалов
+                            $('#pqs').val(currentSelection).trigger('change');
+                            console.log('New pq added:', response);
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to add new pq:', errorThrown);
+                        }
+                    });
+                    $('#addPqModal').modal('hide');
+                }
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Failed to check pq:', errorThrown);
+            }
+        });
+    });
+    
+    // кнопка добавления нового типа работ и функционал модального окна добавления нового типа работ
+    $(document).on('click', '.create-new-work', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#works').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addWorkModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newWorkInput').val(term).trigger('input');
+    });
+    $('#saveWorkBtn').on('click', function () {
+        var enteredWork = $('#newWorkInput').val();
+        $('#newWorkInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newWorkInput').removeClass('is-invalid');
+            $('#workErrorMessage').remove();
+        });
+        // Make an AJAX request to check if the Work already exists in the database
+        $.ajax({
+            url: 'check_work',
+            type: 'POST',
+            data: {
+                TypeOfWork: enteredWork,
+                csrfmiddlewaretoken: csrfToken
+            },
+            success: function (response) {
+                if (response.exists) {
+                    // Add red border color to the input field
+                    $('#newWorkInput').addClass('is-invalid');
+                    // Display the message in red and smaller font size
+                    $('#newWorkInput').after('<p class="text-danger" id="workErrorMessage">Данный тип работ существует в базе данных</p>');
+                    console.log('Work already exists in the database');
+                } else {
+                    // If the work doesn't exist, make another AJAX request to add it to the database
+                    $.ajax({
+                        url: 'add_work',
+                        type: 'POST',
+                        data: {
+                            TypeOfWork: enteredWork,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            var newWorkId = response.id;
+                            var newWorkName = response.TypeOfWork;
+                            var newOption = $('<option>', {
+                                value: newWorkId,
+                                text: newWorkName
+                            });
+                            $('#works').append(newOption);
+                            // Получение текущих выбранных значений
+                            var currentSelection = $('#works').val() || [];
+                            // Добавление нового типа работ к выбранным
+                            currentSelection.push(newWorkId);
+                            // Установление обновленного списка выбранных филиалов
+                            $('#works').val(currentSelection).trigger('change');
+                            console.log('New work added:', response);
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to add new work:', errorThrown);
+                        }
+                    });
+                    $('#addWorkModal').modal('hide');
+                }
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Failed to check work:', errorThrown);
+            }
+        });
+    });
+    
+    // кнопка добавления нового типа работ и функционал модального окна добавления нового типа работ
+    $('#addIntermediaryBtn').on('click', function () {
+        $('#addIntermediaryModal').modal('show');
+    });
+    $(document).on('click', '.create-new-intermediary', function () {
+        // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+        const term = $('.select2-container--open .select2-search__field').val();
+        
+        // 2.2 Закрываем Select2 dropdown
+        $('#intermediaries').select2('close');
+        
+        // 2.3 Открываем ваше модальное окно добавления новой страны
+        $('#addIntermediaryModal').modal('show');
+        
+        // 2.4 Проставляем в него введённый термин
+        $('#newIntermediaryInput').val(term).trigger('input');
+    });
+    $('#saveIntermediaryBtn').on('click', function () {
+        var enteredIntermediary = $('#newIntermediaryInput').val();
+        $('#newIntermediaryInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newIntermediaryInput').removeClass('is-invalid');
+            $('#intermediaryErrorMessage').remove();
+        });
+        // Make an AJAX request to check if the Intermediary already exists in the database
+        $.ajax({
+            url: 'check_intermediary',
+            type: 'POST',
+            data: {
+                intermediary: enteredIntermediary,
+                csrfmiddlewaretoken: csrfToken
+            },
+            success: function (response) {
+                if (response.exists) {
+                    // Add red border color to the input field
+                    $('#newIntermediaryInput').addClass('is-invalid');
+                    // Display the message in red and smaller font size
+                    $('#newIntermediaryInput').after('<p class="text-danger" id="intermediaryErrorMessage">Данная фирма-контрагент существует в базе данных</p>');
+                    console.log('Intermediary already exists in the database');
+                } else {
+                    // If the Intermediary doesn't exist, make another AJAX request to add it to the database
+                    $.ajax({
+                        url: 'add_intermediary',
+                        type: 'POST',
+                        data: {
+                            intermediary: enteredIntermediary,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            var newIntermediaryId = response.id;
+                            var newIntermediaryName = response.intermediary;
+                            var newOption = $('<option>', {
+                                value: newIntermediaryId,
+                                text: newIntermediaryName
+                            });
+                            $('#intermediary').append(newOption).val(newIntermediaryId);
+                            console.log('New Intermediary added:', response);
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to add new Intermediary:', errorThrown);
+                        }
+                    });
+                    $('#addIntermediaryModal').modal('hide');
+                }
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Failed to check Intermediary:', errorThrown);
+            }
+        });
+    });
+    
+    // кнопка добавления нового типа работ и функционал модального окна добавления нового типа работ
+    $('#addDesignerBtn').on('click', function () {
+        $('#addDesignerModal').modal('show');
+    });
+    $('#saveDesignerBtn').on('click', function () {
+        var enteredDesigner = $('#newDesignerInput').val();
+        $('#newDesignerInput').on('input', function () {
+            // Clear the error message and remove the red border color when the input field is modified
+            $('#newDesignerInput').removeClass('is-invalid');
+            $('#designerErrorMessage').remove();
+        });
+        // Make an AJAX request to check if the Designer already exists in the database
+        $.ajax({
+            url: 'check_designer',
+            type: 'POST',
+            data: {
+                designer: enteredDesigner,
+                csrfmiddlewaretoken: csrfToken
+            },
+            success: function (response) {
+                if (response.exists) {
+                    // Add red border color to the input field
+                    $('#newDesignerInput').addClass('is-invalid');
+                    // Display the message in red and smaller font size
+                    $('#newDesignerInput').after('<p class="text-danger" id="designerErrorMessage">Данный дизайнер существует в базе данных</p>');
+                    console.log('Designer already exists in the database');
+                } else {
+                    // If the Designer doesn't exist, make another AJAX request to add it to the database
+                    $.ajax({
+                        url: 'add_designer',
+                        type: 'POST',
+                        data: {
+                            designer: enteredDesigner,
+                            csrfmiddlewaretoken: csrfToken
+                        },
+                        success: function (response) {
+                            var newDesignerId = response.id;
+                            var newDesignerName = response.designer;
+                            var newOption = $('<option>', {
+                                value: newDesignerId,
+                                text: newDesignerName
+                            });
+                            $('#designer').append(newOption).val(newDesignerId);
+                            console.log('New designer added:', response);
+                        },
+                        error: function (xhr, textStatus, errorThrown) {
+                            console.error('Failed to add new designer:', errorThrown);
+                        }
+                    });
+                    $('#addDesignerModal').modal('hide');
+                }
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Failed to check designer:', errorThrown);
+            }
+        });
+    });
+    
+})
+
+$(document).ready(function () {
+    $('.select2-multiple').select2({
+        width: "100%",
+        allowClear: true
+    });
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            // Does this cookie string begin with the name we want?
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('addOrderForm_update');
+    const url  = form.dataset.url;
+    const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+    
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        
+        // Собираем данные из полей формы
+        const payload = {
+            order_number: $('#order_number').val(),
+            related_orders: $('#related_orders').val() || [],      // select2 множественный
+            order_status: $('#order_status').val(),
+            manager: $('#manager').val(),
+            start_date: $('#start_date').val(),
+            ship_date: $('#ship_date').val(),
+            country: $('#country').val(),
+            customer: $('#customer').val(),
+            affiliates: $('#affiliates').val() || [],
+            divisions: $('#divisions').val() || [],
+            objects_order: $('#objects_order').val() || [],
+            without_division: $('#check_objects_order').is(':checked'),
+            equipments: $('#equipments').val() || [],
+            works: $('#works').val() || [],
+            tender_number: $('#tender_number').val(),
+            pqs: $('#pqs').val() || [],
+            intermediary: $('#intermediary').val(),
+            note: $('#note').val()
+        };
+        
+        console.log('Payload:', payload);
+        
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+            
+            if (resp.ok) {
+                // Закрываем модалку
+                const modalEl = document.getElementById('modalAddOrder_update');
+                const modal = bootstrap.Modal.getInstance(modalEl)
+                    || new bootstrap.Modal(modalEl);
+                modal.hide();
+
+                // Генерим кастомное событие, передаём текст сообщения
+                const evt = new CustomEvent('OrderListChanged', {
+                    detail: {message: 'Заказ успешно добавлен!'}
+                });
+                // Рассылаем его по body — ваш DataTables-скрипт вешает слушатель на document.body
+                document.body.dispatchEvent(evt);
+            } else {
+                // Ошибки валидации: показываем возле полей
+                const data = await resp.json();
+                // Сброс предыдущих ошибок
+                form.querySelectorAll('.is-invalid').forEach(el => {
+                    el.classList.remove('is-invalid');
+                    const fb = el.nextElementSibling;
+                    if (fb && fb.classList.contains('invalid-feedback')) fb.remove();
+                });
+                // Выводим новые
+                for (const [field, errs] of Object.entries(data.errors || {})) {
+                    const input = form.querySelector(`[name="${field}"]`);
+                    if (!input) continue;
+                    input.classList.add('is-invalid');
+                    const div = document.createElement('div');
+                    div.classList.add('invalid-feedback');
+                    div.textContent = errs.join('; ');
+                    input.after(div);
+                }
+            }
+        } catch (err) {
+            console.error('Ошибка запроса:', err);
+            alert('Не удалось отправить форму, проверьте соединение.');
+        }
+    });
+});
