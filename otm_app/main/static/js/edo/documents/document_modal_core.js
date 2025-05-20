@@ -6,7 +6,7 @@
  */
 EDO.modal = (function() {
     // Константы
-    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 50 МБ
+    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 МБ
 
     // Приватные переменные
     let modal;
