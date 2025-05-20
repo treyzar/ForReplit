@@ -26,8 +26,8 @@ def validate_file_type(file):
 
 
 def validate_file_size(file):
-    """Валидация размера файла (максимум 50 МБ)"""
-    max_size = 50 * 1024 * 1024  # 50 МБ в байтах
+    """Валидация размера файла (максимум 10 МБ)"""
+    max_size = 10 * 1024 * 1024  # 10 МБ в байтах
 
     if file.size > max_size:
-        raise ValidationError(f'Размер файла не должен превышать 50 МБ')
+        raise ValidationError(f'Размер файла не должен превышать 10 МБ')

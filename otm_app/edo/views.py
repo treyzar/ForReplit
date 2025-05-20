@@ -101,8 +101,8 @@ class DocumentViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Максимальный размер файла (50 МБ)
-        max_size = 50 * 1024 * 1024
+        # Максимальный размер файла (10 МБ)
+        max_size = 10 * 1024 * 1024
         # Проверяем все файлы на размер
         oversized_files = [f.name for f in files if f.size > max_size]
 
@@ -111,7 +111,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
                 {
                     'error': 'Превышен максимальный размер файла',
                     'files': oversized_files,
-                    'max_size': '50 МБ'
+                    'max_size': '10 МБ'
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
