@@ -1,0 +1,530 @@
+/*Custom Styles for Enhanced UI/UX*/
+body {
+    background-color: #f8f9fa; /* Более светлый фон страницы */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+}
+
+/* Основные контейнеры */
+.enhanced-container {
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    padding: 2rem !important; /* Контролируемое пространство */
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+}
+
+
+/* Заголовок страницы */
+.page-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
+}
+
+.page-header h2 {
+    color: #333;
+    font-weight: 600;
+}
+
+/* Кнопки */
+.btn-custom-primary {
+    background-color: #e43900;
+    border-color: #e83c00;
+    color: white;
+    padding: 0.5rem 1rem;
+    font-size: 0.95rem;
+    border-radius: 0.3rem;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.btn-custom-primary:hover {
+    background-color: #bd3000;
+    border-color: #ae2a00;
+    color: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-custom-primary i {
+    margin-right: 0.5em;
+}
+
+/* Улучшенные стили для кнопок действий */
+.edo-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.edo-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0,0,0,.05);
+}
+
+.edo-btn:active {
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+/* Таблица документов */
+#documents_table {
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+}
+
+#documents_table thead {
+    background-color: #e9ecef; /* Light grey background */
+    color: #212529; /* Dark text for contrast */
+    border-bottom: 2px solid #dee2e6; /* More distinct bottom border */
+}
+
+#documents_table thead th {
+    font-weight: 600;
+    border-bottom-width: 1px;
+    padding: 0.75rem 0.5rem;
+    vertical-align: middle;
+}
+
+#documents_table tbody tr {
+    cursor: pointer;
+}
+
+#documents_table tbody tr:hover {
+    background-color: #f1f3f5; /* Более мягкий hover эффект */
+}
+
+#documents_table td {
+    vertical-align: middle;
+    font-size: 0.875rem;
+    padding: 0.65rem 0.5rem;
+    line-height: 1.5;
+}
+
+#documents_table thead tr:first-child th:first-child {
+    border-top-left-radius: 8px;
+}
+
+#documents_table thead tr:first-child th:last-child {
+    border-top-right-radius: 8px;
+}
+
+#documents_table tbody tr:last-child td:first-child {
+    border-bottom-left-radius: 8px;
+}
+
+#documents_table tbody tr:last-child td:last-child {
+    border-bottom-right-radius: 8px;
+}
+
+/* DataTables стили */
+.dataTables_wrapper .dataTables_length select,
+.dataTables_wrapper .dataTables_filter input {
+    border-radius: 0.25rem;
+    border: 1px solid #ced4da;
+    margin-left: 0.5em;
+    margin-right: 0.5em;
+    box-shadow: inset 0 1px 1px rgba(0,0,0,.075);
+}
+
+.dataTables_wrapper .dataTables_filter input {
+    width: auto; /* Allow filter input to size naturally or be controlled by col-md-6 */
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current,
+.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+    background: #0069d9 !important;
+    color: white !important;
+    border-color: #0062cc !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background: #e9ecef !important;
+    border-color: #dee2e6 !important;
+    color: #0056b3 !important;
+}
+
+.dataTables_info {
+    padding-top: 0.5em !important;
+}
+
+/* Карточки */
+.card.shadow-sm {
+    box-shadow: 0 .125rem .25rem rgba(0,0,0,.075)!important;
+    border: none;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid rgba(0,0,0,.125);
+    padding: 0.75rem 1.25rem;
+}
+
+.card-title.text-primary {
+    color: #0d6efd !important;
+    font-weight: 600;
+    margin-bottom: 0;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+/* Списки определений */
+dl.row dt.text-secondary {
+    color: #6c757d !important;
+    font-weight: 600;
+}
+
+dl.row dd {
+    margin-bottom: 0.5rem;
+}
+
+/* Последнее dd в группе не имеет нижнего отступа */
+dl.row dd:last-of-type {
+    margin-bottom: 0;
+}
+
+/* Бейджи */
+.badge {
+    padding: 0.45em 0.7em;
+    font-size: 0.8em;
+    font-weight: 600;
+    border-radius: 0.25rem;
+    text-transform: capitalize;
+}
+
+.badge.bg-primary {
+    background-color: #0d6efd;
+    color: #fff;
+    padding: 0.5em 0.75em;
+    border-radius: 0.25rem;
+    font-weight: 500;
+}
+
+/* Модальные окна */
+.modal-content {
+    border-radius: 0.5rem;
+    box-shadow: 0 5px 15px rgba(0,0,0,.3);
+    border: none;
+}
+
+.modal-header {
+    background-color: #f0f2f5;
+    border-bottom: 1px solid #dee2e6;
+    padding: 1rem 1.5rem;
+}
+
+.modal-header .btn-close {
+    filter: invert(40%) grayscale(100%) brightness(150%);
+}
+
+.modal-title {
+    font-weight: 600;
+    color: #333;
+    font-size: 1.25rem;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    padding: 1rem 1.5rem;
+    background-color: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+}
+
+/* Стили для модального окна нового документа */
+.edo-modal-header {
+    background-color: #f8f9fa;
+    padding: 1rem 1.5rem;
+    border-radius: 8px 8px 0 0;
+}
+
+.edo-modal-body {
+    padding: 1.5rem;
+}
+
+.edo-modal-footer {
+    border-top: 1px solid #dee2e6;
+    background-color: #f8f9fa;
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+/* Улучшенные стили для модальных окон */
+.edo-modal .modal-content {
+    border: none;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+/* Формы */
+.edo-form-label {
+    font-weight: 500;
+    color: #495057;
+    margin-bottom: 0.5rem;
+}
+
+.edo-input-control {
+    border-radius: 0.375rem;
+    border: 1px solid #ced4da;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.edo-input-control:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Область загрузки файлов */
+.edo-file-drop-area {
+    position: relative;
+    overflow: hidden;
+    border: 1px dashed #ced4da;
+    border-radius: 0.375rem;
+    padding: 1.5rem;
+    text-align: center;
+    background-color: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+.edo-file-drop-area:hover {
+    background-color: #e9ecef;
+}
+
+.edo-file-drop-area input[type="file"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 20px;
+    cursor: pointer;
+    opacity: 0;
+    filter: alpha(opacity=0);
+    width: 100%;
+    height: 100%;
+}
+
+.edo-file-icon {
+    font-size: 2rem;
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+}
+
+.edo-file-text {
+    color: #6c757d;
+    font-weight: 500;
+}
+
+/* Стили для подсветки области drag-and-drop */
+.edo-file-drop-area.highlight {
+    background-color: #e2f0fd;
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+
+.edo-file-drop-area.highlight .edo-file-icon {
+    color: #0d6efd;
+}
+
+.edo-file-drop-area.highlight .edo-file-text {
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+/* Файлы */
+.edo-file-item {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    margin-bottom: 0.5rem;
+    background-color: #f8f9fa;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.edo-file-item:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0,0,0,.05);
+}
+
+.edo-file-item.deleting {
+    opacity: 0;
+    transform: translateX(10px);
+}
+
+.edo-file-item-icon {
+    margin-right: 0.75rem;
+    color: #6c757d;
+}
+
+.edo-file-item-info {
+    flex-grow: 1;
+}
+
+.edo-file-item-name {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.edo-file-item-size {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.edo-file-item-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Улучшенные стили для списка файлов */
+#files-container .list-group-item {
+    border: 1px solid rgba(0,0,0,.125);
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0.375rem;
+    background-color: #f8f9fa;
+    transition: all 0.2s ease;
+}
+
+#files-container .list-group-item:hover {
+    background-color: #e9ecef;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0,0,0,.05);
+}
+
+#files-container .list-group-item:last-child {
+    margin-bottom: 0;
+}
+
+/* Улучшенные стили для кнопок действий с файлами */
+#files-container .btn-group .btn {
+    margin-left: 0.25rem;
+    border-radius: 0.25rem;
+    padding: 0.375rem 0.75rem;
+}
+
+/* Улучшенные стили для иконок файлов */
+.fa-file-pdf {
+    color: #dc3545;
+}
+
+.fa-file-word {
+    color: #0d6efd;
+}
+
+.fa-file-excel {
+    color: #198754;
+}
+
+.fa-file-powerpoint {
+    color: #fd7e14;
+}
+
+.fa-file-image {
+    color: #6f42c1;
+}
+
+.fa-file-archive {
+    color: #6c757d;
+}
+
+/* Стили для пустого состояния списка файлов */
+.text-muted {
+    color: #6c757d !important;
+}
+
+/* Стили для предзагрузчика файлов */
+.spinner-border {
+    display: inline-block;
+    width: 2rem;
+    height: 2rem;
+    vertical-align: text-bottom;
+    border: 0.25em solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spinner-border .75s linear infinite;
+}
+
+.spinner-border-sm {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.2em;
+}
+
+@keyframes spinner-border {
+    to { transform: rotate(360deg); }
+}
+
+/* Анимации для модального окна */
+@keyframes edoModalFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes edoModalFadeOut {
+    from {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.95) translateY(-30px);
+    }
+}
+
+.edo-modal.fade .modal-dialog {
+    transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+}
+
+.edo-modal.fade:not(.show) .modal-dialog {
+    animation: edoModalFadeOut 0.3s forwards;
+}
+
+.edo-modal.fade.show .modal-dialog {
+    animation: edoModalFadeIn 0.3s forwards;
+}
+
+/* Анимация для подсказок */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.form-text {
+    animation: fadeIn 0.3s ease;
+}
+
+
+/* Фикс для backdrop при нажатии Esc */
+body.modal-backdrop-fix {
+    overflow: hidden;
+    padding-right: 17px; /* Компенсация полосы прокрутки */
+}
+
+body.modal-backdrop-fix .modal-backdrop {
+    opacity: 0.5;
+    z-index: 1040;
+}
+
+
+

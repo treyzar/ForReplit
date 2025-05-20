@@ -1,0 +1,175 @@
+{% extends 'main/base.html' %}
+{% load static %}
+
+{% block title %}Документы{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href={% static 'css/edo_documents.css' %}>
+{% endblock %}
+
+{% block content %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
+        <div class="page-header d-flex align-items-center">
+            <button class="btn btn-sm btn-primary mx-2" id="create-document-btn" title="Создать новый документ">
+                <i class="fas fa-plus"></i>
+            </button>
+            <h2 class="h4 mb-0">Список документов</h2>
+        </div>
+
+        <div class="table-responsive">
+            <table id="documents_table" class="table table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: break-word;">
+                <thead>
+                <tr>
+                    <th style="width: 6%; text-align: center;">№</th>
+                    <th style="width: 8%; text-align: center;">Дата</th>
+                    <th style="width: 12%; text-align: center;">Получатель</th>
+                    <th style="width: 12%; text-align: center;">Тема</th>
+                    <th style="width: 12%; text-align: center;">Исполнитель</th>
+                    <th style="width: 10%; text-align: center;">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Таблица будет заполнена через JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Модальное окно для создания/редактирования документа -->
+    <div class="modal fade edo-modal" id="documentFormModal" tabindex="-1" aria-labelledby="documentFormModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header edo-modal-header">
+                    <h5 class="modal-title" id="documentFormModalLabel">Новый документ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body edo-modal-body">
+                    <form id="document-form" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="document_number" class="form-label edo-form-label">Номер документа</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
+                                    <input type="text" class="form-control edo-input-control" id="document_number" name="document_number" required placeholder="Введите номер документа">
+                                </div>
+                                <div class="invalid-feedback" id="document_number-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="date" class="form-label edo-form-label">Дата</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                    <input type="date" class="form-control edo-input-control" id="date" name="date" required>
+                                </div>
+                                <div class="invalid-feedback" id="date-feedback"></div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="recipient" class="form-label edo-form-label">Получатель</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                    <input type="text" class="form-control edo-input-control" id="recipient" name="recipient" required placeholder="Укажите получателя">
+                                </div>
+                                <div class="invalid-feedback" id="recipient-feedback"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="theme" class="form-label edo-form-label">Тема</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-comment"></i></span>
+                                    <input type="text" class="form-control edo-input-control" id="theme" name="theme" required placeholder="Укажите тему документа">
+                                </div>
+                                <div class="invalid-feedback" id="theme-feedback"></div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="executor" class="form-label edo-form-label">Исполнитель</label>
+                            <select class="form-select edo-input-control" id="executor" name="executor" required data-placeholder="Выберите исполнителя">
+                                <option value="">Выберите исполнителя</option>
+                                <!-- JavaScript загрузит список пользователей -->
+                            </select>
+                            <div class="invalid-feedback" id="executor-feedback"></div>
+                        </div>
+
+                        <div class="mb-3" id="files-container">
+                            <label class="form-label edo-form-label">Файлы</label>
+                            <div class="edo-file-drop-area">
+                                <i class="fas fa-cloud-upload-alt edo-file-icon"></i>
+                                <p class="edo-file-text">Перетащите файлы сюда или кликните для выбора</p>
+                                <input type="file" class="form-control" id="files" name="files" multiple>
+                            </div>
+                            <div class="form-text">Поддерживаются форматы: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG и другие. Максимальный размер файла: 50 МБ.</div>
+                            <div class="invalid-feedback" id="files-feedback"></div>
+                            <div id="file-preview" class="mt-2"></div>
+                        </div>
+
+                        <div id="attached-files-container" class="mb-3 d-none">
+                            <label class="form-label edo-form-label">Прикрепленные файлы</label>
+                            <div id="attached-files-list" class="list-group mb-3">
+                                <!-- JavaScript загрузит список файлов -->
+                            </div>
+
+                            <label class="form-label edo-form-label">Добавить файлы</label>
+                            <div class="edo-file-drop-area">
+                                <i class="fas fa-cloud-upload-alt edo-file-icon"></i>
+                                <p class="edo-file-text">Перетащите файлы сюда или кликните для выбора</p>
+                                <input type="file" class="form-control" id="new-files" name="new-files" multiple>
+                            </div>
+                            <div class="form-text">Поддерживаются форматы: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG и другие. Максимальный размер файла: 50 МБ.</div>
+                            <div id="new-file-preview" class="mt-2"></div>
+                        </div>
+
+                        <input type="hidden" id="document-id" value="">
+                    </form>
+                </div>
+                <div class="modal-footer edo-modal-footer">
+                    <button type="button" class="btn btn-secondary edo-btn" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Отмена
+                    </button>
+                    <button type="button" class="btn btn-primary edo-btn" id="save-document">
+                        <i class="fas fa-save me-1"></i>Сохранить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для подтверждения удаления -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteConfirmModalLabel">Подтверждение удаления</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Вы действительно хотите удалить документ <span id="document-number"></span>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete">Удалить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- URL для передачи в JS код -->
+    <div>
+        <div
+          id="edoDocumentListDatatableLang"
+          data-url="{% static "json/datatables_ru.json" %}">
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/edo/documents/document_utils.js' %}"></script>
+    <script src="{% static 'js/edo/documents/document_modal_core.js' %}"></script>
+    <script src="{% static 'js/edo/documents/document_list.js' %}"></script>
+{% endblock %}

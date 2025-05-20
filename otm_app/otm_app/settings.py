@@ -143,6 +143,7 @@ INSTALLED_APPS = [
     'django_celery_beat',
     'treebeard',
 
+    'edo',
     'devices',
     'users',
     'otm_app',
@@ -183,6 +184,7 @@ MIDDLEWARE = [
     'simple_history.middleware.HistoryRequestMiddleware',
 #    'debug_toolbar.middleware.DebugToolbarMiddleware',
 #    'silk.middleware.SilkyMiddleware',
+    'edo.middleware.CustomSecurityMiddleware'
 ]
 
 #SILKY_PYTHON_PROFILER = True

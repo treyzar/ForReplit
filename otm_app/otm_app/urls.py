@@ -9,7 +9,7 @@ urlpatterns = [
     path('', include('main.urls')),
     path('users/', include('users.urls')),
     path('devices/', include('devices.urls')),
-
+    path('edo/', include('edo.urls')),
 
 ]
 
