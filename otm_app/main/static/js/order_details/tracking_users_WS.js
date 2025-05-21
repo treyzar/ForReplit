@@ -1,80 +1,185 @@
-// œÓÎÛ˜‡ÂÏ ˝ÎÂÏÂÌÚ span Ò id "username"
-const usernameSpan = document.getElementById('username');
-const orderNumber = document.getElementById('orderDetailOrderNumber').getAttribute('data-key');
-
-// œÓ‰ÍÎ˛˜‡ÂÏÒˇ Í WebSocket ÒÂ‚ÂÛ
-const socket = new WebSocket('ws://' + window.location.host + '/ws/order/' + orderNumber + '/');
-console.log(socket)
-
-// Œ·‡·ÓÚ˜ËÍ ÒÓ·˚ÚËˇ ÔË ÓÚÍ˚ÚËË ÒÓÂ‰ËÌÂÌËˇ
-socket.onopen = function (event) {
-    console.log('WebSocket connection established');
-    
-    // ŒÚÔ‡‚Í‡ ËÏÂÌË ‡‚ÚÓËÁÓ‚‡ÌÌÓ„Ó ÔÓÎ¸ÁÓ‚‡ÚÂÎˇ Ì‡ ÒÂ‚Â WebSocket
-    const authenticatedUsername = document.getElementById('orderDetailAuthenticatedUsername').getAttribute('data-key'); // œÓÎÛ˜ÂÌËÂ ËÏÂÌË ÔÓÎ¸ÁÓ‚‡ÚÂÎˇ ËÁ Django
-    console.log('Sending username:', authenticatedUsername);
-    socket.send(
-        JSON.stringify({
-            type: 'username',
-            username: authenticatedUsername,
-        })
-    );
-    
-    // ŒÚÔ‡‚Í‡ Á‡ÔÓÒ‡ Ì‡ ÔÓÎÛ˜ÂÌËÂ ËÏÂÌ ÔÓÎ¸ÁÓ‚‡ÚÂÎÂÈ, ÍÓÚÓ˚Â ÛÊÂ Ì‡ıÓ‰ˇÚÒˇ Ì‡ ÒÚ‡ÌËˆÂ Â‰‡ÍÚËÓ‚‡ÌËˇ Á‡Í‡Á‡
-    sendInitialUsernamesRequest();
-};
-
-// Œ·‡·ÓÚ˜ËÍ ÒÓ·˚ÚËˇ ÔË ÔÓÎÛ˜ÂÌËË ÒÓÓ·˘ÂÌËˇ ÓÚ ÒÂ‚Â‡
-socket.onmessage = function (event) {
-    const data = JSON.parse(event.data);
-    if (data.type === 'initial_usernames') {
-        console.log('Received initial usernames:', data.usernames);
-        updateInitialUsernames(data.usernames);
-    } else if (data.type === 'other_usernames') {
-        console.log('Received other usernames:', data.usernames);
-        updateOtherUsernames(data.usernames);
-    } else {
-        console.log('Received unknown message:', data);
-    }
-};
-
-
-function updateOtherUsernames(usernames) {
-    // œÓÎÛ˜ÂÌËÂ ËÏÂÌË ‡‚ÚÓËÁÓ‚‡ÌÌÓ„Ó ÔÓÎ¸ÁÓ‚‡ÚÂÎˇ
+// –ê–¥–∞–ø—Ç–∏—Ä–æ–≤–∞–Ω–Ω—ã–π JavaScript –¥–ª—è –Ω–æ–≤–æ–≥–æ –±–ª–æ–∫–∞ –æ—Ç–æ–±—Ä–∞–∂–µ–Ω–∏—è –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª–µ–π
+document.addEventListener('DOMContentLoaded', function() {
+    // –ü–æ–ª—É—á–∞–µ–º –Ω–æ–º–µ—Ä –∑–∞–∫–∞–∑–∞ –∏ –∏–º—è —Ç–µ–∫—É—â–µ–≥–æ –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª—è
+    const orderNumber = document.getElementById('orderDetailOrderNumber').getAttribute('data-key');
     const authenticatedUsername = document.getElementById('orderDetailAuthenticatedUsername').getAttribute('data-key');
-    const otherUsernames = usernames.filter((name) => name !== authenticatedUsername);
     
-    const usernameListSpan = document.getElementById('otherUsernamesList');
-    if (usernameListSpan) {
-        usernameListSpan.textContent = ''; // Œ˜Ë˘‡ÂÏ ÒÓ‰ÂÊËÏÓÂ span ÔÂÂ‰ Ó·ÌÓ‚ÎÂÌËÂÏ
+    // –ü–æ–¥–∫–ª—é—á–∞–µ–º—Å—è –∫ WebSocket —Å–µ—Ä–≤–µ—Ä—É
+    const socket = new WebSocket('ws://' + window.location.host + '/ws/order/' + orderNumber + '/');
+    console.log('Connecting to WebSocket server...');
+    
+    // –û–±—Ä–∞–±–æ—Ç—á–∏–∫ —Å–æ–±—ã—Ç–∏—è –ø—Ä–∏ –æ—Ç–∫—Ä—ã—Ç–∏–∏ —Å–æ–µ–¥–∏–Ω–µ–Ω–∏—è
+    socket.onopen = function(event) {
+        console.log('WebSocket connection established');
         
-        otherUsernames.forEach((username, index) => {
-            const usernameElement = document.createElement('span');
-            usernameElement.textContent = index === 0 ? `${username}` : `, ${username}`;
-            usernameListSpan.appendChild(usernameElement);
-        });
+        // –û—Ç–ø—Ä–∞–≤–∫–∞ –∏–º–µ–Ω–∏ –∞–≤—Ç–æ—Ä–∏–∑–æ–≤–∞–Ω–Ω–æ–≥–æ –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª—è –Ω–∞ —Å–µ—Ä–≤–µ—Ä WebSocket
+        socket.send(
+            JSON.stringify({
+                type: 'username',
+                username: authenticatedUsername,
+            })
+        );
+        
+        // –û—Ç–ø—Ä–∞–≤–∫–∞ –∑–∞–ø—Ä–æ—Å–∞ –Ω–∞ –ø–æ–ª—É—á–µ–Ω–∏–µ –∏–º–µ–Ω –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª–µ–π, –∫–æ—Ç–æ—Ä—ã–µ —É–∂–µ –Ω–∞—Ö–æ–¥—è—Ç—Å—è –Ω–∞ —Å—Ç—Ä–∞–Ω–∏—Ü–µ
+        sendInitialUsernamesRequest();
+    };
+    
+    // –û–±—Ä–∞–±–æ—Ç—á–∏–∫ —Å–æ–±—ã—Ç–∏—è –ø—Ä–∏ –ø–æ–ª—É—á–µ–Ω–∏–∏ —Å–æ–æ–±—â–µ–Ω–∏—è –æ—Ç —Å–µ—Ä–≤–µ—Ä–∞
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        if (data.type === 'other_users') {
+            console.log('Received other users:', data.users);
+            updateUserAvatars(data.users);
+        } else {
+            console.log('Received unknown message:', data);
+        }
+    };
+    
+    // –û–±—Ä–∞–±–æ—Ç—á–∏–∫ —Å–æ–±—ã—Ç–∏—è –ø—Ä–∏ –∑–∞–∫—Ä—ã—Ç–∏–∏ —Å–æ–µ–¥–∏–Ω–µ–Ω–∏—è
+    socket.onclose = function(event) {
+        console.log('WebSocket connection closed');
+    };
+    
+    // –û—Ç–ø—Ä–∞–≤–∫–∞ –∑–∞–ø—Ä–æ—Å–∞ –Ω–∞ –ø–æ–ª—É—á–µ–Ω–∏–µ –∏–º–µ–Ω –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª–µ–π
+    function sendInitialUsernamesRequest() {
+        socket.send(
+            JSON.stringify({
+                type: 'get_initial_usernames',
+            })
+        );
     }
-}
+    
+   // –§—É–Ω–∫—Ü–∏—è –æ–±–Ω–æ–≤–ª–µ–Ω–∏—è –∞–≤–∞—Ç–∞—Ä–æ–≤
+    function updateUserAvatars(users) {
+        const otherUsers = users.filter(u => u.username !== authenticatedUsername);
+        const container = document.getElementById('userAvatarsContainer');
+        container.innerHTML = '';
 
+        if (otherUsers.length === 0) {
+            document.querySelector('.user-presence-container').style.display = 'none';
+            return;
+        }
+        document.querySelector('.user-presence-container').style.display = 'inline-flex';
 
-// Œ·‡·ÓÚ˜ËÍ ÒÓ·˚ÚËˇ ÔË Á‡Í˚ÚËË ÒÓÂ‰ËÌÂÌËˇ
-socket.onclose = function (event) {
-    console.log('WebSocket connection closed');
-};
+        const maxVisible = 3;
+        const visible = otherUsers.slice(0, maxVisible);
+        const hidden = otherUsers.slice(maxVisible);
 
-// ŒÔÂ‰ÂÎˇÂÏ ÙÛÌÍˆË˛ ‰Îˇ Ó·ÌÓ‚ÎÂÌËˇ ËÏÂÌ ÔÓÎ¸ÁÓ‚‡ÚÂÎÂÈ, ÍÓÚÓ˚Â ÛÊÂ Ì‡ıÓ‰ˇÚÒˇ Ì‡ ÒÚ‡ÌËˆÂ Â‰‡ÍÚËÓ‚‡ÌËˇ Á‡Í‡Á‡
-function updateInitialUsernames(usernames) {
-    // œÓÎÛ˜ÂÌËÂ ËÏÂÌË ‡‚ÚÓËÁÓ‚‡ÌÌÓ„Ó ÔÓÎ¸ÁÓ‚‡ÚÂÎˇ
-    const authenticatedUsername = document.getElementById('orderDetailAuthenticatedUsername').getAttribute('data-key');
-    const initialUsernames = usernames.filter((name) => name !== authenticatedUsername);
-    usernameSpan.textContent = initialUsernames.join(', ');
-}
+        // –î–æ–±–∞–≤–ª—è–µ–º –≤–∏–¥–∏–º—ã–µ –∞–≤–∞—Ç–∞—Ä—ã
+        visible.forEach(user => {
+            container.appendChild(createUserAvatar(user));
+        });
 
-// ŒÚÔ‡‚Í‡ Á‡ÔÓÒ‡ Ì‡ ÔÓÎÛ˜ÂÌËÂ ËÏÂÌ ÔÓÎ¸ÁÓ‚‡ÚÂÎÂÈ, ÍÓÚÓ˚Â ÛÊÂ Ì‡ıÓ‰ˇÚÒˇ Ì‡ ÒÚ‡ÌËˆÂ Â‰‡ÍÚËÓ‚‡ÌËˇ Á‡Í‡Á‡
-function sendInitialUsernamesRequest() {
-    socket.send(
-        JSON.stringify({
-            type: 'get_initial_usernames',
-        })
-    );
-}
+        // –ï—Å–ª–∏ –µ—Å—Ç—å —Å–∫—Ä—ã—Ç—ã–µ ‚Äî –¥–æ–±–∞–≤–ª—è–µ–º –∫–Ω–æ–ø–∫—É "+N"
+        if (hidden.length > 0) {
+            container.appendChild(createMoreAvatarsButton(hidden));
+        }
+    }
+    
+     // –°–æ–∑–¥–∞–Ω–∏–µ –æ–¥–Ω–æ–≥–æ –∞–≤–∞—Ç–∞—Ä–∞
+    function createUserAvatar(user) {
+        const avatar = document.createElement('div');
+        avatar.className = 'user-avatar';
+        avatar.style.backgroundColor = stringToColor(user.username);
+
+        const initials = document.createElement('div');
+        initials.className = 'user-avatar-initials';
+        initials.textContent = getInitials(user.username);
+        avatar.appendChild(initials);
+
+        const status = document.createElement('div');
+        status.className = 'user-status user-status-online';
+        avatar.appendChild(status);
+
+        const tooltip = document.createElement('div');
+        tooltip.className = 'user-tooltip';
+        tooltip.textContent = user.first_name + ' ' + user.last_name;
+        avatar.appendChild(tooltip);
+
+        return avatar;
+    }
+    
+    // –§—É–Ω–∫—Ü–∏—è –¥–ª—è —Å–æ–∑–¥–∞–Ω–∏—è –∫–Ω–æ–ø–∫–∏ "–µ—â–µ –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª–µ–π"
+    function createMoreAvatarsButton(hiddenUsers) {
+        const moreButton = document.createElement('div');
+        moreButton.className = 'user-avatar user-avatar-more';
+
+        const moreText = document.createElement('div');
+        moreText.textContent = '+' + hiddenUsers.length;
+        moreButton.appendChild(moreText);
+
+        const dropdown = document.createElement('div');
+        dropdown.className = 'user-presence-dropdown';
+
+        hiddenUsers.forEach(user => {
+            const item = document.createElement('div');
+            item.className = 'user-presence-dropdown-item';
+
+            const miniAvatar = document.createElement('div');
+            miniAvatar.className = 'user-presence-dropdown-avatar';
+            miniAvatar.style.backgroundColor = stringToColor(user.username);
+
+            const miniInitials = document.createElement('div');
+            miniInitials.className = 'user-avatar-initials';
+            miniInitials.style.fontSize = '0.6rem';
+            miniInitials.textContent = getInitials(user.username);
+            miniAvatar.appendChild(miniInitials);
+
+            const miniStatus = document.createElement('div');
+            miniStatus.className = 'user-status user-status-online';
+            miniAvatar.appendChild(miniStatus);
+
+            const nameElement = document.createElement('div');
+            nameElement.className = 'user-presence-dropdown-name';
+            nameElement.textContent = user.first_name + ' ' + user.last_name;
+
+            item.appendChild(miniAvatar);
+            item.appendChild(nameElement);
+            dropdown.appendChild(item);
+        });
+
+        moreButton.appendChild(dropdown);
+        return moreButton;
+    }
+    
+    // –í—Å–ø–æ–º–æ–≥–∞—Ç–µ–ª—å–Ω–∞—è —Ñ—É–Ω–∫—Ü–∏—è –¥–ª—è –ø–æ–ª—É—á–µ–Ω–∏—è –∏–Ω–∏—Ü–∏–∞–ª–æ–≤ –∏–∑ –∏–º–µ–Ω–∏ –ø–æ–ª—å–∑–æ–≤–∞—Ç–µ–ª—è
+    function getInitials(username) {
+        if (!username) return '?';
+        
+        // –†–∞–∑–±–∏–≤–∞–µ–º –∏–º—è –Ω–∞ —á–∞—Å—Ç–∏ –ø–æ –ø—Ä–æ–±–µ–ª–∞–º –∏–ª–∏ –ø–æ–¥—á–µ—Ä–∫–∏–≤–∞–Ω–∏—è–º
+        const parts = username.split(/[\s_]+/);
+        
+        if (parts.length === 1) {
+            // –ï—Å–ª–∏ –∏–º—è —Å–æ—Å—Ç–æ–∏—Ç –∏–∑ –æ–¥–Ω–æ–≥–æ —Å–ª–æ–≤–∞, –±–µ—Ä–µ–º –ø–µ—Ä–≤—ã–µ –¥–≤–µ –±—É–∫–≤—ã
+            return username.substring(0, 2).toUpperCase();
+        } else {
+            // –ò–Ω–∞—á–µ –±–µ—Ä–µ–º –ø–µ—Ä–≤—ã–µ –±—É–∫–≤—ã –ø–µ—Ä–≤—ã—Ö –¥–≤—É—Ö —Å–ª–æ–≤
+            return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+        }
+    }
+    
+    // –í—Å–ø–æ–º–æ–≥–∞—Ç–µ–ª—å–Ω–∞—è —Ñ—É–Ω–∫—Ü–∏—è –¥–ª—è –≥–µ–Ω–µ—Ä–∞—Ü–∏–∏ —Ü–≤–µ—Ç–∞ –Ω–∞ –æ—Å–Ω–æ–≤–µ —Å—Ç—Ä–æ–∫–∏
+    function stringToColor(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        
+        const colors = [
+            '#4c6ef5', // –ò–Ω–¥–∏–≥–æ
+            '#15aabf', // –ì–æ–ª—É–±–æ–π
+            '#40c057', // –ó–µ–ª–µ–Ω—ã–π
+            '#fab005', // –ñ–µ–ª—Ç—ã–π
+            '#fd7e14', // –û—Ä–∞–Ω–∂–µ–≤—ã–π
+            '#e64980', // –†–æ–∑–æ–≤—ã–π
+            '#7950f2', // –§–∏–æ–ª–µ—Ç–æ–≤—ã–π
+            '#1864ab', // –¢–µ–º–Ω–æ-—Å–∏–Ω–∏–π
+            '#2b8a3e', // –¢–µ–º–Ω–æ-–∑–µ–ª–µ–Ω—ã–π
+            '#e67700'  // –¢–µ–º–Ω–æ-–æ—Ä–∞–Ω–∂–µ–≤—ã–π
+        ];
+        
+        // –ò—Å–ø–æ–ª—å–∑—É–µ–º —Ö–µ—à –¥–ª—è –≤—ã–±–æ—Ä–∞ —Ü–≤–µ—Ç–∞ –∏–∑ –ø–∞–ª–∏—Ç—Ä—ã
+        const colorIndex = Math.abs(hash) % colors.length;
+        return colors[colorIndex];
+    }
+});

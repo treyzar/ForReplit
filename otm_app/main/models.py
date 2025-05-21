@@ -253,9 +253,9 @@ class Order(models.Model):
     ARCHIVE = 'A'
 
     statuses = [
-        (NEW, ""),
+        (NEW, "Создан"),
         (PROD, "Производство"),
-        (COMPLETED, "Выполнен"),
+        (COMPLETED, "Собран"),
         (TRANSPORT, "Отгружен"),
         (ARCHIVE, "")
     ]

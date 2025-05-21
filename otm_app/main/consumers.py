@@ -1,7 +1,11 @@
+from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.layers import get_channel_layer
 import json
 import redis
+
+from users.models import User
+
 
 class TrackModalOpenConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -17,12 +21,12 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         r = redis.Redis(host='localhost', port=6379, db=0)
         r.sadd(f"active_users:order_{self.order_number}", self.authenticated_username)
 
-        # Получить имена других пользователей в группе "order"
-        other_usernames = await self.get_other_usernames(self.order_number)
-        print('другие:', other_usernames)
+        # Получаем других пользователей
+        other_users = await self.get_other_users(self.order_number)
+        print('другие:', other_users)
 
-        # Отправить имена других пользователей самому себе
-        await self.send_other_usernames(other_usernames)
+        # Отправляем список других пользователей себе
+        await self.send_other_users(other_users)
 
         # Добавить текущего пользователя в группу "order"
         channel_layer = get_channel_layer()
@@ -36,11 +40,11 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         # Отправить пустое имя пользователя самому себе
         await self.send_username("", self.order_number)
 
-        # Получить имена других пользователей в группе "order"
-        other_usernames = await self.get_other_usernames(self.order_number)
+        # Получаем других пользователей
+        other_users = await self.get_other_users(self.order_number)
 
-        # Отправить имена других пользователей самому себе
-        await self.send_other_usernames(other_usernames)
+        # Отправляем список других пользователей себе
+        await self.send_other_users(other_users)
 
         # Удалить текущего пользователя из группы "order"
         channel_layer = get_channel_layer()
@@ -54,6 +58,10 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         if message_type == "username":
             username = data.get("username")
             await self.send_username(username, self.order_number)  # Отправить имя пользователя всем клиентам в группе
+
+        elif message_type == "get_initial_usernames":
+            other_users = await self.get_other_users(self.order_number)
+            await self.send_other_users(other_users)
 
     async def send_username(self, username, order_number):
         # Отправка имени пользователя клиентам, кроме отправителя
@@ -78,29 +86,39 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         if exclude_self and self.scope["user"].username == username:
             return  # Игнорировать сообщение, если исключен сам отправитель
 
-        # Получить имена других пользователей в группе "order"
-        other_usernames = await self.get_other_usernames(self.order_number)
+        # Обновлённый список пользователей
+        other_users = await self.get_other_users(self.order_number)
 
-        # Отправить имена других пользователей самому себе
-        await self.send_other_usernames(other_usernames)
+        # Отправляем обновлённый список
+        await self.send_other_users(other_users)
 
         await self.send(text_data=json.dumps({
             "type": "username",
             "username": username,
         }))
 
-    async def get_other_usernames(self, order_number):
-        # Получить имена других пользователей из Redis
+    async def send_other_users(self, users):
+        await self.send(text_data=json.dumps({
+            "type": "other_users",
+            "users": users,  # список словарей с username, first_name, last_name
+        }))
+
+    async def get_other_users(self, order_number):
         r = redis.Redis(host='localhost', port=6379, db=0)
         active_users = r.smembers(f"active_users:order_{order_number}")
-        print('активные:', active_users)
-        other_usernames = [username.decode() for username in active_users]  # Преобразование байтовых строк в строки
+        usernames = [u.decode() for u in active_users]
 
-        return other_usernames
+        users = await self.get_users_data(usernames)
+        return users
 
-    async def send_other_usernames(self, other_usernames):
-        # Отправить имена других пользователей самому себе
-        await self.send(text_data=json.dumps({
-            "type": "other_usernames",
-            "usernames": other_usernames,
-        }))
+    @database_sync_to_async
+    def get_users_data(self, usernames):
+        users = User.objects.filter(username__in=usernames).values('username', 'first_name', 'last_name')
+        return [
+            {
+                'username': u['username'],
+                'first_name': u['first_name'],
+                'last_name': u['last_name'],
+            }
+            for u in users
+        ]

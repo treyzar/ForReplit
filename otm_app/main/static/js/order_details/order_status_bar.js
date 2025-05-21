@@ -1,85 +1,27 @@
-function updateProgressBar(orderStatus) {
-    const progressBar = document.getElementById("progressbar-2");
-    const liElements = progressBar.getElementsByTagName("li");
-    
-    // Remove the 'active' class from all li elements
-    for (let i = 0; i < liElements.length; i++) {
-        liElements[i].classList.remove("active");
-    }
-    
-    // Add the 'active' class to the appropriate li elements based on the orderStatus
-    switch (orderStatus) {
-        case "N":
-            liElements[0].classList.add("active");
-            liElements[0].classList.add("progress-bar");
-            liElements[0].classList.add("progress-bar-striped");
-            liElements[0].classList.add("progress-bar-animated");
-            break;
-        case "P":
-            liElements[0].classList.add("active");
-            liElements[0].classList.add("progress-bar");
-            liElements[0].classList.add("progress-bar-striped");
-            liElements[0].classList.add("progress-bar-animated");
-            liElements[1].classList.add("active");
-            liElements[1].classList.add("progress-bar");
-            liElements[1].classList.add("progress-bar-striped");
-            liElements[1].classList.add("progress-bar-animated");
-            break;
-        case "C":
-            liElements[0].classList.add("active");
-            liElements[0].classList.add("progress-bar");
-            liElements[0].classList.add("progress-bar-striped");
-            liElements[0].classList.add("progress-bar-animated");
-            liElements[1].classList.add("active");
-            liElements[1].classList.add("progress-bar");
-            liElements[1].classList.add("progress-bar-striped");
-            liElements[1].classList.add("progress-bar-animated");
-            liElements[2].classList.add("active");
-            liElements[2].classList.add("progress-bar");
-            liElements[2].classList.add("progress-bar-striped");
-            liElements[2].classList.add("progress-bar-animated");
-            break;
-        case "T":
-            liElements[0].classList.add("active");
-            liElements[0].classList.add("progress-bar");
-            liElements[0].classList.add("progress-bar-striped");
-            liElements[0].classList.add("progress-bar-animated");
-            liElements[1].classList.add("active");
-            liElements[1].classList.add("progress-bar");
-            liElements[1].classList.add("progress-bar-striped");
-            liElements[1].classList.add("progress-bar-animated");
-            liElements[2].classList.add("active");
-            liElements[2].classList.add("progress-bar");
-            liElements[2].classList.add("progress-bar-striped");
-            liElements[2].classList.add("progress-bar-animated");
-            liElements[3].classList.add("active");
-            liElements[3].classList.add("progress-bar");
-            liElements[3].classList.add("progress-bar-striped");
-            liElements[3].classList.add("progress-bar-animated");
-            break;
-        case "A":
-            liElements[0].classList.add("active");
-            liElements[0].classList.add("progress-bar");
-            liElements[0].classList.add("progress-bar-striped");
-            liElements[0].classList.add("progress-bar-animated");
-            liElements[1].classList.add("active");
-            liElements[1].classList.add("progress-bar");
-            liElements[1].classList.add("progress-bar-striped");
-            liElements[1].classList.add("progress-bar-animated");
-            liElements[2].classList.add("active");
-            liElements[2].classList.add("progress-bar");
-            liElements[2].classList.add("progress-bar-striped");
-            liElements[2].classList.add("progress-bar-animated");
-            liElements[3].classList.add("active");
-            liElements[3].classList.add("progress-bar");
-            liElements[3].classList.add("progress-bar-striped");
-            liElements[3].classList.add("progress-bar-animated");
-            break;
-        default:
-            console.error("Invalid order status");
-    }
-}
+document.addEventListener('DOMContentLoaded', function() {
+  // читаем статус
+  const status = document.getElementById('detail_order_status').dataset.orderStatus;
+  updateCompactProgress(status);
+});
 
-// Get the order_status value from the data attribute
-const orderStatus = document.getElementById("order_status").dataset.orderStatus;
-updateProgressBar(orderStatus);
+function updateCompactProgress(orderStatus) {
+  const steps = document.querySelectorAll('.compact-progress-steps .step');
+  const line  = document.getElementById('compactProgressLine');
+  let count = 0;
+  switch (orderStatus) {
+    case 'N': count = 1; break;
+    case 'P': count = 2; break;
+    case 'C': count = 3; break;
+    case 'T': case 'A': count = 4; break;
+    default: count = 0;
+  }
+  steps.forEach((li, idx) => {
+    li.classList.remove('active','completed');
+    if (idx < count-1) li.classList.add('completed');
+    if (idx === count-1) li.classList.add('active');
+  });
+  const pct = count === 0
+    ? 0
+    : ((count-1) / (steps.length-1)) * 100;
+  line.style.width = pct + '%';
+}

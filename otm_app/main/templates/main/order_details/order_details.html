@@ -14,10 +14,323 @@
 {% endblock %}
 
 {% block content %}
+    {# Рекомендуется разместить ссылку на Font Awesome в вашем базовом шаблоне base.html в <head> #}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+          integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA=="
+          crossorigin="anonymous" referrerpolicy="no-referrer"/>
+
+    <style>
+        /* Custom Styles for Enhanced UI/UX */
+        body {
+            background-color: #f8f9fa; /* Более светлый фон страницы */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+        }
+
+        .enhanced-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            padding: 2rem !important; /* Контролируемое пространство */
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb-item a {
+            color: #0056b3;
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            color: #003d80;
+            text-decoration: underline;
+        }
+
+        .breadcrumb-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .breadcrumb-item.active {
+            display: flex;
+            align-items: center;
+            color: #495057;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
+        }
+
+        .page-header h2 {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .btn-custom-primary {
+            background-color: #e43900;
+            border-color: #e83c00;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.95rem;
+            border-radius: 0.3rem;
+            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .btn-custom-primary:hover {
+            background-color: #bd3000;
+            border-color: #ae2a00;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-custom-primary i {
+            margin-right: 0.5em;
+        }
+
+        .modal-content {
+            border-radius: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, .3);
+            border: none;
+        }
+
+        .modal-header {
+            background-color: #f0f2f5;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+
+        .modal-header .btn-close {
+            filter: invert(40%) grayscale(100%) brightness(150%);
+        }
+
+        .modal-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.25rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+
+        /* Стили для табов */
+
+        .nav-tabs .nav-link {
+            color: #495057;
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-top-left-radius: 0.25rem;
+            border-top-right-radius: 0.25rem;
+            padding: 0.75rem 1.25rem;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: #0056b3;
+            border-color: #e9ecef #e9ecef #dee2e6;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #495057;
+            background-color: #fff;
+            border-color: #dee2e6 #dee2e6 #fff;
+            font-weight: 600;
+        }
+
+        /* Стили для таблиц в деталях заказа */
+        .detail-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-table thead {
+            background-color: #e9ecef;
+            color: #212529;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .detail-table thead th {
+            font-weight: 600;
+            border-bottom-width: 1px;
+            padding: 0.75rem 0.5rem;
+            vertical-align: middle;
+        }
+
+        .detail-table tbody tr:hover {
+            background-color: #f1f3f5;
+        }
+
+        .detail-table td {
+            vertical-align: middle;
+            font-size: 0.875rem;
+            padding: 0.65rem 0.5rem;
+            line-height: 1.5;
+        }
+
+        .detail-table thead tr:first-child th:first-child {
+            border-top-left-radius: 8px;
+        }
+
+        .detail-table thead tr:first-child th:last-child {
+            border-top-right-radius: 8px;
+        }
+
+        .detail-table tbody tr:last-child td:first-child {
+            border-bottom-left-radius: 8px;
+        }
+
+        .detail-table tbody tr:last-child td:last-child {
+            border-bottom-right-radius: 8px;
+        }
+
+        /* Стили для бейджей */
+        .badge {
+            padding: 0.45em 0.7em;
+            font-size: 0.8em;
+            font-weight: 600;
+            border-radius: 0.25rem;
+            text-transform: capitalize;
+        }
+
+        /* Стили для форм */
+        .form-control, .form-select {
+            border-radius: 0.25rem;
+            border: 1px solid #ced4da;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Дополнительные стили для карточек */
+        .card {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid #dee2e6;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        .user-presence-container {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 12px;
+            padding: 4px 8px;
+            background-color: #f8f9fa;
+            border-radius: 20px;
+            border: 1px solid #e9ecef;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+            vertical-align: middle; /* Выравнивание по вертикали */
+        }
+
+        .user-presence-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+            white-space: nowrap;
+        }
+
+        .user-avatars {
+            display: flex;
+            align-items: center;
+            flex-direction: row; /* Явно указываем направление - в строку */
+        }
+
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: #e9ecef;
+            border: 2px solid #fff;
+            position: relative;
+            margin-left: 8px; /* Положительный отступ между аватарами */
+            overflow: visible;
+            transition: transform 0.2s ease;
+        }
+
+        /* Улучшенные всплывающие подсказки */
+        .user-tooltip {
+            position: absolute;
+            top: -40px; /* Позиционирование над аватаром */
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #343a40;
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .user-tooltip:after {
+            content: '';
+            position: absolute;
+            bottom: -6px; /* Стрелка указывает вниз на аватар */
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px 6px 0 6px;
+            border-style: solid;
+            border-color: #343a40 transparent transparent transparent;
+        }
+
+        .user-avatar:hover .user-tooltip {
+            opacity: 1;
+            visibility: visible;
+            top: -45px; /* Небольшая анимация при появлении */
+        }
+
+        .user-status {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid #fff;
+        }
+
+        .user-status-online {
+            background-color: #28a745;
+            animation: pulse 2s infinite;
+        }
+    </style>
     {% csrf_token %}
     <span id="order_status" data-order-status="{{ order.order_status }}"></span>
-    
-    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
         <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary" href="/">Главная</a>
@@ -26,11 +339,21 @@
                                                href="{% url 'products' %}">Продукты</a></li>
                 <li class="breadcrumb-item"><a class="link-underline link-underline-opacity-0 link-secondary"
                                                href="{% url 'orders' %}">Управление заказами</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Детали заказа №{{ order.order_number }} <span
-                        class="text-danger text-sm">&nbsp;&nbsp;&nbsp;&nbsp;Эти пользователи также на странице заказа: </span><span
-                        id="otherUsernamesList" class="text-danger text-sm"></span></li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    Детали заказа №{{ order.order_number }}
+                    <div class="user-presence-container">
+                        <span class="user-presence-label">Сейчас на странице:</span>
+                        <div class="user-avatars" id="userAvatarsContainer">
+                            <!-- Аватары будут добавляться динамически через JavaScript -->
+                        </div>
+                    </div>
+                </li>
             </ol>
         </nav>
+
+        <div class="page-header d-flex align-items-center">
+            <h2 class="h4 mb-0">Детали заказа №{{ order.order_number }}</h2>
+        </div>
 
         <ul class="nav nav-tabs card-header-tabs" id="myTab" role="tablist">
             <li class="nav-item" role="presentation">
@@ -41,7 +364,8 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="TechnicalCommercialOffer-tab" data-bs-toggle="tab" data-bs-target="#TechnicalCommercialOffer"
+                <button class="nav-link" id="TechnicalCommercialOffer-tab" data-bs-toggle="tab"
+                        data-bs-target="#TechnicalCommercialOffer"
                         type="button" role="tab" aria-controls="profile" aria-selected="false"
                         style="border-bottom-color: transparent">
                     ТКП
@@ -75,7 +399,7 @@
                     {% include 'main/order_details/TCO_info.html' %}
                 </div>
             </div>
-            
+
             <div class="tab-pane fade" id="CommercialInfo" role="tabpanel" aria-labelledby="CommercialInfo-tab"
                  style="width:100%;">
                 <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
@@ -84,18 +408,29 @@
             </div>
 
             <div class="tab-pane fade" id="DeviceInfo" role="tabpanel" aria-labelledby="DeviceInfo-tab"
-                style="width:100%;">
+                 style="width:100%;">
                 <div class="tab-pane fade show active" id="MainInfo" role="tabpanel" aria-labelledby="MainInfo-tab">
                     {% include 'main/order_details/device_info.html' %}
-                 </div>
-             </div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Модальное окно редактирования основной информации -->
+    <!-- Модальное окно редактирования основной информации
     <div id="modalEditOrder" class="modal fade">
         <div id="dialogEditOrder" class="modal-dialog modal-xl" hx-target="this"></div>
+    </div> -->
+
+    <!-- Модальное окно редактирования основной информации -->
+    <div id="modalEditOrder_update" class="modal fade" tabindex="-1" aria-labelledby="modalEditOrderLabel_update"
+         aria-hidden="true">
+        <div id="dialogEditOrder_update" class="modal-dialog modal-xl">
+            {% include 'main/order_details/order_edit.html' %}
+        </div>
     </div>
+
+    <!-- Модальные окна добавления новых объектов через редактирование основной информации -->
+    {% include 'main/order_details/order_edit_add_new_objects.html' %}
 
     <!-- Модальное окно истории изменений в заказе -->
     <div class="modal fade" {% block modal-history %} id="HistoryChangesOrder" {% endblock modal-history %}
@@ -161,8 +496,9 @@
         </div>
     </div>
 
-	<!-- Модальное окно добавления новой спецификации в технико-коммерческое предложение -->
-    <div class="modal fade" id="addNewSpecificationToTCOModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+    <!-- Модальное окно добавления новой спецификации в технико-коммерческое предложение -->
+    <div class="modal fade" id="addNewSpecificationToTCOModal" data-bs-backdrop="static" data-bs-keyboard="false"
+         tabindex="-1"
          aria-labelledby="addNewSpecificationToTCOModal" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
@@ -176,7 +512,7 @@
 
     <!-- Модальное окно добавления новой опции в спецификацию в технико-коммерческое предложение -->
     {% include 'main/order_details/add_new_option_to_spec.html' %}
-    
+
     <!-- Модальное окно редактирования терминала в заказе -->
     <div class="modal fade" id="editTerminalModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
          aria-labelledby="editTerminalLabel" aria-hidden="true">
@@ -193,14 +529,14 @@
                         <div class="row mb-3">
                             <div class="col-md-6">
                                 <div class="form-floating mb-3">
-                                    <input 
-                                        type="text" 
-                                        class="form-control border-secondary" 
-                                        id="terminalNumber" 
-                                        name="terminal_number" 
-                                        placeholder=" "
-                                        inputmode="numeric"
-                                        pattern="[1-9][0-9]*"
+                                    <input
+                                            type="text"
+                                            class="form-control border-secondary"
+                                            id="terminalNumber"
+                                            name="terminal_number"
+                                            placeholder=" "
+                                            inputmode="numeric"
+                                            pattern="[1-9][0-9]*"
                                     >
                                     <label for="terminalNumber">
                                         <i class="fas fa-terminal text-secondary me-2"></i>Номер терминала
@@ -210,21 +546,22 @@
                                     </div>
                                 </div>
                             </div>
-                        
+
                             <div class="col-md-6">
                                 <div class="input-group mb-3">
                                     <div class="form-floating flex-grow-1">
-                                        <input type="text" 
-                                               class="form-control border-secondary bg-light" 
-                                               id="terminalFullNumber" 
-                                               readonly 
-                                               placeholder=" " 
+                                        <input type="text"
+                                               class="form-control border-secondary bg-light"
+                                               id="terminalFullNumber"
+                                               readonly
+                                               placeholder=" "
                                                style="cursor: text; box-shadow: none;">
                                         <label for="terminalFullNumber">
                                             <i class="fas fa-hashtag text-secondary me-2"></i>Полный номер терминала
                                         </label>
                                     </div>
-                                    <button class="btn btn-outline-secondary" type="button" id="copyTerminalNumber" title="Копировать номер">
+                                    <button class="btn btn-outline-secondary" type="button" id="copyTerminalNumber"
+                                            title="Копировать номер">
                                         <i class="fas fa-copy"></i>
                                     </button>
                                 </div>
@@ -240,7 +577,7 @@
                                 <i class="fas fa-chevron-up me-2"></i>Свернуть все
                             </button>
                         </div>
-                        
+
                         <div id="parameters-container" class="border border-secondary rounded p-3 bg-white">
                             <!-- Динамически будут добавлены корневые и дочерние элементы -->
                             <div class="text-center p-5 text-muted">
@@ -280,7 +617,7 @@
             </script>
         {% endif %}
     {% endfor %}
-    
+
     <div class="toast-container position-fixed bottom-0 p-3" style="z-index: 11">
         <!-- Здесь будут появляться toast-уведомления -->
     </div>
@@ -289,62 +626,62 @@
     <div>
         <!-- Получение номера заказа из Django-->
         <div
-          id="orderDetailOrderNumber"
-          data-key="{{ order.order_number }}">
+                id="orderDetailOrderNumber"
+                data-key="{{ order.order_number }}">
         </div>
         <!-- Получение имени авторизованного пользователя из Django -->
         <div
-          id="orderDetailAuthenticatedUsername"
-          data-key="{{ request.user.username }}">
-        </div>
-        
-        <div
-          id="orderDetailDeviceDatatableDataUrl"
-          data-url="{% url 'order_detail_data' order_number=order.order_number %}">
+                id="orderDetailAuthenticatedUsername"
+                data-key="{{ request.user.username }}">
         </div>
 
         <div
-          id="orderDetailDeviceDatatableLang"
-          data-url="{% static "json/datatables_ru.json" %}">
+                id="orderDetailDeviceDatatableDataUrl"
+                data-url="{% url 'order_detail_data' order_number=order.order_number %}">
+        </div>
+
+        <div
+                id="orderDetailDeviceDatatableLang"
+                data-url="{% static "json/datatables_ru.json" %}">
         </div>
     </div>
-    
+
 {% endblock %}
 
 {% block extra_js %}
     <!-- Отображение активной вкладки -->
     <script src="{% static "js/order_details/show_active_tab.js" %}"></script>
-    
+
     <!-- статус бар во вкладке "Основная информация" -->
     <script src="{% static "js/order_details/order_status_bar.js" %}"></script>
-    
+
     <!-- Модальное окно изменения заказа -->
     <script src="{% static "js/order_details/order_edit_modal_open.js" %}"></script>
-    
+
     <!-- Отслеживание пользователей на странице редактирования заказа через WebSocket -->
     <script src="{% static "js/order_details/tracking_users_WS.js" %}"></script>
-    
+
     <!-- отображение формы добавления нового участника запроса и обновления списка участников -->
     <script src="{% static "js/order_details/PQ_edit_TCO.js" %}"></script>
-    
+
     <!-- обработчики проверки и создания ТКП -->
-     <script src="{% static "js/order_details/TCO_info.js" %}"></script>
-    
+    <script src="{% static "js/order_details/TCO_info.js" %}"></script>
+
     <!-- обработчики редактирования условий оплаты ТКП -->
     <script src="{% static "js/order_details/TCO_edit_payment.js" %}"></script>
 
     <!-- обработчики создания расчёта спецификации -->
     <script src="{% static "js/order_details/TCO_create_specification.js" %}"></script>
-    
+
     <!-- заполнение полей в блоках "Договор" и "Условия оплаты" во вкладке Коммерческая информация -->
     <script src="{% static "js/order_details/contract.js" %}"></script>
-    
+
     <!-- таймер обратного отсчёта для срока оплаты -->
     <script src="{% static "js/order_details/timer_contract_payment.js" %}"></script>
-    
+
     <!-- Инициализация таблицы спецификации с экспортом данных и локализацией через DataTables -->
     <script src="{% static "js/order_details/init_specification_datatable.js" %}"></script>
-    
+
     <!-- Отображение данных вкладки Техническая информация -->
     <!-- Главный модуль, который координирует остальные -->
     <script src="{% static "js/order_details/technical_info.js" %}"></script>
@@ -353,6 +690,6 @@
     <script src="{% static "js/order_details/technical_info_parameters.js" %}"></script>
     <script src="{% static "js/order_details/technical_info_modal.js" %}"></script>
     <script src="{% static "js/order_details/technical_info_assign_numbers.js" %}"></script>
-    
-    
+
+
 {% endblock %}
