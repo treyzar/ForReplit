@@ -286,11 +286,10 @@
                                 <div class="mb-3">
                                     <label for="order_status" class="form-label">Статус</label>
                                     <select id="order_status" name="order_status" class="form-select">
-                                        <option value="N">Новый</option>
+                                        <option value="N">Создан</option>
                                         <option value="P">Производство</option>
-                                        <option value="C">Выполнен</option>
+                                        <option value="C">Собран</option>
                                         <option value="T">Отгружен</option>
-                                        <option value="A">Отгружен</option>
                                     </select>
                                 </div>
                             </div>
@@ -764,7 +763,13 @@
                     {data: 'works', className: 'text-center'},
                     {data: 'tender_number', className: 'text-center'},
                     {data: 'pqs', className: 'text-center'},
-                    {data: 'order_status', className: 'text-center'},
+                    {
+                        data: 'order_status',
+                        className: 'text-center',
+                        render: function (data) {
+                            return data === 'Создан' ? '' : data;
+                        }
+                    },
                     {
                         data: 'ship_date',
                         className: 'text-center',

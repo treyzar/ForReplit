@@ -1241,7 +1241,7 @@ $(document).ready(function () {
     
     
     // кнопка добавления нового оборудования и функционал модального окна добавления нового оборудования
-    $(document).on('click', '.create-new-equipment', function () {
+    $(document).on('click', '.create-new-order-equipment', function () {
         // 2.1 Берём то, что пользователь вводит в поле поиска Select2
         const term = $('.select2-container--open .select2-search__field').val();
         
@@ -1315,7 +1315,7 @@ $(document).ready(function () {
     });
     
     // кнопка добавления нового участника запроса и функционал модального окна добавления нового участника запроса
-    $(document).on('click', '.create-new-pq', function () {
+    $(document).on('click', '.create-new-order-pq', function () {
         // 2.1 Берём то, что пользователь вводит в поле поиска Select2
         const term = $('.select2-container--open .select2-search__field').val();
         
@@ -1389,7 +1389,7 @@ $(document).ready(function () {
     });
     
     // кнопка добавления нового типа работ и функционал модального окна добавления нового типа работ
-    $(document).on('click', '.create-new-work', function () {
+    $(document).on('click', '.create-new-order-work', function () {
         // 2.1 Берём то, что пользователь вводит в поле поиска Select2
         const term = $('.select2-container--open .select2-search__field').val();
         
@@ -1463,10 +1463,7 @@ $(document).ready(function () {
     });
     
     // кнопка добавления нового типа работ и функционал модального окна добавления нового типа работ
-    $('#addIntermediaryBtn').on('click', function () {
-        $('#addIntermediaryModal').modal('show');
-    });
-    $(document).on('click', '.create-new-intermediary', function () {
+    $(document).on('click', '.create-new-order-intermediary', function () {
         // 2.1 Берём то, что пользователь вводит в поле поиска Select2
         const term = $('.select2-container--open .select2-search__field').val();
         

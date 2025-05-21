@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models.functions import Concat
 from django.db import transaction, IntegrityError
+from django.forms.models import model_to_dict
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse, HttpResponseBadRequest
 from django.views import generic, View
@@ -1029,7 +1030,99 @@ def order_edit(request, order_number, *args, **kwargs):
             'form': form,
             'order': order,
         }
-        return render(request, 'main/order_edit.html', context)
+        return render(request, 'main/order_details/order_edit.html', context)
+
+
+@login_required
+def edit_order_update(request, order_number, *args, **kwargs):
+    order = get_object_or_404(Order, order_number=order_number)
+    if request.method == 'GET':
+        # Базовые данные
+        data = model_to_dict(order)
+
+        # Собираем ID связанных объектов
+        data.update({
+            'related_orders': [
+                {'id': ro.id, 'text': ro.order_number}
+                for ro in order.related_orders.all()
+            ],
+            'country': order.country.id if order.country else None,
+            'country_text': order.country.country if order.country else '',
+            'customer': order.customer.id if order.customer else None,
+            'customer_text': order.customer.customer if order.customer else '',
+            'affiliates': [
+                {'id': a.id, 'text': a.affiliate}
+                for a in order.affiliates.all()
+            ],
+            'divisions': [
+                {'id': d.id, 'text': d.division}
+                for d in order.divisions.all()
+            ],
+            'objects_order': [
+                {'id': o.id, 'text': o.object}
+                for o in order.objects_order.all()
+            ],
+            'equipments': [
+                {'id': e.id, 'text': e.equipment}
+                for e in order.equipments.all()
+            ],
+            'works': [
+                {'id': w.id, 'text': w.TypeOfWork}
+                for w in order.works.all()
+            ],
+            'pqs': [
+                {'id': pq.id, 'text': pq.pq}
+                for pq in order.pqs.all()
+            ],
+            'manager': order.manager.id if order.manager else None,
+            'manager_text': order.manager.first_name + ' ' + order.manager.last_name if order.manager else '',
+            'intermediary': order.intermediary.id if order.intermediary else None,
+            'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
+        })
+
+        # Форматируем даты
+        data['start_date'] = order.start_date.isoformat() if order.start_date else None
+        data['ship_date'] = order.ship_date.isoformat() if order.ship_date else None
+
+        return JsonResponse(data)
+
+    if request.method == 'POST':
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse(
+                {'success': False, 'errors': {'__all__': ['Некорректный JSON']}},
+                status=400
+            )
+
+            # 1) Валидация простых полей через ModelForm
+        form = OrderForm(payload, instance=order)
+        if not form.is_valid():
+            return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
+        order = form.save()
+
+        data = {
+            'country_text': order.country.country if order.country else '',
+            'customer_text': order.customer.customer if order.customer else '',
+            'manager_text': order.manager.get_full_name() if order.manager else '',
+            'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
+            'affiliates': [a.affiliate for a in order.affiliates.all()],
+            'divisions': [d.division for d in order.divisions.all()],
+            'objects_order': [o.object for o in order.objects_order.all()],
+            'equipments': [e.equipment for e in order.equipments.all()],
+            'works': [w.TypeOfWork for w in order.works.all()],
+            'pqs': [pq.pq for pq in order.pqs.all()],
+            'related_orders': [ro.order_number for ro in order.related_orders.all()],
+            'start_date': order.start_date.isoformat() if order.start_date else '',
+            'ship_date': order.ship_date.isoformat() if order.ship_date else '',
+            'tender_number': order.tender_number,
+            'note': order.note,
+            'order_number': order.order_number,
+            'order_status': order.order_status,
+        }
+
+        return JsonResponse({'success': True, 'order_id': order.id, 'data': data})
 
 
 @login_required
