@@ -681,12 +681,15 @@
 
     <!-- Отображение данных вкладки Техническая информация -->
     <!-- Главный модуль, который координирует остальные -->
-    <script src="{% static "js/order_details/technical_info.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/technical_info.js" %}"></script>
     <!-- Загружаем остальные модули в порядке зависимостей -->
-    <script src="{% static "js/order_details/technical_info_datatables.js" %}"></script>
-    <script src="{% static "js/order_details/technical_info_parameters.js" %}"></script>
-    <script src="{% static "js/order_details/technical_info_modal.js" %}"></script>
-    <script src="{% static "js/order_details/technical_info_assign_numbers.js" %}"></script>
-
+    <script src="{% static "js/order_details/technical_info/technical_info_datatables.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/technical_info_parameters.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/technical_info_modal.js" %}"></script>
+    
+    <script src="{% static 'js/order_details/technical_info/technical_info_assign_numbers.js' %}"></script>
+    <script src="{% static 'js/order_details/technical_info/technical_info_assign_numbering.js' %}"></script>
+    <script src="{% static 'js/order_details/technical_info/technical_info_assign_validation.js' %}"></script>
+    <script src="{% static 'js/order_details/technical_info/technical_info_assign_api.js' %}"></script>
 
 {% endblock %}
