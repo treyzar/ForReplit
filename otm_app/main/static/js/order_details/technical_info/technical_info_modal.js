@@ -778,6 +778,12 @@ TerminalSystem.Modal = {
                     TerminalSystem.data.hasUnsavedChanges = false;
                     $('#editTerminalModal').modal('hide');
                     TerminalSystem.DataTables.reloadTable();
+
+                    // Добавляем проверку наличия терминалов без номеров после сохранения
+                    if (TerminalSystem.AssignNumbers && typeof TerminalSystem.AssignNumbers.checkTerminalsWithoutNumbers === 'function') {
+                        TerminalSystem.AssignNumbers.checkTerminalsWithoutNumbers();
+                    }
+
                     TerminalSystem.utils.showToast('Терминал успешно сохранен', true);
                 } else {
                     TerminalSystem.utils.showValidationPopover('#saveTerminalButton', response.message || 'Произошла ошибка при сохранении терминала');
