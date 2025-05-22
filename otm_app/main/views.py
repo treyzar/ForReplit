@@ -1080,6 +1080,17 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
         })
 
+        # Теперь вручную добавляем file_otm как список словарей:
+        data['file_otm'] = [
+            {
+                'id': f.id,
+                'name': os.path.basename(f.file_otm.name),  # например, имя файла
+                'url': f.file_otm.url,  # прямой URL
+                'uploaded': f.upload_time.isoformat(),
+            }
+            for f in order.file_otm.all()
+        ]
+
         # Форматируем даты
         data['start_date'] = order.start_date.isoformat() if order.start_date else None
         data['ship_date'] = order.ship_date.isoformat() if order.ship_date else None

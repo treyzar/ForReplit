@@ -796,9 +796,7 @@
                             // Handle any error that may occur
                         }
                     });
-                }
-            else
-                {
+                } else {
                     if (checkbox.is(':checked')) {
                         $('#edit_objects_order').prop("disabled", false)
                     } else {
@@ -1923,6 +1921,16 @@
 
 <!-- Скрипт для сохранения изменений -->
 <script>
+    function formatDateRU(isoStr) {
+        if (!isoStr) return '—';
+        const dt = new Date(isoStr);
+        return new Intl.DateTimeFormat('ru-RU', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        }).format(dt);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         const form = document.getElementById('editOrderForm_update');
         const url = form.dataset.url;
@@ -1962,6 +1970,7 @@
             });
 
             try {
+                console.log('Sending data to:', url);
                 const resp = await fetch(url, {
                     method: 'POST',
                     headers: {
@@ -1982,16 +1991,24 @@
                     const result = await resp.json();
                     const d = result.data;
 
-                    // Обновляем одиночные текстовые значения
-                    document.getElementById('detail_country').textContent = d.country_text || '—';
-                    document.getElementById('detail_customer').textContent = d.customer_text || '—';
-                    document.getElementById('detail_manager').textContent = d.manager_text || '—';
-                    document.getElementById('detail_intermediary').textContent = d.intermediary_text || '—';
-                    document.getElementById('detail_order_status').textContent = d.order_status || '—';
-                    document.getElementById('detail_start_date').textContent = d.start_date || '—';
-                    document.getElementById('detail_ship_date').textContent = d.ship_date || '—';
-                    document.getElementById('detail_tender_number').textContent = d.tender_number || '—';
-                    document.getElementById('detail_note').value = d.note || '';
+                    // Функция для безопасного обновления одиночных полей
+                    function safeSetText(id, text) {
+                        const el = document.getElementById(id);
+                        if (el) el.textContent = text || '—';
+                    }
+
+                    // Обновляем одиночные поля
+                    safeSetText('detail_country', d.country_text);
+                    safeSetText('detail_customer', d.customer_text);
+                    safeSetText('detail_manager', d.manager_text);
+                    safeSetText('detail_intermediary', d.intermediary_text);
+                    safeSetText('detail_order_status', d.order_status);
+                    safeSetText('detail_start_date', formatDateRU(d.start_date));
+                    safeSetText('detail_ship_date', formatDateRU(d.ship_date));
+                    safeSetText('detail_tender_number', d.tender_number);
+                    // textarea для заметки
+                    const noteEl = document.getElementById('detail_note');
+                    if (noteEl) noteEl.value = d.note || '';
 
                     // Обновляем data-order-status у скрытого div#order_status, чтобы существующий скрипт
                     // прогресс-бара прочитал новый код
@@ -2006,12 +2023,13 @@
                     // Вспомогательная функция для списков
                     function renderList(containerId, items, isLink = false) {
                         const container = document.getElementById(containerId);
+                        if (!container) return;                    // <<< guard
                         container.innerHTML = '';
-                        if (items && items.length) {
+                        if (Array.isArray(items) && items.length) {
                             items.forEach(item => {
                                 const el = document.createElement(isLink ? 'a' : 'div');
                                 if (isLink) {
-                                    el.href = `/orders/${item}/`;  // или ваш путь к деталям
+                                    el.href = `/orders/${item}/`;      // поправьте путь
                                     el.textContent = item;
                                     el.classList.add('me-1');
                                 } else {
