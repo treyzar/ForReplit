@@ -49,17 +49,31 @@ def get_next_order_number(request):
 @login_required
 def get_countries(request, order_number=None):
     if order_number is not None:
-        if 'q' in request.GET:
-            q = request.GET.get('q')
-            data = Country.objects.all().filter(country__icontains=q).values('id', 'country')
-            json_data = list(data)
-        return JsonResponse(json_data, safe=False)
+        queryset = Country.objects.all()
+
+        # Получаем поисковый запрос 'q', если он есть
+        search_query = request.GET.get('q', None)
+
+        # Если 'q' передан и он не пустой, фильтруем queryset
+        if search_query:
+            queryset = queryset.filter(country__icontains=search_query)
+
+        # Преобразуем данные в нужный формат и возвращаем как JSON
+        data = list(queryset.values('id', 'country'))
+        return JsonResponse(data, safe=False)
     else:
-        if 'q' in request.GET:
-            q = request.GET.get('q')
-            data = Country.objects.all().filter(country__icontains=q).values('id', 'country')
-            json_data = list(data)
-        return JsonResponse(json_data, safe=False)
+        queryset = Country.objects.all()
+
+        # Получаем поисковый запрос 'q', если он есть
+        search_query = request.GET.get('q', None)
+
+        # Если 'q' передан и он не пустой, фильтруем queryset
+        if search_query:
+            queryset = queryset.filter(country__icontains=search_query)
+
+        # Преобразуем данные в нужный формат и возвращаем как JSON
+        data = list(queryset.values('id', 'country'))
+        return JsonResponse(data, safe=False)
 
 
 @require_POST
@@ -251,7 +265,7 @@ def get_objects(request, order_number=None):
             'objects_order': list(objects_order),
             'objects_order_ex': list(objects_order_ex)
         }
-        return JsonResponse(data, safe=False)
+        return JsonResponse(list(objects_order), safe=False)
     else:
         if division_id:
             objects_order = Object.objects.filter(division_id__in=division_id).values('id', 'object')
@@ -260,21 +274,33 @@ def get_objects(request, order_number=None):
             return JsonResponse([], safe=False)
 
 
+
 @require_GET
 @login_required
 def get_all_objects(request, order_number=None):
-    if order_number is not None:
-        if 'q' in request.GET:
-            q = request.GET.get('q')
-            data = Object.objects.all().filter(object__icontains=q).values('id', 'object')
-            json = list(data)
-            return JsonResponse(json, safe=False)
-    else:
-        if 'q' in request.GET:
-            q = request.GET.get('q')
-            data = Object.objects.all().filter(object__icontains=q).values('id', 'object')
-            json = list(data)
-            return JsonResponse(json, safe=False)
+    """
+    Возвращает список всех объектов.
+    Если в GET-параметрах передан 'q', фильтрует объекты по этому запросу.
+    """
+    # Аргумент order_number в вашей логике не используется, поэтому его можно игнорировать или убрать.
+
+    # Начинаем с полного списка всех объектов
+    queryset = Object.objects.all()
+
+    # Получаем поисковый запрос 'q', если он есть
+    search_query = request.GET.get('q', None)
+
+    # Если 'q' передан и он не пустой, фильтруем queryset
+    if search_query:
+        queryset = queryset.filter(object__icontains=search_query)
+
+    # Для производительности можно ограничить количество возвращаемых записей,
+    # особенно если объектов очень много.
+    # queryset = queryset[:50]
+
+    # Преобразуем данные в нужный формат и возвращаем как JSON
+    data = list(queryset.values('id', 'object'))
+    return JsonResponse(data, safe=False)
 
 
 @require_POST
