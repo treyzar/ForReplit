@@ -166,7 +166,7 @@ $(document).ready(function () {
                 }
             });
         } else {
-            $('#customer').prop("disabled", true).val(null);
+            $('#customer').prop("disabled", true).val(null).trigger('change');
         }
     });
     
@@ -300,7 +300,7 @@ $(document).ready(function () {
             });
         } else {
             $('#affiliates').prop("disabled", true).val(null).trigger('change');
-            console.log('триггер')
+            console.log('заказчик не выбран')
         }
     });
     
@@ -420,6 +420,7 @@ $(document).ready(function () {
         var affiliateIds = $(this).val();
         console.log('выбран филиал:', affiliateIds)
         if (affiliateIds.length > 0) {
+            console.log('длина филиалов больше 0')
             $('#divisions').prop("disabled", false);
             $('#divisions').val(null);
             // Assuming you have an endpoint or function to retrieve districts based on cityIds
@@ -450,6 +451,7 @@ $(document).ready(function () {
             });
         } else {
             $('#divisions').prop("disabled", true).val(null).trigger('change');
+            console.log('филиал не выбран')
         }
     });
     
@@ -570,7 +572,6 @@ $(document).ready(function () {
         console.log(divisionIds)
         if (divisionIds.length > 0) {
             $('#objects_order').prop("disabled", false);
-            $('#addOrderObjectBtn').prop('disabled', false);
             $('#objects_order').val(null);
             $.ajax({
                 url: 'get_objects',
@@ -582,6 +583,7 @@ $(document).ready(function () {
                 success: function (data) {
                     $('#objects_order').html('');
                     $.each(data, function (index, item) {
+                        console.log('объект:', item.object);
                         $('#objects_order').append('<option value="' + item.id + '">' + item.object + '</option>');
                     });
                     
