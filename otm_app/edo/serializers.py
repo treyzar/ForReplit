@@ -36,7 +36,8 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
     files = serializers.ListField(
         child=serializers.FileField(),
         required=False,
-        write_only=True
+        write_only=True,
+        allow_empty=True
     )
 
     class Meta:
@@ -49,11 +50,26 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
         validated_data['created_by'] = self.context['request'].user
         document = Document.objects.create(**validated_data)
 
-        # Создаем файлы документа
+        # Создаем файлы документа только если они есть
         for file_data in files_data:
-            DocumentFile.objects.create(document=document, file=file_data)
+            # Дополнительная проверка на валидность файла
+            if file_data and hasattr(file_data, 'name') and file_data.name:
+                DocumentFile.objects.create(document=document, file=file_data)
 
         return document
+
+    def validate_files(self, value):
+        """Дополнительная валидация файлов"""
+        if not value:
+            return []  # Возвращаем пустой список, если файлы не предоставлены
+
+        # Фильтруем только валидные файлы
+        valid_files = []
+        for file in value:
+            if file and hasattr(file, 'name') and file.name and hasattr(file, 'size') and file.size > 0:
+                valid_files.append(file)
+
+        return valid_files
 
 
 class DocumentListSerializer(serializers.ModelSerializer):
