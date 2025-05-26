@@ -188,7 +188,7 @@ $(document).ready(function () {
             allowClear: true
         }).on('change', function () {
             if (isDataLoading) return; // Пропустить при загрузке данных
-            var affiliateIds = $(this).val();
+            var affiliateIds = $(this).val().filter(id => id !== '');
             console.log('выбран филиал:', affiliateIds)
             if (affiliateIds.length > 0) {
                 console.log('длина массива филиалов больше 1')
@@ -252,7 +252,7 @@ $(document).ready(function () {
             minimumInputLength: 1
         }).on('change', function () {
             if (isDataLoading) return; // Пропустить при загрузке данных
-            var divisionIds = $(this).val();
+            var divisionIds = $(this).val().filter(id => id !== '');
             console.log('выбран отдел:', divisionIds)
             if (divisionIds.length > 0) {
                 console.log('длина массива отделов больше 1')
@@ -1641,14 +1641,17 @@ $(document).ready(function () {
             isDataLoading = false; // Разблокируем после завершения
             const countryId = $('#edit_country').val();
             const customerId = $('#edit_customer').val();
-            const affiliateIds = $('#edit_affiliates').val();
-            const divisionIds = $('#edit_divisions').val();
-            const objectIds = $('#edit_objects_order').val();
+            const affiliateIds = $('#edit_affiliates').val().filter(id => id !== '');
+            const divisionIds = $('#edit_divisions').val().filter(id => id !== '');
+            const objectIds = $('#edit_objects_order').val().filter(id => id !== '');
             if (countryId && !customerId) {
                 $('#edit_country').trigger('change');
             }
-            if (customerId && !(affiliateIds.length === 1 && affiliateIds[0] === '')) {
+            if (customerId && !(affiliateIds.length > 0)) {
                 $('#edit_customer').trigger('change');
+            }
+            if (affiliateIds && !(divisionIds.length > 0)) {
+                $('#edit_affiliates').trigger('change');
             }
         }, 500);
         
