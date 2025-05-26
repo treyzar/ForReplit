@@ -1150,7 +1150,13 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'equipments': [e.equipment for e in order.equipments.all()],
             'works': [w.TypeOfWork for w in order.works.all()],
             'pqs': [pq.pq for pq in order.pqs.all()],
-            'related_orders': [ro.order_number for ro in order.related_orders.all()],
+            'related_orders': [
+                {
+                    'order_number': ro.order_number,
+                    'url': reverse("order_details", args=[ro.order_number])  # Добавляем URL
+                }
+                for ro in order.related_orders.all()
+            ],
             'start_date': order.start_date.isoformat() if order.start_date else '',
             'ship_date': order.ship_date.isoformat() if order.ship_date else '',
             'tender_number': order.tender_number,

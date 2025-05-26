@@ -685,7 +685,7 @@ $(document).ready(function () {
             width: "100%",
             dropdownParent: $('#edit_related_orders').parent(),
             placeholder: 'Выберите связанные заказы... ',
-            // allowClear: true,
+            allowClear: true,
             ajax: {
                 url: 'get_related_orders',
                 dataType: 'json',
