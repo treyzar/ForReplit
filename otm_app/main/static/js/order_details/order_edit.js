@@ -288,7 +288,15 @@ $(document).ready(function () {
                 if (checkbox.is(':checked')) {
                     $('#edit_objects_order').prop("disabled", false)
                 } else {
-                    $('#edit_objects_order').prop("disabled", true).val(null).trigger('change');
+                    var objectsOrderEdit = $('#edit_objects_order').val().filter(id => id !== '');
+                    if (objectsOrderEdit.length > 0) {
+                        checkbox.prop('checked', true).trigger('change')
+                        $('#edit_objects_order').prop("disabled", false)
+                        
+                    }
+                    else {
+                        $('#edit_objects_order').prop("disabled", true).val(null).trigger('change');
+                    }
                 }
             }
         });
@@ -326,7 +334,7 @@ $(document).ready(function () {
             
             if (checkbox.prop('checked')) {
                 
-                objectsOrder.prop("disabled", false).val(null).trigger('change');
+                objectsOrder.prop("disabled", false).trigger('change');
                 objectsOrder.select2({
                     theme: 'bootstrap-5',
                     width: "100%",
@@ -375,7 +383,7 @@ $(document).ready(function () {
                     }
                 });
             } else {
-                if (divisions.val().length > 0) {
+                if (divisions.val().filter(id => id !== '').length > 0) {
                     objectsOrder.select2('destroy');
                     objectsOrder.empty();
                     objectsOrder.select2({
@@ -1651,6 +1659,9 @@ $(document).ready(function () {
                 $('#edit_customer').trigger('change');
             }
             if (affiliateIds && !(divisionIds.length > 0)) {
+                $('#edit_affiliates').trigger('change');
+            }
+            if (objectIds.length > 0) {
                 $('#edit_affiliates').trigger('change');
             }
         }, 500);
