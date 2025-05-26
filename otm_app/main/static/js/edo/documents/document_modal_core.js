@@ -554,7 +554,24 @@ EDO.modal = (function() {
      * Создание нового документа
      */
     function createDocument() {
-        const formData = new FormData(document.getElementById(config.formId));
+        const form = document.getElementById(config.formId);
+        const formData = new FormData();
+
+        // Собираем все поля формы, кроме файлов
+        const inputs = form.querySelectorAll('input:not([type="file"]), select, textarea');
+        inputs.forEach(input => {
+            if (input.name && input.value) {
+                formData.append(input.name, input.value);
+            }
+        });
+
+        // Добавляем файлы только если они выбраны
+        const filesInput = document.getElementById(config.filesInputId);
+        if (filesInput && filesInput.files && filesInput.files.length > 0) {
+            for (let i = 0; i < filesInput.files.length; i++) {
+                formData.append('files', filesInput.files[i]);
+            }
+        }
 
         fetch('/edo/api/documents/', {
             method: 'POST',

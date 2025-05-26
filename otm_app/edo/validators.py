@@ -4,6 +4,10 @@ from django.core.exceptions import ValidationError
 
 def validate_file_type(file):
     """Валидация типа файла по расширению"""
+    # Проверяем, что файл существует и имеет имя
+    if not file or not hasattr(file, 'name') or not file.name:
+        return  # Пропускаем валидацию для пустых файлов
+
     # Список разрешенных расширений файлов
     allowed_extensions = [
         'pdf',  # PDF
@@ -27,6 +31,10 @@ def validate_file_type(file):
 
 def validate_file_size(file):
     """Валидация размера файла (максимум 10 МБ)"""
+    # Проверяем, что файл существует и имеет размер
+    if not file or not hasattr(file, 'size'):
+        return  # Пропускаем валидацию для пустых файлов
+
     max_size = 10 * 1024 * 1024  # 10 МБ в байтах
 
     if file.size > max_size:
