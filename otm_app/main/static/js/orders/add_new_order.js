@@ -417,7 +417,7 @@ $(document).ready(function () {
         minimumInputLength: 1,
         allowClear: true
     }).on('change', function () {
-        var affiliateIds = $(this).val();
+        var affiliateIds = $(this).val().filter(id => id !== '');
         console.log('выбран филиал:', affiliateIds)
         if (affiliateIds.length > 0) {
             console.log('длина филиалов больше 0')
@@ -568,7 +568,7 @@ $(document).ready(function () {
         allowClear: true,
         minimumInputLength: 1
     }).on('change', function () {
-        var divisionIds = $(this).val();
+        var divisionIds = $(this).val().filter(id => id !== '');
         console.log(divisionIds)
         if (divisionIds.length > 0) {
             $('#objects_order').prop("disabled", false);
