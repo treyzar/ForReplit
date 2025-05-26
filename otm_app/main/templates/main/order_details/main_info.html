@@ -203,18 +203,21 @@
                 <div class="d-flex justify-content-between align-items-start mb-4">
                     <div>
                         <div class="d-flex align-items-center mb-2">
-                            {% if order.related_orders.all %}
-                                <small class="text-muted">Связанные заказы:
-                                    <div id="detail_related_orders">
-                                    {% for ro in order.related_orders.all %}
-                                        <a href="{% url 'order_details' ro.order_number %}">
-                                            {{ ro.order_number }}
-                                        </a>
-                                        {% if not forloop.last %}, {% endif %}
-                                    {% endfor %}
-                                    </div>
-                                </small>
-                            {% endif %}
+                            <small class="text-muted">
+                                Связанные заказы:
+                                <div id="detail_related_orders">
+                                    {% if order.related_orders.all %}
+                                        {% for ro in order.related_orders.all %}
+                                            <a href="{% url 'order_details' ro.order_number %}">
+                                                {{ ro.order_number }}
+                                            </a>
+                                            {% if not forloop.last %}, {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </div>
+                            </small>
                         </div>
                         <div class="d-flex align-items-center">
                             <i class="fas fa-user-tie text-secondary me-2"></i>
@@ -362,7 +365,7 @@
                             <div class="info-card-body">
                                 <div class="info-row">
                                     <div class="info-label">Объекты:</div>
-                                    <div class="info-value"  id="detail_objects_order">
+                                    <div class="info-value" id="detail_objects_order">
                                         {% if order.objects_order.all %}
                                             {% for object in order.objects_order.all %}
                                                 <div>{{ object | default_if_none:"" }}</div>

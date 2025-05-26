@@ -233,20 +233,20 @@
             // Собираем данные точно так же, как при создании
             const payload = {
                 order_number: $('#edit_order_number').val(),
-                related_orders: $('#edit_related_orders').val() || [],
+                related_orders: ($('#edit_related_orders').val() || []).filter(id => id !== ''),
                 order_status: $('#edit_order_status').val(),
                 manager: $('#edit_manager').val(),
                 start_date: $('#edit_start_date').val(),
                 ship_date: $('#edit_ship_date').val(),
                 country: $('#edit_country').val(),
                 customer: $('#edit_customer').val(),
-                affiliates: $('#edit_affiliates').val() || [],
-                divisions: $('#edit_divisions').val() || [],
-                objects_order: $('#edit_objects_order').val() || [],
-                equipments: $('#edit_equipments').val() || [],
-                works: $('#edit_works').val() || [],
+                affiliates: ($('#edit_affiliates').val() || []).filter(id => id !== ''),
+                divisions: ($('#edit_divisions').val() || []).filter(id => id !== ''),
+                objects_order: ($('#edit_objects_order').val() || []).filter(id => id !== ''),
+                equipments: ($('#edit_equipments').val() || []).filter(id => id !== ''),
+                works: ($('#edit_works').val() || []).filter(id => id !== ''),
                 tender_number: $('#edit_tender_number').val(),
-                pqs: $('#edit_pqs').val() || [],
+                pqs: ($('#edit_pqs').val() || []).filter(id => id !== ''),
                 intermediary: $('#edit_intermediary').val(),
                 note: $('#edit_note').val()
             };
@@ -270,6 +270,8 @@
                     },
                     body: JSON.stringify(payload)
                 });
+
+                console.log('Response:', resp);
 
                 if (resp.ok) {
                     // скрываем модалку
@@ -320,8 +322,8 @@
                             items.forEach(item => {
                                 const el = document.createElement(isLink ? 'a' : 'div');
                                 if (isLink) {
-                                    el.href = `/orders/${item}/`;      // поправьте путь
-                                    el.textContent = item;
+                                    el.href = item.url;
+                                    el.textContent = item.order_number;
                                     el.classList.add('me-1');
                                 } else {
                                     el.textContent = item;
