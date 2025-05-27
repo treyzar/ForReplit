@@ -213,11 +213,11 @@ document.addEventListener('DOMContentLoaded', function () {
                      aria-labelledby="${headerId}" data-bs-parent="#accordionTCO">
                     <div class="accordion-body pt-0">
                     
-                        <div class="text-end my-2">
+                        <!--<div class="text-end my-2">
                             <div class="small text-muted mt-1">
                                 Выберите действие для коммерческого предложения:
                             </div>
-                            <div class="btn-group" role="group" aria-label="Действия с ТКП">
+                             <div class="btn-group" role="group" aria-label="Действия с ТКП">
                                 <button type="button" class="btn btn-sm btn-primary generate-tco-doc" data-tco-id="${tco.id}">
                                     <i class="fas fa-file-word me-1"></i> Скачать DOCX
                                 </button>
@@ -228,7 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <i class="fas fa-signature me-1"></i> Отправить подписание
                                 </button>
                             </div>
-                        </div>
+                        </div> -->
                         
                         <!-- Основная информация -->
                         <div class="card border-1 shadow-sm mb-4" id="TCOmain-section">
@@ -238,19 +238,19 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <button id="edit-mainInfo-tco"
                                         class="btn btn-sm btn-outline-secondary"
                                         data-action="edit" data-section="TCOmain">
-                                    <i class="fas fa-edit me-1"></i>Изменить
+                                    <i class="fas fa-edit me-1"></i> Изменить
                                 </button>
                                 <button id="save-mainInfo-tco"
                                         class="btn btn-sm btn-success me-2"
                                         data-action="save" data-section="TCOmain"
                                         style="display: none;">
-                                    <i class="fas fa-check me-1"></i>Сохранить
+                                    <i class="fas fa-check me-1"></i> Сохранить
                                 </button>
                                 <button id="cancel-mainInfo-tco"
                                         class="btn btn-sm btn-outline-danger"
                                         data-action="cancel" data-section="TCOmain"
                                         style="display: none;">
-                                    <i class="fas fa-times"></i>Отмена
+                                    <i class="fas fa-times"></i> Отмена
                                 </button>
                             </div>
                             
