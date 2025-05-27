@@ -247,14 +247,14 @@ TerminalSystem.Modal = {
         setTimeout(() => {
             parametersContainer.empty();
             parameters.forEach(function(param) {
-                parametersContainer.append(TerminalSystem.Parameters.createParameterGroup(param));
+                parametersContainer.append(TerminalSystem.Parameter.createParameterGroup(param));
             });
 
             // Сохранение данных для дальнейшего использования
             $('#parameters-container').data('parameters', parameters);
 
             // Устанавливаем обработчики событий для параметров
-            TerminalSystem.Parameters.setupParameterHandlers();
+            TerminalSystem.Parameter.setupParameterHandlers();
         }, 300);
 
         setTimeout(() => {
@@ -572,6 +572,11 @@ TerminalSystem.Modal = {
         $('#terminalFullNumber').val('');
         $('#parameters-container').empty();
 
+        // Полная очистка составных параметров
+        if (TerminalSystem.CompositeParameters && TerminalSystem.CompositeParameters.resetCompositeParameters) {
+            TerminalSystem.CompositeParameters.resetCompositeParameters();
+        }
+
         // Сбрасываем данные терминала
         this.terminalData = null;
     },
@@ -589,8 +594,10 @@ TerminalSystem.Modal = {
             return;
         }
 
-        // Для отладки: выводим все текущие параметры перед сохранением
-        console.log("Параметры перед сохранением:", JSON.parse(JSON.stringify(this.terminalData.parameters)));
+        // Тихо очищаем удаленные И пустые новые группы перед сохранением
+        if (TerminalSystem.CompositeParameters && TerminalSystem.CompositeParameters.cleanupDeletedAndEmptyNewGroups) {
+            TerminalSystem.CompositeParameters.cleanupDeletedAndEmptyNewGroups();
+        }
 
         // Собираем данные для отправки
         const formData = this.collectTerminalDataForSave();
@@ -648,32 +655,10 @@ TerminalSystem.Modal = {
             composite_parameters: {}
         };
 
-        // Получаем все активные вкладки для параметров
-        const activeTabsMap = {};
-        $('.parameter-group[data-active-tab]').each(function() {
-            const paramId = $(this).data('param-id');
-            const activeTab = $(this).data('active-tab');
-            activeTabsMap[paramId] = activeTab;
-        });
-
-        // Обрабатываем параметры с учетом активной вкладки
+        // Обрабатываем ВСЕ измененные параметры без фильтрации по вкладкам
         for (const [paramId, paramData] of Object.entries(this.terminalData.parameters)) {
             // Проверка на корректные ID
             if (paramId === 'undefined' || paramId === 'null' || !paramId) {
-                continue;
-            }
-
-            // Проверяем, является ли этот параметр корневым
-            const $param = $(`[data-param-id="${paramId}"]`).first();
-            const $paramGroup = $param.closest('.parameter-group');
-            const rootParamId = $paramGroup.data('root-param-id') || paramId;
-
-            // Проверяем, находится ли параметр в активной вкладке
-            const activeTabId = activeTabsMap[rootParamId];
-            const paramTabId = paramData.tabId;
-
-            // Если параметр не в активной вкладке, пропускаем его
-            if (activeTabId && paramTabId && activeTabId !== paramTabId) {
                 continue;
             }
 
@@ -704,6 +689,8 @@ TerminalSystem.Modal = {
                         is_modified: true
                     };
                 }
+
+                // console.log(`📤 Добавлен параметр ${numericParamId}:`, formData.parameters[numericParamId]);
             }
         }
 
@@ -726,10 +713,11 @@ TerminalSystem.Modal = {
 
             formData.composite_parameters[numericParamId] = {};
 
-            // Отправляем все группы
+            // Отправляем все группы (пустые уже удалены в cleanupDeletedAndEmptyNewGroups)
             for (const [groupId, groupData] of Object.entries(groups)) {
-                // Пропускаем группы, помеченные как is_deleted = true но у которых нет terminal_parameter_id
-                if (groupData.is_deleted && !groupData.terminal_parameter_id) {
+                // Пропускаем только новые удаленные группы (пустые уже удалены)
+                if (groupData.is_deleted && groupData.is_new) {
+                    console.log(`🚫 Пропускаем новую удаленную группу ${groupId} при отправке на сервер`);
                     continue;
                 }
 
@@ -744,6 +732,7 @@ TerminalSystem.Modal = {
                         field_values: groupData.field_values || {},
                         is_new: true
                     };
+                    // console.log(`📤 Отправляем новую группу ${groupId} как ${newKey} на сервер`);
                 } else {
                     formData.composite_parameters[numericParamId][key] = {
                         field_values: groupData.field_values || {},
@@ -753,12 +742,20 @@ TerminalSystem.Modal = {
                     // Добавляем дополнительные флаги
                     if (groupData.is_new) {
                         formData.composite_parameters[numericParamId][key].is_new = true;
+                        // console.log(`📤 Отправляем новую группу ${groupId} на сервер`);
                     }
 
                     if (groupData.is_deleted) {
                         formData.composite_parameters[numericParamId][key].is_deleted = true;
+                        console.log(`📤 Отправляем существующую удаленную группу ${groupId} на сервер для удаления`);
                     }
                 }
+            }
+
+            // Если после фильтрации параметр стал пустым, удаляем его из отправки
+            if (Object.keys(formData.composite_parameters[numericParamId]).length === 0) {
+                delete formData.composite_parameters[numericParamId];
+                console.log(`🚫 Параметр ${numericParamId} не отправляется - нет валидных групп`);
             }
         }
     },

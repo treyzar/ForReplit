@@ -685,14 +685,22 @@
     <!-- Отображение данных вкладки Техническая информация -->
     <!-- Главный модуль, который координирует остальные -->
     <script src="{% static "js/order_details/technical_info/technical_info.js" %}"></script>
+    <!-- Модули параметров -->
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_core.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_UI.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_renderer.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_composite.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_data_model.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_event_handlers.js" %}"></script>
+    <script src="{% static "js/order_details/technical_info/parameters/parameter_diagnostics.js" %}"></script>
+    
     <!-- Загружаем остальные модули в порядке зависимостей -->
     <script src="{% static "js/order_details/technical_info/technical_info_datatables.js" %}"></script>
-    <script src="{% static "js/order_details/technical_info/technical_info_parameters.js" %}"></script>
     <script src="{% static "js/order_details/technical_info/technical_info_modal.js" %}"></script>
     
-    <script src="{% static 'js/order_details/technical_info/technical_info_assign_numbers.js' %}"></script>
-    <script src="{% static 'js/order_details/technical_info/technical_info_assign_numbering.js' %}"></script>
-    <script src="{% static 'js/order_details/technical_info/technical_info_assign_validation.js' %}"></script>
-    <script src="{% static 'js/order_details/technical_info/technical_info_assign_api.js' %}"></script>
-
+    <script src="{% static 'js/order_details/technical_info/assign/assign_numbers.js' %}"></script>
+    <script src="{% static 'js/order_details/technical_info/assign/assign_numbering.js' %}"></script>
+    <script src="{% static 'js/order_details/technical_info/assign/assign_validation.js' %}"></script>
+    <script src="{% static 'js/order_details/technical_info/assign/assign_api.js' %}"></script>
+    
 {% endblock %}
