@@ -207,18 +207,22 @@ def add_affiliate(request):
 @login_required
 def get_divisions(request, order_number=None):
     affiliate_ids = request.GET.getlist('affiliateIds[]')
-    if order_number is not None:
-        if affiliate_ids:
-            divisions = Division.objects.filter(affiliate_id__in=affiliate_ids).values('id', 'division')
-            return JsonResponse(list(divisions), safe=False)
-        else:
-            return JsonResponse([], safe=False)
-    else:
-        if affiliate_ids:
-            divisions = Division.objects.filter(affiliate_id__in=affiliate_ids).values('id', 'division')
-            return JsonResponse(list(divisions), safe=False)
-        else:
-            return JsonResponse([], safe=False)
+
+    # Всегда используем select_related для оптимизации запроса
+    divisions = Division.objects.filter(affiliate_id__in=affiliate_ids) \
+        .select_related('affiliate') \
+        .values('id', 'division', 'affiliate__affiliate')
+
+    # Формируем данные с названием филиала
+    data = [
+        {
+            'id': item['id'],
+            'division': f"{item['division']} [{item['affiliate__affiliate']}]"  # Форматируем строку
+        }
+        for item in divisions
+    ]
+
+    return JsonResponse(data, safe=False)
 
 
 @require_POST
@@ -257,22 +261,20 @@ def add_division(request):
 @require_GET
 @login_required
 def get_objects(request, order_number=None):
-    division_id = request.GET.getlist('divisionIds[]')
-    if order_number is not None:
-        objects_order = Object.objects.filter(division_id__in=division_id).values('id', 'object')
-        objects_order_ex = Object.objects.exclude(division_id__in=division_id).values('id', 'object')
-        data = {
-            'objects_order': list(objects_order),
-            'objects_order_ex': list(objects_order_ex)
-        }
-        return JsonResponse(list(objects_order), safe=False)
-    else:
-        if division_id:
-            objects_order = Object.objects.filter(division_id__in=division_id).values('id', 'object')
-            return JsonResponse(list(objects_order), safe=False)
-        else:
-            return JsonResponse([], safe=False)
+    division_ids = request.GET.getlist('divisionIds[]')
 
+    objects_order = Object.objects.filter(division_id__in=division_ids) \
+        .select_related('division').values('id', 'object', 'division__division')
+
+    data = [
+        {
+            'id': item['id'],
+            'object': f"{item['object']} [{item['division__division']}]"  # Форматируем строку
+        }
+        for item in objects_order
+    ]
+
+    return JsonResponse(data, safe=False)
 
 
 @require_GET
@@ -656,6 +658,7 @@ def get_related_orders(request, order_number=None):
 def orders(request, *args, **kwargs):
     return render(request, 'main/orders.html')
 
+
 def orders_update(request, *args, **kwargs):
     return render(request, 'main/orders_update.html')
 
@@ -695,7 +698,8 @@ def orders_data(request):
         orders_view = orders_view.distinct()
 
     # Сортировка
-    order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer', 'affiliates__affiliate',
+    order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer',
+                    'affiliates__affiliate',
                     'objects_order__object', 'equipments__equipment', 'works__TypeOfWork', 'tender_number',
                     'pqs__pq', 'order_status', 'ship_date']
     if order_column_index and order_dir:
@@ -787,12 +791,12 @@ def add_order(request, *args, **kwargs):
             # finally:
             #     ssh_client.close()
 
-            #messages.success(request, "Заказ создан", extra_tags='add_order_success')
+            # messages.success(request, "Заказ создан", extra_tags='add_order_success')
 
             return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
         else:
             errors = form.errors.as_json()
-            #messages.error(request, form.errors)
+            # messages.error(request, form.errors)
             return JsonResponse({'success': False, 'errors': errors}, status=400)
     else:
         form = OrderForm()
@@ -866,7 +870,6 @@ def order_details(request, order_number):
     terminal_not_in_object = TerminalInOrder.objects.filter(terminal_in_object=None)
     intermediary_form = IntermediaryForm(instance=order)
     pq_form = PqForm(instance=order)
-
 
     # Подготовка истории заказа с разницей
     history_with_diff = []
@@ -1081,11 +1084,11 @@ def edit_order_update(request, order_number, *args, **kwargs):
                 for a in order.affiliates.all()
             ],
             'divisions': [
-                {'id': d.id, 'text': d.division}
+                {'id': d.id, 'text': f"{d.division} [{d.affiliate.affiliate}]"}
                 for d in order.divisions.all()
             ],
             'objects_order': [
-                {'id': o.id, 'text': o.object}
+                {'id': o.id, 'text': f"{o.object} [{o.division.division}]"}
                 for o in order.objects_order.all()
             ],
             'equipments': [
@@ -1145,8 +1148,14 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'manager_text': order.manager.get_full_name() if order.manager else '',
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
             'affiliates': [a.affiliate for a in order.affiliates.all()],
-            'divisions': [d.division for d in order.divisions.all()],
-            'objects_order': [o.object for o in order.objects_order.all()],
+            'divisions': [
+                f"{d.division} [{d.affiliate.affiliate}]"
+                for d in order.divisions.all().select_related('affiliate')
+            ],
+            'objects_order': [
+                f"{o.object} [{o.division.division}]"
+                for o in order.objects_order.all().select_related('division')
+            ],
             'equipments': [e.equipment for e in order.equipments.all()],
             'works': [w.TypeOfWork for w in order.works.all()],
             'pqs': [pq.pq for pq in order.pqs.all()],
@@ -1185,7 +1194,7 @@ def get_device_rza(request, order_number=None):
     # Переименуем ключ в удобный JS-стиль
     result = [
         {
-            'id':     item['id'],
+            'id': item['id'],
             'rza_code': item['rza_code'],
             'rza_name_rod': item['rza_name_rod'],
             'device_category': item['device_category'],
@@ -1395,7 +1404,7 @@ def catalog(request):
 def devices_relay_terminals(request, *args, **kwargs):
     devices = DeviceRZA.objects.all().order_by('id')
     device_categories = DeviceCategory.objects.all()
-    voltage_classes =VoltageClass.objects.all()
+    voltage_classes = VoltageClass.objects.all()
     form = DeviceForm()
     context = {
         'form': form,
@@ -1416,7 +1425,8 @@ def relay_terminals_data(request):
 
     # Добавляем смещение для индекса столбца
     # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
-    order_fields = ['id', 'rza_name', 'rza_short_name', 'rza_code', 'device_category__device_category', 'voltage_class__voltage_class']
+    order_fields = ['id', 'rza_name', 'rza_short_name', 'rza_code', 'device_category__device_category',
+                    'voltage_class__voltage_class']
 
     # Пропускаем первый столбец с чекбоксом
     if order_column_index and order_dir:
@@ -1427,11 +1437,13 @@ def relay_terminals_data(request):
             order_field = order_fields[order_column_index]
             if order_dir == 'desc':
                 order_field = '-' + order_field
-            terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class").order_by(order_field)
+            terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related(
+                "voltage_class").order_by(order_field)
         else:
             terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class")
     else:
-        terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related("voltage_class").order_by('id')
+        terminals = DeviceRZA.objects.all().select_related("device_category").prefetch_related(
+            "voltage_class").order_by('id')
 
     # Фильтрация поиска
     if search_value:
@@ -1496,7 +1508,6 @@ def add_relay_terminal(request):
         device_category = DeviceCategory.objects.get(id=device_category_id)
         device_type_ids = DeviceType.objects.filter(device_type__in=["Терминал", "Шкаф", "Панель"])
         device_class_id = DeviceClass.objects.get(device_class="Устройство на базе терминала РЗА")
-
 
         # Создаем объект DeviceRZA
         terminal = DeviceRZA.objects.create(
@@ -1683,13 +1694,11 @@ def add_power_device(request):
         power_short_name = request.POST.get('power_short_name')
         power_mod = request.POST.get('power_mod')
 
-
         device_type_ids = DeviceType.objects.filter(device_type__in=["Силовое оборудование"])
         device_class_id = DeviceClass.objects.get(device_class="Силовое оборудование")
 
-
         # Создаем объект DeviceRZA
-        power_device= DevicePOWER.objects.create(
+        power_device = DevicePOWER.objects.create(
             power_name=power_name,
             power_name_rod=power_name_rod,
             power_short_name=power_short_name,
@@ -1858,13 +1867,11 @@ def add_nku_device(request):
         nku_short_name = request.POST.get('nku_short_name')
         nku_mod = request.POST.get('nku_mod')
 
-
         device_type_ids = DeviceType.objects.filter(device_type__in=["НКУ"])
         device_class_id = DeviceClass.objects.get(device_class="НКУ")
 
-
         # Создаем объект DeviceRZA
-        nku_device= DeviceNKU.objects.create(
+        nku_device = DeviceNKU.objects.create(
             nku_name=nku_name,
             nku_name_rod=nku_name_rod,
             nku_short_name=nku_short_name,
@@ -2114,7 +2121,7 @@ def affiliates_data(request):
 
     # Добавляем смещение для индекса столбца
     # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
-    order_fields = ['id','affiliate', 'customer__customer']
+    order_fields = ['id', 'affiliate', 'customer__customer']
 
     # Пропускаем первый столбец с чекбоксом
     if order_column_index and order_dir:
@@ -2171,8 +2178,10 @@ def delete_affiliate(request, affiliate_id):
     try:
         with transaction.atomic():
             # Проверка на использование в других объектах
-            if Division.objects.filter(affiliate=affiliate).exists() or Order.objects.filter(affiliates=affiliate).exists():
-                return JsonResponse({'success': False, 'error': 'Этот филиал заказчика используется в заказах или к нему привязаны отделы и не может быть удален.'})
+            if Division.objects.filter(affiliate=affiliate).exists() or Order.objects.filter(
+                    affiliates=affiliate).exists():
+                return JsonResponse({'success': False,
+                                     'error': 'Этот филиал заказчика используется в заказах или к нему привязаны отделы и не может быть удален.'})
             affiliate.delete()
         return JsonResponse({'success': True})
     except Exception as e:
@@ -2261,7 +2270,7 @@ def divisions_data(request):
 
     # Добавляем смещение для индекса столбца
     # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
-    order_fields = ['id','division', 'affiliate__affiliate']
+    order_fields = ['id', 'division', 'affiliate__affiliate']
 
     # Пропускаем первый столбец с чекбоксом
     if order_column_index and order_dir:
@@ -2319,7 +2328,8 @@ def delete_division(request, division_id):
         with transaction.atomic():
             # Проверка на использование в других объектах
             if Object.objects.filter(division=division).exists() or Order.objects.filter(divisions=division).exists():
-                return JsonResponse({'success': False, 'error': 'Это подразделение филиала заказчика используется в заказах или к нему привязаны объекты.'})
+                return JsonResponse({'success': False,
+                                     'error': 'Это подразделение филиала заказчика используется в заказах или к нему привязаны объекты.'})
             division.delete()
         return JsonResponse({'success': True})
     except Exception as e:
@@ -2408,7 +2418,7 @@ def objects_data(request):
 
     # Добавляем смещение для индекса столбца
     # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
-    order_fields = ['id','object', 'division__division']
+    order_fields = ['id', 'object', 'division__division']
 
     # Пропускаем первый столбец с чекбоксом
     if order_column_index and order_dir:
@@ -2466,7 +2476,8 @@ def delete_object(request, object_id):
         with transaction.atomic():
             # Проверка на использование в других объектах
             if Order.objects.filter(objects_order=del_object).exists():
-                return JsonResponse({'success': False, 'error': 'Этот объект используется в заказах и не может быть удален.'})
+                return JsonResponse(
+                    {'success': False, 'error': 'Этот объект используется в заказах и не может быть удален.'})
             del_object.delete()
         return JsonResponse({'success': True})
     except Exception as e:
@@ -2536,7 +2547,6 @@ def add_object_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
-
 @login_required
 def directory_intermediaries(request):
     intermediaries = Intermediary.objects.all().order_by('intermediary')
@@ -2556,7 +2566,7 @@ def intermediaries_data(request):
 
     # Добавляем смещение для индекса столбца
     # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
-    order_fields = ['id','intermediary']
+    order_fields = ['id', 'intermediary']
 
     # Пропускаем первый столбец с чекбоксом
     if order_column_index and order_dir:
@@ -2696,7 +2706,7 @@ def pqs_data(request):
 
     # Добавляем смещение для индекса столбца
     # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
-    order_fields = ['id','pq']
+    order_fields = ['id', 'pq']
 
     # Пропускаем первый столбец с чекбоксом
     if order_column_index and order_dir:
@@ -3031,7 +3041,7 @@ def update_contract_main(request, order_number):
             contract.save()
 
         if intermediary_form.is_valid():
-             intermediary_form.save()
+            intermediary_form.save()
 
         if new_ship_date:
             order.ship_date = new_ship_date
@@ -3078,7 +3088,8 @@ def update_contract_condition(request, order_number):
             new_post_payment = int(new_post_payment) if new_post_payment is not None else None
             new_payment_deadline = int(new_payment_deadline) if new_payment_deadline is not None else None
         except ValueError:
-            return JsonResponse({'success': False, 'error': 'Введите корректное число, если поле не заполнено'}, status=400)
+            return JsonResponse({'success': False, 'error': 'Введите корректное число, если поле не заполнено'},
+                                status=400)
 
         if new_advance is not None:
             max_advance = 100 - new_intermediate_payment - new_post_payment
@@ -3177,7 +3188,7 @@ def check_tco(request, order_number, pq_id):
                     'pq': str(tco.pq),
                     'offer_number': tco.offer_number,
                     'version': tco.version,
-                    'note':  tco.note if tco.note is not None else '',
+                    'note': tco.note if tco.note is not None else '',
                     'created_at': tco.created_at.strftime('%Y-%m-%d'),
                     'expiration_days': tco.expiration_days,
                     'manager': {
@@ -3185,7 +3196,7 @@ def check_tco(request, order_number, pq_id):
                         'first_name': tco.manager.first_name,
                         'last_name': tco.manager.last_name,
                     } if tco.manager else '',
-                    #'manager': str(tco.manager) if tco.manager is not None else '',
+                    # 'manager': str(tco.manager) if tco.manager is not None else '',
                     'specifications': [
                         {
                             'id': spec.id,
@@ -3396,7 +3407,8 @@ def update_pq_from_order(request, order_number):
                 tco.offer_number = updated_offer_number
                 tco.save()
 
-            return JsonResponse({'success': True, 'pq_id': pq.id, 'order_number': order.order_number, 'pq_name': pq.pq, 'new_index': new_index})
+            return JsonResponse({'success': True, 'pq_id': pq.id, 'order_number': order.order_number, 'pq_name': pq.pq,
+                                 'new_index': new_index})
         else:
             return JsonResponse({'success': False, 'message': 'Участник уже добавлен'})
 
@@ -3442,7 +3454,7 @@ def delete_pq_from_order(request, order_number):
 
 @login_required
 def order_detail_data(request, order_number):
-    #Параметры из GET запроса
+    # Параметры из GET запроса
     draw = int(request.GET.get('draw', 1))
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
@@ -4098,7 +4110,8 @@ def api_typical_scheme_devices(request, scheme_id):
                     "id": tpl_term.id,
                     "name": str(tpl_term),
                     "type": "terminal",
-                    "count": tpl_term.template_terminal_quantity if hasattr(tpl_term, 'template_terminal_quantity') else 1,
+                    "count": tpl_term.template_terminal_quantity if hasattr(tpl_term,
+                                                                            'template_terminal_quantity') else 1,
                     "price": float(tpl_term.template_terminal_price_list or 0),
                     "object": "Без объекта",
                     "object_id": obj_id,
@@ -4187,6 +4200,6 @@ def api_spec_groups(request, spec_id):
             specification=spec,
             object=obj,
             device_category=cat,
-            defaults={'project_coefficient': Decimal(grp['project_coefficient']),}
+            defaults={'project_coefficient': Decimal(grp['project_coefficient']), }
         )
-    return JsonResponse({'status':'ok'})
+    return JsonResponse({'status': 'ok'})

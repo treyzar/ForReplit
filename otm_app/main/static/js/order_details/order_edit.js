@@ -286,8 +286,10 @@ $(document).ready(function () {
                 });
             } else {
                 if (checkbox.is(':checked')) {
+                    console.log('отдел не выбран и чекбокс отмечен');
                     $('#edit_objects_order').prop("disabled", false)
                 } else {
+                    console.log('отдел не выбран и чекбокс не отмечен');
                     var objectsOrderEdit = $('#edit_objects_order').val().filter(id => id !== '');
                     if (objectsOrderEdit.length > 0) {
                         checkbox.prop('checked', true).trigger('change')
@@ -295,6 +297,7 @@ $(document).ready(function () {
                         
                     }
                     else {
+                        console.log('отдел не выбран и чекбокс не отмечен и объект не выбран');
                         $('#edit_objects_order').prop("disabled", true).val(null).trigger('change');
                     }
                 }
@@ -1662,7 +1665,7 @@ $(document).ready(function () {
                 $('#edit_affiliates').trigger('change');
             }
             if (objectIds.length > 0) {
-                $('#edit_affiliates').trigger('change');
+                $('#edit_objects_order').trigger('change');
             }
         }, 500);
         
