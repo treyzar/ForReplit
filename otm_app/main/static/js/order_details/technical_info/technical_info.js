@@ -22,8 +22,15 @@ const TerminalSystem = {
         // Инициализируем модули
         this.DataTables.init();
         this.Modal.init();
-        this.Parameters.init();
-        this.AssignNumbers.init()
+
+        // Инициализируем модули
+        if (TerminalSystem.Parameter) {
+            TerminalSystem.Parameter.init();
+        } else {
+            console.error('ParameterCore не найден. Убедитесь, что parameter_core.js загружен.');
+        }
+
+        this.AssignNumbers.init();
 
         // Инициализируем UI для взаимодействия между модулями
         this.initUI();
