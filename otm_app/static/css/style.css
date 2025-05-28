@@ -978,3 +978,178 @@ section {
     cursor: pointer;
 }
 
+/*=============================================
+   [start] Кастомные стили DataTables
+=============================================*/
+
+/*  Общий контейнер ScrollX (обёртка)        */
+.dt-scroll {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/*  Обёртки шапки и тела таблицы        */
+.dt-scroll-head,
+.dt-scroll-body {
+    border: none;
+    overflow: hidden;
+}
+
+/* Таблицы внутри scroll-обёрток */
+.dt-scroll-head table,
+.dt-scroll-body table {
+    table-layout: fixed !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    overflow-wrap: break-word;
+}
+
+/*  Стили для THEAD */
+/* Фон и рамка шапки */
+.dt-scroll-head table thead,
+.dataTable thead {
+    background-color: #e9ecef;
+    color: #212529;
+    border-bottom: 2px solid #dee2e6;
+}
+
+/* Паддинг и шрифты в заголовочных ячейках */
+.dt-scroll-head table thead th,
+.dataTable thead th {
+    font-weight: 600;
+    border-bottom-width: 1px;
+    padding: 0.75rem 0.5rem;
+    vertical-align: middle;
+}
+
+/* Убираем hover/outline у заголовка */
+.dt-scroll-head table thead th:hover,
+.dt-scroll-head table thead th:focus,
+.dataTable thead th:hover,
+.dataTable thead th:focus {
+    background-color: #e9ecef !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: #dee2e6 !important;
+}
+
+/* Скругляем только верхние углы шапки */
+.dt-scroll-head {
+    border-radius: 8px 8px 0 0;
+}
+
+.dt-scroll-head table {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/*  Стили для TBODY */
+/* Hover эффект */
+.dt-scroll-body table tbody tr:hover,
+.dataTable tbody tr:hover {
+    background-color: #f1f3f5;
+}
+
+/* Паддинг и шрифты в ячейках */
+.dt-scroll-body table td,
+.dataTable td {
+    vertical-align: middle;
+    font-size: 0.875rem;
+    padding: 0.65rem 0.5rem;
+    line-height: 1.5;
+}
+
+/* Скругляем только нижние углы тела */
+.dt-scroll-body {
+    border-radius: 0 0 8px 8px;
+}
+
+.dt-scroll-body table {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+/* Курсор для кликабельных строк */
+.dataTable tbody tr {
+    cursor: pointer;
+}
+
+/* FixedColumns: фон и тень зафиксированного столбца =*/
+.dtfc-fixed-start,
+.dtfc-fixed-left {
+    box-shadow: 2px 0 5px -2px rgba(0, 0, 0, 0.1) !important;
+    z-index: 3 !important;
+}
+
+/* Pagination (Bootstrap markup внутри .dt-paging) */
+
+/* В колонке col-sm-12 col-md-7 — правая сторона */
+.row.mt-3 .col-md-7 > .dt-paging {
+    display: flex !important;
+    justify-content: flex-end !important;
+}
+
+/* Базовый вид кнопок */
+.dt-paging .pagination .page-link {
+    color: #6e6e6e !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+/* Hover на неактивных кнопках */
+.dt-paging .pagination .page-link:hover {
+    background-color: #e9ecef !important;
+    color: #6e6e6e !important;
+}
+
+/* Состояние “disabled” — слегка затемняем */
+.dt-paging .pagination .page-item.disabled .page-link {
+    color: #adb5bd !important;
+    cursor: not-allowed;
+}
+
+/* Активная страница */
+.dt-paging .pagination .page-item.active .page-link {
+    background-color: #6e6e6e !important;
+    color: #fff !important;
+    border-radius: 0.25rem; /* по вкусу, как у bootstrap */
+}
+
+/* Убираем любые outline/box-shadow у кнопок при фокусе */
+.dt-paging .pagination .page-link:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Информация о записях */
+.dataTables_info {
+    padding-top: 0.5em !important;
+}
+
+/* Мобильная версия */
+@media (max-width: 768px) {
+
+    /* Ширины первых двух столбцов */
+    .dt-scroll-head table th:nth-child(1),
+    .dt-scroll-body table td:nth-child(1) {
+        width: 40% !important;
+    }
+
+    .dt-scroll-head table th:nth-child(2),
+    .dt-scroll-body table td:nth-child(2) {
+        width: 60% !important;
+    }
+
+    /* Плавный свайп на iOS */
+    .dt-scroll-body {
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/*=============================================
+   [end] Кастомные стили DataTables
+=============================================*/
+
