@@ -18,8 +18,9 @@
           crossorigin="anonymous" referrerpolicy="no-referrer"/>
 
     <!-- DataTables CSS -->
-    <link href="https://cdn.datatables.net/v/bs5/jq-3.6.0/jszip-2.5.0/dt-1.13.4/b-2.3.6/b-colvis-2.3.6/b-html5-2.3.6/b-print-2.3.6/datatables.min.css"
-          rel="stylesheet"/>
+    <link href="https://cdn.datatables.net/v/bs5/jq-3.7.0/jszip-3.10.1/dt-2.3.1/b-3.2.3/b-html5-3.2.3/fc-5.0.4/datatables.min.css"
+          rel="stylesheet" integrity="sha384-8ZVuX2/ZERYTZyhOVbSzeLkJ9hpowPJsvBbdsY2kVnyFn56Kc2koQmKAXV9L5W4d"
+          crossorigin="anonymous">
     <link href="https://cdn.datatables.net/plug-ins/2.2.1/features/searchHighlight/dataTables.searchHighlight.css"
           rel="stylesheet"/>
 
@@ -29,7 +30,7 @@
           href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css"/>
 
     <!-- jQuery UI -->
-    <link rel="stylesheet" href="//code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css">
 
     <!-- Sweet Alert for Bootstrap 5 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@magicbruno/swalstrap5@1.0.8/dist/css/swalstrap.min.css">
@@ -46,19 +47,23 @@
             crossorigin="anonymous"></script>
 
     <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.6.4.min.js"
-            integrity="sha256-oP6HI9z1XaZNBrJURtCoUT5SUnxFr8s3BzRl+cbzUq8=" crossorigin="anonymous"></script>
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.js"
+            integrity="sha256-eKhayi8LEQwp4NKxN+CfCh+3qOVUtJn3QNZ0TciWLP4="
+            crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.js"
+            integrity="sha256-J8ay84czFazJ9wcTuSDLpPmwpMXOm573OUtZHPQqpEU="
+            crossorigin="anonymous"></script>
     
-
 
     <!-- DataTables JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-    <script src="https://cdn.datatables.net/v/bs5/jq-3.6.0/jszip-2.5.0/dt-1.13.4/b-2.3.6/b-colvis-2.3.6/b-html5-2.3.6/b-print-2.3.6/datatables.min.js"></script>
+    <script src="https://cdn.datatables.net/v/bs5/jq-3.7.0/jszip-3.10.1/dt-2.3.1/b-3.2.3/b-html5-3.2.3/fc-5.0.4/datatables.min.js"
+            integrity="sha384-9QB2guTOMOxubys4LPmoc61WCIBP2TV2mgol++ho3JXUaVoMI1BJzXjRObZCdrx9"
+            crossorigin="anonymous"></script>
     <script src="https://cdn.datatables.net/plug-ins/2.2.1/features/searchHighlight/dataTables.searchHighlight.min.js"></script>
     <script src="https://bartaz.github.io/sandbox.js/jquery.highlight.js"></script>
-    
+
 
     <!-- Sweet Alert for Bootstrap 5 -->
     <script src="https://cdn.jsdelivr.net/npm/@magicbruno/swalstrap5@1.0.8/dist/js/swalstrap5_all.min.js"></script>
@@ -80,60 +85,175 @@
 
     <title>{% block title %}{% endblock %}</title>
 </head>
-<body class="d-flex flex-column h-100">
-<header class="p-3 text-bg-dark">
-    <div class="container-field ms-5 me-5 ps-5 pe-5">
-        <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start">
-            <a href="{% url 'orders' %}" class="d-flex align-items-center mb-2 mb-lg-0 text-white text-decoration-none">
-                <img class="bi me-5" width="180" height="31" src="{% static "images/logo_word_beta.png" %}"/>
-            </a>
+<body>
+<style>
+    /* --- шапка --- */
+    .app-header {
+        max-width: 1600px;
+        margin: 20px auto;
 
-            <ul class="nav col-12 col-lg-auto me-lg-auto mb-2 justify-content-center mb-md-0">
-                <li><a href="{% url 'orders' %}" class="nav-link px-2 text-white">Заказы</a></li>
-                <li><a href="{% url 'directories' %}" class="nav-link px-2 text-white">Справочники</a></li>
-                <li><a href="{% url 'catalog' %}" class="nav-link px-2 text-white">Каталоги</a></li>
-                <li><a href="{% url 'documents_list' %}" class="nav-link px-2 text-white">Документы</a></li>
-                <!-- <li><a href="{% url 'faq' %}" class="nav-link px-2 text-white">FAQs</a></li> -->
-                <!-- <li><a href="{% url 'about' %}" class="nav-link px-2 text-white">О нас</a></li> -->
+        padding: 15px 25px;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        /* position: sticky; */
+        top: 0;
+        z-index: 1;
+
+
+        .app-header__inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0.75rem 1.25rem;
+        }
+
+        .app-header__logo img {
+            display: block;
+        }
+
+        .app-header__nav .nav-link {
+            color: #495057;
+            margin: 0 0.5rem;
+            font-weight: 500;
+            transition: color .2s;
+        }
+
+        .app-header__nav .nav-link:hover,
+        .app-header__nav .nav-link.active {
+            color: #e43900;
+        }
+
+        .app-header__search input {
+            width: 200px;
+        }
+
+        /* Пользовательский блок */
+
+        .app-header__user .dropdown-toggle {
+            color: #333;
+            position: relative;
+            transition: color .2s;
+        }
+
+        .app-header__user .dropdown-toggle:hover,
+        .app-header__user .dropdown-toggle:focus {
+            color: #e43900;
+            text-decoration: none;
+        }
+
+        .app-header__user .dropdown-menu {
+            border-radius: 6px;
+            min-width: 10rem;
+        }
+
+        .app-header__user .dropdown-item {
+            font-size: 0.9rem;
+        }
+
+        /* Адаптация под мобильные */
+        @media (max-width: 767px) {
+            .app-header__nav,
+            .app-header__search {
+                display: none !important;
+            }
+        }
+    }
+</style>
+<header class="app-header">
+    <div class="app-header__inner d-flex align-items-center justify-content-between">
+        <!-- Логотип -->
+        <a href="{% url 'orders' %}" class="header__logo d-flex align-items-center">
+            <img src="{% static 'images/logo_word_beta_black.png' %}"
+                 alt="Логотип"
+                 height="32">
+        </a>
+
+        <!-- Навигация -->
+        <nav class="app-header__nav d-none d-md-flex">
+            <ul class="nav">
+                <li class="nav-item">
+                    <a href="{% url 'orders' %}" class="nav-link">Заказы</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{% url 'directories' %}" class="nav-link">Справочники</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{% url 'catalog' %}" class="nav-link">Каталоги</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{% url 'documents_list' %}" class="nav-link">Документы</a>
+                </li>
             </ul>
+        </nav>
 
-            <!-- <form class="col-12 col-lg-auto mb-3 mb-lg-0 me-lg-3" role="search">
-                <input type="search" class="form-control form-control-dark text-bg-dark" placeholder="Search..."
-                       aria-label="Search">
-            </form> -->
+        <!-- Поиск
+        <div class="header__search d-none d-lg-block">
+            <input type="text"
+                   class="form-control form-control-sm"
+                   placeholder="Поиск по заказам…">
+        </div> -->
 
+        <!-- Пользовательский блок -->
+        <div class="app-header__user d-flex align-items-center">
             {% if user.is_authenticated %}
-                <div class="dropdown px-3">
-                    <a class="d-flex align-items-center text-white text-decoration-none dropdown-toggle"
-                       href="#"
+                <div class="dropdown me-3">
+                    <a href="#"
+                       class="d-flex align-items-center text-decoration-none dropdown-toggle"
                        id="userDropdown"
                        data-bs-toggle="dropdown"
                        aria-expanded="false">
-                        <img src="https://ui-avatars.com/api/?name={{ user.username }}&size=32&background=3568fd&color=fff"
+                        <img src="https://ui-avatars.com/api/?name={{ user.username }}&size=32&background=E43900&color=fff"
                              alt="avatar"
                              class="rounded-circle me-2"
-                             width="32"
-                             height="32">
-                        {{ user.get_short_name|default:user.username }}
+                             width="32" height="32">
+                        <span class="fw-medium">{{ user.get_short_name|default:user.username }}</span>
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end text-small shadow" aria-labelledby="userDropdown">
-                        <li><a class="dropdown-item" href="{% url 'account' %}">Профиль</a></li>
+                    <ul class="dropdown-menu dropdown-menu-end text-small shadow mt-2"
+                        aria-labelledby="userDropdownHeader" style="border-radius: 0.5rem;">
+                        <li><a class="dropdown-item" href="{% url 'account' %}"><i class="fas fa-user-circle me-2"></i>Профиль</a>
+                        </li>
                         <li>
                             <hr class="dropdown-divider">
                         </li>
-                        <li><a class="dropdown-item text-danger" href="{% url 'logout' %}">Выйти</a></li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i
+                                class="fas fa-sign-out-alt me-2"></i>Выйти</a></li>
                     </ul>
                 </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-sm btn-outline-secondary me-2">Войти</a>
+                <a href="{% url 'register' %}" class="btn btn-sm btn-primary">Регистрация</a>
             {% endif %}
-            <div class="text-end">
-                {% if user.is_authenticated %}
-                    <!-- <a class="btn btn-outline-light me-2" href="{% url 'logout' %}">Выйти</a> -->
-                {% else %}
-                    <a class="btn btn-outline-light me-2" href="{% url 'login' %}">Войти</a>
-                    <a class="btn btn-primary" href="{% url 'register' %}">Регистрация</a> <!-- ссылка на url 'register' убрана, так надо -->
-                {% endif %}
-            </div>
+            <!-- Кнопка бургера на мобильных -->
+            <button class="btn btn-sm btn-light d-md-none" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#mobileNav">
+                <i class="fas fa-bars"></i>
+            </button>
         </div>
+    </div>
+
+    <!-- Мобильная навигация -->
+    <div class="collapse bg-white" id="mobileNav">
+        <nav class="p-3">
+            <ul class="nav flex-column">
+                <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link">Заказы</a></li>
+                <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link">Справочники</a></li>
+                <li class="nav-item"><a href="{% url 'catalog' %}" class="nav-link">Каталоги</a></li>
+                <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link">Документы</a></li>
+                {% if user.is_authenticated %}
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    <li class="nav-item"><a href="{% url 'account' %}" class="nav-link">Профиль</a></li>
+                    <li class="nav-item"><a href="{% url 'logout' %}" class="nav-link text-danger">Выйти</a></li>
+                {% else %}
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    <li class="nav-item"><a href="{% url 'login' %}" class="nav-link">Войти</a></li>
+                    <li class="nav-item"><a href="{% url 'register' %}" class="nav-link">Регистрация</a></li>
+                {% endif %}
+            </ul>
+        </nav>
     </div>
 </header>
 
@@ -150,7 +270,8 @@
             <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link px-2 text-white">Заказы</a></li>
             <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link px-2 text-white">Справочники</a></li>
             <li class="nav-item"><a href="#" class="nav-link px-2 text-white">Каталоги</a></li>
-            <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link px-2 text-white">Документы</a></li>
+            <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link px-2 text-white">Документы</a>
+            </li>
             <!-- <li class="nav-item"><a href="#" class="nav-link px-2 text-white">FAQs</a></li> -->
             <!-- <li class="nav-item"><a href="#" class="nav-link px-2 text-white">О программе</a></li> -->
         </ul>
