@@ -86,6 +86,85 @@
     <title>{% block title %}{% endblock %}</title>
 </head>
 <body>
+<style>
+    /* --- шапка --- */
+    /* Корневой блок .app-header */
+    .app-header {
+        max-width: 1600px;
+        margin: 20px auto;
+        padding: 15px 25px;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        /* position: sticky; */
+        top: 0;
+        z-index: 1;
+    }
+
+    /* Внутренний контейнер */
+    .app-header .app-header__inner {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 0.75rem 1.25rem;
+    }
+
+    /* Логотип */
+    .app-header .app-header__logo img {
+        display: block;
+    }
+
+    /* Навигационные ссылки */
+    .app-header .app-header__nav .nav-link {
+        color: #495057;
+        margin: 0 0.5rem;
+        font-weight: 500;
+        transition: color .2s;
+    }
+
+    /* Состояние hover/active у навссылок */
+    .app-header .app-header__nav .nav-link:hover,
+    .app-header .app-header__nav .nav-link.active {
+        color: #e43900;
+    }
+
+    /* Поле поиска */
+    .app-header .app-header__search input {
+        width: 200px;
+    }
+
+    /* Блок пользователя: кнопка дропдауна */
+    .app-header .app-header__user .dropdown-toggle {
+        color: #333;
+        position: relative;
+        transition: color .2s;
+    }
+
+    /* Hover/фокус у дропдаун-кнопки */
+    .app-header .app-header__user .dropdown-toggle:hover,
+    .app-header .app-header__user .dropdown-toggle:focus {
+        color: #e43900;
+        text-decoration: none;
+    }
+
+    /* Само меню дропдауна */
+    .app-header .app-header__user .dropdown-menu {
+        border-radius: 6px;
+        min-width: 10rem;
+    }
+
+    /* Пункты меню дропдауна */
+    .app-header .app-header__user .dropdown-item {
+        font-size: 0.9rem;
+    }
+
+    /* Адаптация под мобильные */
+    @media (max-width: 767px) {
+        .app-header .app-header__nav,
+        .app-header .app-header__search {
+            display: none !important;
+        }
+    }
+</style>
 <header class="app-header">
     <div class="app-header__inner d-flex align-items-center justify-content-between">
         <!-- Логотип -->
