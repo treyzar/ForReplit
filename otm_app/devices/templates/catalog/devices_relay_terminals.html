@@ -149,7 +149,7 @@
                 serverSide: true,
                 processing: true,
                 ajax: {
-                    url: 'devices_relay_terminals/relay_terminals_data',
+                    url: '{% url 'relay_terminals_data' %}',
                     type: 'GET',
                     data: function (d) {
                         d.page = (d.start / d.length) + 1;
@@ -223,7 +223,7 @@
             // Обработка сохранения нового заказчика
             $('#saveNewTerminal').click(function () {
                 var formData = new FormData($('#addTerminalForm')[0]);
-                fetch('/add_relay_terminal', {
+                fetch("{% url 'add_relay_terminal' %}", {
                     method: 'POST',
                     body: formData,
                     headers: {
@@ -288,7 +288,7 @@
                     }).then((result) => {
                         if (result.isConfirmed) {
                             $.ajax({
-                                url: '/delete_multiple_relay_terminals/',
+                                url: '{% url 'delete_multiple_relay_terminals' %}',
                                 type: 'POST',
                                 data: JSON.stringify({ids: selectedIds}),
                                 contentType: 'application/json',
@@ -337,7 +337,9 @@
             // Обработка кнопки редактирования
             $('#relay_terminals_table').on('click', '.edit-terminal-btn', function () {
                 var terminalId = $(this).data('id');
-                fetch(`/get_relay_terminal/${terminalId}/`)
+                const urlTemplate = "{% url 'get_relay_terminal' terminal_id=0 %}";
+                const url = urlTemplate.replace("0", terminalId);
+                fetch(url)
                     .then(response => response.json())
                     .then(data => {
                         
@@ -359,7 +361,7 @@
             // Обработка сохранения изменений
             $('#saveEditTerminal').click(function () {
                 var formData = new FormData($('#editTerminalForm')[0]);
-                fetch('/edit_relay_terminal/', {
+                fetch('{% url 'edit_relay_terminal' %}', {
                     method: 'POST',
                     body: formData,
                     headers: {
@@ -388,7 +390,9 @@
 
             // Обработка кнопки удаления
             $('#relay_terminals_table').on('click', '.delete-terminal-btn', function () {
-                var terminalId = $(this).data('id');
+                let terminalId = $(this).data('id');
+                const urlTemplate = "{% url 'delete_relay_terminal' terminal_id=0 %}";
+                const url = urlTemplate.replace("0", terminalId);
                 Swal.fire({
                     title: 'Вы уверены?',
                     text: "Удаление этого устройства может повлиять на другие объекты, включая заказы!",
@@ -400,7 +404,7 @@
                     cancelButtonText: 'Отмена'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        fetch(`/delete_relay_terminal/${terminalId}/`, {
+                        fetch(url, {
                             method: 'POST',
                             headers: {
                                 'X-CSRFToken': getCookie('csrftoken')
