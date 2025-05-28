@@ -75,9 +75,9 @@
         }
 
         #order_table thead {
-            background-color: #e9ecef; /* Light grey background */
-            color: #212529; /* Dark text for contrast */
-            border-bottom: 2px solid #dee2e6; /* More distinct bottom border */
+            background-color: #e9ecef;
+            color: #212529;
+            border-bottom: 2px solid #dee2e6;
         }
 
         #order_table thead th {
@@ -87,9 +87,11 @@
             vertical-align: middle;
         }
 
+
         #order_table tbody tr:hover {
             background-color: #f1f3f5; /* Более мягкий hover эффект */
         }
+
 
         #order_table td {
             vertical-align: middle;
@@ -97,6 +99,7 @@
             padding: 0.65rem 0.5rem;
             line-height: 1.5;
         }
+
 
         .badge {
             padding: 0.45em 0.7em;
@@ -138,63 +141,239 @@
             border-top: 1px solid #dee2e6;
         }
 
-        .dataTables_wrapper .dataTables_length select,
-        .dataTables_wrapper .dataTables_filter input {
-            border-radius: 0.25rem;
-            border: 1px solid #ced4da;
-            margin-left: 0.5em;
-            margin-right: 0.5em;
-            box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+
+        /*=============================================
+          Сбросим стили у оригинального #order_table
+        =============================================*/
+        #order_table {
+            border: 0 solid #dee2e6 !important;
+            border-radius: 0 !important;
         }
 
-        .dataTables_wrapper .dataTables_filter input {
-            width: auto; /* Allow filter input to size naturally or be controlled by col-md-6 */
+        /*=============================================
+          Общий контейнер ScrollX (обёртка)
+        =============================================*/
+        .dt-scroll {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
         }
 
-        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
-        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-            background: #0069d9 !important;
-            color: white !important;
-            border-color: #0062cc !important;
+        /*=============================================
+          Обёртки шапки и тела таблицы
+        =============================================*/
+        .dt-scroll-head,
+        .dt-scroll-body {
+            border: none;
+            overflow: hidden;
         }
 
-        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
-            background: #e9ecef !important;
+        /*=============================================
+          3) Таблицы внутри scroll-обёрток
+        =============================================*/
+        .dt-scroll-head table,
+        .dt-scroll-body table {
+            table-layout: fixed !important;
+            width: max-content !important;
+            min-width: 100% !important;
+            overflow-wrap: break-word;
+        }
+
+        /*=============================================
+          4) Стили для THEAD
+        =============================================*/
+        /* Фон и рамка шапки */
+        .dt-scroll-head table thead,
+        #order_table thead {
+            background-color: #e9ecef;
+            color: #212529;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        /* Паддинг и шрифты в заголовочных ячейках */
+        .dt-scroll-head table thead th,
+        #order_table thead th {
+            font-weight: 600;
+            border-bottom-width: 1px;
+            padding: 0.75rem 0.5rem;
+            vertical-align: middle;
+        }
+
+        /* Убираем эффект hover/outline у заголовка */
+        .dt-scroll-head table thead th:hover,
+        .dt-scroll-head table thead th:focus {
+            background-color: #e9ecef !important;
+            outline: none !important;
+            box-shadow: none !important;
             border-color: #dee2e6 !important;
-            color: #0056b3 !important;
         }
 
-        .dataTables_info {
-            padding-top: 0.5em !important;
+        /* Скругляем только верхние углы шапки */
+        .dt-scroll-head {
+            border-radius: 8px 8px 0 0;
         }
 
+        .dt-scroll-head table {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }
 
+        /*=============================================
+          5) Стили для TBODY
+        =============================================*/
+        /* Hover эффект */
+        .dt-scroll-body table tbody tr:hover,
+        #order_table tbody tr:hover {
+            background-color: #f1f3f5;
+        }
+
+        /* Паддинг и шрифты в ячейках */
+        .dt-scroll-body table td,
+        #order_table td {
+            vertical-align: middle;
+            font-size: 0.875rem;
+            padding: 0.65rem 0.5rem;
+            line-height: 1.5;
+        }
+
+        /* Скругляем только нижние углы тела */
+        .dt-scroll-body {
+            border-radius: 0 0 8px 8px;
+        }
+
+        .dt-scroll-body table {
+            border-top-left-radius: 0;
+            border-top-right-radius: 0;
+        }
+
+        /* Курсор для кликабельных строк */
         #order_table tbody tr {
             cursor: pointer;
         }
 
-        #order_table {
-            border-collapse: separate;
-            border-spacing: 0;
-            border-radius: 8px;
-            overflow: hidden;
-            border: 1px solid #dee2e6;
+        /*=============================================
+          6) FixedColumns: фон и тень зафиксированного столбца
+        =============================================*/
+        .dtfc-fixed-start,
+        .dtfc-fixed-left {
+            box-shadow: 2px 0 5px -2px rgba(0, 0, 0, 0.1) !important;
+            z-index: 3 !important;
         }
 
-        #order_table thead tr:first-child th:first-child {
-            border-top-left-radius: 8px;
+        /*=============================================
+          7) Пагинация, поиск и селект
+        =============================================*/
+        /* Инпут поиска и селект кол-ва */
+        .dataTables_wrapper .dataTables_length select,
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 0.25rem;
+            border: 1px solid #ced4da;
+            margin: 0 0.5em;
+            box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
         }
 
-        #order_table thead tr:first-child th:last-child {
-            border-top-right-radius: 8px;
+        .dataTables_wrapper .dataTables_filter input {
+            width: auto;
         }
 
-        #order_table tbody tr:last-child td:first-child {
-            border-bottom-left-radius: 8px;
+        /* Кнопки пагинации — базовый серый цвет */
+        .dataTables_wrapper .dataTables_paginate .paginate_button,
+        .dataTables_wrapper .dataTables_paginate .dt-paging-button a {
+            color: #6e6e6e !important;
+            text-shadow: none !important;
+            background: transparent !important;
+            border: none !important;
         }
 
-        #order_table tbody tr:last-child td:last-child {
-            border-bottom-right-radius: 8px;
+        /* Текущий и hover состояния */
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            background: #6e6e6e !important;
+            color: #fff !important;
+            border-color: #6e6e6e !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover:not(.current) {
+            background: #e9ecef !important;
+            border-color: #dee2e6 !important;
+            color: #6e6e6e !important;
+        }
+
+        /* Убираем тень у стрелочек и слов pagination */
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover a,
+        .dataTables_wrapper .dataTables_paginate .paginate_button a:hover {
+            text-shadow: none !important;
+        }
+
+        /* ===========================================
+        Pagination (Bootstrap markup внутри .dt-paging)
+        =========================================== */
+
+        /* В колонке col-sm-12 col-md-7 — правая сторона */
+        .row.mt-3 .col-md-7 > .dt-paging {
+            display: flex !important;
+            justify-content: flex-end !important;
+        }
+
+        /* Базовый вид кнопок */
+        .dt-paging .pagination .page-link {
+            color: #6e6e6e !important;
+            background-color: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        /* Hover на неактивных кнопках */
+        .dt-paging .pagination .page-link:hover {
+            background-color: #e9ecef !important;
+            color: #6e6e6e !important;
+        }
+
+        /* Состояние “disabled” — слегка затемняем */
+        .dt-paging .pagination .page-item.disabled .page-link {
+            color: #adb5bd !important;
+            cursor: not-allowed;
+        }
+
+        /* Активная страница */
+        .dt-paging .pagination .page-item.active .page-link {
+            background-color: #6e6e6e !important;
+            color: #fff !important;
+            border-radius: 0.25rem; /* по вкусу, как у bootstrap */
+        }
+
+        /* Убираем любые outline/box-shadow у кнопок при фокусе */
+        .dt-paging .pagination .page-link:focus {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Информация о записях */
+        .dataTables_info {
+            padding-top: 0.5em !important;
+        }
+
+        /*=============================================
+          8) Мобильная версия: только первые 2 столбца
+        =============================================*/
+        @media (max-width: 768px) {
+
+            /* Ширины первых двух столбцов */
+            .dt-scroll-head table th:nth-child(1),
+            .dt-scroll-body table td:nth-child(1) {
+                width: 40% !important;
+            }
+
+            .dt-scroll-head table th:nth-child(2),
+            .dt-scroll-body table td:nth-child(2) {
+                width: 60% !important;
+            }
+
+            /* Плавный свайп на iOS */
+            .dt-scroll-body {
+                -webkit-overflow-scrolling: touch;
+            }
         }
 
     </style>
@@ -219,7 +398,7 @@
             <h2 class="h4 mb-0">Список Заказов</h2>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" style="overflow-x: hidden">
             <table id="order_table" class="table table-hover"
                    style="width:100%; table-layout: fixed; word-wrap: break-word;">
                 <thead>
@@ -233,7 +412,7 @@
                     <th style="width: 10%; text-align: center;">Работы</th>
                     <th style="width: 8%; text-align: center;">№ тендера</th>
                     <th style="width: 10%; text-align: center;">Участник запроса</th>
-                    <th style="width: 12%; text-align: center;">Статус заказа</th>
+                    <th style="width: 10%; text-align: center;">Статус заказа</th>
                     <th style="width: 8%; text-align: center;">Дата отгрузки</th>
                 </tr>
                 </thead>
@@ -271,7 +450,8 @@
                             <div class="col">
                                 <div class="mb-3">
                                     <label for="order_number" class="form-label">Номер заказа</label>
-                                    <input type="text" id="order_number" name="order_number" class="form-control" required readonly>
+                                    <input type="text" id="order_number" name="order_number" class="form-control"
+                                           required readonly>
                                 </div>
                             </div>
                             <div class="col">
@@ -703,32 +883,6 @@
         });
     </script>
 
-
-    <script>
-        let modalAddOrderInstance;
-        const modalAddOrderEl = document.getElementById("modalAddOrder");
-        if (modalAddOrderEl) {
-            modalAddOrderInstance = new bootstrap.Modal(modalAddOrderEl);
-        }
-
-        htmx.on("htmx:afterSwap", (e) => {
-            if (e.detail.target.id === "dialogAddOrder" && modalAddOrderInstance) {
-                if (e.detail.xhr.response && e.detail.xhr.response.trim() !== "") {
-                    modalAddOrderInstance.show();
-                } else {
-                    modalAddOrderInstance.hide();
-                }
-            }
-        });
-
-        htmx.on("htmx:beforeSwap", (e) => {
-            if (e.detail.target.id === "dialogAddOrder" && !e.detail.xhr.response && modalAddOrderInstance) {
-                modalAddOrderInstance.hide();
-                e.detail.shouldSwap = false;
-            }
-        });
-    </script>
-
     <script>
         $(document).ready(function () {
             if ($.fn.DataTable.isDataTable('#order_table')) {
@@ -736,6 +890,14 @@
             }
 
             var orderTable = $('#order_table').DataTable({
+                scrollX: true,
+                scrollCollapse: true,      // чтобы тело таблицы «сжималось» по высоте
+                fixedColumns: {
+                    leftColumns: 1         // зафиксировать первый столбец
+                },
+                // отключаем авто-адаптацию (чтобы на мобилках был горизонтальный скролл, а не «съёживание»)
+                responsive: false,
+                autoWidth: false,
                 serverSide: true,
                 processing: true,
                 searchHighlight: true,
@@ -780,8 +942,6 @@
                 ],
                 order: [],
                 select: true,
-                autoWidth: false,
-                responsive: true, // Enable DataTables Responsive extension if you plan to use it
                 dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
                     "<'row'<'col-sm-12'tr>>" +
                     "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",

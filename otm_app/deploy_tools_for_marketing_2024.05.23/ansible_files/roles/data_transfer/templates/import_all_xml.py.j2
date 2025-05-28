@@ -522,6 +522,8 @@ for root, dirs, files in os.walk(doc):
                             session.add(order_type_of_works)
                             session.commit()
 
+            pq_counter = 1
+
             for participants_queries in order_xml.findall('.//ns:ParticipantsQueries', namespace):
                 for participants_queries_items in participants_queries:
                     for item in participants_queries_items:
@@ -534,9 +536,11 @@ for root, dirs, files in os.walk(doc):
                                                                  participants_queries_record_guid)]
 
                             order_participants_queries = OrderPQ(order_id=order.id,
-                                                                 pq_id=participants_queries_id_to_db)
+                                                                 pq_id=participants_queries_id_to_db,
+                                                                 order_index=pq_counter)
 
                             session.add(order_participants_queries)
+                            pq_counter += 1
                             session.commit()
 
             for contact in order_xml.findall('.//ns:Contact', namespace):
