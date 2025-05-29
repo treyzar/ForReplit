@@ -1,9 +1,3 @@
-.order-checkbox {
-    height: 15px;
-    width: 15px;
-    margin-top: 3px;
-}
-
 /* Стилизация кнопки заголовка аккордеона */
 .custom-accordion-button {
     background-color: #f8f9fa; /* Светло-серый фон */
@@ -22,57 +16,7 @@
     background-color: #e2e6ea; /* Фон при наведении */
 }
 
-.card-container {
-    padding: 1rem 1rem 0 1rem !important;
-}
 
-/*Кнопка удаления и редактирования в таблице*/
-.table-action-bar {
-    position: sticky;
-    bottom: 0;
-    background-color: #fff;
-    padding: 0 0 10px 0;
-    text-align: right;
-    border-radius: 6px;
-    z-index: 5;
-}
-
-.table-action-bar .btn {
-    margin-right: 15px;
-}
-
-.button-edit {
-    color: black;
-    background-image: linear-gradient(92.32deg,#f4f5fd 47.03%,#e9f2ff 100.95%);
-    border: 0.5px solid #bbbbbb;
-}
-
-.button-edit:hover{
-    transform: translateY(-2px);
-    border: 0.5px solid #5ca259;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-    color: black;
-}
-
-.button-delete {
-    background-color: #d6d6d6;
-    color: black;
-    border: 0.5px solid #d6d6d6;
-    margin-left: 3px;
-}
-
-.button-delete:hover {
-    transform: translateY(-2px);
-    border: 0.5px solid #e04646;
-    background-color: #d6d6d6;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-    color: black;
-}
-
-#cabinets_table {
-    opacity: 0;
-    transition: opacity 0.5s ease;
-}
 
 /*Модальное окно Редактировать*/
 .technical-info-modal-edit-footer {
@@ -112,135 +56,6 @@
     color: #fff;
 }
 
-.floating-action-bar {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: #333;
-  color: white;
-  border-radius: 50px;
-  padding: 10px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  z-index: 1000;
-  width: 80%;
-  max-width: 800px;
-}
-
-.action-bar-left, .action-bar-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.action-button {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  padding: 8px 12px;
-  border-radius: 20px;
-  transition: background-color 0.3s;
-  font-size: 16px;
-  min-width: 40px;
-}
-
-.action-button:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-}
-
-.delete-button {
-  background-color: #dc3545;
-  padding: 8px 15px;
-}
-
-.delete-button:hover {
-  background-color: #c82333;
-}
-
-#selectedCount {
-  font-size: 16px;
-  margin-left: 10px;
-}
-
-/* Стилизация панели действий */
-.action-panel {
-    background: linear-gradient(to right, #f8f9fa, #e9ecef);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-/* Стилизация кнопки с мягким оранжевым цветом */
-.btn-orange {
-    background-color: #f5a742; /* Мягкий оранжевый */
-    border-color: #f5a742;
-    color: #fff;
-    transition: all 0.2s ease-in-out;
-}
-
-.btn-orange:hover {
-    background-color: #f7b55c; /* Чуть светлее при наведении */
-    border-color: #f7b55c;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(245, 167, 66, 0.25);
-}
-
-.btn-orange:active,
-.btn-orange:focus {
-    background-color: #e19935; /* Чуть темнее при нажатии */
-    border-color: #e19935;
-    transform: translateY(0);
-    box-shadow: 0 2px 4px rgba(245, 167, 66, 0.25);
-}
-
-/* Улучшение отображения таблицы */
-#device_table {
-    border-collapse: separate;
-    border-spacing: 0;
-    border: 1px solid #dee2e6;
-    border-radius: 0.25rem;
-}
-
-#device_table thead th {
-    background-color: #616468;
-    border-bottom: 2px solid #dee2e6;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-#device_table tbody td {
-    padding: 0.5rem 0.75rem;
-    vertical-align: middle;
-}
-
-/* Стилизация checkbox */
-.order-checkbox {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    border-radius: 3px;
-}
-
-/* Стилизация кнопок в таблице */
-.edit-terminal-btn {
-    padding: 0.25rem 0.5rem;
-    border-radius: 0.2rem;
-    transition: all 0.2s;
-}
-
-.edit-terminal-btn:hover {
-    background-color: #5c636a;
-    color: white;
-}
-
-/* Оранжевый цвет для иконок и элементов */
-.text-orange {
-    color: #f5a742 !important;
-}
 
 
 /* Левая часть заголовка с информацией о группе */
@@ -684,6 +499,7 @@
         width: 14px;
     }
 }
+
 
 /* Улучшение доступности */
 .rza-actions-btn:focus {
