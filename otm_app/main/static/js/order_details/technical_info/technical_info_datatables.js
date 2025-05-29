@@ -9,9 +9,18 @@ TerminalSystem.DataTables = {
 
         // Инициализация таблицы терминалов
         this.table = $('#device_table').DataTable({
+            scrollX: true,
+            scrollCollapse: true,      // чтобы тело таблицы «сжималось» по высоте
+            fixedColumns: {
+                leftColumns: 1         // зафиксировать первый столбец
+            },
+            // отключаем авто-адаптацию (чтобы на мобилках был горизонтальный скролл, а не «съёживание»)
+            responsive: false,
+            autoWidth: false,
             processing: true,
             serverSide: true,
-            stateSave: true,
+            searchHighlight: true,
+            // stateSave: true, // Сохраняет состояние таблицы (сортировка, фильтр, страница и т.д.) в localStorage
             ajax: TerminalSystem.data.orderUrl,
             columnDefs: [
                 {
@@ -19,13 +28,13 @@ TerminalSystem.DataTables = {
                     targets: 0,
                     orderable: false,
                     render: function (data, type, row) {
-                        return `<input type="checkbox" name="checkbox-group" class="order-checkbox row-checkbox">`;
+                        return '<div style="text-align: center;"><input type="checkbox" class="terminal-checkbox row-checkbox" data-id="' + row.id + '"></div>';
                     }
                 },
                 {
                     data: null,
                     targets: 1,
-                    className: "terminal-number",
+                    className: "terminal-number text-center",
                     render: function (data, type, row) {
                         // Если номер терминала отсутствует, возвращаем пустую строку
                         if (!row.terminal_number) return '';
@@ -61,20 +70,22 @@ TerminalSystem.DataTables = {
                 },
                 {
                     data: "terminal_code",
-                    targets: 2
+                    targets: 2,
+                    className: 'text-center',
                 },
                 {
                     data: "terminal_name",
-                    targets: 3
+                    targets: 3,
+                    className: 'text-center',
                 },
                 {
                     data: null,
-                    targets: -1,
+                    targets: 4,
                     orderable: false,
                     render: function (data, type, row) {
                         return `
                         <div style="text-align: center;">
-                            <button id="order-button-edit" class="btn btn-sm btn-outline-dark text-center me-2 edit-terminal-btn" data-id="${row.id}" data-bs-target="#editTerminalModal" title="Редактировать">
+                            <button id="order-button-edit" class="btn btn-sm btn-outline-secondary text-center me-2 edit-terminal-btn" data-id="${row.id}" data-bs-target="#editTerminalModal" title="Редактировать">
                                 <i class="fas fa-edit"></i>
                             </button>
                         </div>
@@ -82,16 +93,23 @@ TerminalSystem.DataTables = {
                     }
                 }
             ],
+            order: [[2, 'asc']],
+            select: true,
             language: {
                 url: TerminalSystem.data.orderLang,
+                search: "",
+                searchPlaceholder: "Поиск..."
             },
-            searching: true,
-            paging: true,
-            ordering: true,
-            info: true,
-            autoWidth: false,
-            responsive: true,
-            dom: 'lfrtip',
+            dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
+                 "<'row'<'col-sm-12'tr>>" +
+                 "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+            "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
+            "iDisplayLength": 20,
+            initComplete: function (settings, json) {
+                // Применяем стили к элементам управления DataTables
+                $('.dataTables_filter input').addClass('form-control-sm');
+                $('.dataTables_length select').addClass('form-select-sm');
+            },
         });
 
         // При перерисовке таблицы обновляем состояние кнопок и элементов

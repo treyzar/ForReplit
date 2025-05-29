@@ -1,0 +1,133 @@
+body {
+    background-color: #f8f9fa; /* Более светлый фон страницы */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+}
+
+.enhanced-container {
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    padding: 2rem !important; /* Контролируемое пространство */
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+}
+
+.breadcrumb-item a {
+    color: #0056b3;
+    text-decoration: none;
+}
+
+.breadcrumb-item a:hover {
+    color: #003d80;
+    text-decoration: underline;
+}
+
+.breadcrumb-item.active {
+    color: #495057;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
+}
+
+.page-header h2 {
+    color: #333;
+    font-weight: 600;
+}
+
+.btn-custom-primary {
+    background-color: #e43900;
+    border-color: #e83c00;
+    color: white;
+    padding: 0.5rem 1rem;
+    font-size: 0.95rem;
+    border-radius: 0.3rem;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.btn-custom-primary:hover {
+    background-color: #bd3000;
+    border-color: #ae2a00;
+    color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-custom-primary i {
+    margin-right: 0.5em;
+}
+
+#relay_terminals_table thead {
+    background-color: #e9ecef;
+    color: #212529;
+    border-bottom: 2px solid #dee2e6;
+}
+
+#relay_terminals_table thead th {
+    font-weight: 600;
+    border-bottom-width: 1px;
+    padding: 0.75rem 0.5rem;
+    vertical-align: middle;
+}
+
+
+#relay_terminals_table tbody tr:hover {
+    background-color: #f1f3f5; /* Более мягкий hover эффект */
+}
+
+
+#relay_terminals_table td {
+    vertical-align: middle;
+    font-size: 0.875rem;
+    padding: 0.65rem 0.5rem;
+    line-height: 1.5;
+}
+
+
+.badge {
+    padding: 0.45em 0.7em;
+    font-size: 0.8em;
+    font-weight: 600;
+    border-radius: 0.25rem;
+    text-transform: capitalize;
+}
+
+.modal-content {
+    border-radius: 0.5rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, .3);
+    border: none;
+}
+
+.modal-header {
+    background-color: #f0f2f5;
+    border-bottom: 1px solid #dee2e6;
+    padding: 1rem 1.5rem;
+}
+
+.modal-header .btn-close {
+    filter: invert(40%) grayscale(100%) brightness(150%);
+}
+
+.modal-title {
+    font-weight: 600;
+    color: #333;
+    font-size: 1.25rem;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #dee2e6;
+}
+
+/*=============================================
+  Сбросим стили у оригинального #relay_terminals_table
+=============================================*/
+#relay_terminals_table {
+    border: 0 solid #dee2e6 !important;
+    border-radius: 0 !important;
+}
