@@ -1,0 +1,352 @@
+{% extends 'main/base.html' %}
+{% block title %}
+    Оборудование (только для ОТМ)
+{% endblock %}
+{% block content %}
+    {% load static %}
+    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
+        <div class="d-flex justify-content-between align-items-center border-bottom">
+            <h2 class="pb-2">Оборудование (только для ОТМ)</h2>
+        </div>
+        
+        <button class="btn btn-primary btn-sm mx-2 mt-2" id="addEquipmentBtn">
+            Добавить
+        </button>
+        <button id="deleteSelectedEquipmentBtn" class="btn btn-danger btn-sm  mt-2" style="display: none;">Удалить выбранные
+        </button>
+        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
+            <table id="Equipment_table" class="table table-striped table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                <thead class="table-dark table-primary">
+                <tr>
+                    <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallEquipment"/></th>
+                    <th style="width: 5%">id</th>
+                    <th style="width: 35%">Оборудование</th>
+                    <th style="width: 10%; text-align: center;"></th>
+                </tr>
+                </thead>
+                <tbody>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Новое модальное окно для добавления контрагента -->
+    <div class="modal fade" id="addEquipmentModal" tabindex="-1" aria-labelledby="addEquipmentModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addEquipmentModalLabel">Добавить новое оборудование</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addEquipmentForm">
+                        <div class="mb-3">
+                            <label for="newEquipmentName" class="form-label">Название оборудования</label>
+                            <input type="text" class="form-control" id="newEquipmentName" name="equipment" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveNewEquipment">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для редактирования -->
+    <div class="modal fade" id="editEquipment" tabindex="-1" aria-labelledby="editEquipmentLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editEquipmentLabel">Редактировать оборудование</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editEquipmentForm">
+                        <input type="hidden" id="editEquipmentId" name="id">
+                        <div class="mb-3">
+                            <label for="editEquipmentName" class="form-label">Название оборудования</label>
+                            <input type="text" class="form-control" id="editEquipmentName" name="equipment" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" id="saveEditEquipment">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        $(document).ready(function () {
+            
+            var EquipmentTable = $('#Equipment_table').DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {
+                    url: 'directory_equipments/equipments_data',
+                    type: 'GET',
+                    data: function (d) {
+                        d.page = (d.start / d.length) + 1;
+                        d.length = d.length;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"><input type="checkbox" class="equipment-checkbox" data-id="' + row.id + '"></div>';
+                        },
+                        orderable: false
+                    },
+                    {data: 'id'},
+                    {data: 'equipment'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            return '<div style="text-align: center;"> <button class="btn btn-sm btn-outline-dark text-center me-2 edit-equipment-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
+                                '<button class="btn btn-sm btn-outline-dark text-center delete-equipment-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button></div>';
+                        }
+                    }
+                ],
+                order: [],
+                select: true,
+                autoWidth: false,
+                dom: 'Blfrtip',
+                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "Все"]],
+                "iDisplayLength": 10,
+                language: {
+                    url: '{% static "json/datatables_ru.json" %}',
+                },
+            });
+
+            // Обработчик для кнопки "Добавить"
+            $('#addEquipmentBtn').click(function() {
+                $('#addEquipmentModal').modal('show');
+            });
+
+            // Обработка сохранения нового филиала
+            $('#saveNewEquipment').click(function () {
+                var formData = new FormData($('#addEquipmentForm')[0]);
+                
+                // Добавляем в formData все выбранные ID контактов
+                var selectedContacts = $('#contactSelect').val();
+                if (selectedContacts) {
+                    selectedContacts.forEach(id => formData.append('contacts[]', id));
+                }
+                
+                fetch('/add-equipment-directory/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#addEquipmentModal').modal('hide');
+                        EquipmentTable.ajax.reload(null, false);
+                        Swal.fire(
+                            'Сохранено!',
+                            'Новое оборудование успешно добавлен.',
+                            'success'
+                        );
+                    } else {
+                        Swal.fire(
+                            'Ошибка!',
+                            data.error,
+                            'error'
+                        );
+                    }
+                });
+            });
+            
+            // Функция для обновления видимости кнопки "Удалить выбранные"
+            function updateDeleteButtonEquipmentVisibility() {
+                var checkedBoxes = $('.equipment-checkbox:checked').length;
+                $('#deleteSelectedEquipmentBtn').toggle(checkedBoxes > 0);
+            }
+
+            // Обработчик для чекбокса "выбрать все"
+            $('#checkallEquipment').on('click', function () {
+                $('.equipment-checkbox').prop('checked', this.checked);
+                updateDeleteButtonEquipmentVisibility();
+            });
+
+            // Обновление состояния чекбокса "выбрать все" и видимости кнопки "Удалить выбранные" при изменении отдельных чекбоксов
+            $('#Equipment_table tbody').on('change', '.equipment-checkbox', function () {
+                var allChecked = $('.equipment-checkbox:checked').length === $('.equipment-checkbox').length;
+                $('#checkallEquipment').prop('checked', allChecked);
+                updateDeleteButtonEquipmentVisibility();
+            });
+
+            // Обработчик для кнопки "Удалить выбранные"
+            $('#deleteSelectedEquipmentBtn').on('click', function () {
+                var selectedIds = $('.equipment-checkbox:checked').map(function () {
+                    return $(this).data('id');
+                }).get();
+
+                if (selectedIds.length > 0) {
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: "Вы собираетесь удалить " + selectedIds.length + " оборудований(я). Это действие нельзя отменить!",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3085d6',
+                        cancelButtonColor: '#d33',
+                        confirmButtonText: 'Да, удалить!',
+                        cancelButtonText: 'Отмена'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $.ajax({
+                                url: '/delete-multiple-equipments/',
+                                type: 'POST',
+                                data: JSON.stringify({ids: selectedIds}),
+                                contentType: 'application/json',
+                                headers: {
+                                    'X-CSRFToken': getCookie('csrftoken')
+                                },
+                                success: function (response) {
+                                    if (response.success) {
+                                        Swal.fire(
+                                            'Удалено!',
+                                            'Выбранное оборудование было успешно удалено.',
+                                            'success'
+                                        );
+                                        EquipmentTable.ajax.reload();
+                                        updateDeleteButtonEquipmentVisibility();
+                                    } else {
+                                        Swal.fire(
+                                            'Ошибка!',
+                                            response.error || 'Не удалось удалить выбранное оборудование, возможно они используются в заказах.',
+                                            'error'
+                                        );
+                                    }
+                                },
+                                error: function (xhr, status, error) {
+                                    var errorMessage = 'Произошла ошибка при попытке удаления.';
+                                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                                        errorMessage = xhr.responseJSON.error;
+                                    }
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        errorMessage,
+                                        'error'
+                                    );
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Обработка кнопки редактирования
+            $('#Equipment_table').on('click', '.edit-equipment-btn', function () {
+                var equipmentId = $(this).data('id');
+                fetch(`/get-equipment/${equipmentId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        $('#editEquipmentId').val(data.id);
+                        $('#editEquipmentName').val(data.equipment);
+                        
+                        // Показываем модальное окно редактирования
+                        new bootstrap.Modal(document.getElementById('editEquipment')).show();
+                    });
+            });
+
+            // Обработка сохранения изменений
+            $('#saveEditEquipment').click(function () {
+                var formData = new FormData($('#editEquipmentForm')[0]);
+    
+                fetch('/edit-equipment/', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            $('#editEquipment').modal('hide');
+                            EquipmentTable.ajax.reload(null, false);
+                            Swal.fire(
+                                'Сохранено!',
+                                'Изменения были успешно сохранены.',
+                                'success'
+                            );
+                        } else {
+                            Swal.fire(
+                                'Ошибка!',
+                                data.error,
+                                'error'
+                            );
+                        }
+                    });
+            });
+
+            // Обработка кнопки удаления
+            $('#Equipment_table').on('click', '.delete-equipment-btn', function () {
+                var equipmentId = $(this).data('id');
+                Swal.fire({
+                    title: 'Вы уверены?',
+                    text: "Удаление этого оборудования может повлиять на другие объекты в базе данных!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Да, удалить!',
+                    cancelButtonText: 'Отмена'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        fetch(`/delete-equipment/${equipmentId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCookie('csrftoken')
+                            }
+                        })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    EquipmentTable.ajax.reload(null, false);
+                                    Swal.fire(
+                                        'Удалено!',
+                                        'Оборудование было успешно удалено.',
+                                        'success'
+                                    );
+                                } else {
+                                    Swal.fire(
+                                        'Ошибка!',
+                                        data.error,
+                                        'error'
+                                    );
+                                }
+                            });
+                    }
+                });
+            });
+
+            // Функция для получения CSRF токена
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+        });
+    </script>
+{% endblock %}

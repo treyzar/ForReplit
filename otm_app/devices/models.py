@@ -82,7 +82,7 @@ class DeviceRZA(models.Model):
     device_type = models.ManyToManyField(DeviceType)
     device_category = models.ForeignKey(DeviceCategory, models.DO_NOTHING, blank=True, null=True,
                                         verbose_name="Категория устройства", related_name='device_categories')
-    voltage_class = models.ManyToManyField(VoltageClass, blank=True, null=True, verbose_name="Класс напряжения")
+    voltage_class = models.ManyToManyField(VoltageClass, blank=True, verbose_name="Класс напряжения")
 
     class Meta:
         db_table = 'DeviceRZA'
@@ -778,7 +778,7 @@ class TemplateTerminal(models.Model):
                                        verbose_name='Напряжение питания терминала', related_name='template_terminals')
     template_terminal_size = models.ForeignKey(TerminalSize, models.DO_NOTHING, blank=True, null=True,
                                                verbose_name='Габариты терминала', related_name='template_terminals')
-    template_terminal_port = models.ManyToManyField(TerminalPort, blank=True, null=True, verbose_name='Порты терминала')
+    template_terminal_port = models.ManyToManyField(TerminalPort, blank=True, verbose_name='Порты терминала')
     template_terminal_in_cab = models.CharField(blank=True, null=True, max_length=1, choices=in_cab,
                                                 verbose_name="В составе шкафа")
     template_terminal_price_list = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,

@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 cachedSpecifications = data;
                 populateSpecificationsTable(data);
             })
-            .catch(error => console.error('Error loading specifications:', error));
+            .catch(error => console.error('Ошибка загрузки спецификаций:', error));
     }
     
     function loadTypicalSchemes() {
@@ -201,25 +201,75 @@ document.addEventListener('DOMContentLoaded', function () {
                 cachedSchemes = data;
                 populateSchemesTable(data);
             })
-            .catch(error => console.error('Error loading typical schemes:', error));
+            .catch(error => console.error('Ощибка загрузки схем:', error));
     }
     
-    function loadSchemeDevices(schemeId) {
-        fetch(`/api/typical-schemes/${schemeId}/devices/`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
+    async function loadSchemeDevices(schemeId) {
+        try {
+            // 1.1) Получаем устройства из эндпоинта схем
+            const response = await fetch(`/api/typical-schemes/${schemeId}/devices/`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            if (!response.ok) {
+                throw new Error('Ошибка загрузки устройств из схемы');
             }
-        })
-            .then(response => response.json())
-            .then(data => {
-                // Заполняем предпросмотр схемы (если требуется)
-                populateSchemePreview(schemeId, data);
-                // Переносим устройства в таблицу расчёта
-                populateCalculationTable(data);
-            })
-            .catch(error => console.error('Error loading scheme devices:', error));
+            const devices = await response.json();
+            
+            // 1.2) Заполняем предпросмотр схемы (если у вас есть такая логика)
+            populateSchemePreview(schemeId, devices);
+            
+            // 2) Получаем список объектов текущего заказа
+            const orderObjs = await fetchOrderObjects(orderNumber);
+            // orderObjs: [ { id, object }, ... ]
+            
+            // 3) Собираем ID объектов из схемы
+            const schemeObjIds = [...new Set(devices.map(d => d.object_id))];
+            const orderObjIds = orderObjs.map(o => o.id);
+            
+            // 4) Находим «миссинг» объекты
+            const mismatchedObjects = schemeObjIds
+                .filter(id => !orderObjIds.includes(id))
+                .map(id => {
+                    const dev = devices.find(d => d.object_id === id);
+                    return {id, name: dev?.object || `ID ${id}`};
+                });
+            
+            let finalDevices;
+            if (mismatchedObjects.length) {
+                // 5) Если нашлись несовпадения, показываем модалку
+                const mapping = await showObjectMappingModal(mismatchedObjects, orderObjs);
+                // Если пользователь нажал «Отмена» (resolve(null)), просто рендерим без замены
+                if (mapping === null) {
+                    finalDevices = devices;
+                } else {
+                    // 6) Применяем мэппинг: заменяем object_id и object (имя)
+                    finalDevices = devices.map(d => {
+                        if (mapping[d.object_id]) {
+                            const newId = mapping[d.object_id];
+                            return {
+                                ...d,
+                                object_id: newId,
+                                object: orderObjs.find(o => o.id === newId).object
+                            };
+                        }
+                        return d;
+                    });
+                }
+            } else {
+                // 7) Если всё совпадает, обходимся без модалки
+                finalDevices = devices;
+            }
+            
+            // 8) Наконец, передаем скорректированные устройства в таблицу расчёта
+            populateCalculationTable(finalDevices);
+            
+        } catch (err) {
+            console.error('Ошибка при загрузке схемы или мэппинге объектов:', err);
+        }
     }
     
     function populateOrderFilter(orders) {
@@ -230,7 +280,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ordersData.forEach(order => {
             const option = document.createElement('option');
             option.value = order.id;
-            option.textContent = `Заказ №${order.order_number}`;
+            option.textContent = order.text;
             select.appendChild(option);
         });
         
@@ -313,10 +363,43 @@ document.addEventListener('DOMContentLoaded', function () {
                 })
                     .then(response => response.json())
                     .then(devices => {
-                        // Здесь devices — массив объектов устройств, полученных из API
+                        // 1) Получаем объекты заказа
+                        return fetchOrderObjects(orderNumber).then(orderObjs => {
+                            // 2) Формируем списки
+                            const specObjIds = [...new Set(devices.map(d => d.object_id))];
+                            const orderObjIds = orderObjs.map(o => o.id);
+                            const mismatchedObjects = specObjIds
+                                .filter(id => !orderObjIds.includes(id))
+                                .map(id => {
+                                    // берём первое вхождение этого id в devices, чтобы получить object-name
+                                    const dev = devices.find(d => d.object_id === id);
+                                    return {id, name: dev?.object || `ID ${id}`};
+                                });
+                            
+                            // 3) Если есть нестыковки — запускаем модалку
+                            if (mismatchedObjects.length) {
+                                return showObjectMappingModal(mismatchedObjects, orderObjs)
+                                    .then(mapping => {
+                                        // 4) Применяем маппинг к devices
+                                        devices.forEach(d => {
+                                            if (mapping[d.object_id]) {
+                                                d.object_id = mapping[d.object_id];
+                                                // на всякий случай обновим отображаемое имя
+                                                d.object = orderObjs.find(o => o.id === d.object_id).object;
+                                            }
+                                        });
+                                        return devices;
+                                    });
+                            }
+                            // если всё ок — просто прокидываем дальше
+                            return devices;
+                        });
+                    })
+                    .then(devices => {
+                        // 5) Рендерим таблицу с (уже исправленными) devices
                         populateCalculationTable(devices);
                     })
-                    .catch(error => console.error('Error loading devices for specification:', error));
+                    .catch(error => console.error('Ошибка при загрузке спецификации или объектов заказа:', error));
             });
         });
     }
@@ -488,6 +571,93 @@ document.addEventListener('DOMContentLoaded', function () {
         populateSchemesTable(filteredSchemes);
     }
     
+    function fetchOrderObjects(orderNumber) {
+        return fetch(`/api/${orderNumber}/get_tco_order_objects/`, {
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        })
+            .then(response => {
+                if (!response.ok) throw new Error('Не удалось получить объекты заказа');
+                return response.json();
+            });
+    }
+    
+    function showObjectMappingModal(mismatchedObjects, orderObjects) {
+        return new Promise(resolve => {
+            // 1) Создаём контейнер модалки
+            const modalHtml = `
+                <div class="modal fade" id="objectMappingModal" tabindex="-1">
+                    <div class="modal-dialog">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title">Сопоставление объектов</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                          <p>Некоторые объекты из спецификации не содержатся в этом заказе. Пожалуйста, укажите, к каким объектам заказа их привязать:</p>
+                          <form id="mappingForm">
+                            ${mismatchedObjects.map(({id, name}) => `
+                              <div class="mb-3 row align-items-center">
+                                <label class="col-sm-5 col-form-label">
+                                  Объект: “${name}”
+                                </label>
+                                <div class="col-sm-7">
+                                  <select class="form-select" name="map_${id}">
+                                    <option value="">— выберите —</option>
+                                    ${orderObjects.map(o => `
+                                      <option value="${o.id}">
+                                        ${o.object}
+                                      </option>
+                                    `).join('')}
+                                  </select>
+                                </div>
+                              </div>
+                            `).join('')}
+                          </form>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" id="cancelMapping" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                          <button type="button" id="confirmMapping" class="btn btn-primary">Применить</button>
+                        </div>
+                      </div>
+                    </div>
+                </div>
+                `;
+            // 2) Вставляем в body (если уже была — удаляем старую сначала)
+            document.getElementById('objectMappingModal')?.remove();
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            const bsModal = new bootstrap.Modal(document.getElementById('objectMappingModal'));
+            bsModal.show();
+            
+            // 3) Обработчик кнопки «Применить»
+            document.getElementById('confirmMapping').onclick = () => {
+                const formData = new FormData(document.getElementById('mappingForm'));
+                const mapping = {}, allChosen = mismatchedObjects.every(({id}) => {
+                    const val = formData.get(`map_${id}`);
+                    if (val) {
+                        mapping[id] = Number(val);
+                        return true;
+                    }
+                    return false;
+                });
+                
+                if (!allChosen) {
+                    alert('Пожалуйста, для всех старых объектов выберите соответствие.');
+                    return;
+                }
+                
+                bsModal.hide();
+                resolve(mapping);
+            };
+            
+            // 4) Если пользователь отменил — просто резолвим пустым маппингом
+            document.getElementById('cancelMapping').onclick = () => {
+                bsModal.hide();
+                resolve(null);
+            };
+        });
+    }
+    
     // Функция для заполнения таблицы расчёта на правой панели
     function populateCalculationTable(devices) {
         const tbody = document.getElementById('calculationBody');
@@ -521,7 +691,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Объект
             const objRow = document.createElement('tr');
             objRow.classList.add('group-object');
-            objRow.dataset.objectId   = objGroup.id;
+            objRow.dataset.objectId = objGroup.id;
             objRow.dataset.objectName = objName;
             objRow.innerHTML = `<td colspan="7">${objName}</td>`;
             tbody.appendChild(objRow);
@@ -530,8 +700,8 @@ document.addEventListener('DOMContentLoaded', function () {
             Object.entries(objGroup.categories).forEach(([catName, catGroup]) => {
                 const catRow = document.createElement('tr');
                 catRow.classList.add('group-category');
-                catRow.dataset.objectId     = objGroup.id;
-                catRow.dataset.categoryId   = catGroup.id;
+                catRow.dataset.objectId = objGroup.id;
+                catRow.dataset.categoryId = catGroup.id;
                 catRow.dataset.categoryName = catName;
                 catRow.innerHTML = `<td colspan="7">${catName}</td>`;
                 tbody.appendChild(catRow);
@@ -548,31 +718,133 @@ document.addEventListener('DOMContentLoaded', function () {
                     row.setAttribute('data-object-id', device.object_id);
                     row.setAttribute('data-category-id', device.device_category_id);
                     
-                    row.innerHTML = `
-                        <td>${device.name}</td>
-                        <td><input type="number" class="form-control price-input" value="${device.price.toFixed(2)}" min="0" step="0.01"></td>
-                        <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01" readonly></td>
-                        <td><input type="number" class="form-control discount-input" value="0" min="0" step="0.01" readonly></td>
-                        <td><input type="number" class="form-control device-quantity-input" value="${device.count}" min="1"></td>
-                        <td class="row-sum">0.00</td>
-                        <td>
-                            <button type="button" class="btn btn-sm btn-outline-danger remove-row">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </td>
-                    `;
-                    tbody.appendChild(row);
+                    // Строки для шкафов
+                    if (device.type === 'cabinet') {
+                        row.innerHTML = `
+                            <td>${device.name}</td>
+                            <td><input type="number"
+                                       class="form-control price-input cabinet"
+                                       value="0"
+                                       style="font-size: 12px;"
+                                       min="0"
+                                       step="0.01"
+                                       readonly></td>
+                            <td><input type="number"
+                                       class="form-control project-price-input"
+                                       value="0"
+                                       style="font-size: 12px;"
+                                       min="0"
+                                       step="0.01"
+                                       readonly></td>
+                            <td><input type="number"
+                                       class="form-control discount-input"
+                                       value="0"
+                                       style="font-size: 12px;"
+                                       min="0"
+                                       step="0.01"
+                                       readonly></td>
+                            <td><input type="number"
+                                       class="form-control device-quantity-input"
+                                       value="${device.count}"
+                                       style="font-size: 12px;"
+                                       min="1"></td>
+                            <td class="row-sum">0.00</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-row">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    }
                     
-                    // Навешиваем recalc
-                    ['price-input', 'project-price-input', 'discount-input', 'device-quantity-input']
-                        .forEach(cls => {
-                            row.querySelector(`.${cls}`)
-                                .addEventListener('input', () => recalcRow(row));
-                            updateTotalSum();
-                        });
+                    // Строки для терминалов
+                    if (device.type === 'terminal') {
+                        row.innerHTML = `
+                            <td>${device.name}</td>
+                            <td><input type="number"
+                                       class="form-control price-input terminal"
+                                       value="${device.price.toFixed(2)}"
+                                       style="font-size: 12px;"
+                                       min="0"
+                                       step="0.01"></td>
+                            <td><input type="number"
+                                       class="form-control project-price-input"
+                                       value="0"
+                                       style="font-size: 12px;"
+                                       min="0"
+                                       step="0.01"
+                                       readonly></td>
+                            <td><input type="number"
+                                       class="form-control discount-input"
+                                       value="0"
+                                       style="font-size: 12px;"
+                                       min="0"
+                                       step="0.01" readonly></td>
+                            <td><input type="number"
+                                       class="form-control device-quantity-input"
+                                       value="${device.count}"
+                                       style="font-size: 12px;"
+                                       min="1"></td>
+                            <td class="row-sum">0.00</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-row">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                        
+                        recalcRow(row);
+                        updateTotalSum();
+                    }
                     
                     // Терминалы внутри шкафа
                     if (device.type === 'cabinet' && device.terminals) {
+                        // Создаём подстроку «Конструктив шкафа»
+                        const constructRow = document.createElement('tr');
+                        constructRow.classList.add('sub-item-row', 'constructive-row', 'align-middle');
+                        constructRow.dataset.parentId = row.dataset.rowId;
+                        constructRow.innerHTML = `
+                            <td class="ps-4"><strong>Конструктив шкафа</strong></td>
+                            <td>
+                                <input type="number"
+                                       class="form-control price-input"
+                                       style="font-size: 12px;"
+                                       value="${device.price.toFixed(2)}"
+                                       step="0.01">
+                            </td>
+                            <td>
+                                <!-- <input type="number"
+                                       class="form-control project-price-input"
+                                       style="font-size: 12px;"
+                                       value="0"
+                                       min="0"
+                                       step="0.01"
+                                       readonly> -->
+                            </td>
+                            <td>
+                                <!-- <input type="number"
+                                       class="form-control discount-input"
+                                       style="font-size: 12px;"
+                                       value="0"
+                                       step="0.01"
+                                       readonly> -->
+                            </td>
+                            <td>
+                                <!-- <input type="number"
+                                       class="form-control device-quantity-input"
+                                       style="font-size: 12px;"
+                                       value="${device.count}"
+                                       min="1"> -->
+                            </td>
+                            <td class="row-sum"></td>
+                            <td></td>
+                        `;
+                        constructRow.dataset.objectId = device.object_id;
+                        constructRow.dataset.categoryId = device.device_category_id;
+                        tbody.appendChild(constructRow);
+                        
                         device.terminals.forEach(terminal => {
                             const subRow = createSubTerminalRow(terminal, device.count, row);
                             // и явно сохраняем объект/категорию от родителя
@@ -581,17 +853,19 @@ document.addEventListener('DOMContentLoaded', function () {
                             tbody.appendChild(subRow);
                         });
                         recalcRow(row);
+                        updateTotalSum();
                     }
                     
                     // Опции «в цену»
                     document.querySelectorAll('#calculationBodyOption tr').forEach(optionRow => {
                         if (optionRow.querySelector('input[type="checkbox"]').checked) {
-                            const optionSub = createOptionSubRow(optionRow, device.count);
+                            const optionSub = createOptionSubRow(optionRow, device.count, row);
                             optionSub.setAttribute('data-object-id', device.object_id);
                             optionSub.setAttribute('data-category-id', device.device_category_id);
                             tbody.appendChild(optionSub);
                         }
                         recalcRow(row);
+                        updateTotalSum();
                     });
                 });
             });
@@ -609,41 +883,62 @@ document.addEventListener('DOMContentLoaded', function () {
         subRow.innerHTML = `
             <td class="ps-4">${terminal.name}</td>
             <td><input type="number" class="form-control price-input" style="font-size: 12px;"
-                       value="${terminal.price || 0}" step="0.01" readonly></td>
-            <td><input type="number" class="form-control project-price-input" style="font-size: 12px;"
-                       value="0" min="0" step="0.01" readonly></td>
-            <td><input type="number" class="form-control discount-input" style="font-size: 12px;"
-                       value="0" step="0.01" readonly></td>
-            <td><input type="number" class="form-control device-quantity-input" style="font-size: 12px;"
-                       value="${parentQuantity}" min="1" readonly></td>
-            <td class="row-sum">${((terminal.price || 0) * parentQuantity).toFixed(2)}</td>
+                       value="${terminal.price || 0}" step="0.01"></td>
+            <td><!--<input type="number" class="form-control project-price-input" style="font-size: 12px;"
+                       value="0" min="0" step="0.01" readonly> --></td>
+            <td><!-- <input type="number" class="form-control discount-input" style="font-size: 12px;"
+                       value="0" step="0.01" readonly> --></td>
+            <td><!-- <input type="number" class="form-control device-quantity-input" style="font-size: 12px;"
+                       value="${parentQuantity}" min="1" readonly> --></td>
+            <td class="row-sum"></td>
             <td></td>
         `;
         return subRow;
     }
     
-    function createOptionSubRow(optionRow, parentQuantity) {
+    function createOptionSubRow(optionRow, parentQuantity, parentRow) {
         const optionName = optionRow.querySelector('td:first-child').textContent;
         const optionPrice = parseFloat(optionRow.querySelector('.price-input').value) || 0;
         
         const subRow = document.createElement('tr');
         subRow.classList.add('sub-item-row', 'option-item');
+        subRow.dataset.parentId = parentRow.dataset.rowId;
+        subRow.dataset.optionType = optionRow.dataset.optionType || '';
+        subRow.dataset.optionId = optionRow.dataset.optionId || '';
         subRow.innerHTML = `
         <td class="ps-4">${optionName}</td>
         <td><input type="number" class="form-control price-input" style="font-size: 12px;"
-                   value="${optionPrice}" step="0.01" readonly></td>
-        <td><input type="number" class="form-control discount-input" style="font-size: 12px;"
-                       value="0" step="0.01" readonly></td>
-        <td><input type="number" class="form-control discount-input" style="font-size: 12px;"
-                   value="0" step="0.01" readonly></td>
-        <td><input type="number" class="form-control device-quantity-input" style="font-size: 12px;"
-                   value="${parentQuantity}" min="1" readonly></td>
-        <td class="row-sum">${(optionPrice * parentQuantity).toFixed(2)}</td>
-        <td></td>
+                   value="${optionPrice}" step="0.01" ></td>
+        <td><!--<input type="number" class="form-control discount-input" style="font-size: 12px;"
+                       value="0" step="0.01" readonly>--></td>
+        <td><!--<input type="number" class="form-control discount-input" style="font-size: 12px;"
+                   value="0" step="0.01" readonly>--></td>
+        <td><!-- <input type="number" class="form-control device-quantity-input" style="font-size: 12px; display: none;"
+                   value="${parentQuantity}" min="1" readonly>--> </td>
+        <td class="row-sum"></td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger remove-sub-row">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        </td>
     `;
+        // Навешиваем слушатель на кнопку удаления именно этой sub-строки
+        subRow.querySelector('.remove-sub-row').addEventListener('click', () => {
+            // 1) Запомним родительскую main-item-row
+            const parentId = subRow.dataset.parentId;
+            const parentMainRow = document.querySelector(
+                `#calculationBody tr.main-item-row[data-row-id="${parentId}"]`
+            );
+            // 2) Удаляем саму subRow
+            subRow.remove();
+            // 3) Если нашли parent, пересчитаем его
+            if (parentMainRow) {
+                recalcRow(parentMainRow);
+            }
+        });
+        
         return subRow;
     }
-
+    
     // Обработчик удаления строк
     $('#calculationBody').on('click', '.remove-row', function () {
         // 1) Удаляем саму строку и её подстроки (sub-item-row)
@@ -704,34 +999,93 @@ document.addEventListener('DOMContentLoaded', function () {
     
     // Функция пересчёта суммы для конкретной строки
     function recalcRow(row) {
+        // 0) Определяем тип строки по data-атрибуту
+        const isCabinet = row.dataset.deviceType === 'cabinet';
         
-        // 1) Базовая цена
-        const basePrice = parseFloat(row.querySelector('.price-input').value) || 0;
+        // 1) Вычисляем итоговую базовую цену
+        let basePrice = 0;
+        const parentId = row.dataset.rowId;
         
-        // 2) Коэффициент из data (например, "15" → 15%)
+        if (isCabinet) {
+            // У всех подстрок (по тегу <tr> с data-parent-id) берём их price-input
+            document
+                .querySelectorAll(`#calculationBody tr.sub-item-row[data-parent-id="${parentId}"]`)
+                .forEach(subRow => {
+                    const price = parseFloat(subRow.querySelector('.price-input').value) || 0;
+                    basePrice += price;
+                });
+            
+            // Записываем обратно в шкаф — в его скрытый price-input
+            row.querySelector('.price-input').value = basePrice.toFixed(2);
+        } else {
+            // Для терминала и др. устройств
+            // базовая цена = собственная введённая цена + сумма всех подстрок (опций и т.д.)
+            
+            // Собственная цена терминала:
+            const ownPrice = parseFloat(row.querySelector('.price-input').value) || 0;
+            // Сумма подстрок:
+            let subSum = 0;
+            document
+                .querySelectorAll(
+                    `#calculationBody tr.sub-item-row[data-parent-id="${parentId}"]`
+                )
+                .forEach(subRow => {
+                    // Каждая подстрока тоже имеет <input class="price-input">
+                    const price = parseFloat(subRow.querySelector('.price-input').value) || 0;
+                    subSum += price;
+                });
+            
+            // Итоговая базовая цена = собственная + сумма подстрок
+            basePrice = ownPrice + subSum;
+        }
+        
+        // 2) Проектный коэффициент из data
         const projectRatioPercent = parseFloat(row.dataset.projectRatio) || 0;
-        
         // 3) Проектная цена
         const projectPrice = basePrice * (1 + projectRatioPercent / 100);
         row.querySelector('.project-price-input').value = projectPrice.toFixed(2);
         
-        // 4) Коэффициент из data (например, "15" → 15%)
+        // 4) Скидочный коэффициент из data
         const discountRatioPercent = parseFloat(row.dataset.discountRatio) || 0;
-        
-        // 5) Скидка
-        const discountPrice = projectPrice - (projectPrice * discountRatioPercent / 100);
+        // 5) Цена со скидкой
+        const discountPrice = projectPrice * (1 - discountRatioPercent / 100);
         row.querySelector('.discount-input').value = discountPrice.toFixed(2);
         
-        // 6) Количество
+        // 6) Количество (для шкафов / терминалов оно хранится в их собственном input)
         const qty = parseFloat(row.querySelector('.device-quantity-input').value) || 0;
         
-        // 7) Итог по строке
+        // 7) Итог по этой строке
         const rowSum = discountPrice * qty;
         row.querySelector('.row-sum').textContent = rowSum.toFixed(2);
         
-        // 8. Обновляем общую сумму
+        // 8) Обновляем общую сумму всей таблицы
         updateTotalSum();
     }
+    
+    // Делегируем все input-события в таблице расчёта
+    document.getElementById('calculationBody').addEventListener('input', function (e) {
+        const target = e.target;
+        // Нас интересуют только поля, влияющие на расчёт
+        const relevant = ['price-input', 'device-quantity-input', 'project-price-input', 'discount-input'];
+        if (!relevant.some(cls => target.classList.contains(cls))) return;
+        
+        // Находим строку, в которой изменилось значение
+        const row = target.closest('tr');
+        if (!row) return;
+        
+        if (row.classList.contains('main-item-row')) {
+            // Если это главная строка (шкаф или терминал) — пересчитываем её
+            recalcRow(row);
+        } else if (row.classList.contains('sub-item-row')) {
+            // Если это подстрока (терминал в шкафу или конструктив),
+            // берём её parent-id и пересчитываем родительскую main-item-row
+            const parentId = row.dataset.parentId;
+            const parentRow = document.querySelector(
+                `#calculationBody tr.main-item-row[data-row-id="${parentId}"]`
+            );
+            if (parentRow) recalcRow(parentRow);
+        }
+    });
     
     // Функция обновления счетчика позиций (отображается в футере справа)
     function updatePositionsCount() {
@@ -746,53 +1100,48 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     
     function updateTotalSum() {
+        // 1) Считаем общую сумму из всех .row-sum
         let total = 0;
-        // Перебираем все ячейки .row-sum в таблице расчёта оборудования
         document.querySelectorAll('#calculationBody .row-sum').forEach(cell => {
-            // Извлекаем текст, удаляем всё кроме цифр, точки и минуса
             const raw = cell.textContent.trim().replace(/[^\d.-]/g, '');
             const val = parseFloat(raw);
-            if (!isNaN(val)) {
-                total += val;
-            }
+            if (!isNaN(val)) total += val;
         });
         
-        // Обновляем счётчик
+        // 2) Обновляем простую общую сумму
         const totalElem = document.getElementById('totalSumCounter');
         if (totalElem) {
             totalElem.textContent = total.toFixed(2);
         }
-    }
-    
-    // Функция обновления счетчика позиций (отображается в футере справа)
-    function updateOptionsCount() {
-        // Считаем количество строк <tr> в теле таблицы
-        const count = document.querySelectorAll('#calculationBodyOption tr').length;
         
-        // Находим <b id="positionsCounter">
-        const counterElem = document.getElementById('optionsCounter');
-        if (counterElem) {
-            counterElem.textContent = count;
+        // 3) Считаем и обновляем VAT
+        const vatInput = document.getElementById('VATpercent');
+        const vatPercent = vatInput ? (parseFloat(vatInput.value) || 0) : 0;
+        
+        const vatSum = total * vatPercent / 100;
+        const vatElem = document.getElementById('VATsum');
+        if (vatElem) {
+            vatElem.textContent = vatSum.toFixed(2);
+        }
+        
+        // 4) Считаем и обновляем итог с VAT
+        const totalWithVATElem = document.getElementById('totalSumWithVAT');
+        if (totalWithVATElem) {
+            totalWithVATElem.textContent = (total + vatSum).toFixed(2);
+        }
+        
+        // 5) Обновляем счётчик позиций (главных строк)
+        const positions = document.querySelectorAll('#calculationBody .main-item-row').length;
+        const posElem = document.getElementById('positionsCounter');
+        if (posElem) {
+            posElem.textContent = positions;
         }
     }
     
-    function updateOptionsSum() {
-        let total = 0;
-        // Перебираем все ячейки .row-sum в таблице расчёта оборудования
-        document.querySelectorAll('#calculationBody .row-sum').forEach(cell => {
-            // Извлекаем текст, удаляем всё кроме цифр, точки и минуса
-            const raw = cell.textContent.trim().replace(/[^\d.-]/g, '');
-            const val = parseFloat(raw);
-            if (!isNaN(val)) {
-                total += val;
-            }
-        });
-        
-        // Обновляем счётчик
-        const totalElem = document.getElementById('totalSumCounter');
-        if (totalElem) {
-            totalElem.textContent = total.toFixed(2);
-        }
+    // Не забываем, чтобы VAT сразу реагировал на изменения:
+    const vatInputField = document.getElementById('VATpercent');
+    if (vatInputField) {
+        vatInputField.addEventListener('input', updateTotalSum);
     }
     
     $('.clear-calculation').on('click', clearCalculationTable);
@@ -850,12 +1199,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return placeholder;
     }
     
-    // При клике на addDeviceButton открываем модальное окно
-    // document.getElementById('addDeviceButton').addEventListener('click', function () {
-    //     const addDeviceModal = new bootstrap.Modal(document.getElementById('addDeviceModal'));
-    //     addDeviceModal.show();
-    //     loadDeviceTypes();
-    // });
+    // ====== Начало блока для добавления нового устройства в спецификацию ======
     
     async function loadOrderObjects() {
         const select = document.getElementById('deviceObjectSelect');
@@ -907,8 +1251,6 @@ document.addEventListener('DOMContentLoaded', function () {
     
     objSelect.addEventListener('change', () => {
         const objId = objSelect.value;
-        
-        console.log('Выбран объект:', objId);
         
         // Сброс форм внутри модалки
         typeSelect.innerHTML = '<option value="">-- Выберите тип устройства --</option>';
@@ -1017,11 +1359,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 processResults: function (data) {
                     return {
                         results: $.map(data, function (item) {
-                            return {id: item.id,
-                                    text: item.rza_code,
-                                    nameRod: item.rza_name_rod,
-                                    deviceCategory: item.device_category,
-                                    deviceCategoryName: item.device_category_name
+                            return {
+                                id: item.id,
+                                text: item.rza_code,
+                                nameRod: item.rza_name_rod,
+                                deviceCategory: item.device_category,
+                                deviceCategoryName: item.device_category_name
                             };
                         })
                     };
@@ -1180,14 +1523,29 @@ document.addEventListener('DOMContentLoaded', function () {
             placeholder.remove();
         }
         
-        // Добавляем новую строку в таблицу расчёта
-        addNewDeviceRow(newDevice);
+        // Вставляем mainRow и запоминаем её (Добавляем новую строку в таблицу расчёта)
+        let newMainRow;
+        try {
+            newMainRow = addNewDeviceRow(newDevice);
+        } catch (err) {
+            // Если валидация терминалов упала ошибкой, просто выходим
+            return;
+        }
+        
+        // После вставки нового устройства: «подцепляем» все functional-опции, включённые в цену
+        addFunctionalOptionsForRow(newMainRow);
         
         // Закрываем модальное окно
         // После сохранения вызываем ручной сброс
         const addDeviceModalEl = document.getElementById('addDeviceModal');
         const addDeviceModal = bootstrap.Modal.getInstance(addDeviceModalEl);
         addDeviceModal.hide();
+        
+        // Отобразить ввод имени спецификации и включить кнопку создания
+        if (document.getElementById('specNameContainer').style.display === 'none') {
+            console.log('Добавляем контейнер для имени спецификации');
+            document.getElementById('specNameContainer').style.display = 'block';
+        }
     });
     
     // Функция добавления новой строки в таблицу расчёта (аналогична ранее описанной) (модальное окно добавления устройства)
@@ -1233,7 +1591,7 @@ document.addEventListener('DOMContentLoaded', function () {
             existingCats.sort((a, b) =>
                 Number(a.dataset.categoryId) - Number(b.dataset.categoryId)
             );
-
+            
             // Определяем, куда вставлять новую категорию
             let insertAfter = objRow;  // по умолчанию — сразу после objRow
             existingCats.forEach(cat => {
@@ -1253,7 +1611,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     insertAfter = last;
                 }
             });
-
+            
             // Вставляем новую категорию сразу после найденного узла
             insertAfter.insertAdjacentElement('afterend', catRow);
         }
@@ -1264,9 +1622,9 @@ document.addEventListener('DOMContentLoaded', function () {
         row.dataset.rowId = `row-${_rowIdCounter++}`;
         row.dataset.objectId = objId;
         row.dataset.categoryId = catId;
-        row.setAttribute('data-device-type', device.type);
-        row.setAttribute('data-creation-type', device.creation_type);
-        row.setAttribute('data-source-id', device.source_id ? device.source_id : '');
+        row.dataset.deviceType = device.type;
+        row.dataset.creationType = device.creation_type;
+        row.dataset.sourceId = device.source_id || '';
         
         // Если устройство — терминал, сохраняем данные в data-атрибуте
         if (device.type === 'terminal') {
@@ -1278,12 +1636,14 @@ document.addEventListener('DOMContentLoaded', function () {
             row.setAttribute('data-terminals', JSON.stringify(device.terminals));
         }
         
+        const initialPrice = (device.type === 'terminal' ? device.price : 0).toFixed(2);
+        
         row.innerHTML = `
           <td>${device.name}</td>
-          <td><input type="number" class="form-control price-input" value="${device.price}" step="0.01"></td>
-          <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01" readonly></td>
-          <td><input type="number" class="form-control discount-input" value="0" min="0" step="0.01" readonly></td>
-          <td><input type="number" class="form-control device-quantity-input" value="${device.quantity}" min="1"></td>
+          <td><input type="number" class="form-control price-input ${device.type}" value="${initialPrice}" step="0.01" style="font-size: 12px;" ${device.type === 'cabinet' ? 'readonly' : ''}></td>
+          <td><input type="number" class="form-control project-price-input" value="0" min="0" step="0.01" readonly style="font-size: 12px;"></td>
+          <td><input type="number" class="form-control discount-input" value="0" min="0" step="0.01" readonly style="font-size: 12px;"></td>
+          <td><input type="number" class="form-control device-quantity-input" value="${device.quantity}" min="1" style="font-size: 12px;"></td>
           <td class="row-sum">0.00</td>
           <td>
               <button type="button" class="btn btn-sm btn-outline-danger remove-row">
@@ -1309,37 +1669,97 @@ document.addEventListener('DOMContentLoaded', function () {
                 sib = sib.nextElementSibling;
             }
         }
-
+        
         // наконец, вставляем новый main-row после найденного узла
         insertAfter.insertAdjacentElement('afterend', row);
         
         // Добавляем подстроки для терминалов шкафа
         if (device.type === 'cabinet' && device.terminals) {
-            device.terminals.forEach(terminal => {
-                const subRow = createSubTerminalRow(terminal, device.quantity, row);
-                row.insertAdjacentElement('afterend', subRow);
-            });
+            const constructRow = document.createElement('tr');
+            constructRow.classList.add('sub-item-row', 'constructive-row', 'align-middle');
+            constructRow.dataset.parentId = row.dataset.rowId;
+            constructRow.dataset.objectId = objId;
+            constructRow.dataset.categoryId = catId;
+            constructRow.innerHTML = `
+              <td class="ps-4"><strong>Конструктив шкафа</strong></td>
+              <td><input type="number" class="form-control price-input" value="${device.price.toFixed(2)}" step="0.01" style="font-size: 12px;"></td>
+              <td></td><td></td>
+              <td><!-- <input type="number" class="form-control device-quantity-input" value="${device.quantity}" min="1" style="font-size: 12px;" --></td>
+              <td class="row-sum"></td><td></td>
+            `;
+            row.insertAdjacentElement('afterend', constructRow);
+            let lastInserted = constructRow;
+            if (Array.isArray(device.terminals)) {
+                device.terminals.forEach(t => {
+                    const sub = createSubTerminalRow(t, device.quantity, row);
+                    lastInserted.insertAdjacentElement('afterend', sub);
+                    lastInserted = sub;
+                });
+            }
         }
         
-        // Добавляем подстроки для активных опций
-        document.querySelectorAll('#calculationBodyOption tr').forEach(optionRow => {
-            if (optionRow.querySelector('input[type="checkbox"]:checked')) {
-                const optionSubRow = createOptionSubRow(optionRow, device.quantity);
-                tbody.appendChild(optionSubRow);
-            }
-        });
-        
-        ['price-input', 'project-price-input', 'discount-input', 'device-quantity-input']
-            .forEach(cls => {
-                row.querySelector(`.${cls}`)
-                    .addEventListener('input', () => recalcRow(row));
-                updateTotalSum();
-            });
-        
-        updatePositionsCount();
         recalcRow(row);
         updateTotalSum();
+        updatePositionsCount();
         updateCreateSpecificationButton();
+        
+        // возвращаем ссылку на только что созданную main-строку
+        return row;
+    }
+    
+    // Функция, которая добавляет функциональные опции под конкретную mainRow
+    function addFunctionalOptionsForRow(mainRow) {
+        const parentQty = parseFloat(mainRow.querySelector('.device-quantity-input').value) || 1;
+        const parentId = mainRow.dataset.rowId;
+        
+        // 1) Ищем в таблице опций все functional-строки, у которых во втором столбце стоит чекбокс checked+disabled
+        const functionalOptionRows = Array.from(
+            document.querySelectorAll('#calculationBodyOption tr')
+        ).filter(optRow => {
+            return !!optRow.querySelector(
+                'td:nth-child(2) input.form-check-input:checked[disabled]'
+            );
+        });
+        
+        // 2) Если нет ни одной — сразу возвращаемся
+        if (functionalOptionRows.length === 0) return;
+        
+        // 3) Определяем, куда именно подцеплять sub-строки:
+        let lastInserted = mainRow;
+        if (mainRow.dataset.deviceType === 'cabinet') {
+            // Если шкаф — сначала «конструктив», затем терминальные sub-строки — уже есть
+            const constructRow = mainRow.nextElementSibling;
+            if (constructRow && constructRow.classList.contains('constructive-row')) {
+                lastInserted = constructRow;
+                let sib = constructRow.nextElementSibling;
+                while (
+                    sib &&
+                    sib.matches('tr.sub-item-row') &&
+                    sib.dataset.parentId === parentId
+                    ) {
+                    lastInserted = sib;
+                    sib = sib.nextElementSibling;
+                }
+            }
+        } else {
+            // Если терминал (или «другое»), ищем любые существующие sub-строки уже добавленных опций
+            const existingSubs = Array.from(
+                document.querySelectorAll(`#calculationBody tr.sub-item-row[data-parent-id="${parentId}"]`)
+            );
+            if (existingSubs.length) {
+                lastInserted = existingSubs[existingSubs.length - 1];
+            }
+        }
+        
+        // 4) Проходим по каждому functionalOptionRow и создаём sub-строку
+        functionalOptionRows.forEach(optRow => {
+            const optSub = createOptionSubRow(optRow, parentQty, mainRow);
+            lastInserted.insertAdjacentElement('afterend', optSub);
+            lastInserted = optSub;
+        });
+        
+        // 5) После вставки всех functional-подстрок — пересчитываем эту mainRow
+        recalcRow(mainRow);
     }
     
     $('#terminalModCode').prop("disabled", true);
@@ -1362,11 +1782,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 return {
                     results: $.map(data, function (item) {
-                        return {id: item.id,
-                                text: item.rza_code,
-                                nameRod: item.rza_name_rod,
-                                deviceCategory: item.device_category,
-                                deviceCategoryName: item.device_category_name
+                        return {
+                            id: item.id,
+                            text: item.rza_code,
+                            nameRod: item.rza_name_rod,
+                            deviceCategory: item.device_category,
+                            deviceCategoryName: item.device_category_name
                         };
                     })
                 };
@@ -1436,11 +1857,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 return {
                     results: $.map(data, function (item) {
-                        return {id: item.id,
-                                text: item.rza_code,
-                                nameRod: item.rza_name_rod,
-                                deviceCategory: item.device_category,
-                                deviceCategoryName: item.device_category_name
+                        return {
+                            id: item.id,
+                            text: item.rza_code,
+                            nameRod: item.rza_name_rod,
+                            deviceCategory: item.device_category,
+                            deviceCategoryName: item.device_category_name
                         };
                     })
                 };
@@ -1489,6 +1911,10 @@ document.addEventListener('DOMContentLoaded', function () {
         placeholder: 'Выберите модификацию... ',
         allowClear: true,
     });
+    
+    // ====== Конец блока для добавления нового устройства в спецификацию ======
+    
+    // ====== Начало блока для добавления опции в спецификацию ======
     
     // При клике на addOptionButton открываем модальное окно
     document.getElementById('addOptionButton').addEventListener('click', function () {
@@ -1581,28 +2007,34 @@ document.addEventListener('DOMContentLoaded', function () {
         var newOption = {};
         
         if (optionType === 'functional') {
+            const includeInPrice = document.getElementById('functionalIncludeInPrice').checked;
             newOption = {
                 option_type: 'functional',
-                parameter_id: $('#functionalOptionSelect').val(), // id параметра из модели Parameter
+                option_id: $('#functionalOptionSelect').val(), // id параметра из модели Parameter
                 parameter_text: $('#functionalOptionSelect option:selected').text(),
                 price: parseFloat($('#functionalOptionPrice').val()) || 0,
+                includeInPrice: includeInPrice,
             };
         } else if (optionType === 'work') {
+            const includeInPrice = document.getElementById('workIncludeInPrice').checked;
             newOption = {
                 option_type: 'work',
-                work_type_id: $('#workOptionSelect').val(), // id типа работ из модели TypeOfWork
+                option_id: $('#workOptionSelect').val(), // id типа работ из модели TypeOfWork
                 work_type_text: $('#workOptionSelect option:selected').text(),
                 price: parseFloat($('#workOptionPrice').val()) || 0,
+                includeInPrice: includeInPrice,
             };
         } else if (optionType === 'delivery') {
+            const includeInPrice = document.getElementById('deliveryIncludeInPrice').checked;
             newOption = {
                 option_type: 'delivery',
                 delivery: $('#deliveryOptionSelect').val(),  // значение "yes" или "no"
                 price: parseFloat($('#deliveryOptionPrice').val()) || 0,
+                includeInPrice: includeInPrice,
             };
         }
         
-        // Здесь можно добавить новую строку с опцией в таблицу опций (calculationBodyOption)
+        // Добавление новой опции (строки) в таблицу опций (calculationBodyOption)
         addNewOptionRow(newOption);
         
         // Закрываем модальное окно опций
@@ -1615,55 +2047,139 @@ document.addEventListener('DOMContentLoaded', function () {
         if (placeholder) {
             placeholder.remove();
         }
+        
+        if (newOption.includeInPrice) {
+            createNewOptionSubRow()
+        }
+    });
+    
+    function createNewOptionSubRow() {
         // получаем только что добавленный <tr> в таблице опций
         const optionRow = document.querySelector('#calculationBodyOption tr:last-child');
-        
         // для каждой основной строки оборудования создаём подстроку
         document.querySelectorAll('#calculationBody tr.main-item-row').forEach(mainRow => {
             // текущее количество родительского оборудования
             const parentQty = parseFloat(mainRow.querySelector('input.device-quantity-input').value) || 1;
-            // создаём sub‑row, используя вашу функцию
-            const sub = createOptionSubRow(optionRow, parentQty);
-            // вставляем сразу после основной строки
-            mainRow.parentNode.insertBefore(sub, mainRow.nextSibling);
-            // сразу же пересчитываем главную строку (она посчитает и sub‑row)
+            const parentId = mainRow.dataset.rowId;
+            // Определяем, где заканчивается «цепочка» sub-строк у этого mainRow:
+            //  а) ищем constructRow (если cabinet) и терминалы (по data-parent-id)
+            let lastInserted = mainRow;
+            if (mainRow.dataset.deviceType === 'cabinet') {
+                // сперва – «конструктив»
+                const constructRow = mainRow.nextElementSibling;
+                if (constructRow && constructRow.classList.contains('constructive-row')) {
+                    lastInserted = constructRow;
+                    // теперь ищём терминальные sub-строки:
+                    let sib = constructRow.nextElementSibling;
+                    while (
+                        sib &&
+                        sib.classList.contains('sub-item-row') &&
+                        sib.dataset.parentId === mainRow.dataset.rowId
+                        ) {
+                        lastInserted = sib;
+                        sib = sib.nextElementSibling;
+                    }
+                }
+            } else {
+                // === Ветвь «для терминала» ===
+                // ищем уже добавленные подстроки (option-item) у этого терминала
+                const existingSubs = Array.from(
+                    document.querySelectorAll(
+                        `#calculationBody tr.sub-item-row[data-parent-id="${parentId}"]`
+                    )
+                );
+                if (existingSubs.length) {
+                    // если они есть — беру последнюю
+                    lastInserted = existingSubs[existingSubs.length - 1];
+                } else {
+                    // иначе — lastInserted остаётся mainRow (то есть вставим сразу после него)
+                    lastInserted = mainRow;
+                }
+            }
+            
+            // 5) Создаём sub-строку опции и вставляем сразу после lastInserted
+            const optSub = createOptionSubRow(optionRow, parentQty, mainRow);
+            lastInserted.insertAdjacentElement('afterend', optSub);
+            lastInserted = optSub;
+            
+            // 6) Обновляем расчёт именно для этой mainRow
             recalcRow(mainRow);
         });
-    });
+    }
     
-    // Пример функции добавления строки в таблицу опций
+    // Добавление строки в таблицу опций
     function addNewOptionRow(optionData) {
         const tbody = document.getElementById('calculationBodyOption');
         const row = document.createElement('tr');
+        row.dataset.optionType = optionData.option_type || '';
+        row.dataset.optionId = optionData.option_id || '';
         const price = parseFloat(optionData.price) || 0;
         // Здесь можно формировать строку в зависимости от типа опции
         if (optionData.option_type === 'functional') {
-            row.innerHTML = `
-            <td>${optionData.parameter_text}</td>
-            <td><input type="checkbox" class="form-check-input" disabled checked></td>
-            <td><input type="checkbox" class="form-check-input" disabled></td>
-            <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
-            <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
-        `;
+            if (optionData.includeInPrice) {
+                row.innerHTML = `
+                <td>${optionData.parameter_text}</td>
+                <td><input type="checkbox" class="form-check-input" disabled checked></td>
+                <td><input type="checkbox" class="form-check-input" disabled></td>
+                <td><input type="number" class="form-control form-control-sm price-input"
+                           value="${price.toFixed(2)}" step="0.01" min="0" disabled
+                           style="background-color: #e9ecef;"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            } else {
+                row.innerHTML = `
+                <td>${optionData.parameter_text}</td>
+                <td><input type="checkbox" class="form-check-input" disabled></td>
+                <td><input type="checkbox" class="form-check-input" disabled checked></td>
+                <td><input type="number" class="form-control form-control-sm price-input"
+                           value="${price.toFixed(2)}" step="0.01" min="0"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            }
         } else if (optionData.option_type === 'work') {
-            row.innerHTML = `
-            <td>${optionData.work_type_text}</td>
-            <td><input type="checkbox" class="form-check-input" disabled></td>
-            <td><input type="checkbox" class="form-check-input" disabled checked></td>
-            <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
-            <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
-        `;
+            if (optionData.includeInPrice) {
+                row.innerHTML = `
+                <td>${optionData.work_type_text}</td>
+                <td><input type="checkbox" class="form-check-input" disabled checked></td>
+                <td><input type="checkbox" class="form-check-input" disabled></td>
+                <td><input type="number" class="form-control form-control-sm price-input"
+                           value="${price.toFixed(2)}" step="0.01" min="0" disabled
+                           style="background-color: #e9ecef;"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            } else {
+                row.innerHTML = `
+                <td>${optionData.work_type_text}</td>
+                <td><input type="checkbox" class="form-check-input" disabled></td>
+                <td><input type="checkbox" class="form-check-input" disabled checked></td>
+                <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            }
         } else if (optionData.option_type === 'delivery') {
-            row.innerHTML = `
-            <td>Доставка (${optionData.delivery === 'yes' ? 'Есть' : 'Нет'})</td>
-            <td><input type="checkbox" class="form-check-input" disabled></td>
-            <td><input type="checkbox" class="form-check-input" disabled checked></td>
-            <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
-            <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
-        `;
+            if (optionData.includeInPrice) {
+                row.innerHTML = `
+                <td>Доставка (${optionData.delivery === 'yes' ? 'Есть' : 'Нет'})</td>
+                <td><input type="checkbox" class="form-check-input" disabled checked></td>
+                <td><input type="checkbox" class="form-check-input" disabled></td>
+                <td><input type="number" class="form-control form-control-sm price-input"
+                           value="${price.toFixed(2)}" step="0.01" min="0" disabled
+                           style="background-color: #e9ecef;"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            } else {
+                row.innerHTML = `
+                <td>Доставка (${optionData.delivery === 'yes' ? 'Есть' : 'Нет'})</td>
+                <td><input type="checkbox" class="form-check-input" disabled></td>
+                <td><input type="checkbox" class="form-check-input" disabled checked></td>
+                <td><input type="number" class="form-control form-control-sm price-input" value="${price.toFixed(2)}" step="0.01" min="0"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-danger remove-option"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            }
         }
         tbody.appendChild(row);
         updateOptionsCount();
+        updateOptionsSum();
     }
     
     $('.clear-options').on('click', clearOptionTable);
@@ -1686,9 +2202,50 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     
     function resetOptionTable() {
+        // 1) Пробегаем по всем <tr> в таблице опций и собираем имена функциональных опций
+        const functionalNames = Array.from(
+            document.querySelectorAll('#calculationBodyOption tr')
+        )
+            .filter(optionRow => {
+                // признаём functional, если во втором <td> стоит disabled+checked чекбокс
+                return !!optionRow.querySelector(
+                    'td:nth-child(2) input.form-check-input:checked[disabled]'
+                );
+            })
+            .map(optionRow => {
+                // из первого <td> берём текст (имя опции)
+                return optionRow.querySelector('td:first-child').textContent.trim();
+            });
+        
+        // 2) Для каждой найденной функциональной опции удаляем её подстроки в #calculationBody
+        functionalNames.forEach(optionName => {
+            // находим все td:first-child у sub-item-row.option-item, текст которых === optionName
+            const rowsToDelete = Array.from(
+                document.querySelectorAll(
+                    `#calculationBody tr.sub-item-row.option-item td:first-child`
+                )
+            )
+                .filter(td => td.textContent.trim() === optionName)
+                .map(td => td.closest('tr'));
+            
+            // удаляем каждую sub-row и пересчитываем её родителя
+            rowsToDelete.forEach(subRow => {
+                const parentId = subRow.dataset.parentId;
+                const parentMainRow = document.querySelector(
+                    `#calculationBody tr.main-item-row[data-row-id="${parentId}"]`
+                );
+                subRow.remove();
+                if (parentMainRow) {
+                    recalcRow(parentMainRow);
+                }
+            });
+        });
+        
+        // 3) Очищаем саму таблицу опций и обновляем счётчики/placeholder
         $('#calculationBodyOption').empty();
         updateOptionsCount();
         checkOptionPlaceholder();
+        updateOptionsSum();
     }
     
     // Функция создания элемента placeholder для таблицы опций
@@ -1718,13 +2275,51 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     
     // Обработчик удаления строк
-    $('#calculationBodyOption').on('click', '.remove-option', function () {
-        const $row = $(this).closest('tr');
-        $row.remove();
+    document.getElementById('calculationBodyOption').addEventListener('click', function (e) {
+        if (!e.target.closest('.remove-option')) return;
         
-        // Обновляем счетчики
+        // 1) Находим <tr> с удаляемой опцией
+        const optionRow = e.target.closest('tr');
+        // 2) Извлекаем имя опции (первый <td>)
+        const optionName = optionRow.querySelector('td:first-child').textContent.trim();
+        
+        // 3) Проверяем, functional ли эта опция:
+        //    Functional в шаблоне всегда создаётся с
+        //    <td>…</td>
+        //    <td><input type="checkbox" disabled checked></td>
+        //    то есть второй <input> “В цену” в состоянии checked и disabled
+        const isFunctional = !!optionRow.querySelector(
+            'td:nth-child(2) input.form-check-input:checked[disabled]'
+        );
+        
+        // 4) Если это functional, удаляем все sub-item-row с таким именем
+        if (isFunctional) {
+            // Ищем в calculationBody все <tr.sub-item-row.option-item> с именем в первом <td>
+            const rowsToDelete = Array.from(
+                document.querySelectorAll(
+                    `#calculationBody tr.sub-item-row.option-item td:first-child`
+                )
+            ).filter(td => td.textContent.trim() === optionName)
+                .map(td => td.closest('tr'));
+            
+            // Для каждой такой sub-row удаляем и пересчитываем родителя
+            rowsToDelete.forEach(subRow => {
+                const parentId = subRow.dataset.parentId;
+                const parentMainRow = document.querySelector(
+                    `#calculationBody tr.main-item-row[data-row-id="${parentId}"]`
+                );
+                subRow.remove();
+                if (parentMainRow) {
+                    recalcRow(parentMainRow);
+                }
+            });
+        }
+        
+        // 5) Удаляем саму строку опции и обновляем счётчик
+        optionRow.remove();
         updateOptionsCount();
-        checkOptionPlaceholder()
+        checkOptionPlaceholder(); // если у вас есть placeholder logic
+        updateOptionsSum();
     });
     
     document.getElementById('calculationBodyOption').addEventListener('input', function (e) {
@@ -1736,9 +2331,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateAllSubRows() {
         document.querySelectorAll('#calculationBody tr.main-item-row').forEach(mainRow => {
             const quantity = parseFloat(mainRow.querySelector('.device-quantity-input').value) || 1;
-            const parentId = mainRow.getAttribute('data-id');
+            const parentId = mainRow.dataset.rowId;
             
-            document.querySelectorAll(`tr[data-parent="${parentId}]`).forEach(subRow => {
+            document.querySelectorAll(`tr[data-parent-id="${parentId}"]`).forEach(subRow => {
                 const subPrice = parseFloat(subRow.querySelector('.price-input').value) || 0;
                 subRow.querySelector('.row-sum').textContent = (subPrice * quantity).toFixed(2);
             });
@@ -1746,7 +2341,55 @@ document.addEventListener('DOMContentLoaded', function () {
         updateTotalSum();
     }
     
+    // Функция обновления счетчика позиций (отображается в футере справа)
+    function updateOptionsCount() {
+        // Считаем количество строк <tr> в теле таблицы
+        const count = document.querySelectorAll('#calculationBodyOption tr').length;
+        
+        // Находим <b id="positionsCounter">
+        const counterElem = document.getElementById('optionsCounter');
+        if (counterElem) {
+            counterElem.textContent = count;
+        }
+    }
     
+    function updateOptionsSum() {
+        let sum = 0;
+        
+        document.querySelectorAll('#calculationBodyOption tr').forEach(optionRow => {
+            // Находим чекбокс в третьем столбце (отдельно)
+            const separateCheckbox = optionRow.querySelector('td:nth-child(3) input[type="checkbox"]');
+            if (!separateCheckbox || !separateCheckbox.checked) {
+                // Если чекбокс отсутствует или не отмечен, пропускаем строку
+                return;
+            }
+            
+            // Берём цену из четвертого столбца
+            const raw = optionRow.querySelector('td:nth-child(4) .price-input').value;
+            const val = parseFloat(raw) || 0;
+            sum += val;
+        });
+        
+        // Выводим сумму в элемент с id="optionsTotalSumCounter"
+        const optionsSumElem = document.getElementById('optionsTotalSumCounter');
+        if (optionsSumElem) {
+            optionsSumElem.textContent = sum.toFixed(2);
+        }
+    }
+    
+    // Делегируем все input-события в таблице опций
+    document.getElementById('calculationBodyOption').addEventListener('input', function (e) {
+        const target = e.target;
+        // Нас интересуют только поля price-input в строках опций
+        if (!target.classList.contains('price-input')) return;
+        
+        // Пересчитываем сумму «отдельных» опций
+        updateOptionsSum();
+    });
+    
+    // ====== Конец блока для добавления опции в спецификацию ======
+    
+    // ====== Начало блока для работы с проектными коэффициентами ======
     
     const projectRatioMap = {};
     
@@ -1774,7 +2417,6 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('#calculationBody tr.main-item-row').forEach(r => {
             objs.add(r.dataset.objectId);
             cats.add(r.dataset.categoryId);
-            console.log(objs, cats)
         });
         const objContainer = document.getElementById('ProjectRatioObjects');
         const catContainer = document.getElementById('ProjectRatioCategories');
@@ -1787,7 +2429,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <input class="form-check-input" type="checkbox" value="${id}" id="obj${id}">
                     <label class="form-check-label" for="obj${id}">${getObjectName(id)}</label>
                 </div>`);
-            });
+        });
         cats.forEach(id => {
             catContainer.insertAdjacentHTML('beforeend', `
             <div class="form-check">
@@ -1795,6 +2437,80 @@ document.addEventListener('DOMContentLoaded', function () {
                 <label class="form-check-label" for="cat${id}">${getCategoryName(id)}</label>
             </div>`);
         });
+        
+        bindProjectRatioCheckboxEvents();
+        syncProjectRatioCheckboxStates();
+    }
+    
+    function bindProjectRatioCheckboxEvents() {
+        const objInputs = document.querySelectorAll('#ProjectRatioObjects input[type=checkbox]');
+        const catInputs = document.querySelectorAll('#ProjectRatioCategories input[type=checkbox]');
+        
+        objInputs.forEach(checkbox =>
+            checkbox.addEventListener('change', () => {
+                // При каждом изменении объектов пересинхронизируем категории
+                syncProjectRatioCheckboxStates();
+            })
+        );
+        catInputs.forEach(checkbox =>
+            checkbox.addEventListener('change', () => {
+                // При изменении категорий — пересинхронизируем объекты
+                syncProjectRatioCheckboxStates();
+            })
+        );
+    }
+    
+    function syncProjectRatioCheckboxStates() {
+        // 1. Сначала смотрим, какие объекты и категории выбраны
+        const selectedObjs = Array.from(
+            document.querySelectorAll('#ProjectRatioObjects input:checked')
+        ).map(cb => cb.value);
+        const selectedCats = Array.from(
+            document.querySelectorAll('#ProjectRatioCategories input:checked')
+        ).map(cb => cb.value);
+        
+        // 2. Собираем данные из расчётной таблицы
+        const rows = Array.from(document.querySelectorAll('#calculationBody tr.main-item-row'));
+        // построим мапу: objectId → Set(categories), и обратную: categoryId → Set(objects)
+        const objToCats = {}, catToObjs = {};
+        rows.forEach(r => {
+            const obj = r.dataset.objectId;
+            const cat = r.dataset.categoryId;
+            objToCats[obj] = objToCats[obj] || new Set();
+            objToCats[obj].add(cat);
+            catToObjs[cat] = catToObjs[cat] || new Set();
+            catToObjs[cat].add(obj);
+        });
+        
+        // 3. Для каждого чекбокса объекта и категории определяем, надо ли его дизейблить
+        document.querySelectorAll('#ProjectRatioObjects input[type=checkbox]')
+            .forEach(cb => {
+                const obj = cb.value;
+                if (selectedCats.length === 0) {
+                    // ни одной категории не выбрано ⇒ все объекты активны
+                    cb.disabled = false;
+                } else {
+                    // если хоть одна категория выбрана, оставляем объекты, у которых в catToObjs[cat] встречается obj
+                    const allowed = selectedCats.some(cat => catToObjs[cat]?.has(obj));
+                    cb.disabled = !allowed;
+                    // если он disabled и был чекнут — снять чек
+                    if (cb.disabled && cb.checked) cb.checked = false;
+                }
+            });
+        
+        document.querySelectorAll('#ProjectRatioCategories input[type=checkbox]')
+            .forEach(cb => {
+                const cat = cb.value;
+                if (selectedObjs.length === 0) {
+                    // ни одного объекта не выбрано ⇒ все категории активны
+                    cb.disabled = false;
+                } else {
+                    // иначе оставляем только те категории, у которых в objToCats[obj] встречается cat
+                    const allowed = selectedObjs.some(obj => objToCats[obj]?.has(cat));
+                    cb.disabled = !allowed;
+                    if (cb.disabled && cb.checked) cb.checked = false;
+                }
+            });
     }
     
     // Применение коэффициента
@@ -1899,7 +2615,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     
+    // ====== Конец блока для работы с проектными коэффициентами ======
     
+    // ====== Начало блока для работы со скидочными коэффициентами ======
     
     const discountRatioMap = {};
     
@@ -1928,7 +2646,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <input class="form-check-input" type="checkbox" value="${id}" id="obj${id}">
                     <label class="form-check-label" for="obj${id}">${getObjectName(id)}</label>
                 </div>`);
-            });
+        });
         cats.forEach(id => {
             catContainer.insertAdjacentHTML('beforeend', `
             <div class="form-check">
@@ -1936,6 +2654,79 @@ document.addEventListener('DOMContentLoaded', function () {
                 <label class="form-check-label" for="cat${id}">${getCategoryName(id)}</label>
             </div>`);
         });
+        bindDiscountRatioCheckboxEvents();
+        syncDiscountRatioCheckboxStates();
+    }
+    
+    function bindDiscountRatioCheckboxEvents() {
+        const objInputs = document.querySelectorAll('#DiscountRatioObjects input[type=checkbox]');
+        const catInputs = document.querySelectorAll('#DiscountRatioCategories input[type=checkbox]');
+        
+        objInputs.forEach(checkbox =>
+            checkbox.addEventListener('change', () => {
+                // При каждом изменении объектов пересинхронизируем категории
+                syncDiscountRatioCheckboxStates();
+            })
+        );
+        catInputs.forEach(checkbox =>
+            checkbox.addEventListener('change', () => {
+                // При изменении категорий — пересинхронизируем объекты
+                syncDiscountRatioCheckboxStates();
+            })
+        );
+    }
+    
+    function syncDiscountRatioCheckboxStates() {
+        // 1. Сначала смотрим, какие объекты и категории выбраны
+        const selectedObjs = Array.from(
+            document.querySelectorAll('#DiscountRatioObjects input:checked')
+        ).map(cb => cb.value);
+        const selectedCats = Array.from(
+            document.querySelectorAll('#DiscountRatioCategories input:checked')
+        ).map(cb => cb.value);
+        
+        // 2. Собираем данные из расчётной таблицы
+        const rows = Array.from(document.querySelectorAll('#calculationBody tr.main-item-row'));
+        // построим мапу: objectId → Set(categories), и обратную: categoryId → Set(objects)
+        const objToCats = {}, catToObjs = {};
+        rows.forEach(r => {
+            const obj = r.dataset.objectId;
+            const cat = r.dataset.categoryId;
+            objToCats[obj] = objToCats[obj] || new Set();
+            objToCats[obj].add(cat);
+            catToObjs[cat] = catToObjs[cat] || new Set();
+            catToObjs[cat].add(obj);
+        });
+        
+        // 3. Для каждого чекбокса объекта и категории определяем, надо ли его дизейблить
+        document.querySelectorAll('#DiscountRatioObjects input[type=checkbox]')
+            .forEach(cb => {
+                const obj = cb.value;
+                if (selectedCats.length === 0) {
+                    // ни одной категории не выбрано ⇒ все объекты активны
+                    cb.disabled = false;
+                } else {
+                    // если хоть одна категория выбрана, оставляем объекты, у которых в catToObjs[cat] встречается obj
+                    const allowed = selectedCats.some(cat => catToObjs[cat]?.has(obj));
+                    cb.disabled = !allowed;
+                    // если он disabled и был чекнут — снять чек
+                    if (cb.disabled && cb.checked) cb.checked = false;
+                }
+            });
+        
+        document.querySelectorAll('#DiscountRatioCategories input[type=checkbox]')
+            .forEach(cb => {
+                const cat = cb.value;
+                if (selectedObjs.length === 0) {
+                    // ни одного объекта не выбрано ⇒ все категории активны
+                    cb.disabled = false;
+                } else {
+                    // иначе оставляем только те категории, у которых в objToCats[obj] встречается cat
+                    const allowed = selectedObjs.some(obj => objToCats[obj]?.has(cat));
+                    cb.disabled = !allowed;
+                    if (cb.disabled && cb.checked) cb.checked = false;
+                }
+            });
     }
     
     // Применение коэффициента
@@ -2039,5 +2830,15 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
+    
+    // ====== Конец блока для работы со скидочными коэффициентами ======
+    
+    // ====== Начало блока для Сохранения спецификации ======
+    
+    document.getElementById('createSpecification').addEventListener('click', () => {
+
+    });
+    
+    // ====== Конец блока для Сохранения спецификации ======
     
 });

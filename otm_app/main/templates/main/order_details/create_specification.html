@@ -102,6 +102,11 @@
         background-color: #fdfdfe; /* Slightly different background */
     }
 
+    .main-item-row .cabinet {
+        background-color: #e9ecef !important;
+        border-color: #ced4da !important;
+    }
+
     .main-item-row .project-price-input {
         background-color: #e9ecef !important;
         border-color: #ced4da !important;
@@ -152,11 +157,11 @@
     }
 
     .main-item-row {
-        border-bottom: 2px solid #dee2e6 !important;
+        border-bottom: 1px solid #dee2e6 !important;
     }
 
     .sub-item-row .form-control {
-        background-color: #e9ecef !important;
+        /* background-color: #e9ecef !important; */
         border-color: #ced4da !important;
     }
 
@@ -352,7 +357,7 @@
                                 <button type="button" class="btn btn-link p-0 ms-1"
                                         id="btnProjectRatio"
                                         title="Управление проектными коэффициентами"
-                                        >
+                                >
                                     <i class="fas fa-sliders" style="color: #e8450e;"></i>
                                 </button>
                             </th>
@@ -360,7 +365,7 @@
                                 <button type="button" class="btn btn-link p-0 ms-1"
                                         id="btnDiscountRatio"
                                         title="Управление скидочными коэффициентами"
-                                        >
+                                >
                                     <i class="fas fa-sliders" style="color: #e8450e;"></i>
                                 </button>
                             </th>
@@ -375,11 +380,22 @@
                 </div>
                 
                 <div class="mt-auto border-top p-2 bg-light" style="flex-shrink: 0;">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="small text-muted me-3">Позиций: <b id="positionsCounter">0</b></span>
-                            <span class="small text-muted">Общая сумма: <b id="totalSumCounter">0.00</b> руб.</span>
-                        </div>
+                    <!-- Первая строка: счётчики и НДС -->
+                    <div class="d-flex justify-content-start align-items-center mb-2">
+                        <span class="small text-muted me-3">Позиций: <b id="positionsCounter">0</b></span>
+                        <span class="small text-muted me-3">Общая сумма: <b id="totalSumCounter">0.00</b> руб.</span>
+                        <label for="VATpercent" class="small text-muted me-1">НДС, %</label>
+                        <input type="number"
+                               id="VATpercent"
+                               class="form-control form-control-sm me-3"
+                               value="0"
+                               min="0" max="100" step="0.1"
+                               style="width: 4.5rem;">
+                        <span class="small text-muted me-3">НДС: <b id="VATsum">0.00</b> руб.</span>
+                        <span class="small text-muted">Итого с НДС: <b id="totalSumWithVAT">0.00</b> руб.</span>
+                    </div>
+                    <!-- Вторая строка: кнопка -->
+                    <div class="d-flex justify-content-end">
                         <button class="btn btn-sm btn-outline-danger clear-calculation">
                             <i class="fas fa-eraser"></i> Очистить всё
                         </button>
@@ -389,7 +405,7 @@
             <div class="calculation-block p-2 mt-2">
                 <div class="sticky-toolbar px-2">
                     <h6 class="mb-0">
-                        <i class="fas fa-puzzle-piece me-2"></i> Опции (считаются отдельно)
+                        <i class="fas fa-puzzle-piece me-2"></i> Опции
                     </h6>
                 </div>
 
@@ -420,8 +436,8 @@
                 <div class="mt-auto border-top p-2 bg-light counter-options" style="flex-shrink: 0;">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="small text-muted">Позиций опций (отдельно): <b id="optionsCounter">0</b></span>
-                            <!--<span class="small text-muted ms-3">Сумма опций (отдельно): <b id="optionsTotalSumCounter">0.00</b> руб.</span> -->
+                            <span class="small text-muted">Позиций опций: <b id="optionsCounter">0</b></span>
+                            <span class="small text-muted ms-3">Сумма опций (отдельно): <b id="optionsTotalSumCounter">0.00</b> руб.</span>
                         </div>
                         <button class="btn btn-sm btn-outline-danger clear-options">
                             <i class="fas fa-eraser"></i> Очистить опции
@@ -453,7 +469,8 @@
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label for="inputRatio" class="form-label">Коэффициент, %</label>
-                            <input type="number" class="form-control" id="inputProjectRatio" min="0" max="1000" step="0.01" value="0">
+                            <input type="number" class="form-control" id="inputProjectRatio" min="0" max="1000"
+                                   step="0.01" value="0">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Объекты</label>
@@ -496,7 +513,8 @@
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label for="inputDiscountRatio" class="form-label">Коэффициент, %</label>
-                            <input type="number" class="form-control" id="inputDiscountRatio" min="0" max="1000" step="0.01" value="0">
+                            <input type="number" class="form-control" id="inputDiscountRatio" min="0" max="1000"
+                                   step="0.01" value="0">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Объекты</label>
