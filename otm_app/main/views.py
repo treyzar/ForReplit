@@ -32,7 +32,7 @@ import json
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 # from rest_framework.decorators import api_view
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
-    IntermediarySerializer, PQSerializer
+    IntermediarySerializer, PQSerializer, EquipmentSerializer
 from django.core.cache import cache
 from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum
 
@@ -2287,6 +2287,142 @@ def add_pq_directory(request):
         return JsonResponse({'success': False, 'error': str(e)})
 
 
+@login_required
+def directory_equipments(request):
+    equipments = Equipment.objects.all().order_by('equipment')
+    context = {
+        'equipments': equipments,
+    }
+    return render(request, 'main/directories/directory_equipments.html', context)
+
+
+@login_required
+def equipments_data(request):
+    search_value = request.GET.get('search[value]', '')
+    order_column_index = request.GET.get('order[0][column]', '')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+
+    equipments = Equipment.objects.all()
+
+    # Добавляем смещение для индекса столбца
+    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    order_fields = ['id', 'equipment']
+
+    # Пропускаем первый столбец с чекбоксом
+    if order_column_index and order_dir:
+        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
+        order_column_index = int(order_column_index) - 1
+
+        if 0 <= order_column_index < len(order_fields):
+            order_field = order_fields[order_column_index]
+            if order_dir == 'desc':
+                order_field = '-' + order_field
+            equipments = Equipment.objects.all().order_by(order_field)
+        else:
+            equipments = Equipment.objects.all()
+    else:
+        equipments = Equipment.objects.all().order_by('id')
+
+    # Фильтрация поиска
+    if search_value:
+        equipments = equipments.filter(
+            Q(equipment__icontains=search_value)
+        )
+
+    # Пагинация
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    if length == -1:
+        page_equipments = equipments
+        records_total = equipments.count()
+    else:
+        page_number = (start // length) + 1
+        page_size = length
+        paginator = Paginator(equipments, page_size)
+        try:
+            page_equipments = paginator.page(page_number)
+        except EmptyPage:
+            page_equipments = []
+        records_total = paginator.count
+
+    serializer = EquipmentSerializer(page_equipments, many=True)
+
+    return JsonResponse({
+        'data': serializer.data,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total if not search_value else len(serializer.data)
+    })
+
+
+@require_POST
+@login_required
+def delete_equipment(request, equipment_id):
+    equipment = get_object_or_404(Equipment, id=equipment_id)
+    try:
+        with transaction.atomic():
+            # Проверка на использование в других объектах
+            if Order.objects.filter(equipments=equipment).exists():
+                return JsonResponse({'success': False,
+                                     'error': 'Это оборудование используется в заказах и не может быть удалено.'})
+            equipment.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+@login_required
+def delete_multiple_equipments(request):
+    try:
+        data = json.loads(request.body)
+        ids = data.get('ids', [])
+
+        Equipment.objects.filter(id__in=ids).delete()
+
+        return JsonResponse({'success': True})
+    except IntegrityError as e:
+        error_message = str(e)
+        if 'Order_equipment_id' in error_message:
+            error_message = "Невозможно удалить выбранное оборудование, так как оно используется в заказах."
+        return JsonResponse({'success': False, 'error': error_message}, status=400)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@login_required
+def get_equipment_dir(request, equipment_id):
+    equipment = get_object_or_404(Equipment, id=equipment_id)
+    return JsonResponse({
+        'id': equipment.id,
+        'equipment': equipment.equipment,
+    })
+
+
+@require_POST
+@login_required
+def edit_equipment(request):
+    equipment_id = request.POST.get('id')
+    equipment = get_object_or_404(Equipment, id=equipment_id)
+    try:
+        equipment.equipment = request.POST.get('equipment')
+        equipment.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
+@require_POST
+@login_required
+def add_equipment_directory(request):
+    try:
+        equipment_name = request.POST.get('equipment')
+        equipment = Equipment.objects.create(equipment=equipment_name)
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+
 @require_POST
 @login_required
 def add_contact(request):
@@ -3069,7 +3205,7 @@ def specification_data(request, order_number):
                 'devices': []
             }
         key = (
-            terminal.terminal.rza_code if terminal.terminal else None,
+            terminal.terminal.terminal.rza_code if terminal.terminal else None,
             terminal.terminal_mod.mod_code if terminal.terminal_mod else None,
             str(terminal.price_per_terminal)
         )
@@ -3316,46 +3452,6 @@ def api_participants(request):
     return JsonResponse(data, safe=False)
 
 
-# @require_GET
-# def api_orders(request):
-#     q = request.GET.get('q', '')
-#     orders = Order.objects.all()
-#     if q:
-#         orders = orders.filter(order_number__icontains=q)
-#     data = list(orders.values('id', 'order_number'))
-#     results = [{'id': item['id'], 'text': item['order_number']} for item in data]
-#     return JsonResponse({'results': results})
-#
-#
-# # Эндпоинт для получения списка ТКП
-# @require_GET
-# def api_tcos(request):
-#     q = request.GET.get('q', '')
-#     tcos = TechnicalCommercialOffer.objects.filter(
-#         Q(offer_number__icontains=q) | Q(id__icontains=q)
-#     )[:30]
-#
-#     results = [{
-#         "id": tco.id,
-#         "text": tco.offer_number or f"ТКП №{tco.id}"
-#     } for tco in tcos]
-#
-#     return JsonResponse({"results": results})
-#
-#
-# # Эндпоинт для получения списка участников запроса (PQ)
-# @require_GET
-# def api_participants(request):
-#     q = request.GET.get('q', '')
-#     participants = PQ.objects.all()
-#     if q:
-#         participants = participants.filter(pq__icontains=q)
-#
-#     data = list(participants.values('id', 'pq'))
-#     results = [{'id': item['id'], 'text': item['pq']} for item in data]
-#     return JsonResponse({'results': results})
-
-
 # Эндпоинт для получения списка спецификаций
 @require_GET
 @login_required
@@ -3379,6 +3475,7 @@ def api_specifications(request):
             } if tco.pq else None
             # Заказ из ТКП
             order_data = {
+                "id": tco.order.id,
                 "order_number": tco.order.order_number
             } if tco.order else None
         else:
@@ -3414,7 +3511,7 @@ def api_specification_devices(request, spec_id):
 
         # Получаем id объекта и категории (или None)
         obj_id = terminal.terminal_in_object.id if terminal.terminal_in_object else None
-        cat_id = terminal.device_category.id if terminal.device_category else None
+        cat_id = terminal.terminal.device_category.id if terminal.terminal.device_category else None
 
         if key in terminal_dict:
             terminal_dict[key]["count"] += 1
@@ -3427,7 +3524,7 @@ def api_specification_devices(request, spec_id):
                 "price": float(terminal.price_per_terminal),
                 "object": terminal.terminal_in_object.object if terminal.terminal_in_object else "–",
                 "object_id": obj_id,
-                "device_category": terminal.device_category.device_category if terminal.device_category else "–",
+                "device_category": terminal.terminal.device_category.device_category if terminal.terminal.device_category else "–",
                 "device_category_id": cat_id,
                 "creation_type": "from_specification"
             }
@@ -3439,7 +3536,6 @@ def api_specification_devices(request, spec_id):
         key = ("cabinet", device_name)
 
         obj_id = cabinet.cabinet_in_object.id if cabinet.cabinet_in_object else None
-        cat_id = cabinet.device_category.id if cabinet.device_category else None
 
         if key in cabinet_dict:
             # Увеличиваем счетчик шкафов
@@ -3447,7 +3543,17 @@ def api_specification_devices(request, spec_id):
         else:
             # Собираем терминалы только для первого шкафа в группе
             cabinet_terminals = []
-            for terminal in cabinet.specification_terminals.all():
+            for terminal in cabinet.specification_terminals.select_related(
+                'terminal__device_category'
+            ).all():
+                tpl_term = terminal.terminal
+                # Категория терминала
+                if tpl_term.device_category:
+                    term_cat_id = tpl_term.device_category.id
+                    term_cat_name = tpl_term.device_category.device_category
+                else:
+                    term_cat_id = None
+                    term_cat_name = "–"
                 terminal_data = {
                     "id": terminal.id,
                     "name": terminal.get_full_name(),
@@ -3455,9 +3561,18 @@ def api_specification_devices(request, spec_id):
                     "count": 1,
                     "price": float(terminal.price_per_terminal),
                     "object_id": obj_id,
-                    "device_category_id": cat_id
+                    "device_category": term_cat_name,
+                    "device_category_id": term_cat_name,
                 }
                 cabinet_terminals.append(terminal_data)
+
+            if cabinet_terminals:
+                first = cabinet_terminals[0]
+                cat_id = first["device_category_id"]
+                cat_name = first["device_category"]
+            else:
+                cat_id = None
+                cat_name = "–"
 
             cabinet_dict[key] = {
                 "id": cabinet.id,
@@ -3467,7 +3582,7 @@ def api_specification_devices(request, spec_id):
                 "price": float(cabinet.price_per_cabinet),
                 "object": cabinet.cabinet_in_object.object if cabinet.cabinet_in_object else "–",
                 "object_id": obj_id,
-                "device_category": cabinet.device_category.device_category if cabinet.device_category else "–",
+                "device_category": cat_name,
                 "device_category_id": cat_id,
                 "creation_type": "from_specification",
                 "terminals": cabinet_terminals
@@ -3508,7 +3623,8 @@ def api_typical_scheme_devices(request, scheme_id):
 
     # 1) Независимые терминалы
     terminal_dict = {}
-    for link in scheme.template_terminals.select_related('template_terminal__device_category').all():
+    for link in scheme.template_terminals.select_related('template_terminal__device_category',
+                                                         'template_terminal__template_terminal_device__device_category',).all():
         tpl = link.template_terminal
         device_name = str(tpl)
         key = ("terminal", device_name)
@@ -3516,7 +3632,9 @@ def api_typical_scheme_devices(request, scheme_id):
         # в схемах нет объекта, поэтому None
         obj_id = None
         # категория из TemplateTerminal
-        cat_id = tpl.device_category.id if tpl.device_category else None
+        device_cat = tpl.template_terminal_device.device_category if tpl.template_terminal_device else None
+        cat_id = device_cat.id if device_cat else None
+        cat_name = device_cat.device_category if device_cat else "–"
 
         if key in terminal_dict:
             terminal_dict[key]["count"] += link.quantity
@@ -3529,28 +3647,33 @@ def api_typical_scheme_devices(request, scheme_id):
                 "price": float(tpl.template_terminal_price_list or 0),
                 "object": "Без объекта",
                 "object_id": obj_id,
-                "device_category": tpl.device_category.device_category if tpl.device_category else "–",
+                "device_category": cat_name,
                 "device_category_id": cat_id,
                 "creation_type": "from_scheme"
             }
 
     # 2) Шкафы с терминалами
     cabinet_dict = {}
-    for link in scheme.template_cabinets.select_related('template_cabinet__device_category').all():
+    for link in scheme.template_cabinets.select_related().all():
         tpl_cab = link.template_cabinet
         device_name = str(tpl_cab)
         key = ("cabinet", device_name)
 
         obj_id = None
-        cat_id = tpl_cab.device_category.id if tpl_cab.device_category else None
 
         if key in cabinet_dict:
             cabinet_dict[key]["count"] += link.quantity
         else:
             # собираем терминалы из TemplateCabinet
             cabinet_terminals = []
-            for tpl_term in tpl_cab.template_terminals.select_related('device_category').all():
-                term_cat_id = tpl_term.device_category.id if tpl_term.device_category else None
+            for tpl_term in tpl_cab.template_terminals.select_related('template_terminal_device__device_category').all():
+                if tpl_term.template_terminal_device and tpl_term.template_terminal_device.device_category:
+                    term_device_cat = tpl_term.template_terminal_device.device_category
+                    term_cat_id = term_device_cat.id
+                    term_cat_name = term_device_cat.device_category
+                else:
+                    term_cat_id = None
+                    term_cat_name = "–"
                 cabinet_terminals.append({
                     "id": tpl_term.id,
                     "name": str(tpl_term),
@@ -3560,9 +3683,17 @@ def api_typical_scheme_devices(request, scheme_id):
                     "price": float(tpl_term.template_terminal_price_list or 0),
                     "object": "Без объекта",
                     "object_id": obj_id,
-                    "device_category": tpl_term.device_category.device_category if tpl_term.device_category else "–",
+                    "device_category": term_cat_name,
                     "device_category_id": term_cat_id,
                 })
+
+            if cabinet_terminals:
+                first_term = cabinet_terminals[0]
+                cat_id = first_term["device_category_id"]
+                cat_name = first_term["device_category"]
+            else:
+                cat_id = None
+                cat_name = "–"
 
             cabinet_dict[key] = {
                 "id": link.id,
@@ -3572,7 +3703,7 @@ def api_typical_scheme_devices(request, scheme_id):
                 "price": float(tpl_cab.template_cabinet_price_list or 0),
                 "object": "Без объекта",
                 "object_id": obj_id,
-                "device_category": tpl_cab.device_category.device_category if tpl_cab.device_category else "–",
+                "device_category": cat_name,
                 "device_category_id": cat_id,
                 "creation_type": "from_scheme",
                 "terminals": cabinet_terminals

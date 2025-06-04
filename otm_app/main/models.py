@@ -343,8 +343,18 @@ class Contract(models.Model):
 
 
 class Specification(models.Model):
+    DELIVERY_YES = 'Y'
+    DELIVERY_NO = 'N'
+
+    DELIVERY_CHOICES = [
+        (DELIVERY_YES, "Есть доставка"),
+        (DELIVERY_NO, "Без доставки"),
+    ]
     name = models.CharField(max_length=255, blank=True, null=True, verbose_name="Идентификатор спецификации")
     created_at = models.DateField(auto_now_add=True, blank=True, null=True, verbose_name="Дата создания")
+    parameter_spec = models.ManyToManyField(Parameter, verbose_name="Опции")
+    work_spec = models.ManyToManyField(TypeOfWork, verbose_name="Типы работ")
+    delivery_spec = models.CharField(max_length=1, choices=DELIVERY_CHOICES, default=DELIVERY_NO, verbose_name="Доставка")
 
     class Meta:
         db_table = 'Specification'
@@ -380,36 +390,34 @@ class TerminalInSpecification(models.Model):
         (NOT_IN, "нет")
     ]
 
-    spec_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс терминала в спецификации")
-    device_category = models.ForeignKey(DeviceCategory, on_delete=models.SET_NULL, null=True, blank=True)
+    DELIVERY_YES = 'Y'
+    DELIVERY_NO = 'N'
+
+    DELIVERY_CHOICES = [
+        (DELIVERY_YES, "Есть доставка"),
+        (DELIVERY_NO, "Без доставки"),
+    ]
+
+    terminal_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс терминала в спецификации")
     cabinet = models.ForeignKey("CabinetInSpecification", on_delete=models.SET_NULL, null=True, blank=True,
                                 related_name='specification_terminals', verbose_name="Шкаф")
     specification = models.ForeignKey(Specification, on_delete=models.CASCADE, related_name='terminals',
                                       verbose_name="Спецификация")
     terminal_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
-    terminal_number = models.PositiveIntegerField(blank=True, null=True, db_index=True, verbose_name="Номер терминала")
     terminal = models.ForeignKey(DeviceRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Терминал")
     terminal_mod = models.ForeignKey(ModRZA, models.DO_NOTHING, blank=True, null=True, verbose_name="Модификация терминала")
-    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
-                                     verbose_name='Вид устройства', related_name='terminal_in_specifications')
-    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
-    supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
-                                       verbose_name='Напряжение питания терминала')
-    terminal_size = models.ForeignKey(TerminalSize, models.DO_NOTHING, blank=True, null=True,
-                                      verbose_name='Габариты терминала')
-    terminal_port = models.ManyToManyField(TerminalPort, blank=True, verbose_name='Порты терминала')
     terminal_in_cab = models.CharField(blank=True, null=True, max_length=1, choices=in_cab,
                                        verbose_name="В составе шкафа")
-    engineer = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
-                                 verbose_name="Ответственный за подготовку файлов", related_name='specification_engineers')
+    parameter = models.ManyToManyField(Parameter, verbose_name="Опции")
+    work = models.ManyToManyField(TypeOfWork, verbose_name="Тип работ")
+    delivery = models.CharField(max_length=1, choices=DELIVERY_CHOICES, default=DELIVERY_NO, verbose_name="Доставка")
     price_per_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
                                              verbose_name="Цена за единицу")
-    total_price_terminal = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
-                                               verbose_name="Цена")
     project_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
                                                        verbose_name='Проектный % (override)')
     discount_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
                                                         verbose_name='Скидочный % (override)')
+
 
     class Meta:
         db_table = 'TerminalInSpecification'
@@ -418,27 +426,27 @@ class TerminalInSpecification(models.Model):
         verbose_name_plural = "! База терминалов в спецификациях"
         constraints = [
             models.UniqueConstraint(
-                fields=['terminal', 'terminal_number'],
-                name='unique_terminal_number_per_specification_device'
+                fields=['terminal', 'terminal_index'],
+                name='unique_terminal_index_per_specification_device'
             )
         ]
 
     def __str__(self):
-        return f"{self.terminal_number} {self.device_type} {self.terminal}"
+        return f"{self.terminal_index} {self.terminal}"
 
     def clean(self):
         # Проверка уникальности перед сохранением
-        if self.terminal and self.terminal_number:
+        if self.terminal and self.terminal_index:
             qs = TerminalInSpecification.objects.filter(
                 terminal=self.terminal,
-                terminal_number=self.terminal_number
+                terminal_index=self.terminal_index
             )
             if self.pk:
                 qs = qs.exclude(pk=self.pk)
 
             if qs.exists():
                 raise ValidationError(
-                    f"Терминал {self.terminal} уже имеет номер {self.terminal_number}"
+                    f"Терминал {self.terminal} уже имеет номер {self.terminal_index}"
                 )
         super().clean()
 
@@ -448,46 +456,19 @@ class TerminalInSpecification(models.Model):
         mod = f".{self.terminal_mod.mod_code}" if self.terminal_mod else ""
         return f"{base_name}{code}{mod}"
 
-    def save(self, *args, **kwargs):
-        # 1) Валидируем входные данные
-        self.full_clean()
-
-        # 2) Берём из override, если задан, иначе — из группы (object + category)
-        if self.project_coefficient_override is not None:
-            proj_pc = self.project_coefficient_override / Decimal('100')
-        else:
-            grp = SpecificationDeviceGroup.objects.get_or_create(
-                specification=self.specification,
-                object=self.terminal_in_object,
-                device_category=self.device_category,
-                defaults={'project_coefficient': 100, 'discount_coefficient': 100}
-            )[0]
-            proj_pc = grp.project_coefficient / Decimal('100')
-
-        if self.discount_coefficient_override is not None:
-            disc_pc = self.discount_coefficient_override / Decimal('100')
-        else:
-            # grp уже загружен выше, если не было override
-            disc_pc = grp.discount_coefficient / Decimal('100')
-
-        # 3) Считаем итоговую цену и сохраняем в total_price_terminal
-        base_price = self.price_per_terminal or Decimal('0')
-        self.total_price_terminal = (base_price * proj_pc * disc_pc).quantize(Decimal('0.01'))
-
-        # 4) Сохраняем
-        super().save(*args, **kwargs)
-
 
 class CabinetInSpecification(models.Model):
-    spec_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс шкафа в спецификации")
-    device_category = models.ForeignKey(DeviceCategory, on_delete=models.SET_NULL, null=True, blank=True)
+    DELIVERY_YES = 'Y'
+    DELIVERY_NO = 'N'
+
+    DELIVERY_CHOICES = [
+        (DELIVERY_YES, "Есть доставка"),
+        (DELIVERY_NO, "Без доставки"),
+    ]
+    cabinet_index = models.PositiveIntegerField(blank=True, null=True, verbose_name="Индекс шкафа в спецификации")
     specification = models.ForeignKey(Specification, on_delete=models.CASCADE, related_name='cabinets',
                                       verbose_name="Спецификация")
     cabinet_in_object = models.ForeignKey(Object, models.DO_NOTHING, blank=True, null=True, verbose_name="Объект")
-    cabinet_number = models.PositiveIntegerField(blank=True, null=True, verbose_name="Номер шкафа")
-    device_class = models.ForeignKey(DeviceClass, models.DO_NOTHING, blank=True, null=True,
-                                     verbose_name='Вид устройства', related_name='cabinet_in_specifications')
-    device_type = models.ForeignKey(DeviceType, models.DO_NOTHING, blank=True, null=True, verbose_name="Тип устройства")
     supply_voltage = models.ForeignKey(DeviceSupplyVoltage, models.DO_NOTHING, blank=True, null=True,
                                        verbose_name='Напряжение питания терминала')
     cabinet_construction = models.ForeignKey(CabinetConstruction, models.DO_NOTHING, blank=True, null=True,
@@ -498,14 +479,11 @@ class CabinetInSpecification(models.Model):
                                             verbose_name="Ввод кабеля в шкаф")
     cabinet_door_option = models.ForeignKey(CabinetDoorOption, models.DO_NOTHING, blank=True, null=True,
                                             verbose_name="Передняя / задняя шкафа")
-    engineer_e3 = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
-                                    verbose_name="Ответственный за Э3, Э4", related_name="specification_cabinet_engineer_e3")
-    engineer_e7 = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True,
-                                    verbose_name="Ответственный за Э7, СБ", related_name="specification_cabinet_engineer_e7")
+    parameter = models.ManyToManyField(Parameter, verbose_name="Опции")
+    work = models.ManyToManyField(TypeOfWork, verbose_name="Тип работ")
+    delivery = models.CharField(max_length=1, choices=DELIVERY_CHOICES, default=DELIVERY_NO, verbose_name="Доставка")
     price_per_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
                                             verbose_name="Цена за единицу")
-    total_price_cabinet = models.DecimalField(max_digits=15, decimal_places=2, default=0, blank=True, null=True,
-                                              verbose_name="Цена")
     project_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
                                                        verbose_name='Проектный % (override)')
     discount_coefficient_override = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
@@ -518,7 +496,7 @@ class CabinetInSpecification(models.Model):
         verbose_name_plural = "! База шкафов в спецификациях"
 
     def __str__(self):
-        return f"{self.cabinet_number} {self.device_type}"
+        return f"{self.cabinet_index}"
 
     def get_full_name(self):
         # Получаем названия терминалов в родительном падеже
@@ -559,34 +537,6 @@ class CabinetInSpecification(models.Model):
 
         return name
 
-    def save(self, *args, **kwargs):
-        # 1) Валидация
-        self.full_clean()
-
-        # 2) Override или групповая запись
-        if self.project_coefficient_override is not None:
-            proj_pc = self.project_coefficient_override / Decimal('100')
-        else:
-            grp = SpecificationDeviceGroup.objects.get_or_create(
-                specification=self.specification,
-                object=self.cabinet_in_object,
-                device_category=self.device_category,
-                defaults={'project_coefficient': 100, 'discount_coefficient': 100}
-            )[0]
-            proj_pc = grp.project_coefficient / Decimal('100')
-
-        if self.discount_coefficient_override is not None:
-            disc_pc = self.discount_coefficient_override / Decimal('100')
-        else:
-            disc_pc = grp.discount_coefficient / Decimal('100')
-
-        # 3) Подсчёт итоговой цены
-        base_price = self.price_per_cabinet or Decimal('0')
-        self.total_price_cabinet = (base_price * proj_pc * disc_pc).quantize(Decimal('0.01'))
-
-        # 4) Сохраняем
-        super().save(*args, **kwargs)
-
 
 class TechnicalCommercialOffer(models.Model):
     class Status(models.TextChoices):
@@ -617,8 +567,7 @@ class TechnicalCommercialOffer(models.Model):
                                 limit_choices_to={'groups__name': 'менеджер по региону'},
                                 verbose_name="Менеджер по региону")
     note = models.TextField(blank=True, null=True, verbose_name="Примечание")
-    specification = models.ManyToManyField(Specification, blank=True, null=True,
-                                      verbose_name="Спецификация оборудования")
+    specification = models.ManyToManyField(Specification, blank=True, verbose_name="Спецификация оборудования")
     spec_advance = models.PositiveIntegerField(verbose_name='Аванс (%)', blank=True, null=True, default=0, validators=[
         MinValueValidator(0),
         MaxValueValidator(100)

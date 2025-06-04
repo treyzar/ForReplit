@@ -142,6 +142,14 @@ urlpatterns = [
     path('edit-pq/', views.edit_pq, name='edit_pq'),
     path('add-pq-directory/', views.add_pq_directory, name='add_pq_directory'),
 
+    path('directories/directory_equipments', views.directory_equipments, name='directory_equipments'),
+    path('directories/directory_equipments/equipments_data', views.equipments_data, name='equipments_data'),
+    path('delete-equipment/<int:equipment_id>/', views.delete_equipment, name='delete_equipment'),
+    path('delete-multiple-equipments/', views.delete_multiple_equipments, name='delete_multiple_equipments'),
+    path('get-equipment/<int:equipment_id>/', views.get_equipment_dir, name='get_equipment'),
+    path('edit-equipment/', views.edit_equipment, name='edit_equipment'),
+    path('add-equipment-directory/', views.add_equipment_directory, name='add_equipment_directory'),
+
     path('add_contact/', views.add_contact, name='add_contact'),
 
     path('faq', views.faq, name='faq'),
