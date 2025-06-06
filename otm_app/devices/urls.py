@@ -20,8 +20,23 @@ urlpatterns = [
     path('delete_relay_terminal/<int:terminal_id>/', views.delete_relay_terminal, name='delete_relay_terminal'),
     path('delete_multiple_relay_terminals/', views.delete_multiple_relay_terminals,
          name='delete_multiple_relay_terminals'),
+    path('catalog/devices_relay_terminals/<int:device_id>/detail/', views.detail_relay_terminal, name='detail_relay_terminal'),
     path('get_relay_terminal/<int:terminal_id>/', views.get_relay_terminal, name='get_relay_terminal'),
     path('edit_relay_terminal/', views.edit_relay_terminal, name='edit_relay_terminal'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modification-data/', views.get_modification_data,
+         name='get_modification_data'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modification-data/<int:mod_id>/', views.get_modification_data,
+         name='get_modification_data_mod'),
+# Добавляем в конец списка urlpatterns, в секцию relay terminals
+    path('catalog/devices_relay_terminals/<int:device_id>/add-modification/', views.add_modification_to_device,
+         name='add_modification_to_device'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/', views.get_device_modifications,
+         name='get_device_modifications'),
+    path('catalog/devices_relay_terminals/<int:device_id>/edit-modification/<int:mod_id>/', views.edit_modification,
+         name='edit_modification'),
+    path('catalog/devices_relay_terminals/<int:device_id>/delete-modification/<int:mod_id>/', views.delete_modification,
+         name='delete_modification'),
+
 
     path('catalog/devices_power_devices', views.devices_power_devices, name='devices_power_devices'),
     path('catalog/devices_power_devices/power_devices_data', views.power_devices_data, name='power_devices_data'),
@@ -30,6 +45,7 @@ urlpatterns = [
     path('delete_multiple_power_devices/', views.delete_multiple_power_devices, name='delete_multiple_power_devices'),
     path('get_power_device/<int:power_device_id>/', views.get_power_device, name='get_power_device'),
     path('edit_power_device/', views.edit_power_device, name='edit_power_device'),
+
 
     path('catalog/devices_nku_devices', views.devices_nku_devices, name='devices_nku_devices'),
     path('catalog/devices_nku_devices/nku_devices_data', views.nku_devices_data, name='nku_devices_data'),
