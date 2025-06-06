@@ -1,0 +1,484 @@
+/* ========================================================================
+   Контейнер для действий в заголовке
+   ======================================================================== */
+
+.device-content-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.device-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* ========================================================================
+   Кнопки действий на карточках модификаций
+   ======================================================================== */
+
+.device-modification {
+    position: relative;
+    overflow: visible;
+}
+
+.device-modification__actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 10;
+}
+
+.device-modification:hover .device-modification__actions {
+    opacity: 1;
+}
+
+.device-modification__action-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    padding: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+/*.device-modification__edit-btn {*/
+/*    background: rgba(255, 193, 7, 0.9);*/
+/*    color: #856404;*/
+/*    border: 1px solid rgba(255, 193, 7, 0.3);*/
+/*}*/
+
+.device-modification__edit-btn:hover {
+    /*background: #ffc107;*/
+    /*color: #212529;*/
+    transform: translateY(-1px);
+    /*box-shadow: 0 4px 8px rgba(255, 193, 7, 0.3);*/
+}
+
+/*.device-modification__delete-btn {*/
+/*    background: rgba(220, 53, 69, 0.9);*/
+/*    color: #ffffff;*/
+/*    border: 1px solid rgba(220, 53, 69, 0.3);*/
+/*}*/
+
+.device-modification__delete-btn:hover {
+    /*background: #dc3545;*/
+    /*color: #ffffff;*/
+    transform: translateY(-1px);
+    /*box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);*/
+}
+
+.device-modification__action-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 0 0 4px currentColor;
+}
+
+.device-modification__action-btn:active {
+    transform: translateY(0);
+}
+
+/* Предотвращаем клик по модификации при клике на кнопки */
+.device-modification__action-btn {
+    pointer-events: auto;
+}
+
+.device-modification__actions {
+    pointer-events: none;
+}
+
+.device-modification__actions > * {
+    pointer-events: auto;
+}
+
+/* ========================================================================
+   Кнопка добавления модификации
+   ======================================================================== */
+
+.device-add-modification-btn {
+    width: 32px;
+    height: 32px;
+    background: #e43900;
+    color: white;
+    border: 2px solid #e43900;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    padding: 0;
+    outline: none;
+    position: relative;
+}
+
+.device-add-modification-btn:hover {
+    background: #cc3300;
+    border-color: #cc3300;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(228, 57, 0, 0.15);
+}
+
+.device-add-modification-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(228, 57, 0, 0.15);
+}
+
+.device-add-modification-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(228, 57, 0, 0.15);
+}
+
+.device-add-modification-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.device-add-modification-btn i {
+    color: white;
+    font-size: inherit;
+    line-height: 1;
+}
+
+/* ========================================================================
+   Заголовок секции
+   ======================================================================== */
+
+.device-content-card__title {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.device-content-card__title > i {
+    margin-right: 0.75rem;
+    flex-shrink: 0;
+}
+
+.device-count-badge {
+    margin-left: 0.5rem;
+    flex-shrink: 0;
+}
+
+/* ========================================================================
+   Стили для модальных окон добавления и редактирования модификации
+   ======================================================================== */
+
+#addModificationModal,
+#editModificationModal {
+    --bs-modal-border-radius: 12px;
+}
+
+#addModificationModal .modal-dialog,
+#editModificationModal .modal-dialog {
+    max-width: 600px;
+}
+
+#addModificationModal .modal-content,
+#editModificationModal .modal-content {
+    border: none;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+#addModificationModal .modal-header,
+#editModificationModal .modal-header {
+    background: linear-gradient(135deg, #f4f6f8 0%, #e8ecef 100%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding: 1.5rem 2rem;
+}
+
+#addModificationModal .modal-title,
+#editModificationModal .modal-title {
+    color: #3a3a3a;
+    font-weight: 600;
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+#addModificationModal .modal-title i,
+#editModificationModal .modal-title i {
+    margin-right: 0.5rem;
+}
+
+#addModificationModal .modal-body,
+#editModificationModal .modal-body {
+    padding: 2rem;
+}
+
+#addModificationModal .modal-footer,
+#editModificationModal .modal-footer {
+    padding: 1.5rem 2rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    background: #f4f6f8;
+}
+
+/* ========================================================================
+   Стили для полей формы
+   ======================================================================== */
+
+#addModificationForm .form-label,
+#editModificationForm .form-label {
+    font-weight: 500;
+    color: #3a3a3a;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+}
+
+#addModificationForm .form-label .text-danger,
+#editModificationForm .form-label .text-danger {
+    color: #dc3545 !important;
+}
+
+#addModificationForm .form-control,
+#editModificationForm .form-control {
+    border: 1px solid #e8ecef;
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    background: #ffffff;
+}
+
+#addModificationForm .form-control:focus,
+#editModificationForm .form-control:focus {
+    border-color: #e43900;
+    box-shadow: 0 0 0 0.2rem rgba(228, 57, 0, 0.08);
+    outline: none;
+}
+
+#addModificationForm .form-control.is-invalid,
+#editModificationForm .form-control.is-invalid {
+    border-color: #dc3545;
+    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.08);
+}
+
+#addModificationForm .form-text,
+#editModificationForm .form-text {
+    font-size: 0.8rem;
+    color: #7a8187;
+    margin-top: 0.25rem;
+}
+
+#addModificationForm .invalid-feedback,
+#editModificationForm .invalid-feedback {
+    font-size: 0.85rem;
+    color: #dc3545;
+    margin-top: 0.25rem;
+    display: block;
+}
+
+/* ========================================================================
+   Предварительный просмотр кода
+   ======================================================================== */
+
+#codePreview,
+#editCodePreview {
+    border: 1px solid rgba(23, 162, 184, 0.3);
+    background: rgba(23, 162, 184, 0.05);
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    padding: 0.75rem;
+    margin-top: 1rem;
+}
+
+#fullCodePreview,
+#editFullCodePreview {
+    font-weight: 700;
+    color: #3a3a3a;
+    letter-spacing: 0.5px;
+    font-size: 1rem;
+}
+
+/* ========================================================================
+   Кнопки в footer модальных окон
+   ======================================================================== */
+
+#addModificationModal .modal-footer .btn,
+#editModificationModal .modal-footer .btn {
+    padding: 0.75rem 1.5rem;
+    font-weight: 500;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    font-size: 0.95rem;
+    border: none;
+    min-width: 120px;
+}
+
+#addModificationModal .modal-footer .btn i,
+#editModificationModal .modal-footer .btn i {
+    margin-right: 0.5rem;
+    font-size: 0.85rem;
+}
+
+#addModificationModal .modal-footer .btn-primary {
+    background: #e43900;
+    color: white;
+}
+
+#addModificationModal .modal-footer .btn-primary:hover {
+    background: #cc3300;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(228, 57, 0, 0.2);
+}
+
+#editModificationModal .modal-footer .btn-warning {
+    background: #ffc107;
+    color: #212529;
+}
+
+#editModificationModal .modal-footer .btn-warning:hover {
+    background: #ffca2c;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.2);
+}
+
+#addModificationModal .modal-footer .btn-secondary,
+#editModificationModal .modal-footer .btn-secondary {
+    background: #7a8187;
+    color: white;
+}
+
+#addModificationModal .modal-footer .btn-secondary:hover,
+#editModificationModal .modal-footer .btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-1px);
+}
+
+/* ========================================================================
+   Состояния загрузки для кнопки сохранения
+   ======================================================================== */
+
+.btn-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+.btn-loading .btn-text {
+    opacity: 0;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border: 2px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: button-spin 1s linear infinite;
+}
+
+@keyframes button-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ========================================================================
+   Анимации для новых модификаций
+   ======================================================================== */
+
+.modification-fade-in {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    animation: modificationSlideIn 0.4s ease forwards;
+}
+
+@keyframes modificationSlideIn {
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ========================================================================
+   Responsive дизайн
+   ======================================================================== */
+
+@media (max-width: 768px) {
+    .device-add-modification-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 0.8rem;
+    }
+
+    .device-modification__action-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+    }
+
+    .device-modification__actions {
+        top: 6px;
+        right: 6px;
+        gap: 3px;
+    }
+
+    #addModificationModal .modal-dialog,
+    #editModificationModal .modal-dialog {
+        margin: 1rem;
+        max-width: calc(100% - 2rem);
+    }
+
+    #addModificationModal .modal-body,
+    #editModificationModal .modal-body {
+        padding: 1.5rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .device-content-card__header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .device-header-actions {
+        order: 1;
+        margin-left: 0;
+    }
+
+    .device-content-card__title {
+        order: 0;
+        width: 100%;
+    }
+
+    #addModificationModal .modal-body,
+    #editModificationModal .modal-body {
+        padding: 1rem;
+    }
+
+    #addModificationModal .modal-footer,
+    #editModificationModal .modal-footer {
+        padding: 1rem;
+    }
+
+    #addModificationModal .modal-footer .btn,
+    #editModificationModal .modal-footer .btn {
+        padding: 0.5rem 1rem;
+        min-width: 100px;
+    }
+}

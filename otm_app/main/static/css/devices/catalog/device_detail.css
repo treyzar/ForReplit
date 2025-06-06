@@ -1,0 +1,1059 @@
+/* ========================================================================
+   Детальная страница устройства РЗА - Простой дизайн
+   ======================================================================== */
+
+/* ========================================================================
+   Корпоративные цвета
+   ======================================================================== */
+:root {
+    --primary-orange: #e43900;
+    --primary-orange-hover: #cc3300;
+    --primary-orange-light: rgba(228, 57, 0, 0.08);
+
+    --gray-dark: #3a3a3a;
+    --gray-medium: #5a6268;
+    --gray-light: #7a8187;
+    --gray-lighter: #b8bfc6;
+    --gray-lightest: #f4f6f8;
+    --gray-bg: #e8ecef;
+
+    --white: #ffffff;
+    --border-color: rgba(0, 0, 0, 0.06);
+    --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.04);
+    --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.06);
+    --shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.08);
+
+    /* Цвета для типов параметров */
+    --param-select: #28a745;
+    --param-custom: #17a2b8;
+    --param-composite: #fd7e14;
+}
+
+/* ========================================================================
+   Основной контейнер
+   ======================================================================== */
+.device-detail-container {
+    max-width: 1600px;
+    margin: 20px auto;
+    padding: 15px 25px;
+    border-radius: 8px;
+    background: var(--white);
+    box-shadow: var(--shadow-light);
+}
+
+.device-detail-inner {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0.75rem 1.25rem;
+}
+
+/* ========================================================================
+   Breadcrumbs
+   ======================================================================== */
+.device-breadcrumb {
+    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--gray-bg) 100%);
+    padding: 1rem 1.5rem;
+    border-radius: 12px;
+    border: none;
+    box-shadow: var(--shadow-light);
+    margin-bottom: 2rem;
+}
+
+.device-breadcrumb .breadcrumb-item a {
+    color: var(--primary-orange);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.device-breadcrumb .breadcrumb-item a:hover {
+    color: var(--primary-orange-hover);
+}
+
+.device-breadcrumb .breadcrumb-item.active {
+    color: var(--gray-light);
+    font-weight: 500;
+}
+
+/* ========================================================================
+   Навигация (кнопка "Назад")
+   ======================================================================== */
+.device-navigation {
+    margin-bottom: 1.5rem;
+}
+
+.device-back-btn {
+    background: var(--gray-lightest);
+    border: 1px solid var(--gray-bg);
+    color: var(--gray-medium);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+}
+
+.device-back-btn:hover {
+    background: var(--primary-orange);
+    border-color: var(--primary-orange);
+    color: var(--white);
+    text-decoration: none;
+}
+
+.device-back-btn i {
+    margin-right: 0.5rem;
+}
+
+/* ========================================================================
+   Hero Section
+   ======================================================================== */
+.device-hero {
+    background: linear-gradient(135deg, var(--gray-dark) 0%, var(--gray-medium) 100%);
+    color: var(--white);
+    padding: 3rem 2.5rem;
+    border-radius: 16px;
+    box-shadow: var(--shadow-medium);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.device-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" fill-opacity="0.04"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    pointer-events: none;
+}
+
+.device-hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.device-series-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    color: var(--white);
+}
+
+.device-title {
+    font-size: 1.8rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+    opacity: 0.95;
+    color: var(--white);
+}
+
+.device-title-short {
+    font-weight: 300;
+    opacity: 0.8;
+}
+
+.device-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.device-badge {
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+    border-radius: 25px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    font-weight: 500;
+}
+
+.device-badge--category {
+    background: var(--primary-orange);
+    color: var(--white);
+}
+
+.device-badge--voltage {
+    background: var(--primary-orange);
+    color: var(--white);
+}
+
+/* ========================================================================
+   Content Cards
+   ======================================================================== */
+.device-content-card {
+    background: var(--white);
+    border-radius: 16px;
+    box-shadow: var(--shadow-medium);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin-bottom: 2rem;
+}
+
+.device-content-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+.device-content-card__header {
+    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--gray-bg) 100%);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.5rem 2rem;
+}
+
+.device-content-card__title {
+    margin: 0;
+    color: var(--gray-dark);
+    font-size: 1.3rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+}
+
+.device-content-card__title i {
+    margin-right: 0.75rem;
+    color: var(--primary-orange);
+    font-size: 1.1rem;
+}
+
+.device-content-card__body {
+    padding: 2rem;
+}
+
+.device-count-badge {
+    background: var(--gray-medium);
+    color: var(--white);
+    font-size: 0.8rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+    margin-left: 0.5rem;
+}
+
+/* ========================================================================
+   Информативные иконки
+   ======================================================================== */
+.device-info-icon {
+    color: var(--gray-lighter);
+    font-size: 0.9rem;
+    margin-left: 0.5rem;
+    cursor: help;
+    transition: color 0.2s ease;
+}
+
+.device-info-icon:hover {
+    color: var(--primary-orange);
+}
+
+/* ========================================================================
+   Custom Bootstrap Tooltip Styles
+   ======================================================================== */
+.tooltip .tooltip-inner {
+    background-color: var(--gray-dark);
+    color: var(--white);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    max-width: 300px;
+    text-align: left;
+    line-height: 1.4;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.tooltip .tooltip-arrow::before {
+    border-top-color: var(--gray-dark) !important;
+}
+
+.tooltip.bs-tooltip-bottom .tooltip-arrow::before {
+    border-bottom-color: var(--gray-dark) !important;
+}
+
+.tooltip.bs-tooltip-start .tooltip-arrow::before {
+    border-left-color: var(--gray-dark) !important;
+}
+
+.tooltip.bs-tooltip-end .tooltip-arrow::before {
+    border-right-color: var(--gray-dark) !important;
+}
+
+/* ========================================================================
+   Простой список параметров
+   ======================================================================== */
+.parameters-simple-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.parameter-item {
+    background: var(--gray-lightest);
+    border: 1px solid var(--gray-bg);
+    border-radius: 8px;
+    padding: 0.75rem;
+    transition: all 0.2s ease;
+    border-left: 3px solid var(--gray-bg);
+}
+
+.parameter-item:hover {
+    border-left-color: var(--primary-orange);
+    box-shadow: var(--shadow-light);
+    transform: translateX(2px);
+}
+
+.parameter-item__header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0;
+}
+
+.parameter-item__icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.75rem;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    background: var(--gray-bg);
+    color: var(--gray-medium);
+}
+
+/* Цвета иконок по типам параметров */
+.parameter-item:has(.fas.fa-list) .parameter-item__icon {
+    background: rgba(40, 167, 69, 0.1);
+    color: var(--param-select);
+}
+
+.parameter-item:has(.fas.fa-keyboard) .parameter-item__icon {
+    background: rgba(23, 162, 184, 0.1);
+    color: var(--param-custom);
+}
+
+.parameter-item:has(.fas.fa-puzzle-piece) .parameter-item__icon {
+    background: rgba(253, 126, 20, 0.1);
+    color: var(--param-composite);
+}
+
+.parameter-item__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.parameter-item__name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin: 0;
+    line-height: 1.3;
+}
+
+.parameter-item__type {
+    font-size: 0.75rem;
+    color: var(--gray-light);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-top: 0.15rem;
+    display: block;
+}
+
+.parameter-item__comment {
+    background: var(--primary-orange-light);
+    border: 1px solid rgba(228, 57, 0, 0.2);
+    border-radius: 6px;
+    padding: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--gray-medium);
+    font-style: italic;
+    margin-top: 0.5rem;
+}
+
+.parameter-item__comment i {
+    color: var(--primary-orange);
+    margin-right: 0.4rem;
+}
+
+/* ========================================================================
+   Модификации
+   ======================================================================== */
+.device-modification {
+    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--white) 100%);
+    border: 1px solid var(--gray-bg);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    height: 100%;
+    margin-bottom: 1rem;
+}
+
+.device-modification:hover {
+    border-color: var(--primary-orange);
+    box-shadow: 0 4px 15px var(--primary-orange-light);
+    transform: translateY(-2px);
+}
+
+.device-modification__header {
+    background: linear-gradient(135deg, var(--gray-medium) 0%, var(--gray-dark) 100%);
+    color: var(--white);
+    padding: 1rem 1.25rem;
+    position: relative;
+}
+
+.device-modification__code {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.device-modification__sec-code {
+    font-size: 0.8rem;
+    opacity: 0.9;
+    background: var(--primary-orange);
+    color: var(--white);
+    padding: 0.2rem 0.5rem;
+    border-radius: 15px;
+    margin-top: 0.5rem;
+    display: inline-block;
+}
+
+.device-modification__body {
+    padding: 1.25rem;
+}
+
+.device-modification__name {
+    font-weight: 500;
+    color: var(--gray-medium);
+    margin-bottom: 0.5rem;
+    line-height: 1.4;
+}
+
+.device-modification__alt {
+    margin: 0;
+    color: var(--gray-light);
+    font-size: 0.9rem;
+}
+
+/* ========================================================================
+   Компоненты
+   ======================================================================== */
+.device-component-group {
+    border-left: 4px solid var(--gray-medium);
+    padding-left: 1.5rem;
+    margin-left: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.device-component-group__title {
+    color: var(--gray-dark);
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+}
+
+.device-component-group__title i {
+    margin-right: 0.5rem;
+    color: var(--gray-medium);
+}
+
+.device-component-item {
+    background: var(--gray-lightest);
+    border-radius: 8px;
+    padding: 0.4rem;
+    margin-bottom: 0.75rem;
+    border-left: 3px solid var(--gray-bg);
+    transition: border-color 0.2s ease;
+}
+
+.device-component-item:hover {
+    border-left-color: var(--gray-medium);
+}
+
+.device-component-item__name {
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 0.1rem;
+}
+
+.device-component-item__data {
+    margin-bottom: 0.5rem;
+    color: var(--gray-light);
+    font-size: 0.9rem;
+}
+
+.device-status-badge {
+    background: var(--primary-orange);
+    color: var(--white);
+    font-size: 0.8rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+}
+
+/* ========================================================================
+   Empty States
+   ======================================================================== */
+.device-empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--gray-light);
+}
+
+.device-empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.4;
+    color: var(--gray-lighter);
+}
+
+.device-empty-state p {
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+/* ========================================================================
+   Responsive Design
+   ======================================================================== */
+@media (max-width: 768px) {
+    .device-detail-container {
+        margin: 10px;
+        padding: 10px 15px;
+    }
+
+    .device-detail-inner {
+        padding: 0.5rem 0.75rem;
+    }
+
+    .device-hero {
+        padding: 2rem 1.5rem;
+        text-align: center;
+    }
+
+    .device-series-title {
+        font-size: 2rem;
+    }
+
+    .device-title {
+        font-size: 1.4rem;
+    }
+
+    .device-content-card__body {
+        padding: 1.5rem;
+    }
+
+    .parameter-item__header {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .parameter-item__icon {
+        margin-bottom: 0.5rem;
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 576px) {
+    .device-series-title {
+        font-size: 1.6rem;
+    }
+
+    .device-title {
+        font-size: 1.2rem;
+    }
+
+    .device-modification {
+        margin-bottom: 1rem;
+    }
+
+    .device-meta {
+        gap: 0.5rem;
+    }
+
+    .parameters-simple-list {
+        gap: 0.75rem;
+    }
+
+    .parameter-item {
+        padding: 1rem;
+    }
+}
+
+
+
+/* ========================================================================
+   Уведомления о смене контекста
+   ======================================================================== */
+
+.device-context-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--white);
+    border: 1px solid var(--primary-orange);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transform: translateX(100%);
+    opacity: 0;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+    color: var(--gray-dark);
+    max-width: 300px;
+}
+
+.device-context-notification--show {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.device-context-notification i {
+    color: var(--primary-orange);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.device-context-notification span {
+    font-weight: 500;
+}
+
+/* ========================================================================
+   Иконки с тултипами
+   ======================================================================== */
+
+.device-info-icon {
+    font-size: 0.9rem;
+    color: var(--gray-lighter);
+    margin-left: 0.5rem;
+    cursor: help;
+    transition: all 0.2s ease;
+    opacity: 0.6;
+}
+
+.device-info-icon:hover {
+    color: var(--primary-orange);
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+/* Кастомизация Bootstrap tooltips */
+.tooltip {
+    font-size: 0.8rem;
+}
+
+.tooltip-inner {
+    background-color: var(--gray-dark);
+    color: var(--white);
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    max-width: 250px;
+    text-align: left;
+    line-height: 1.4;
+}
+
+.tooltip.bs-tooltip-top .tooltip-arrow::before {
+    border-top-color: var(--gray-dark);
+}
+
+.tooltip.bs-tooltip-bottom .tooltip-arrow::before {
+    border-bottom-color: var(--gray-dark);
+}
+
+.tooltip.bs-tooltip-start .tooltip-arrow::before {
+    border-left-color: var(--gray-dark);
+}
+
+.tooltip.bs-tooltip-end .tooltip-arrow::before {
+    border-right-color: var(--gray-dark);
+}
+
+/* ========================================================================
+   Бейджи с кодами устройств
+   ======================================================================== */
+
+.device-code-badge {
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 15px;
+    margin-left: 0.75rem;
+    display: inline-block;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+
+    /* Стили для серии (по умолчанию) */
+    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--gray-bg) 100%);
+    color: var(--gray-dark);
+    border-color: var(--gray-bg);
+}
+
+.device-code-badge--modification {
+    background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%);
+    color: var(--white);
+    border-color: var(--primary-orange);
+    box-shadow: 0 2px 8px var(--primary-orange-light);
+}
+
+.device-code-badge--modification::before {
+    content: '\f085'; /* FontAwesome cog icon */
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    margin-right: 0.4rem;
+    font-size: 0.7rem;
+    opacity: 0.9;
+}
+
+/* ========================================================================
+   Плавные анимации для контента
+   ======================================================================== */
+
+#parameters-content,
+#components-content {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 200px; /* Минимальная высота для предотвращения резких скачков */
+    position: relative;
+    overflow: hidden;
+}
+
+/* Fade эффекты для смены контента */
+.content-fade-out {
+    opacity: 0;
+    transform: translateY(-10px);
+}
+
+.content-fade-in {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Плавные анимации для элементов списков */
+.parameter-item,
+.device-component-group {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slideInUp 0.3s ease forwards;
+}
+
+.parameter-item:nth-child(1) { animation-delay: 0.05s; }
+.parameter-item:nth-child(2) { animation-delay: 0.1s; }
+.parameter-item:nth-child(3) { animation-delay: 0.15s; }
+.parameter-item:nth-child(4) { animation-delay: 0.2s; }
+.parameter-item:nth-child(5) { animation-delay: 0.25s; }
+.parameter-item:nth-child(n+6) { animation-delay: 0.3s; }
+
+.device-component-group:nth-child(1) { animation-delay: 0.05s; }
+.device-component-group:nth-child(2) { animation-delay: 0.15s; }
+.device-component-group:nth-child(3) { animation-delay: 0.25s; }
+.device-component-group:nth-child(n+4) { animation-delay: 0.35s; }
+
+@keyframes slideInUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Анимации для компонентов внутри групп */
+.device-component-item {
+    opacity: 0;
+    transform: translateX(-10px);
+    animation: slideInLeft 0.2s ease forwards;
+}
+
+.device-component-group:nth-child(1) .device-component-item:nth-child(1) { animation-delay: 0.1s; }
+.device-component-group:nth-child(1) .device-component-item:nth-child(2) { animation-delay: 0.15s; }
+.device-component-group:nth-child(1) .device-component-item:nth-child(3) { animation-delay: 0.2s; }
+.device-component-group:nth-child(1) .device-component-item:nth-child(n+4) { animation-delay: 0.25s; }
+
+.device-component-group:nth-child(2) .device-component-item:nth-child(1) { animation-delay: 0.2s; }
+.device-component-group:nth-child(2) .device-component-item:nth-child(2) { animation-delay: 0.25s; }
+.device-component-group:nth-child(2) .device-component-item:nth-child(3) { animation-delay: 0.3s; }
+.device-component-group:nth-child(2) .device-component-item:nth-child(n+4) { animation-delay: 0.35s; }
+
+.device-component-group:nth-child(n+3) .device-component-item { animation-delay: 0.3s; }
+
+@keyframes slideInLeft {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* ========================================================================
+   Улучшенные состояния загрузки
+   ======================================================================== */
+
+.device-loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    color: var(--gray-light);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    animation: fadeIn 0.2s ease forwards;
+}
+
+@keyframes fadeIn {
+    to {
+        opacity: 1;
+    }
+}
+
+.device-loading-state .spinner-border {
+    width: 2rem;
+    height: 2rem;
+    border-width: 0.2rem;
+}
+
+.device-loading-state p {
+    margin: 0;
+    font-size: 0.95rem;
+    margin-top: 1rem;
+    opacity: 0;
+    animation: fadeIn 0.3s ease 0.2s forwards;
+}
+
+/* ========================================================================
+   Дополнительные стили для динамического переключения модификаций
+   ======================================================================== */
+
+/* ========================================================================
+   Состояния модификаций
+   ======================================================================== */
+
+/* Активная модификация */
+.device-modification--active {
+    /*border: 2px solid var(--primary-orange) !important;*/
+    box-shadow: 0 4px 20px var(--primary-orange-light) !important;
+    transform: translateY(-4px) !important;
+    background: linear-gradient(135deg, var(--primary-orange-light), var(--white)) !important;
+    border-radius: 0.5rem !important;
+}
+
+.device-modification--active .device-modification__header {
+    background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%) !important;
+
+    /* вот эти две строчки отвечают за закругление верха у хедера */
+    border-top-left-radius: 0.3rem;
+    border-top-right-radius: 0.3rem;
+
+    position: relative;
+}
+
+.device-modification--active .device-modification__header::after {
+    content: '\f00c'; /* FontAwesome check icon */
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    color: var(--white);
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Hover эффект для неактивных модификаций */
+.device-modification:not(.device-modification--active):hover {
+    border-color: rgba(228, 57, 0, 0.3);
+    box-shadow: 0 6px 20px rgba(228, 57, 0, 0.1);
+}
+
+/* ========================================================================
+   Подзаголовки секций
+   ======================================================================== */
+
+.device-section-subtitle {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--gray-light);
+    margin-left: 0.5rem;
+    padding: 0.2rem 0.6rem;
+    background: var(--gray-lightest);
+    border-radius: 12px;
+    border: 1px solid var(--gray-bg);
+    display: inline-block;
+    transition: all 0.2s ease;
+}
+
+.device-section-subtitle--modification {
+    background: var(--primary-orange-light);
+    border-color: rgba(228, 57, 0, 0.2);
+    color: var(--primary-orange);
+    font-weight: 500;
+}
+
+/* ========================================================================
+   Состояния загрузки и ошибок
+   ======================================================================== */
+
+.device-loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    color: var(--gray-light);
+}
+
+.device-loading-state p {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.device-error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    color: var(--gray-light);
+}
+
+.device-error-state i {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+}
+
+.device-error-state p {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* ========================================================================
+   Анимации переходов
+   ======================================================================== */
+
+#parameters-content,
+#components-content {
+    transition: opacity 0.3s ease;
+}
+
+.device-modification {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ========================================================================
+   Индикаторы активности в заголовках
+   ======================================================================== */
+
+.device-content-card__title {
+    position: relative;
+}
+
+.device-section-indicator {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    background: var(--primary-orange);
+    border-radius: 50%;
+    border: 2px solid var(--white);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.device-section-indicator--active {
+    opacity: 1;
+}
+
+/* ========================================================================
+   Улучшения для мобильных устройств
+   ======================================================================== */
+
+@media (max-width: 768px) {
+    .device-section-subtitle {
+        display: block;
+        margin-left: 0;
+        margin-top: 0.5rem;
+        text-align: center;
+        font-size: 0.8rem;
+    }
+
+    .device-modification {
+        margin-bottom: 1rem;
+    }
+
+    .device-modification--active {
+        transform: translateY(-2px) !important;
+    }
+}
+
+/* ========================================================================
+   Альтернативные варианты визуальной индикации
+   ======================================================================== */
+
+/* Вариант 1: Цветная полоска слева в заголовках */
+.device-content-card__header--series::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--gray-medium);
+    border-radius: 0 2px 2px 0;
+}
+
+.device-content-card__header--modification::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--primary-orange);
+    border-radius: 0 2px 2px 0;
+}
+
+/* Вариант 2: Бейджи в заголовках */
+.device-type-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    margin-left: 0.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.device-type-badge--series {
+    background: var(--gray-bg);
+    color: var(--gray-medium);
+}
+
+.device-type-badge--modification {
+    background: var(--primary-orange);
+    color: var(--white);
+}
+
+/* Вариант 3: Изменение фона карточек */
+.device-content-card--series {
+    border-left: 3px solid var(--gray-medium);
+}
+
+.device-content-card--modification {
+    border-left: 3px solid var(--primary-orange);
+    background: linear-gradient(135deg, var(--white) 0%, var(--primary-orange-light) 100%);
+}

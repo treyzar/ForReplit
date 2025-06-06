@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from treebeard.admin import TreeAdmin
 from treebeard.forms import movenodeform_factory
 
+from .forms import ModRZAComponentForm, ModRZAParameterForm
 from .models import *
 from django import forms
 
@@ -62,9 +63,10 @@ class DeviceRZAAdmin(admin.ModelAdmin):
 @admin.register(ModRZA)
 class ModRZAAdmin(admin.ModelAdmin):
     search_fields = ('mod_code', 'mod_name', 'alter_mod_code', 'SEC_mod_code', 'device_rza')
-    list_display = ('mod_code', 'mod_name', 'alter_mod_code', 'SEC_mod_code', 'device_rza')
+    list_display = ('device_rza', 'mod_code', 'mod_name', 'alter_mod_code', 'SEC_mod_code')
+    list_display_links = ('mod_code', 'mod_name')
     list_filter = ('device_rza',)
-    ordering = ('id',)
+    ordering = ('device_rza', 'mod_code')
 
 
 @admin.register(DevicePOWER)
@@ -346,15 +348,19 @@ class DeviceRZAParameterAdmin(admin.ModelAdmin):
 
 @admin.register(ModRZAParameter)
 class ModRZAParameterAdmin(admin.ModelAdmin):
-    list_display = ('mod_rza', 'parameter', 'get_device_rza', 'price')  # Добавляем кастомное поле
+    form = ModRZAParameterForm
+
+    list_display = ('get_device_rza', 'mod_rza', 'parameter', 'price')  # Добавляем кастомное поле
+    list_display_links = ('get_device_rza', 'mod_rza', 'parameter')
     search_fields = ('mod_rza__mod_code', 'parameter__name', 'mod_rza__device_rza__rza_code')
     list_filter = ('mod_rza__device_rza',)  # Фильтр по device_rza
+    ordering = ('mod_rza__device_rza__rza_code', 'mod_rza__mod_code')
 
     # Метод для отображения device_rza из ModRZA
     def get_device_rza(self, obj):
         return obj.mod_rza.device_rza
     get_device_rza.short_description = 'Устройство РЗА'  # Название колонки
-    get_device_rza.admin_order_field = 'mod_rza__device_rza'  # Сортировка
+    get_device_rza.admin_order_field = 'mod_rza__device_rza__rza_code'  # Сортировка
 
 
 @admin.register(ParameterValue)
@@ -498,9 +504,21 @@ class DeviceRZAComponentAdmin(admin.ModelAdmin):
 
 @admin.register(ModRZAComponent)
 class ModRZAComponentAdmin(admin.ModelAdmin):
-    list_display = ('mod_rza', 'component', 'price')
-    search_fields = ('mod_rza__mod_code', 'component__component_name', 'mod_rza__device_rza__rza_code')
+    form = ModRZAComponentForm
+
+    list_display = ('get_device_rza', 'mod_rza', 'component', 'price')
+    list_display_links = ('get_device_rza', 'mod_rza', 'component')
+    search_fields = ('mod_rza__device_rza__rza_code', 'mod_rza__mod_code', 'component__component_name')
     list_filter = ('mod_rza__device_rza',)  # Фильтр по device_rza
+    ordering = ('mod_rza__device_rza__rza_code', 'mod_rza__mod_code')
+
+    # Метод для отображения device_rza из ModRZA
+    def get_device_rza(self, obj):
+        return obj.mod_rza.device_rza
+
+    get_device_rza.short_description = 'Устройство РЗА'  # Название колонки
+    get_device_rza.admin_order_field = 'mod_rza__device_rza__rza_code'  # Сортировка
+
 
 
 @admin.register(TemplateTerminal)

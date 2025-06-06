@@ -1,3 +1,4 @@
+from OpenSSL.rand import status
 from django.db import transaction, IntegrityError
 from django.db.models import Subquery, Max, Q
 from django.shortcuts import render, get_object_or_404
@@ -10,6 +11,7 @@ from .serializers import *
 from main.models import NkuInOrder, PowerDeviceInOrder
 from .forms import *
 from main.models import TerminalInOrder
+import traceback
 import json
 import uuid
 
@@ -958,6 +960,395 @@ def delete_multiple_relay_terminals(request):
         return JsonResponse({'success': False, 'error': error_message}, status=400)
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@login_required
+def detail_relay_terminal(request, device_id):
+    """Детальная страница устройства РЗА"""
+    try:
+        # Получаем основное устройство со связанными данными
+        device = get_object_or_404(
+            DeviceRZA.objects.select_related(
+                'device_category',
+                'device_class'
+            ).prefetch_related(
+                'voltage_class',
+                'device_type'
+            ),
+            id=device_id
+        )
+
+        # Получаем модификации для этого устройства
+        modifications = ModRZA.objects.filter(
+            device_rza=device
+        ).order_by('mod_code')
+
+        # Получаем параметры для серии (только основные, связанные напрямую)
+        device_parameters = DeviceRZAParameter.objects.filter(
+            device_rza=device
+        ).select_related('parameter').order_by('parameter__name')
+
+        # Список параметров
+        parameters_list = []
+        for param_relation in device_parameters:
+            param = param_relation.parameter
+            parameters_list.append({
+                'name': param.name,
+                'type': param.parameter_type,
+                'comment': param.comment,
+                'can_add_multiple': param.can_add_multiple
+            })
+
+        # Получаем компоненты для серии
+        device_components = DeviceRZAComponent.objects.filter(
+            device_rza=device
+        ).select_related(
+            'component',
+            'component__component_type'
+        ).order_by('component__component_name')
+
+        # Группируем компоненты по типу
+        components_by_type = {}
+        for comp_relation in device_components:
+            comp = comp_relation.component
+            comp_type_name = comp.component_type.name
+            if comp_type_name not in components_by_type:
+                components_by_type[comp_type_name] = []
+            components_by_type[comp_type_name].append({
+                'component': comp,
+                'is_active': comp.is_active,
+                'additional_data': comp.additional_data
+            })
+
+        # Формируем серийный номер в формате "Бреслер-0107.{rza_code}"
+        series_name = f"Бреслер-0107.{device.rza_code}"
+
+        context = {
+            'device': device,
+            'series_name': series_name,
+            'modifications': modifications,
+            'parameters_list': parameters_list,
+            'components_by_type': components_by_type,
+            'voltage_classes': device.voltage_class.all(),
+        }
+
+        return render(request, 'catalog/device_detail.html', context)
+
+    except Exception as e:
+        print(f"Ошибка в detail_relay_terminal: {str(e)}")
+        return JsonResponse({'error': 'Internal server error'}, status=500)
+
+
+@login_required
+def get_modification_data(request, device_id, mod_id=None):
+    """Получение параметров и компонентов для модификации или серии"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        if mod_id:
+            # Получаем данные модификации
+            modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+            # Параметры модификации
+            mod_parameters = ModRZAParameter.objects.filter(
+                mod_rza=modification
+            ).select_related('parameter').order_by('parameter__name')
+
+            parameters_list = []
+            for param_relation in mod_parameters:
+                param = param_relation.parameter
+                parameters_list.append({
+                    'name': param.name,
+                    'type': param.parameter_type,
+                    'comment': param.comment,
+                    'can_add_multiple': param.can_add_multiple
+                })
+
+            # Компоненты модификации
+            mod_components = ModRZAComponent.objects.filter(
+                mod_rza=modification
+            ).select_related(
+                'component',
+                'component__component_type'
+            ).order_by('component__component_name')
+
+            # Группируем компоненты по типу
+            components_by_type = {}
+            for comp_relation in mod_components:
+                comp = comp_relation.component
+                comp_type_name = comp.component_type.name
+                if comp_type_name not in components_by_type:
+                    components_by_type[comp_type_name] = []
+                components_by_type[comp_type_name].append({
+                    'component': {
+                        'component_name': comp.component_name,
+                    },
+                    'is_active': comp.is_active,
+                    'additional_data': comp.additional_data
+                })
+
+            return JsonResponse({
+                'success': True,
+                'data': {
+                    'type': 'modification',
+                    'name': modification.mod_name,
+                    'code': modification.mod_code,
+                    'full_code': f"Бреслер-0107.{device.rza_code}.{modification.mod_code}",
+                    'parameters': parameters_list,
+                    'components_by_type': components_by_type
+                }
+            })
+        else:
+            # Получаем данные серии (как в оригинальной функции)
+            device_parameters = DeviceRZAParameter.objects.filter(
+                device_rza=device
+            ).select_related('parameter').order_by('parameter__name')
+
+            parameters_list = []
+            for param_relation in device_parameters:
+                param = param_relation.parameter
+                parameters_list.append({
+                    'name': param.name,
+                    'type': param.parameter_type,
+                    'comment': param.comment,
+                    'can_add_multiple': param.can_add_multiple
+                })
+
+            device_components = DeviceRZAComponent.objects.filter(
+                device_rza=device
+            ).select_related(
+                'component',
+                'component__component_type'
+            ).order_by('component__component_name')
+
+            components_by_type = {}
+            for comp_relation in device_components:
+                comp = comp_relation.component
+                comp_type_name = comp.component_type.name
+                if comp_type_name not in components_by_type:
+                    components_by_type[comp_type_name] = []
+                components_by_type[comp_type_name].append({
+                    'component': {
+                        'component_name': comp.component_name,
+                    },
+                    'is_active': comp.is_active,
+                    'additional_data': comp.additional_data
+                })
+
+            return JsonResponse({
+                'success': True,
+                'data': {
+                    'type': 'series',
+                    'name': device.rza_name,
+                    'code': device.rza_code,
+                    'full_code': f"Бреслер-0107.{device.rza_code}",
+                    'parameters': parameters_list,
+                    'components_by_type': components_by_type
+                }
+            })
+
+    except Exception as e:
+        print(f"Ошибка в get_modification_data: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def add_modification_to_device(request, device_id):
+    """Добавление новой модификации к устройству"""
+    try:
+        # Проверяем, что устройство существует
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем данные из POST запроса
+        mod_name = request.POST.get('mod_name', '').strip()
+        mod_code = request.POST.get('mod_code', '').strip()
+        alter_mod_code = request.POST.get('alter_mod_code', '').strip()
+        SEC_mod_code = request.POST.get('SEC_mod_code', '').strip()
+
+        # Подготавливаем данные для сериализатора
+        data = {
+            'mod_name': mod_name,
+            'mod_code': mod_code,
+            'device_rza': device.id,
+        }
+
+        # Добавляем необязательные поля, если они заполнены
+        if alter_mod_code:
+            data['alter_mod_code'] = alter_mod_code
+        if SEC_mod_code:
+            data['SEC_mod_code'] = SEC_mod_code
+
+        # Создаем и валидируем через сериализатор
+        serializer = ModRZASerializer(data=data)
+
+        if serializer.is_valid():
+            # Сохраняем модификацию
+            modification = serializer.save()
+
+            # Возвращаем данные созданной модификации
+            response_data = {
+                'success': True,
+                'message': 'Модификация успешно создана',
+                'modification': {
+                    'id': modification.id,
+                    'mod_name': modification.mod_name,
+                    'mod_code': modification.mod_code,
+                    'alter_mod_code': modification.alter_mod_code,
+                    'SEC_mod_code': modification.SEC_mod_code,
+                    'full_code': f"Бреслер-0107.{device.rza_code}.{modification.mod_code}",
+                    'device_rza_id': device.id
+                }
+            }
+
+            return JsonResponse(response_data)
+        else:
+            # Возвращаем ошибки валидации
+            return JsonResponse({
+                'success': False,
+                'message': 'Ошибка валидации данных',
+                'errors': serializer.errors
+            }, status=400)
+
+    except Exception as e:
+        import traceback
+        print(f"Ошибка при создании модификации: {str(e)}")
+        print(traceback.format_exc())
+
+        return JsonResponse({
+            'success': False,
+            'message': f'Произошла ошибка при создании модификации: {str(e)}'
+        }, status=500)
+
+
+@login_required
+def get_device_modifications(request, device_id):
+    """Получение списка модификаций для устройства (для обновления списка после добавления)"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем все модификации для данного устройства
+        modifications = ModRZA.objects.filter(
+            device_rza=device
+        ).order_by('mod_code')
+
+        # Сериализуем данные
+        serializer = ModRZASerializer(modifications, many=True)
+
+        return JsonResponse({
+            'success': True,
+            'modifications': serializer.data,
+            'count': modifications.count()
+        })
+
+    except Exception as e:
+        print(f"Ошибка при получении модификаций: {str(e)}")
+        return JsonResponse({
+            'success': False,
+            'message': str(e)
+        }, status=500)
+
+
+@require_POST
+@login_required
+def edit_modification(request, device_id, mod_id):
+    """Редактирование модификаций устройства в каталоге"""
+    try:
+        # Проверяем, что серия и модификация существует
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+        # Получаем данные из POST запроса
+        mod_name = request.POST.get('mod_name', '').strip()
+        mod_code = request.POST.get('mod_code', '').strip()
+        alter_mod_code = request.POST.get('alter_mod_code', '').strip()
+        SEC_mod_code = request.POST.get('SEC_mod_code', '').strip()
+
+        # Подготавливаем данные для обновления
+        data = {
+            'mod_name': mod_name,
+            'mod_code': mod_code,
+            'device_rza': device.id,
+            'alter_mod_code': alter_mod_code,
+            'SEC_mod_code': SEC_mod_code
+        }
+
+        # Обновляем через сериализатор
+        serializer = ModRZASerializer(modification, data=data)
+
+        if serializer.is_valid():
+            # Сохраняем изменения
+            updated_modification = serializer.save()
+
+            # Возвращаем данные обновленной модификации
+            response_data = {
+                'success': True,
+                'message': 'Модификация успешно обновлена',
+                'modification': {
+                    'id': updated_modification.id,
+                    'mod_name': updated_modification.mod_name,
+                    'mod_code': updated_modification.mod_code,
+                    'alter_mod_code': updated_modification.alter_mod_code,
+                    'SEC_mod_code': updated_modification.SEC_mod_code,
+                    'full_code': f"Бреслер-0107.{device.rza_code}.{updated_modification.mod_code}",
+                    'device_rza_id': device.id
+                }
+            }
+
+            return JsonResponse(response_data)
+        else:
+            # Возвращаем ошибки валидации
+            return JsonResponse({
+                'success': False,
+                'message': 'Ошибка валидации данных',
+                'errors': serializer.errors
+            }, status=400)
+
+    except Exception as e:
+        print(f"Ошибка при редактировании модификации: {str(e)}")
+        print(traceback.format_exc())
+
+        return JsonResponse({
+            'success': False,
+            'message': f'Произошла ошибка при редактировании модификации: {str(e)}'
+        }, status=500)
+
+
+@require_POST
+@login_required
+def delete_modification(request, device_id, mod_id):
+    """Удаление модификации устройства"""
+    try:
+        # Проверяем, что серия и модификация существует
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+        # Проверяем, используется ли модификация в заказах
+        if TerminalInOrder.objects.filter(terminal_mod=modification).exists():
+            return JsonResponse({
+                'success': False,
+                'message': 'Нельзя удалить модификацию, которая используется в заказах'
+            }, status=400)
+
+        # Получаем информацию о модификации для логирования
+        mod_code = modification.mod_code
+        mod_name = modification.mod_name
+
+        # Удаляем модификацию
+        modification.delete()
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Модификация "{mod_code}" успешно удалена'
+        })
+    except Exception as e:
+        print(f"Ошибка при удалении модификации: {str(e)}")
+        print(traceback.format_exc())
+
+        return JsonResponse({
+            'success': False,
+            'message': f'Произошла ошибка при удалении модификации: {str(e)}'
+        }, status=500)
 
 
 @login_required
