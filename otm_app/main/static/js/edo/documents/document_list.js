@@ -37,6 +37,9 @@ EDO.list = (function() {
         // Получаем URL для языкового файла DataTables
         const langUrl = document.getElementById('edoDocumentListDatatableLang')?.dataset.url;
 
+        // Подгружаем исполнителей в <select> (в фильтр)
+        loadAllExecutors();
+
         // Проверяем, существует ли уже таблица
         if ($.fn.DataTable.isDataTable('#documents_table')) {
             $('#documents_table').DataTable().destroy();
@@ -53,8 +56,15 @@ EDO.list = (function() {
                 headers: {
                     'X-CSRFToken': csrfToken
                 },
+                data: function(d) {
+                    // 1) Стандартные параметры DataTables (draw, start, length, columns, order)
+                    //    DataTables сам их формирует в объектe d.
+                    // 2) Добавляем свои фильтры:
+                    d.executor  = $('#filter-executor').val();
+                    // (если понадобится, позже можно добавить ещё date, document_number и т.п.)
+                },
                 dataSrc: function(json) {
-                    console.log('Полученные данные документов:', json);
+                    // console.log('Полученные данные документов:', json);
 
                     // Проверяем, есть ли у ответа свойство data (для формата DataTables)
                     // или свойство results (для REST-пагинации Django)
@@ -124,22 +134,11 @@ EDO.list = (function() {
                 $('.dataTables_length select').addClass('form-select-sm');
             },
             drawCallback: function(settings) {
-                var api = this.api();
+                const api = this.api();
                 // Для плагина searchHighlight (если установлен jquery.highlight.js)
                 if (api.search() && typeof $.fn.highlight === 'function') {
                     $(api.table().body()).unhighlight();
                     $(api.table().body()).highlight(api.search());
-                }
-            }
-        });
-
-        // Обработчик клика по строке таблицы для перехода на просмотр документа
-        $('#documents_table tbody').on('click', 'tr', function(e) {
-            // Проверяем, что клик был не по кнопкам действий
-            if (!$(e.target).closest('.btn-group').length) {
-                const data = table.row(this).data();
-                if (data) {
-                    window.location.href = `/edo/documents/${data.id}/`;
                 }
             }
         });
@@ -150,7 +149,31 @@ EDO.list = (function() {
         });
 
         // Инициализация обработчиков событий
+        bindRowClick();
         initEventHandlers();
+
+        // Перезагрузка при изменении исполнителя
+        $('#filter-executor').on('change', () => table.ajax.reload());
+
+        // Сброс фильтра
+        $('#reset-filters').on('click', () => {
+            $('#filter-executor').val('');
+            table.ajax.reload();
+        });
+    }
+
+    /**
+     * Обработчик клика по строке таблицы для перехода на просмотр документа
+     */
+    function bindRowClick() {
+        $('#documents_table tbody')
+            .on('click', 'tr', e => {
+                if (!$(e.target).closest('.btn-group').length) {
+                    const data = table.row(e.currentTarget).data();
+                    if (data) window.location.href = `/edo/documents/${data.id}/`;
+                }
+            })
+            .on('mouseenter', 'tr', () => $(this).css('cursor', 'pointer'));
     }
 
     /**
@@ -193,6 +216,31 @@ EDO.list = (function() {
     }
 
     /**
+     * Функция подгружает полный список исполнителей
+     */
+    function loadAllExecutors() {
+        fetch('/edo/api/users/?executor_only=true', {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            // если DRF вернул пагинацию — берем data.results, иначе сам data
+            const users = Array.isArray(data) ? data : data.results || [];
+            const $sel = $('#filter-executor').empty();
+            $sel.append('<option value="">Все исполнители</option>');
+            users.forEach(u => {
+                const name = `${u.first_name} ${u.last_name}`.trim();
+                $sel.append(`<option value="${u.id}">${name}</option>`);
+            });
+        })
+        .catch(err => console.error('Error loading executors:', err));
+    }
+
+    /**
      * Показ модального окна подтверждения удаления
      * @param {string|number} documentId - ID документа
      * @param {string} documentNumber - номер документа
@@ -232,6 +280,9 @@ EDO.list = (function() {
                 if (table) {
                     table.ajax.reload();
                 }
+
+                // Обновляем список исполнителей
+                loadAllExecutors();
 
                 // Показываем уведомление
                 Swal.fire({
@@ -280,7 +331,8 @@ EDO.list = (function() {
 
     // Публичный API модуля
     return {
-        init: init
+        init,
+        loadAllExecutors
     };
 })();
 

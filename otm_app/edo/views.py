@@ -52,7 +52,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     pagination_class = DocumentPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['document_number', 'theme', 'recipient']
+    search_fields = ['document_number', 'date', 'theme', 'recipient', 'executor__first_name', 'executor__last_name']
     ordering_fields = ['document_number', 'date', 'created_at']
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
@@ -72,20 +72,10 @@ class DocumentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
 
-        # Ручная фильтрация по параметрам запроса
-        document_number = self.request.query_params.get('document_number')
-        date = self.request.query_params.get('date')
         executor_id = self.request.query_params.get('executor')
-        recipient = self.request.query_params.get('recipient')
 
-        if document_number:
-            queryset = queryset.filter(document_number=document_number)
-        if date:
-            queryset = queryset.filter(date=date)
         if executor_id:
             queryset = queryset.filter(executor_id=executor_id)
-        if recipient:
-            queryset = queryset.filter(recipient__icontains=recipient)
 
         return queryset
 
@@ -166,54 +156,30 @@ class DocumentViewSet(viewsets.ModelViewSet):
         start = int(request.query_params.get('start', 0))
         length = int(request.query_params.get('length', 10))
 
-        # Сохраняем общее количество записей до фильтрации
-        total_records = queryset.count()
-
-        # Обрабатываем поиск
         search_value = request.query_params.get('search[value]', '')
         if search_value:
             queryset = queryset.filter(
                 models.Q(document_number__icontains=search_value) |
                 models.Q(theme__icontains=search_value) |
-                models.Q(recipient__icontains=search_value)
+                models.Q(recipient__icontains=search_value) |
+                models.Q(executor__first_name__icontains=search_value) |
+                models.Q(executor__last_name__icontains=search_value)
             )
 
-        # Сохраняем количество записей после фильтрации
-        total_records_filtered = queryset.count()
+        total = queryset.count()
+        page_qs = queryset[start:start + length]
+        serializer = self.get_serializer(page_qs, many=True)
 
-        # Обрабатываем сортировку
-        order_column_index = request.query_params.get('order[0][column]', '')
-        order_direction = request.query_params.get('order[0][dir]', 'asc')
-
-        if order_column_index:
-            column_name = request.query_params.get(f'columns[{order_column_index}][data]', 'document_number')
-            if order_direction == 'desc':
-                column_name = f'-{column_name}'
-            queryset = queryset.order_by(column_name)
-
-        # Применяем пагинацию
-        queryset = queryset[start:start + length]
-
-        # Сериализуем данные
-        serializer = self.get_serializer(queryset, many=True)
-
-        # Формируем ответ в формате, ожидаемом DataTables
-        if draw:
-            response_data = {
+        if draw is not None:
+            return Response({
                 'draw': int(draw),
-                'recordsTotal': total_records,
-                'recordsFiltered': total_records_filtered,
+                'recordsTotal': total,
+                'recordsFiltered': total,
                 'data': serializer.data
-            }
-        else:
-            # Для обычного API запроса без DataTables
-            page = self.paginate_queryset(queryset)
-            if page is not None:
-                serializer = self.get_serializer(page, many=True)
-                return self.get_paginated_response(serializer.data)
-            response_data = serializer.data
+            })
 
-        return Response(response_data)
+        # если это обычный DRF-list без DataTables
+        return super().list(request, *args, **kwargs)
 
 
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
@@ -221,8 +187,16 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
     filter_backends = [filters.SearchFilter]
     search_fields = ['username', 'first_name', 'last_name', 'email']
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # Отбираем тех исполнителей, у кого есть хоть один документ
+        if self.request.query_params.get('executor_only') in ['1', 'true', 'True']:
+            qs = qs.filter(executed_documents__isnull=False).distinct()
+        return qs
 
 
 class DocumentFileViewSet(viewsets.ModelViewSet):

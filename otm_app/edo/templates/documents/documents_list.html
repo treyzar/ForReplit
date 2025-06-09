@@ -17,6 +17,36 @@
             <h2 class="h4 mb-0">Список документов</h2>
         </div>
 
+        <!-- === Блок фильтров === -->
+        <div class="row mb-3">
+          <div class="col-12">
+            <div class="card filter-card shadow-sm">
+              <div class="card-body py-3 px-4">
+                <div class="d-flex flex-wrap align-items-end gy-2">
+                  <!-- Фильтр по Исполнителю -->
+                  <div class="me-3 flex-grow-1" style="min-width: 200px;">
+                    <label for="filter-executor" class="form-label small text-secondary">Исполнитель</label>
+                    <select id="filter-executor" class="form-select form-select-sm">
+                      <option value="">Все исполнители</option>
+                      <!-- Опции JS -->
+                    </select>
+                  </div>
+
+                  <!-- Другие фильтры можно добавить по такому же шаблону -->
+
+                  <!-- Кнопки действия -->
+                  <div class="ms-auto d-flex gap-2">
+                    <button id="reset-filters" class="btn btn-sm btn-outline-secondary">
+                      <i class="fas fa-eraser me-1"></i> Сбросить
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- === /Блок фильтров === -->
+
         <div class="table-responsive">
             <table id="documents_table" class="table table-hover"
                    style="width:100%; table-layout: fixed; word-wrap: break-word;">
@@ -170,6 +200,6 @@
 
 {% block extra_js %}
     <script src="{% static 'js/edo/documents/document_utils.js' %}"></script>
-    <script src="{% static 'js/edo/documents/document_modal_core.js' %}"></script>
     <script src="{% static 'js/edo/documents/document_list.js' %}"></script>
+    <script src="{% static 'js/edo/documents/document_modal_core.js' %}"></script>
 {% endblock %}

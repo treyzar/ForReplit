@@ -1,5 +1,3 @@
-// document_modal_core.js
-
 /**
  * @namespace EDO.modal
  * @requires EDO.utils
@@ -601,6 +599,9 @@ EDO.modal = (function() {
                 config.onDocumentCreated(data);
             }
 
+            // Подгружаем исполнителей в <select> (в фильтр)
+            EDO.list.loadAllExecutors()
+
             Swal.fire({
                 icon: 'success',
                 title: 'Документ успешно создан',
@@ -723,6 +724,9 @@ EDO.modal = (function() {
                 if (typeof config.onDocumentUpdated === 'function') {
                     config.onDocumentUpdated(data);
                 }
+
+                // Подгружаем исполнителей в <select> (в фильтр)
+                EDO.list.loadAllExecutors()
 
                 Swal.fire({
                     icon: 'success',

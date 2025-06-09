@@ -527,4 +527,35 @@ body.modal-backdrop-fix .modal-backdrop {
 }
 
 
+/* Карточка фильтров */
+.filter-card {
+  border: 1px solid #e2e8f0; /* светлый серый */
+  border-radius: 0.75rem;
+}
 
+/* Заголовки плейсхолдерных лейблов */
+.filter-card .form-label {
+  color: #6c757d; /* текст серого оттенка */
+}
+
+/* Небольшой отступ между группами полей */
+.filter-card .gy-2 {
+  row-gap: 0.5rem !important;
+}
+
+/* Кнопки */
+.filter-card .btn {
+  min-width: 100px;
+}
+
+/* Для мелких экранов: поля и кнопки в столбец */
+@media (max-width: 576px) {
+  .filter-card .d-flex {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .filter-card .ms-auto {
+    margin-left: 0 !important;
+    margin-top: 0.5rem;
+  }
+}
