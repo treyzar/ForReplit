@@ -157,7 +157,7 @@ EDO.list = (function() {
 
         // Сброс фильтра
         $('#reset-filters').on('click', () => {
-            $('#filter-executor').val('');
+            $('#filter-executor').val(null).trigger('change');
             table.ajax.reload();
         });
     }
@@ -234,7 +234,26 @@ EDO.list = (function() {
             $sel.append('<option value="">Все исполнители</option>');
             users.forEach(u => {
                 const name = `${u.first_name} ${u.last_name}`.trim();
-                $sel.append(`<option value="${u.id}">${name}</option>`);
+                $sel.append(
+                  `<option value="${u.id}" data-count="${u.num_documents}">${name}</option>`
+                );
+            });
+
+            // инициализируем Select2 с бейджами
+            $sel.select2({
+                placeholder: 'Выберите исполнителя',
+                allowClear: true,
+                width: 'resolve',
+                theme: 'bootstrap-5',
+                templateResult: function(item) {
+                    if (!item.id) return item.text;
+                    const count = $(item.element).data('count') || 0;
+                    return $(`
+                      <span>${item.text}
+                        <span class="badge bg-secondary ms-lg-1">${count}</span>
+                      </span>
+                    `);
+                }
             });
         })
         .catch(err => console.error('Error loading executors:', err));

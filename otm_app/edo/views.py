@@ -195,7 +195,10 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
         qs = super().get_queryset()
         # Отбираем тех исполнителей, у кого есть хоть один документ
         if self.request.query_params.get('executor_only') in ['1', 'true', 'True']:
-            qs = qs.filter(executed_documents__isnull=False).distinct()
+            qs = qs.filter(executed_documents__isnull=False)
+
+        # Аннотируем число документов
+        qs = qs.annotate(num_documents=models.Count('executed_documents')).distinct()
         return qs
 
 
