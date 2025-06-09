@@ -340,11 +340,47 @@ class ContractAdmin(admin.ModelAdmin):
     search_fields = ('order', 'contract_number',)
 
 
+@admin.register(DeliveryType)
+class DeliveryTypeAdmin(admin.ModelAdmin):
+    class Meta:
+        model = DeliveryType
+        list_display = ('name',)
+        list_filter = ('name',)
+        search_fields = ('name',)
+
+
 @admin.register(Specification)
 class SpecificationAdmin(admin.ModelAdmin):
     list_display = ('name', 'created_at')
     list_filter = ('name', 'created_at',)
     search_fields = ('name', 'created_at',)
+
+
+@admin.register(SpecificationParameter)
+class SpecificationParameterAdmin(admin.ModelAdmin):
+    class Meta:
+        model = SpecificationParameter
+        list_display = ('specification', 'parameter', 'price', 'created_at')
+        list_filter = ('specification', 'parameter', 'price', 'created_at',)
+        search_fields = ('specification', 'parameter', 'price', 'created_at',)
+
+
+@admin.register(SpecificationWork)
+class SpecificationWorkAdmin(admin.ModelAdmin):
+    class Meta:
+        model = SpecificationWork
+        list_display = ('specification', 'work', 'price', 'created_at')
+        list_filter = ('specification', 'work', 'price', 'created_at',)
+        search_fields = ('specification', 'work', 'price', 'created_at',)
+
+
+@admin.register(SpecificationDelivery)
+class SpecificationDeliveryAdmin(admin.ModelAdmin):
+    class Meta:
+        model = SpecificationDelivery
+        list_display = ('specification', 'delivery', 'price', 'created_at')
+        list_filter = ('specification', 'delivery', 'price', 'created_at',)
+        search_fields = ('specification', 'delivery', 'price', 'created_at',)
 
 
 @admin.register(TechnicalCommercialOffer)
@@ -375,6 +411,41 @@ class TerminalInSpecificationAdmin(admin.ModelAdmin):
 
     model = TerminalInSpecification
     list_display = ['id', 'terminal_index', 'cabinet', 'specification', 'terminal_in_object', 'terminal', 'terminal_mod', ]
+
+
+@admin.register(DeviceInSpecification)
+class DeviceInSpecificationAdmin(admin.ModelAdmin):
+
+    model = DeviceInSpecification
+    list_display = ['id', 'parent', 'specification', 'device_type', 'obj', 'index', 'terminal',
+                    'terminal_mod', 'terminal_in_cab', 'price_per_terminal', 'price_per_cabinet', ]
+
+
+@admin.register(DeviceParameter)
+class DeviceParameterAdmin(admin.ModelAdmin):
+    class Meta:
+        model = DeviceParameter
+        list_display = ('device', 'parameter', 'price', 'created_at')
+        list_filter = ('device', 'parameter', 'price', 'created_at',)
+        search_fields = ('device', 'parameter', 'price', 'created_at',)
+
+
+@admin.register(DeviceWork)
+class DeviceWorkAdmin(admin.ModelAdmin):
+    class Meta:
+        model = DeviceWork
+        list_display = ('device', 'work', 'price', 'created_at')
+        list_filter = ('device', 'work', 'price', 'created_at',)
+        search_fields = ('device', 'work', 'price', 'created_at',)
+
+
+@admin.register(DeviceDelivery)
+class DeviceDeliveryAdmin(admin.ModelAdmin):
+    class Meta:
+        model = DeviceDelivery
+        list_display = ('device', 'delivery_type', 'price', 'created_at')
+        list_filter = ('device', 'delivery_type', 'price', 'created_at',)
+        search_fields = ('device', 'delivery_type', 'price', 'created_at',)
 
 
 admin.site.register(Order, OrderAdmin)

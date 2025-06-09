@@ -174,8 +174,11 @@ document.addEventListener('DOMContentLoaded', function () {
             
             // Формируем опции для выпадающего списка спецификаций
             let specOptionsHtml = '<option value="">-- Выберите спецификацию --</option>';
-            tco.specifications.forEach((spec, specIndex) => {
-                specOptionsHtml += `<option value="${specIndex}">${spec.name}</option>`;
+            tco.specifications.forEach((spec) => {
+                specOptionsHtml += `
+                <option value="${spec.id}" data-spec-id="${spec.id}">
+                  ${spec.name}
+                </option>`;
             });
             
             // Создаем аккордеон для текущего ТКП с селектом и контейнером для таблицы
@@ -327,7 +330,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <i class="fas fa-boxes text-secondary me-2"></i>
                                 <button class="btn btn-sm btn-primary mx-2"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#addNewSpecificationToTCOModal">
+                                        data-bs-target="#addNewSpecificationToTCOModal"
+                                        data-tco-id="${tco.id}">
                                     <i class="fas fa-plus"></i>
                                 </button>
                                 <h5 class="mb-0 flex-grow-1">Спецификация оборудования</h5>
@@ -338,6 +342,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                     <div class="input-group">
                                         <select class="form-select"
                                                 id="specSelect_${tcoIndex}"
+                                                data-tco-id="${tco.id}"
                                                 aria-label="Выбор спецификации">
                                             ${specOptionsHtml}
                                         </select>
@@ -515,36 +520,44 @@ document.addEventListener('DOMContentLoaded', function () {
             
             
             // Обработчик события изменения выбора спецификации
-            document.getElementById(`specSelect_${tcoIndex}`).addEventListener('change', function () {
-                const selectedSpecIndex = this.value;
-                const container = document.getElementById(`specTableContainer_${tcoIndex}`);
-                container.innerHTML = ''; // Очищаем контейнер
-                if (selectedSpecIndex === '') {
-                    return; // Если ничего не выбрано, таблица не отображается
-                }
-                const spec = tco.specifications[selectedSpecIndex];
-                const tableId = `commercial_table_${tcoIndex}_${selectedSpecIndex}`;
-                container.innerHTML = `
-                <h6 class="mt-3">Спецификация: ${spec.name}</h6>
-                <div class="table-responsive py-3">
-                    <table id="${tableId}" class="table table-striped table-hover"
-                           style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
-                        <thead class="table-dark table-primary">
+            document.querySelectorAll('[id^="specSelect_"]').forEach(select => {
+                select.addEventListener('change', function () {
+                    const tcoIndex = this.id.split('_')[1];
+                    const container = document.getElementById(`specTableContainer_${tcoIndex}`);
+                    container.innerHTML = '';
+                    
+                    // Получаем выбранную опцию
+                    const opt = this.selectedOptions[0];
+                    if (!opt || !opt.value) return;  // ничего не выбрано
+                    
+                    // Спец. ID и имя берём прямо из DOM
+                    const specId = opt.dataset.specId;    // или opt.value
+                    const specName = opt.textContent.trim();
+                    
+                    // Рендерим заголовок и таблицу
+                    const tableId = `commercial_table_${tcoIndex}_${specId}`;
+                    container.innerHTML = `
+                      <h6 class="mt-3">Спецификация: ${specName}</h6>
+                      <div class="table-responsive py-3">
+                        <table id="${tableId}" class="table table-striped table-hover"
+                               style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
+                          <thead>
                             <tr>
-                                <th style="width: 3%">№</th>
-                                <th style="width: 45%">Наименование устройства</th>
-                                <th style="width: 9%">Кол-во</th>
-                                <th style="width: 15%">Цена за шт., руб.</th>
-                                <th style="width: 15%">Сумма, руб.</th>
-                                <th style="width: 10%"></th>
+                              <th style="width:3%">№</th>
+                              <th style="width:45%">Наименование устройства</th>
+                              <th style="width:9%">Кол-во</th>
+                              <th style="width:15%">Цена за шт., руб.</th>
+                              <th style="width:15%">Сумма, руб.</th>
                             </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            `;
-                // Инициализируем DataTable для выбранной спецификации
-                initDataTable(tableId, spec.id);
+                          </thead>
+                          <tbody></tbody>
+                        </table>
+                      </div>
+                    `;
+                    
+                    // Инициализируем DataTable по реальному specId
+                    initDataTable(tableId, specId);
+                });
             });
             
         });
@@ -557,7 +570,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
-
+    
     
     function initDataTable(tableId, specificationId) {
         const DatatableLang = document.getElementById('orderDetailDeviceDatatableLang').getAttribute('data-url');
@@ -571,47 +584,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             },
             columns: [
-                // {
-                //    // Чекбокс – не нужен для строк-заголовков
-                //    data: null,
-                //    render: function (data, type, row) {
-                //        if (row.is_object_header) {
-                //            return '';
-                //        }
-                //        return '<div style="text-align: center;"><input type="checkbox" class="specification-device-checkbox" data-id="' + row.id + '"></div>';
-                //    },
-                //    orderable: false
-                //},
-                // {
-                    // Порядковый номер – также не выводим для заголовков
-                //     data: null,
-                //     render: function (data, type, row, meta) {
-                //         if (row.is_object_header) {
-                //             return '';
-                //         }
-                //         return meta.row + 1;
-                //     },
-                //     orderable: false
-                // },
                 {data: 'spec_index'},
-                // {data: 'id'},
                 {data: 'full_name'},
                 {data: 'count'},
                 {data: 'price'},
                 {data: 'total'},
-                {
-                    // Кнопки редактирования/удаления
-                    data: null,
-                    render: function (data, type, row) {
-                        if (row.is_object_header) {
-                            return '';
-                        }
-                        return '<div style="text-align: center;">' +
-                            '<button class="btn btn-sm btn-outline-dark text-center me-2 edit-specification-device-btn" data-id="' + row.id + '" title="Редактировать"><i class="fas fa-edit"></i></button>' +
-                            '<button class="btn btn-sm btn-outline-dark text-center delete-specification-device-btn" data-id="' + row.id + '" title="Удалить"><i class="fas fa-trash-alt"></i></button>' +
-                            '</div>';
-                    }
-                }
             ],
             order: false,
             autoWidth: false,
@@ -629,8 +606,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     $(row).addClass('object-header');
                     // Удаляем все стандартные ячейки
                     $('td', row).remove();
-                    // Создаем одну ячейку, которая будет занимать все колонки (у нас их 8)
-                    $(row).append('<td colspan="8" class="bg-secondary text-white"><strong>' + data.full_name + '</strong></td>');
+                    // Создаем одну ячейку, которая будет занимать все колонки (у нас их 5)
+                    $(row).append('<td colspan="5" class="bg-secondary text-white"><strong>' + data.full_name + '</strong></td>');
                 }
             }
         });
