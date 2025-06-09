@@ -3123,169 +3123,307 @@ def order_detail_data(request, order_number):
     return JsonResponse(response)
 
 
+# @login_required
+# def specification_data(request, order_number):
+#     specification_id = request.GET.get('specification_id')
+#     search_value = request.GET.get('search[value]', '').strip()
+#
+#     # Выбираем шкафы по спецификации с предвыборкой связанных терминалов
+#     cabinets = CabinetInSpecification.objects.filter(
+#         specification_id=specification_id
+#     ).prefetch_related(
+#         'specification_terminals',
+#         'specification_terminals__terminal',
+#         'specification_terminals__terminal_mod'
+#     )
+#
+#     # Выбираем терминалы, которые не прикреплены к шкафу
+#     terminals = TerminalInSpecification.objects.filter(
+#         specification_id=specification_id,
+#         cabinet__isnull=True,
+#         terminal_in_cab=TerminalInSpecification.NOT_IN
+#     ).distinct().prefetch_related('terminal', 'terminal_mod')
+#
+#     # Создаем словарь групп по объектам. Ключ – id объекта или 'none'
+#     object_groups = {}
+#
+#     # Функция для получения ключа объекта
+#     def get_obj_key(obj):
+#         return obj.id if obj else 'none'
+#
+#     # Обработка шкафов
+#     for cabinet in cabinets:
+#         obj = cabinet.cabinet_in_object
+#         obj_key = get_obj_key(obj)
+#         if obj_key not in object_groups:
+#             object_groups[obj_key] = {
+#                 'object': obj,
+#                 'devices': []  # сюда будем складывать сгруппированные устройства
+#             }
+#         # Для каждого шкафа формируем группирующий ключ по его характеристикам (как было раньше)
+#         terminals_in_cabinet = cabinet.specification_terminals.all()
+#         rza_codes = [t.terminal.rza_code for t in terminals_in_cabinet if t.terminal]
+#         rza_mods = [t.terminal_mod.mod_code if t.terminal_mod else None for t in terminals_in_cabinet]
+#         unique_codes = set()
+#         key = []
+#         for code, mod in zip(rza_codes, rza_mods):
+#             if code not in unique_codes:
+#                 key.append((code, mod))
+#                 unique_codes.add(code)
+#             else:
+#                 key.append(('', mod))
+#         key.append(str(cabinet.price_per_cabinet))
+#         key = tuple(key)
+#
+#         # Проверяем, существует ли уже группа для данного шкафа в рамках объекта
+#         group_found = None
+#         for device_group in object_groups[obj_key]['devices']:
+#             if device_group['type'] == 'cabinet' and device_group['key'] == key:
+#                 group_found = device_group
+#                 break
+#
+#         if group_found:
+#             group_found['count'] += 1
+#             group_found['cabinet_objects'].append(cabinet)
+#         else:
+#             object_groups[obj_key]['devices'].append({
+#                 'type': 'cabinet',
+#                 'key': key,
+#                 'count': 1,
+#                 'price': cabinet.price_per_cabinet,
+#                 'cabinet_objects': [cabinet],
+#                 'representative': cabinet  # используем для получения full_name
+#             })
+#
+#     # Обработка терминалов
+#     for terminal in terminals:
+#         obj = terminal.terminal_in_object
+#         obj_key = get_obj_key(obj)
+#         if obj_key not in object_groups:
+#             object_groups[obj_key] = {
+#                 'object': obj,
+#                 'devices': []
+#             }
+#         key = (
+#             terminal.terminal.terminal.rza_code if terminal.terminal else None,
+#             terminal.terminal_mod.mod_code if terminal.terminal_mod else None,
+#             str(terminal.price_per_terminal)
+#         )
+#         group_found = None
+#         for device_group in object_groups[obj_key]['devices']:
+#             if device_group['type'] == 'terminal' and device_group['key'] == key:
+#                 group_found = device_group
+#                 break
+#
+#         if group_found:
+#             group_found['count'] += 1
+#             group_found['terminals'].append(terminal)
+#         else:
+#             object_groups[obj_key]['devices'].append({
+#                 'type': 'terminal',
+#                 'key': key,
+#                 'count': 1,
+#                 'price': terminal.price_per_terminal,
+#                 'terminals': [terminal],
+#                 'representative': terminal
+#             })
+#
+#     # Формирование итогового списка данных для таблицы
+#     data = []
+#     # Для упорядочивания можно отсортировать объекты по имени или id
+#     for obj_key in sorted(object_groups.keys(), key=lambda k: k if k != 'none' else 0):
+#         group = object_groups[obj_key]
+#         # Добавляем строку-заголовок с названием объекта
+#         # Если объекта нет, выводим «Без объекта»
+#         object_name = (group['object'].object if group['object'] and hasattr(group['object'], 'object')
+#                        else "Без объекта")
+#         data.append({
+#             'id': '',  # пустой id, чтобы понять, что это строка с названием объекта
+#             'spec_index': '',
+#             'full_name': object_name,
+#             'count': '',
+#             'price': '',
+#             'total': '',
+#             'is_object_header': True  # можно использовать на клиенте для оформления строки как заголовка
+#         })
+#         # Теперь добавляем сгруппированные устройства этого объекта
+#         for device_group in group['devices']:
+#             if device_group['type'] == 'cabinet':
+#                 representative = device_group['representative']
+#                 spec_index_value = representative.spec_index if representative.spec_index is not None else ""
+#                 data.append({
+#                     'id': ', '.join(str(c.id) for c in device_group['cabinet_objects']),
+#                     'spec_index': spec_index_value,
+#                     'full_name': representative.get_full_name(),
+#                     'count': device_group['count'],
+#                     'price': device_group['price'],
+#                     'total': device_group['count'] * device_group['price'],
+#                     'is_object_header': False
+#                 })
+#             else:  # тип 'terminal'
+#                 representative = device_group['representative']
+#                 spec_index_value = representative.spec_index if representative.spec_index is not None else ""
+#                 data.append({
+#                     'id': ', '.join(str(t.id) for t in device_group['terminals']),
+#                     'spec_index': spec_index_value,
+#                     'full_name': representative.get_full_name(),
+#                     'count': device_group['count'],
+#                     'price': device_group['price'],
+#                     'total': device_group['count'] * device_group['price'],
+#                     'is_object_header': False
+#                 })
+#
+#     # Применяем поиск по наименованию (если требуется, при этом можно учитывать и заголовки объектов)
+#     if search_value:
+#         data = [row for row in data if search_value.lower() in row['full_name'].lower()]
+#
+#     # Пагинация
+#     start = int(request.GET.get('start', 0))
+#     length = int(request.GET.get('length', 10))
+#     paginated_data = data[start:start + length]
+#
+#     return JsonResponse({
+#         'data': paginated_data,
+#         'recordsTotal': len(data),
+#         'recordsFiltered': len(data)
+#     })
+
+
 @login_required
 def specification_data(request, order_number):
-    specification_id = request.GET.get('specification_id')
-    search_value = request.GET.get('search[value]', '').strip()
+    spec_id = request.GET.get('specification_id')
+    if not spec_id:
+        return JsonResponse({"error": "specification_id is required"}, status=400)
 
-    # Выбираем шкафы по спецификации с предвыборкой связанных терминалов
-    cabinets = CabinetInSpecification.objects.filter(
-        specification_id=specification_id
-    ).prefetch_related(
-        'specification_terminals',
-        'specification_terminals__terminal',
-        'specification_terminals__terminal_mod'
+    search_value = request.GET.get('search[value]', '').strip().lower()
+    start  = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+
+    # 1) Выбираем терминалы и шкафы без иерархии
+    devices = (
+        DeviceInSpecification.objects
+            .filter(specification_id=spec_id, parent__isnull=True)
+            .select_related('device_type', 'obj')
+            .prefetch_related(
+                'device_parameter_entries',
+                'device_work_entries',
+                'device_delivery_entries',
+                'children__device_parameter_entries',
+                'children__device_work_entries',
+                'children__device_delivery_entries',
+            )
     )
 
-    # Выбираем терминалы, которые не прикреплены к шкафу
-    terminals = TerminalInSpecification.objects.filter(
-        specification_id=specification_id,
-        cabinet__isnull=True,
-        terminal_in_cab=TerminalInSpecification.NOT_IN
-    ).distinct().prefetch_related('terminal', 'terminal_mod')
+    # 2) Функция расчёта цены одного устройства
+    def calc_price(dev: DeviceInSpecification):
+        # базовая цена + свои опции
+        if dev.device_type.device_type == 'Терминал':
+            base = float(dev.price_per_terminal or 0)
+        else:  # шкаф
+            base = float(dev.price_per_cabinet or 0)
+        extras = 0
+        for dp in dev.device_parameter_entries.all():
+            extras += float(dp.price or 0)
+        for dw in dev.device_work_entries.all():
+            extras += float(dw.price or 0)
+        for dd in dev.device_delivery_entries.all():
+            extras += float(dd.price or 0)
+        # для шкафов добавляем детей
+        if dev.device_type.device_type == 'Шкаф':
+            for child in dev.children.filter(device_type__device_type='Терминал'):
+                extras += float(child.price_per_terminal or 0)
+                for dp in child.device_parameter_entries.all():
+                    extras += float(dp.price or 0)
+                for dw in child.device_work_entries.all():
+                    extras += float(dw.price or 0)
+                for dd in child.device_delivery_entries.all():
+                    extras += float(dd.price or 0)
+        subtotal = base + extras
+        # проектный / дисконт
+        proj = float(dev.project_coefficient_override or 0)
+        disc = float(dev.discount_coefficient_override or 0)
+        adjusted = subtotal * (1 + proj / 100) * (1 - disc / 100)
+        return adjusted
 
-    # Создаем словарь групп по объектам. Ключ – id объекта или 'none'
-    object_groups = {}
+    # 3) Группируем по объекту и по «ключу» (код+мод+цена)
+    groups = {}
+    def obj_key(dev):
+        return dev.obj.id if dev.obj else 'none'
 
-    # Функция для получения ключа объекта
-    def get_obj_key(obj):
-        return obj.id if obj else 'none'
-
-    # Обработка шкафов
-    for cabinet in cabinets:
-        obj = cabinet.cabinet_in_object
-        obj_key = get_obj_key(obj)
-        if obj_key not in object_groups:
-            object_groups[obj_key] = {
-                'object': obj,
-                'devices': []  # сюда будем складывать сгруппированные устройства
-            }
-        # Для каждого шкафа формируем группирующий ключ по его характеристикам (как было раньше)
-        terminals_in_cabinet = cabinet.specification_terminals.all()
-        rza_codes = [t.terminal.rza_code for t in terminals_in_cabinet if t.terminal]
-        rza_mods = [t.terminal_mod.mod_code if t.terminal_mod else None for t in terminals_in_cabinet]
-        unique_codes = set()
-        key = []
-        for code, mod in zip(rza_codes, rza_mods):
-            if code not in unique_codes:
-                key.append((code, mod))
-                unique_codes.add(code)
-            else:
-                key.append(('', mod))
-        key.append(str(cabinet.price_per_cabinet))
-        key = tuple(key)
-
-        # Проверяем, существует ли уже группа для данного шкафа в рамках объекта
-        group_found = None
-        for device_group in object_groups[obj_key]['devices']:
-            if device_group['type'] == 'cabinet' and device_group['key'] == key:
-                group_found = device_group
-                break
-
-        if group_found:
-            group_found['count'] += 1
-            group_found['cabinet_objects'].append(cabinet)
+    def key_for(dev):
+        if dev.device_type.device_type == 'Терминал':
+            code = dev.terminal.rza_code if dev.terminal else ''
+            mod  = dev.terminal_mod.mod_code if dev.terminal_mod else ''
+            price = f"{float(dev.price_per_terminal or 0):.2f}"
+            return (code, mod, price)
         else:
-            object_groups[obj_key]['devices'].append({
-                'type': 'cabinet',
-                'key': key,
-                'count': 1,
-                'price': cabinet.price_per_cabinet,
-                'cabinet_objects': [cabinet],
-                'representative': cabinet  # используем для получения full_name
-            })
+            parts = []
+            seen = set()
+            for child in dev.children.filter(device_type__device_type='Терминал'):
+                c = child.terminal.rza_code or ''
+                m = child.terminal_mod.mod_code or ''
+                if c not in seen:
+                    parts.append((c, m)); seen.add(c)
+                else:
+                    parts.append(('', m))
+            parts.append((f"{float(dev.price_per_cabinet or 0):.2f}", ''))
+            return tuple(parts)
 
-    # Обработка терминалов
-    for terminal in terminals:
-        obj = terminal.terminal_in_object
-        obj_key = get_obj_key(obj)
-        if obj_key not in object_groups:
-            object_groups[obj_key] = {
-                'object': obj,
-                'devices': []
-            }
-        key = (
-            terminal.terminal.terminal.rza_code if terminal.terminal else None,
-            terminal.terminal_mod.mod_code if terminal.terminal_mod else None,
-            str(terminal.price_per_terminal)
-        )
-        group_found = None
-        for device_group in object_groups[obj_key]['devices']:
-            if device_group['type'] == 'terminal' and device_group['key'] == key:
-                group_found = device_group
-                break
-
-        if group_found:
-            group_found['count'] += 1
-            group_found['terminals'].append(terminal)
+    for dev in devices:
+        gk = obj_key(dev)
+        groups.setdefault(gk, {'obj': dev.obj, 'devices': {}})
+        k = key_for(dev)
+        grp = groups[gk]['devices']
+        if k in grp:
+            grp[k]['count'] += 1
+            grp[k]['ids'].append(dev.id)
         else:
-            object_groups[obj_key]['devices'].append({
-                'type': 'terminal',
-                'key': key,
+            grp[k] = {
+                'repr': dev,
                 'count': 1,
-                'price': terminal.price_per_terminal,
-                'terminals': [terminal],
-                'representative': terminal
-            })
+                'ids': [dev.id],
+                'price': calc_price(dev)
+            }
 
-    # Формирование итогового списка данных для таблицы
+    # 4) Собираем финальный список
     data = []
-    # Для упорядочивания можно отсортировать объекты по имени или id
-    for obj_key in sorted(object_groups.keys(), key=lambda k: k if k != 'none' else 0):
-        group = object_groups[obj_key]
-        # Добавляем строку-заголовок с названием объекта
-        # Если объекта нет, выводим «Без объекта»
-        object_name = (group['object'].object if group['object'] and hasattr(group['object'], 'object')
-                       else "Без объекта")
+    for gk in sorted(groups.keys(), key=lambda x: (x == 'none', x)):
+        obj = groups[gk]['obj']
+        obj_name = obj.object if obj and hasattr(obj, 'object') else 'Без объекта'
         data.append({
-            'id': '',  # пустой id, чтобы понять, что это строка с названием объекта
-            'spec_index': '',
-            'full_name': object_name,
-            'count': '',
-            'price': '',
-            'total': '',
-            'is_object_header': True  # можно использовать на клиенте для оформления строки как заголовка
+            'id': '', 'spec_index': '', 'full_name': obj_name,
+            'count': '', 'price': '', 'total': '', 'is_object_header': True
         })
-        # Теперь добавляем сгруппированные устройства этого объекта
-        for device_group in group['devices']:
-            if device_group['type'] == 'cabinet':
-                representative = device_group['representative']
-                spec_index_value = representative.spec_index if representative.spec_index is not None else ""
-                data.append({
-                    'id': ', '.join(str(c.id) for c in device_group['cabinet_objects']),
-                    'spec_index': spec_index_value,
-                    'full_name': representative.get_full_name(),
-                    'count': device_group['count'],
-                    'price': device_group['price'],
-                    'total': device_group['count'] * device_group['price'],
-                    'is_object_header': False
-                })
-            else:  # тип 'terminal'
-                representative = device_group['representative']
-                spec_index_value = representative.spec_index if representative.spec_index is not None else ""
-                data.append({
-                    'id': ', '.join(str(t.id) for t in device_group['terminals']),
-                    'spec_index': spec_index_value,
-                    'full_name': representative.get_full_name(),
-                    'count': device_group['count'],
-                    'price': device_group['price'],
-                    'total': device_group['count'] * device_group['price'],
-                    'is_object_header': False
-                })
+        for grp in groups[gk]['devices'].values():
+            dev = grp['repr']
+            idx = dev.index or ''
+            price = grp['price']
+            total = price * grp['count']
+            data.append({
+                'id': ','.join(map(str, grp['ids'])),
+                'spec_index': idx,
+                'full_name': dev.get_full_name(),
+                'count': grp['count'],
+                'price': round(price, 2),
+                'total': round(total, 2),
+                'is_object_header': False
+            })
 
-    # Применяем поиск по наименованию (если требуется, при этом можно учитывать и заголовки объектов)
+    # 5) Поиск
     if search_value:
-        data = [row for row in data if search_value.lower() in row['full_name'].lower()]
+        data = [r for r in data
+                if not r['is_object_header']
+                and search_value in (r['full_name'] or '').lower()
+               ]
 
-    # Пагинация
-    start = int(request.GET.get('start', 0))
-    length = int(request.GET.get('length', 10))
-    paginated_data = data[start:start + length]
+    # 6) Пагинация
+    records_total  = len(data)
+    paginated = data[start:start+length]
 
     return JsonResponse({
-        'data': paginated_data,
-        'recordsTotal': len(data),
-        'recordsFiltered': len(data)
+        'data': paginated,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total
     })
 
 
@@ -3493,6 +3631,161 @@ def api_specifications(request):
     return JsonResponse(data, safe=False)
 
 
+# @require_GET
+# @login_required
+# def api_specification_devices(request, spec_id):
+#     try:
+#         spec = Specification.objects.get(pk=spec_id)
+#     except Specification.DoesNotExist:
+#         return JsonResponse({"error": "Specification not found"}, status=404)
+#
+#     devices = []
+#
+#     # Группировка независимых терминалов (не в шкафах)
+#     terminal_dict = {}
+#     for terminal in spec.terminals.filter(cabinet__isnull=True):
+#         device_name = terminal.get_full_name()
+#         key = ("terminal", device_name)
+#
+#         # Получаем id объекта и категории (или None)
+#         obj_id = terminal.terminal_in_object.id if terminal.terminal_in_object else None
+#         cat_id = terminal.terminal.device_category.id if terminal.terminal.device_category else None
+#
+#         if key in terminal_dict:
+#             terminal_dict[key]["count"] += 1
+#         else:
+#             terminal_dict[key] = {
+#                 "id": terminal.id,
+#                 "name": device_name,
+#                 "type": "terminal",
+#                 "count": 1,
+#                 "price": float(terminal.price_per_terminal),
+#                 "object": terminal.terminal_in_object.object if terminal.terminal_in_object else "–",
+#                 "object_id": obj_id,
+#                 "device_category": terminal.terminal.device_category.device_category if terminal.terminal.device_category else "–",
+#                 "device_category_id": cat_id,
+#                 "creation_type": "from_specification"
+#             }
+#
+#     # Группировка шкафов с их терминалами
+#     cabinet_dict = {}
+#     for cabinet in spec.cabinets.all():
+#         device_name = cabinet.get_full_name()
+#         key = ("cabinet", device_name)
+#
+#         obj_id = cabinet.cabinet_in_object.id if cabinet.cabinet_in_object else None
+#
+#         if key in cabinet_dict:
+#             # Увеличиваем счетчик шкафов
+#             cabinet_dict[key]["count"] += 1
+#         else:
+#             # Собираем терминалы только для первого шкафа в группе
+#             cabinet_terminals = []
+#             for terminal in cabinet.specification_terminals.select_related(
+#                 'terminal__device_category'
+#             ).all():
+#                 tpl_term = terminal.terminal
+#                 # Категория терминала
+#                 if tpl_term.device_category:
+#                     term_cat_id = tpl_term.device_category.id
+#                     term_cat_name = tpl_term.device_category.device_category
+#                 else:
+#                     term_cat_id = None
+#                     term_cat_name = "–"
+#                 terminal_data = {
+#                     "id": terminal.id,
+#                     "name": terminal.get_full_name(),
+#                     "type": "terminal",
+#                     "count": 1,
+#                     "price": float(terminal.price_per_terminal),
+#                     "object_id": obj_id,
+#                     "device_category": term_cat_name,
+#                     "device_category_id": term_cat_id,
+#                 }
+#                 cabinet_terminals.append(terminal_data)
+#
+#             if cabinet_terminals:
+#                 first = cabinet_terminals[0]
+#                 cat_id = first["device_category_id"]
+#                 cat_name = first["device_category"]
+#             else:
+#                 cat_id = None
+#                 cat_name = "–"
+#
+#             cabinet_dict[key] = {
+#                 "id": cabinet.id,
+#                 "name": device_name,
+#                 "type": "cabinet",
+#                 "count": 1,
+#                 "price": float(cabinet.price_per_cabinet),
+#                 "object": cabinet.cabinet_in_object.object if cabinet.cabinet_in_object else "–",
+#                 "object_id": obj_id,
+#                 "device_category": cat_name,
+#                 "device_category_id": cat_id,
+#                 "creation_type": "from_specification",
+#                 "terminals": cabinet_terminals
+#             }
+#
+#     # Формируем итоговый список
+#     devices = list(terminal_dict.values()) + list(cabinet_dict.values())
+#
+#     return JsonResponse(devices, safe=False)
+
+
+@require_GET
+@login_required
+def api_specification_options(request, spec_id):
+    """
+    Возвращает JSON со списками опций, которые заданы именно в самой спецификации, но не привязаны
+    к конкретным устройствам. Формат ответа:
+    {
+      parameters: [ { id, name, price, include_in_price }, … ],
+      works:      [ { id, name, price, include_in_price }, … ],
+      deliveries: [ { id, name, price, include_in_price }, … ]
+    }
+    """
+    try:
+        spec = Specification.objects.get(pk=spec_id)
+    except Specification.DoesNotExist:
+        return JsonResponse({"error": "Specification not found"}, status=404)
+
+    # 1) Сбор «спецификационных» параметров
+    spec_params = []
+    for entry in spec.specification_parameter_entries.all().select_related('parameter'):
+        spec_params.append({
+            "id": entry.parameter.id,
+            "name": entry.parameter.__str__(),  # обычно .parameter.name или .parameter.text
+            "price": float(entry.price) if hasattr(entry.price, 'copy') else float(entry.price),
+            "include_in_price": entry.include_in_price
+        })
+
+    # 2) Сбор «спецификационных» работ
+    spec_works = []
+    for entry in spec.specification_work_entries.all().select_related('work'):
+        spec_works.append({
+            "id": entry.work.id,
+            "name": entry.work.__str__(),  # обычно .work.name
+            "price": float(entry.price) if hasattr(entry.price, 'copy') else float(entry.price),
+            "include_in_price": entry.include_in_price
+        })
+
+    # 3) Сбор «спецификационных» способов доставки
+    spec_deliv = []
+    for entry in spec.specification_delivery_entries.all().select_related('delivery_type'):
+        spec_deliv.append({
+            "id": entry.delivery_type.id,
+            "name": entry.delivery_type.name,
+            "price": float(entry.price) if hasattr(entry.price, 'copy') else float(entry.price),
+            "include_in_price": entry.include_in_price
+        })
+
+    return JsonResponse({
+        "parameters": spec_params,
+        "works": spec_works,
+        "deliveries": spec_deliv
+    }, safe=False)
+
+
 @require_GET
 @login_required
 def api_specification_devices(request, spec_id):
@@ -3501,71 +3794,284 @@ def api_specification_devices(request, spec_id):
     except Specification.DoesNotExist:
         return JsonResponse({"error": "Specification not found"}, status=404)
 
-    devices = []
-
-    # Группировка независимых терминалов (не в шкафах)
     terminal_dict = {}
-    for terminal in spec.terminals.filter(cabinet__isnull=True):
-        device_name = terminal.get_full_name()
-        key = ("terminal", device_name)
+    cabinet_dict = {}
 
-        # Получаем id объекта и категории (или None)
-        obj_id = terminal.terminal_in_object.id if terminal.terminal_in_object else None
-        cat_id = terminal.terminal.device_category.id if terminal.terminal.device_category else None
+    # === 1) Независимые терминалы (device_type_id=1 и нет parent) ===
+    independent_terms = (
+        DeviceInSpecification.objects
+        .filter(specification=spec, device_type_id=1, parent__isnull=True)
+        .select_related(
+            'terminal__device_category',
+            'terminal_mod',
+            'obj'
+        )
+        .prefetch_related(
+            'device_parameter_entries__parameter',
+            'device_work_entries__work',
+            'device_delivery_entries__delivery_type',
+        )
+    )
+
+    for term in independent_terms:
+        device_name = term.get_full_name()
+        price_per_term = float(term.price_per_terminal or 0)
+
+        obj_id = term.obj.id if term.obj else None
+        obj_name = term.obj.object if term.obj else "–"
+
+        if term.terminal and term.terminal.device_category:
+            cat_id = term.terminal.device_category.id
+            cat_name = term.terminal.device_category.device_category
+        else:
+            cat_id = None
+            cat_name = "–"
+
+        # Собираем опции (parameters)
+        param_list = []
+        for dp in term.device_parameter_entries.all():
+            param_list.append({
+                "id": dp.parameter.id,
+                "name": dp.parameter.__str__(),
+                "price": float(dp.price or 0),
+                "include_in_price": dp.include_in_price,
+            })
+
+        # Преобразуем в «хэширующийся» кортеж: ( (param_id, price, include), … )
+        param_key = tuple(
+            sorted(
+                (p["id"], p["price"], p["include_in_price"])
+                for p in param_list
+            )
+        )
+
+        # Собираем работы (works)
+        work_list = []
+        for dw in term.device_work_entries.all():
+            work_list.append({
+                "id": dw.work.id,
+                "name": dw.work.__str__(),
+                "price": float(dw.price or 0),
+                "include_in_price": dw.include_in_price,
+            })
+        work_key = tuple(
+            sorted(
+                (w["id"], w["price"], w["include_in_price"])
+                for w in work_list
+            )
+        )
+
+        # Собираем доставки (deliveries)
+        delivery_list = []
+        for dd in term.device_delivery_entries.all():
+            delivery_list.append({
+                "id": dd.delivery_type.id,
+                "name": dd.delivery_type.name,
+                "price": float(dd.price or 0),
+                "include_in_price": dd.include_in_price,
+            })
+        delivery_key = tuple(
+            sorted(
+                (d["id"], d["price"], d["include_in_price"])
+                for d in delivery_list
+            )
+        )
+
+        key = ("terminal", device_name, price_per_term, param_key, work_key, delivery_key)
 
         if key in terminal_dict:
             terminal_dict[key]["count"] += 1
         else:
             terminal_dict[key] = {
-                "id": terminal.id,
+                "id": term.id,
                 "name": device_name,
                 "type": "terminal",
+                "type_id": 1,
                 "count": 1,
-                "price": float(terminal.price_per_terminal),
-                "object": terminal.terminal_in_object.object if terminal.terminal_in_object else "–",
+                "price": float(term.price_per_terminal or 0),
+                "object": obj_name,
                 "object_id": obj_id,
-                "device_category": terminal.terminal.device_category.device_category if terminal.terminal.device_category else "–",
+                "device_category": cat_name,
                 "device_category_id": cat_id,
-                "creation_type": "from_specification"
+                "creation_type": "from_specification",
+                "parameters": param_list,
+                "works": work_list,
+                "deliveries": delivery_list,
             }
 
-    # Группировка шкафов с их терминалами
-    cabinet_dict = {}
-    for cabinet in spec.cabinets.all():
-        device_name = cabinet.get_full_name()
-        key = ("cabinet", device_name)
+    # === 2) Шкафы (device_type_id=2 и нет parent) ===
+    cabinets = (
+        DeviceInSpecification.objects
+        .filter(specification=spec, device_type_id=2, parent__isnull=True)
+        .select_related('obj')
+        .prefetch_related(
+            # подгружаем детей, чтобы взять у них параметры
+            'children__device_parameter_entries__parameter',
+            'children__terminal__device_category',
+            'children__terminal_mod',
+            'children__obj',
+            # но работы и доставки шкафа храним в его собственных связях:
+            'device_work_entries__work',
+            'device_delivery_entries__delivery_type',
+        )
+    )
 
-        obj_id = cabinet.cabinet_in_object.id if cabinet.cabinet_in_object else None
+    for cab in cabinets:
+        device_name = cab.get_full_name()
+        price_per_cabinet = float(cab.price_per_cabinet or 0)
+
+        obj_id = cab.obj.id if cab.obj else None
+        obj_name = cab.obj.object if cab.obj else "–"
+
+        # === 2.1) Собираем «параметры шкафа» через дочерние терминалы ===
+        child_terms = cab.children.filter(device_type_id=1)
+        cab_param_map = {}
+        for child in child_terms:
+            for dp in child.device_parameter_entries.all():
+                pid = dp.parameter.id
+                if pid not in cab_param_map:
+                    cab_param_map[pid] = {
+                        "id": pid,
+                        "name": dp.parameter.__str__(),
+                        "price": float(dp.price or 0),
+                        "include_in_price": dp.include_in_price,
+                    }
+        cab_param_list = list(cab_param_map.values())
+
+        cab_params_key = tuple(
+            sorted(
+                (p["id"], p["price"], p["include_in_price"])
+                for p in cab_param_list
+            )
+        )
+
+        # === 2.2) Собираем работы шкафа (device_work_entries) ===
+        cab_work_list = []
+        for dw in cab.device_work_entries.all():
+            cab_work_list.append({
+                "id": dw.work.id,
+                "name": dw.work.__str__(),
+                "price": float(dw.price or 0),
+                "include_in_price": dw.include_in_price,
+            })
+
+        cab_works_key = tuple(
+            sorted(
+                (w["id"], w["price"], w["include_in_price"])
+                for w in cab_work_list
+            )
+        )
+
+        # === 2.3) Собираем доставки шкафа (device_delivery_entries) ===
+        cab_delivery_list = []
+        for dd in cab.device_delivery_entries.all():
+            cab_delivery_list.append({
+                "id": dd.delivery_type.id,
+                "name": dd.delivery_type.name,
+                "price": float(dd.price or 0),
+                "include_in_price": dd.include_in_price,
+            })
+
+        cab_delivery_key = tuple(
+            sorted(
+                (d["id"], d["price"], d["include_in_price"])
+                for d in cab_delivery_list
+            )
+        )
+
+        child_keys = []
+        for child in child_terms:
+            # Собираем параметры child (id, price, include)
+            c_params = tuple(
+                sorted(
+                    (dp.parameter.id, float(dp.price or 0), dp.include_in_price)
+                    for dp in child.device_parameter_entries.all()
+                )
+            )
+            # Собираем works и deliveries аналогично:
+            c_works = tuple(
+                sorted(
+                    (dw.work.id, float(dw.price or 0), dw.include_in_price)
+                    for dw in child.device_work_entries.all()
+                )
+            )
+            c_deliv = tuple(
+                sorted(
+                    (dd.delivery_type.id, float(dd.price or 0), dd.include_in_price)
+                    for dd in child.device_delivery_entries.all()
+                )
+            )
+            # Имя и цена child
+            c_name = child.get_full_name()
+            c_price = float(child.price_per_terminal or 0)
+            child_keys.append((c_name, c_price, c_params, c_works, c_deliv))
+        # Сортируем, чтобы получился детерминированный кортеж-ключ:
+        child_keys = tuple(sorted(child_keys, key=lambda x: (x[0], x[1])))
+
+        key = ("cabinet", device_name, price_per_cabinet, cab_params_key, cab_works_key, cab_delivery_key, child_keys)
 
         if key in cabinet_dict:
-            # Увеличиваем счетчик шкафов
             cabinet_dict[key]["count"] += 1
         else:
-            # Собираем терминалы только для первого шкафа в группе
+            # === 2.4) Формируем список дочерних терминалов с их собственными опциями ===
             cabinet_terminals = []
-            for terminal in cabinet.specification_terminals.select_related(
-                'terminal__device_category'
-            ).all():
-                tpl_term = terminal.terminal
-                # Категория терминала
-                if tpl_term.device_category:
-                    term_cat_id = tpl_term.device_category.id
-                    term_cat_name = tpl_term.device_category.device_category
+            for child in child_terms:
+                if child.terminal and child.terminal.device_category:
+                    term_cat_id = child.terminal.device_category.id
+                    term_cat_name = child.terminal.device_category.device_category
                 else:
                     term_cat_id = None
                     term_cat_name = "–"
+
+                term_obj_id = child.obj.id if child.obj else None
+
+                # Опции терминала
+                child_param_list = []
+                for dp in child.device_parameter_entries.all():
+                    child_param_list.append({
+                        "id": dp.parameter.id,
+                        "name": dp.parameter.__str__(),
+                        "price": float(dp.price or 0),
+                        "include_in_price": dp.include_in_price,
+                    })
+
+                # Работы терминала
+                child_work_list = []
+                for dw in child.device_work_entries.all():
+                    child_work_list.append({
+                        "id": dw.work.id,
+                        "name": dw.work.__str__(),
+                        "price": float(dw.price or 0),
+                        "include_in_price": dw.include_in_price,
+                    })
+
+                # Доставки терминала
+                child_delivery_list = []
+                for dd in child.device_delivery_entries.all():
+                    child_delivery_list.append({
+                        "id": dd.delivery_type.id,
+                        "name": dd.delivery_type.name,
+                        "price": float(dd.price or 0),
+                        "include_in_price": dd.include_in_price,
+                    })
+
                 terminal_data = {
-                    "id": terminal.id,
-                    "name": terminal.get_full_name(),
+                    "id": child.id,
+                    "name": child.get_full_name(),
                     "type": "terminal",
+                    "type_id": 1,
                     "count": 1,
-                    "price": float(terminal.price_per_terminal),
-                    "object_id": obj_id,
+                    "price": float(child.price_per_terminal or 0),
+                    "object_id": term_obj_id,
                     "device_category": term_cat_name,
-                    "device_category_id": term_cat_name,
+                    "device_category_id": term_cat_id,
+                    "parameters": child_param_list,
+                    "works": child_work_list,
+                    "deliveries": child_delivery_list,
                 }
                 cabinet_terminals.append(terminal_data)
 
+            # Определяем device_category шкафа по первому терминалу (если есть)
             if cabinet_terminals:
                 first = cabinet_terminals[0]
                 cat_id = first["device_category_id"]
@@ -3575,22 +4081,32 @@ def api_specification_devices(request, spec_id):
                 cat_name = "–"
 
             cabinet_dict[key] = {
-                "id": cabinet.id,
+                "id": cab.id,
                 "name": device_name,
                 "type": "cabinet",
+                "type_id": 2,
                 "count": 1,
-                "price": float(cabinet.price_per_cabinet),
-                "object": cabinet.cabinet_in_object.object if cabinet.cabinet_in_object else "–",
+                "price": float(cab.price_per_cabinet or 0),
+                "object": obj_name,
                 "object_id": obj_id,
                 "device_category": cat_name,
                 "device_category_id": cat_id,
                 "creation_type": "from_specification",
-                "terminals": cabinet_terminals
+
+                # Параметры шкафа (агрегированные из его терминалов)
+                "parameters": cab_param_list,
+
+                # Работы шкафа (берутся из его device_work_entries)
+                "works": cab_work_list,
+
+                # Доставки шкафа (берутся из его device_delivery_entries)
+                "deliveries": cab_delivery_list,
+
+                # Список терминалов (каждый со своими параметрами/работами/доставками)
+                "terminals": cabinet_terminals,
             }
 
-    # Формируем итоговый список
     devices = list(terminal_dict.values()) + list(cabinet_dict.values())
-
     return JsonResponse(devices, safe=False)
 
 
@@ -3624,7 +4140,7 @@ def api_typical_scheme_devices(request, scheme_id):
     # 1) Независимые терминалы
     terminal_dict = {}
     for link in scheme.template_terminals.select_related('template_terminal__device_category',
-                                                         'template_terminal__template_terminal_device__device_category',).all():
+                                                         'template_terminal__template_terminal_device__device_category', ).all():
         tpl = link.template_terminal
         device_name = str(tpl)
         key = ("terminal", device_name)
@@ -3666,7 +4182,8 @@ def api_typical_scheme_devices(request, scheme_id):
         else:
             # собираем терминалы из TemplateCabinet
             cabinet_terminals = []
-            for tpl_term in tpl_cab.template_terminals.select_related('template_terminal_device__device_category').all():
+            for tpl_term in tpl_cab.template_terminals.select_related(
+                    'template_terminal_device__device_category').all():
                 if tpl_term.template_terminal_device and tpl_term.template_terminal_device.device_category:
                     term_device_cat = tpl_term.template_terminal_device.device_category
                     term_cat_id = term_device_cat.id
@@ -3714,30 +4231,6 @@ def api_typical_scheme_devices(request, scheme_id):
     return JsonResponse(devices, safe=False)
 
 
-# Эндпоинт для создания спецификации (заглушка)
-@csrf_exempt
-@require_POST
-@login_required
-def api_create_specification(request):
-    try:
-        payload = json.loads(request.body)
-    except json.JSONDecodeError:
-        return HttpResponseBadRequest("Неверный JSON")
-
-    name = payload.get("name")
-    order_id = payload.get("order_id")
-    creation_type = payload.get("creation_type")
-
-    # Для создания спецификации можно будет добавить дополнительную логику.
-    # Здесь просто возвращаем успешный ответ с dummy id.
-    response_data = {
-        "status": "success",
-        "specification_id": 999,  # заглушка; здесь будет id созданной спецификации
-        "message": f"Спецификация '{name}' создана (тип создания: {creation_type})."
-    }
-    return JsonResponse(response_data)
-
-
 @require_GET
 @login_required
 def get_parameter_to_spec(request):
@@ -3779,3 +4272,427 @@ def api_spec_groups(request, spec_id):
             defaults={'project_coefficient': Decimal(grp['project_coefficient']), }
         )
     return JsonResponse({'status': 'ok'})
+
+
+@require_POST
+@login_required
+@transaction.atomic
+def api_specification_create(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Bad JSON"}, status=400)
+
+    # 1) Создадим новую Specification
+    spec_name = data.get('name', '').strip()
+    vat_rate = data.get('vat_rate', 0)
+    if not spec_name:
+        return JsonResponse({"error": "Не задано название спецификации"}, status=400)
+
+    spec = Specification.objects.create(name=spec_name, vat_rate=vat_rate)
+
+
+
+
+    # 2) Сохраним spec-опции
+    # 2.1) Параметры
+    for p in data.get('options', {}).get('parameters', []):
+        param_id = p.get('id')
+        price = p.get('price', 0)
+        if not param_id:
+            continue
+        SpecificationParameter.objects.create(
+            specification=spec,
+            parameter_id=param_id,
+            price=price,
+            include_in_price=False
+        )
+
+    # 2.2) Работы
+    for w in data.get('options', {}).get('works', []):
+        work_id = w.get('id')
+        price = w.get('price', 0)
+        if not work_id:
+            continue
+        SpecificationWork.objects.create(
+            specification=spec,
+            work_id=work_id,
+            price=price,
+            include_in_price=False
+        )
+
+    # 2.3) Доставки
+    for d in data.get('options', {}).get('deliveries', []):
+        deliv_id = d.get('id')
+        price = d.get('price', 0)
+        if not deliv_id:
+            continue
+        SpecificationDelivery.objects.create(
+            specification=spec,
+            delivery_type_id=deliv_id,
+            price=price,
+            include_in_price=False
+        )
+
+    # 3) Сохраняем «устройства»
+    for dev in data.get('devices', []):
+        dtype = dev.get('device_type')  # "terminal" или "cabinet"
+        creation_type = dev.get('creation_type')  # "from_specification" или "from_manual"
+        source_id = dev.get('source_id')  # если from_specification
+        obj_id = dev.get('object_id')
+        cat_id = dev.get('category_id')
+        project_ratio = dev.get('project_ratio')
+        discount_ratio = dev.get('discount_ratio')
+        quantity = dev.get('quantity', 1)
+        price = dev.get('price', 0)
+        child_terms = dev.get('child_terminals', [])
+
+        # 3.1) Обработка «терминала»
+        if dtype == 'terminal':
+            for _ in range(quantity):
+                new_dev = None
+                # 3.1.1) Клонировать терминал из существующей записи, если from_specification+source_id
+                if creation_type == 'from_specification' and source_id:
+                    try:
+                        orig = DeviceInSpecification.objects.get(pk=source_id)
+                    except DeviceInSpecification.DoesNotExist:
+                        return JsonResponse({"error": f"DeviceInSpecification {source_id} не найден"}, status=404)
+
+                    # Создание клона терминала
+                    new_dev = DeviceInSpecification.objects.create(
+                        parent=orig.parent,  # терминал внутри шкафа или None
+                        specification=spec,
+                        device_type=orig.device_type,  # должен быть тот же «Терминал»
+                        obj_id=obj_id,
+                        index=orig.index,
+                        terminal_id=orig.terminal_id,
+                        terminal_mod_id=orig.terminal_mod_id,
+                        terminal_in_cab=orig.terminal_in_cab,
+                        price_per_terminal=price,  # цена берётся из payload
+                        supply_voltage=orig.supply_voltage,
+                        cabinet_construction=orig.cabinet_construction,
+                        cabinet_base=orig.cabinet_base,
+                        cabinet_cable_entry=orig.cabinet_cable_entry,
+                        cabinet_door_option=orig.cabinet_door_option,
+                        price_per_cabinet=None,
+                        project_coefficient_override=project_ratio,
+                        discount_coefficient_override=discount_ratio,
+                    )
+
+                    # Навесим связи «параметры/работы/доставка» исключительно из payload.dev["options"]
+                    for opt in dev.get('options', []):
+                        opt_type = opt.get('option_type')
+                        opt_id = opt.get('option_id')
+                        opt_price = opt.get('price', 0)
+                        if opt_type == 'functional':
+                            DeviceParameter.objects.create(
+                                device=new_dev,
+                                parameter_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'work':
+                            DeviceWork.objects.create(
+                                device=new_dev,
+                                work_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'delivery':
+                            DeviceDelivery.objects.create(
+                                device=new_dev,
+                                delivery_type_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+
+                # 3.1.2) Создать новый «ручной» терминал, если from_manual или from_specification без source_id
+                elif creation_type == 'from_manual' or (creation_type == 'from_specification' and not source_id):
+                    # Определяем device_type-объект «Терминал»
+                    dtype_obj = DeviceType.objects.get(device_type='Терминал')
+
+                    new_dev = DeviceInSpecification.objects.create(
+                        parent=None,
+                        specification=spec,
+                        device_type=dtype_obj,
+                        obj_id=obj_id,
+                        index=None,
+                        terminal_id=dev.get('device_rza_id'),
+                        terminal_mod_id=dev.get('mod_rza_id'),
+                        terminal_in_cab='N',
+                        price_per_terminal=price,
+                        supply_voltage=None,
+                        cabinet_construction=None,
+                        cabinet_base=None,
+                        cabinet_cable_entry=None,
+                        cabinet_door_option=None,
+                        price_per_cabinet=None,
+                        project_coefficient_override=project_ratio,
+                        discount_coefficient_override=discount_ratio
+                    )
+
+                    # Навесим все sub-опции из payload
+                    for opt in dev.get('options', []):
+                        opt_type = opt.get('option_type')
+                        opt_id = opt.get('option_id')
+                        opt_price = opt.get('price', 0)
+                        if opt_type == 'functional':
+                            DeviceParameter.objects.create(
+                                device=new_dev,
+                                parameter_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'work':
+                            DeviceWork.objects.create(
+                                device=new_dev,
+                                work_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'delivery':
+                            DeviceDelivery.objects.create(
+                                device=new_dev,
+                                delivery_type_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+
+                else:
+                    # Некорректные данные для терминала
+                    return JsonResponse({"error": "Некорректные данные: терминал"}, status=400)
+
+        # 3.2) Обработка «шкафа»
+        elif dtype == 'cabinet':
+            for _ in range(quantity):
+                new_dev = None
+                # 3.2.1) Клонировать шкаф из существующей записи, если from_specification+source_id
+                if creation_type == 'from_specification' and source_id:
+                    try:
+                        orig = DeviceInSpecification.objects.get(pk=source_id)
+                    except DeviceInSpecification.DoesNotExist:
+                        return JsonResponse({"error": f"DeviceInSpecification {source_id} не найден"}, status=404)
+
+                    # Создание клона шкафа
+                    new_dev = DeviceInSpecification.objects.create(
+                        parent=None,
+                        specification=spec,
+                        device_type=orig.device_type,  # должен быть тот же «Шкаф»
+                        obj_id=obj_id,
+                        index=orig.index,
+                        terminal_id=None,
+                        terminal_mod_id=None,
+                        terminal_in_cab=None,
+                        price_per_terminal=None,
+                        supply_voltage=orig.supply_voltage,
+                        cabinet_construction=orig.cabinet_construction,
+                        cabinet_base=orig.cabinet_base,
+                        cabinet_cable_entry=orig.cabinet_cable_entry,
+                        cabinet_door_option=orig.cabinet_door_option,
+                        price_per_cabinet=price,  # цена конструктив-части из payload
+                        project_coefficient_override=project_ratio,
+                        discount_coefficient_override=discount_ratio
+                    )
+
+                    # Навесим связи «параметры/работы/доставка» на клон-шаф (из payload.dev["options"])
+                    for opt in dev.get('options', []):
+                        opt_type = opt.get('option_type')
+                        opt_id = opt.get('option_id')
+                        opt_price = opt.get('price', 0)
+                        if opt_type == 'functional':
+                            DeviceParameter.objects.create(
+                                device=new_dev,
+                                parameter_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'work':
+                            DeviceWork.objects.create(
+                                device=new_dev,
+                                work_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'delivery':
+                            DeviceDelivery.objects.create(
+                                device=new_dev,
+                                delivery_type_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+
+                    cabinet_params = list(new_dev.device_parameter_entries.all())
+
+                    # 3.2.2) Подкопировать дочерние терминалы из оригинала, если есть, с ценами из payload.child_terminals
+                    for ct in child_terms:
+                        child_id = ct.get('id')
+                        child_price = ct.get('price', 0)
+                        if not child_id:
+                            continue
+                        try:
+                            orig_child = DeviceInSpecification.objects.get(pk=child_id)
+                        except DeviceInSpecification.DoesNotExist:
+                            return JsonResponse({"error": f"Child DeviceInSpecification {child_id} не найден"}, status=404)
+
+                        # Клонируем терминал под новым шкафом
+                        new_child = DeviceInSpecification.objects.create(
+                            parent=new_dev,
+                            specification=spec,
+                            device_type=orig_child.device_type,  # всегда «Терминал»
+                            obj_id=orig_child.obj_id,
+                            index=orig_child.index,
+                            terminal_id=orig_child.terminal_id,
+                            terminal_mod_id=orig_child.terminal_mod_id,
+                            terminal_in_cab='Y',
+                            price_per_terminal=child_price,  # цена из payload
+                            supply_voltage=orig_child.supply_voltage,
+                            cabinet_construction=orig_child.cabinet_construction,
+                            cabinet_base=orig_child.cabinet_base,
+                            cabinet_cable_entry=orig_child.cabinet_cable_entry,
+                            cabinet_door_option=orig_child.cabinet_door_option,
+                            price_per_cabinet=None,
+                            project_coefficient_override=project_ratio,
+                            discount_coefficient_override=discount_ratio
+                        )
+
+                        for dp in cabinet_params:
+                            DeviceParameter.objects.create(
+                                device=new_child,
+                                parameter=dp.parameter,
+                                price=dp.price,
+                                include_in_price=dp.include_in_price
+                            )
+                        for dw in orig_child.device_work_entries.all():
+                            DeviceWork.objects.create(
+                                device=new_child,
+                                work=dw.work,
+                                price=dw.price,
+                                include_in_price=dw.include_in_price
+                            )
+                        for dd in orig_child.device_delivery_entries.all():
+                            DeviceDelivery.objects.create(
+                                device=new_child,
+                                delivery_type=dd.delivery_type,
+                                price=dd.price,
+                                include_in_price=dd.include_in_price
+                            )
+
+                # 3.2.3) Создать новый «ручной шкаф», если from_manual или from_specification без source_id
+                elif creation_type == 'from_manual' or (creation_type == 'from_specification' and not source_id):
+                    dtype_obj = DeviceType.objects.get(device_type='Шкаф')
+
+                    new_dev = DeviceInSpecification.objects.create(
+                        parent=None,
+                        specification=spec,
+                        device_type=dtype_obj,
+                        obj_id=obj_id,
+                        index=None,
+                        terminal_id=None,
+                        terminal_mod_id=None,
+                        terminal_in_cab=None,
+                        price_per_terminal=None,
+                        supply_voltage=None,
+                        cabinet_construction=None,
+                        cabinet_base=None,
+                        cabinet_cable_entry=None,
+                        cabinet_door_option=None,
+                        price_per_cabinet=price,
+                        project_coefficient_override=project_ratio,
+                        discount_coefficient_override=discount_ratio
+                    )
+
+                    # Навесим на новый шкаф все sub-опции из payload
+                    for opt in dev.get('options', []):
+                        opt_type = opt.get('option_type')
+                        opt_id = opt.get('option_id')
+                        opt_price = opt.get('price', 0)
+                        if opt_type == 'functional':
+                            DeviceParameter.objects.create(
+                                device=new_dev,
+                                parameter_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'work':
+                            DeviceWork.objects.create(
+                                device=new_dev,
+                                work_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+                        elif opt_type == 'delivery':
+                            DeviceDelivery.objects.create(
+                                device=new_dev,
+                                delivery_type_id=opt_id,
+                                price=opt_price,
+                                include_in_price=True
+                            )
+
+                    # 3.2.4) Создаём дочерние терминалы «ручного шкафа» по payload.child_terminals
+                    for ct in child_terms:
+                        DeviceInSpecification.objects.create(
+                            parent=new_dev,
+                            specification=spec,
+                            device_type=DeviceType.objects.get(device_type='Терминал'),
+                            obj_id=None,
+                            index=None,
+                            terminal_id=ct.get('device_rza_id'),
+                            terminal_mod_id=ct.get('mod_rza_id'),
+                            terminal_in_cab='Y',
+                            price_per_terminal=ct.get('price', 0),
+                            supply_voltage=None,
+                            cabinet_construction=None,
+                            cabinet_base=None,
+                            cabinet_cable_entry=None,
+                            cabinet_door_option=None,
+                            price_per_cabinet=None,
+                            project_coefficient_override=project_ratio,
+                            discount_coefficient_override=discount_ratio
+                        )
+
+                else:
+                    # Некорректные данные для шкафа
+                    return JsonResponse({"error": "Некорректные данные: шкаф"}, status=400)
+
+        else:
+            # Некорректный dtype
+            return JsonResponse({"error": f"Неподдерживаемый device_type: {dtype}"}, status=400)
+
+        # Если new_dev всё ещё None → ошибочный payload
+        if new_dev is None:
+            return JsonResponse({"error": "Не удалось создать устройство"}, status=400)
+
+    return JsonResponse({"status": "ok", "spec_id": spec.id})
+
+
+@require_POST
+@login_required
+@transaction.atomic
+def api_tco_add_spec(request, tco_id):
+    """
+    Принимает JSON { spec_id: <номер созданной спецификации> }
+    и добавляет эту спецификацию в поле ManyToMany у модели TechnicalCommercialOffer.
+    """
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Bad JSON'}, status=400)
+
+    spec_id = payload.get('spec_id')
+    if not spec_id:
+        return JsonResponse({'error': 'spec_id не передан'}, status=400)
+
+    try:
+        tco = TechnicalCommercialOffer.objects.get(pk=tco_id)
+    except TechnicalCommercialOffer.DoesNotExist:
+        return JsonResponse({'error': f'TCO {tco_id} не найден'}, status=404)
+
+    try:
+        spec = Specification.objects.get(pk=spec_id)
+    except Specification.DoesNotExist:
+        return JsonResponse({'error': f'Specification {spec_id} не найден'}, status=404)
+
+    # Добавляем в M2M
+    tco.specification.add(spec)
+    return JsonResponse({'success': True})
+
