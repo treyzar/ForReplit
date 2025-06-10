@@ -1,0 +1,8 @@
+---
+
+- hosts: all
+  remote_user: vsa
+  become: yes
+#  become_user: marketing
+  roles:
+    - backup_restore_config
