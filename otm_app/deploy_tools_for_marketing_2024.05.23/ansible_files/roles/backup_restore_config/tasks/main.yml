@@ -1,0 +1,42 @@
+---
+# tasks file for backup_restore_config
+
+- name: Проверить, что файлы бэкапа существуют
+  stat:
+    path: "{{ backup_dir }}/{{ item }}"
+  loop:
+    - "{{ db_backup_file }}"
+    - "{{ media_backup_file }}"
+  register: backup_files
+
+- name: Прервать запуск, если нет нужных бэкапов
+  fail:
+    msg: "Файл {{ item.stat.path }} не найден, восстановление невозможно"
+  when: not item.stat.exists
+  loop: "{{ backup_files.results }}"
+
+- name: Активировать виртуальное окружение и восстановить базу данных
+  shell: |
+    set -euo pipefail
+    source "{{ venv_path }}/bin/activate"
+    cd "{{ project_path }}"
+    python manage.py dbrestore \
+      --settings={{ django_settings_module }} \
+      --input-filename="{{ backup_dir }}/{{ db_backup_file }}"
+  args:
+    executable: /bin/bash
+
+- name: Восстановить медиа-файлы из архива
+  unarchive:
+    src: "{{ backup_dir }}/{{ media_backup_file }}"
+    dest: "{{ project_path }}/media"
+    remote_src: yes
+    extra_opts: ["--strip-components=0"]
+
+- name: Установить права на media
+  file:
+    path: "{{ project_path }}/media"
+    recurse: yes
+    owner: marketing
+    group: marketing
+    mode: '0755'

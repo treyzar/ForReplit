@@ -1,0 +1,9 @@
+---
+# vars file for backup_restore_config
+
+project_path: /home/marketing/sites/marketing/otm_app
+backup_dir: /home/marketing/disk_otm/backup_marketing
+venv_path: /home/marketing/sites/marketing/venv
+django_settings_module: otm_app.settings
+db_backup_file: db_20250610_121501.sql.gz         # поменять на нужный файл или передавать через --extra-vars
+media_backup_file: media_20250610_121501.tar.gz   # поменять на нужный файл или передавать через --extra-vars
