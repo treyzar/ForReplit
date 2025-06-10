@@ -1,0 +1,8 @@
+---
+# vars file for backup_config
+
+project_path: /home/marketing/sites/marketing/otm_app
+backup_dir: /home/marketing/disk_otm/backup_marketing
+venv_path: /home/marketing/sites/marketing/venv
+django_settings_module: otm_app.settings.otm_app
+backup_script: /usr/local/bin/backup_marketing.sh
