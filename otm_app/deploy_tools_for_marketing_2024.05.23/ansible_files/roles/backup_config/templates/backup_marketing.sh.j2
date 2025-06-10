@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#
+# Скрипт бэкапа Django-проекта и медиа-файлов
+# Выполняется под пользователем marketing
+
+set -euo pipefail
+
+# Параметры — задаются через Ansible
+PROJECT_PATH={{ project_path }}
+BACKUP_DIR={{ backup_dir }}
+VENV_PATH={{ venv_path }}
+DJANGO_SETTINGS_MODULE={{ django_settings_module }}
+
+TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+DB_BACKUP_FILE="${BACKUP_DIR}/db_${TIMESTAMP}.sql.gz"
+MEDIA_BACKUP_FILE="${BACKUP_DIR}/media_${TIMESTAMP}.tar.gz"
+
+# 1) Активируем виртуальное окружение
+source "${VENV_PATH}/bin/activate"
+
+cd "${PROJECT_PATH}"
+
+# 2) Бэкап базы через django-dbbackup
+python manage.py dbbackup \
+    --output-filename="${DB_BACKUP_FILE}" \
+    --settings="${DJANGO_SETTINGS_MODULE}"
+
+# 3) Бэкап медиа-файлов
+tar czf "${MEDIA_BACKUP_FILE}" -C "${PROJECT_PATH}/media" .
+
+# 4) Очистка старых бэкапов (старше 30 дней)
+find "${BACKUP_DIR}" -type f -mtime +30 -delete

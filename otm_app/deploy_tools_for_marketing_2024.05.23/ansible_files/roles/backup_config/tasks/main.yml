@@ -1,0 +1,33 @@
+---
+# tasks file for backup_config
+
+- name: Создать (или убедиться в существовании) папки для бэкапов
+  file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: marketing
+    group: marketing
+    mode: '0755'
+
+- name: Установить django-dbbackup в виртуальное окружение
+  pip:
+    name: django-dbbackup
+    virtualenv: "{{ venv_path }}"
+    virtualenv_python: python3
+
+- name: Загрузить скрипт бэкапа на сервер
+  template:
+    src: "../../templates/backup_marketing.sh.j2"
+    dest: "{{ backup_script }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Настроить cron для еженедельного запуска бэкапа
+  cron:
+    name: "Weekly Marketing Backup"
+    user: root
+    weekday: 2           # ёженедельный запуск в понедельник
+    hour: 11              # в 02:00
+    minute: 45
+    job: "{{ backup_script }} >> {{ backup_dir }}/backup.log 2>&1"
