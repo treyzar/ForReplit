@@ -540,6 +540,7 @@ document.addEventListener('DOMContentLoaded', function () {
                       <h6 class="mt-3">Спецификация: ${specName}</h6>
                       <div class="table-responsive py-3">
                         <table id="${tableId}" class="table table-striped table-hover"
+                               data-vat-rate="${opt.dataset.vatRate || 0}"
                                style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
                           <thead>
                             <tr>
@@ -574,8 +575,9 @@ document.addEventListener('DOMContentLoaded', function () {
     
     function initDataTable(tableId, specificationId) {
         const DatatableLang = document.getElementById('orderDetailDeviceDatatableLang').getAttribute('data-url');
-        
-        $(`#${tableId}`).DataTable({
+        const $table = $(`#${tableId}`);
+        const vatRate = parseFloat($table.data('vat-rate')) || 0;
+        $table.DataTable({
             ajax: {
                 url: 'specification_data',
                 type: 'GET',
@@ -593,7 +595,7 @@ document.addEventListener('DOMContentLoaded', function () {
             order: false,
             autoWidth: false,
             select: true,
-            dom: 'lfrtip',
+            dom: 't',
             "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "Все"]],
             "iDisplayLength": 10,
             language: {
@@ -609,6 +611,37 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Создаем одну ячейку, которая будет занимать все колонки (у нас их 5)
                     $(row).append('<td colspan="5" class="bg-secondary text-white"><strong>' + data.full_name + '</strong></td>');
                 }
+            },
+            drawCallback: function () {
+                const api = this.api();
+                // суммируем колонку total (индекс 4)
+                const total = api
+                    .column(4, {page: 'current'})
+                    .data()
+                    .reduce((sum, val) => sum + parseFloat(val || 0), 0);
+                
+                const vatAmount = total * vatRate / 100;
+                const totalWithVat = total + vatAmount;
+                
+                // удаляем предыдущие итоговые строки, если есть
+                $table.find('tbody tr.totals-row').remove();
+                
+                // добавляем новые
+                $table.find('tbody')
+                    .append(`
+                  <tr class="totals-row">
+                    <td colspan="4"><strong>Итого</strong></td>
+                    <td><strong>${total.toFixed(2)}</strong></td>
+                  </tr>
+                  <tr class="totals-row">
+                    <td colspan="4"><strong>НДС (${vatRate.toFixed(2)}%)</strong></td>
+                    <td><strong>${vatAmount.toFixed(2)}</strong></td>
+                  </tr>
+                  <tr class="totals-row">
+                    <td colspan="4"><strong>Итого с НДС</strong></td>
+                    <td><strong>${totalWithVat.toFixed(2)}</strong></td>
+                  </tr>
+                `);
             }
         });
     }
