@@ -20,9 +20,11 @@
     set -euo pipefail
     source "{{ venv_path }}/bin/activate"
     cd "{{ project_path }}"
+    export PGPASSWORD="{{ django_db_password }}"
     python manage.py dbrestore \
       --settings={{ django_settings_module }} \
-      --input-filename="{{ backup_dir }}/{{ db_backup_file }}"
+      --input-filename="{{ backup_dir }}/{{ db_backup_file }}" \
+      --noinput
   args:
     executable: /bin/bash
 

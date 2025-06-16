@@ -3332,12 +3332,12 @@ def specification_data(request, order_number):
         if dev.device_type.device_type == 'Шкаф':
             for child in dev.children.filter(device_type__device_type='Терминал'):
                 extras += float(child.price_per_terminal or 0)
-                for dp in child.device_parameter_entries.all():
-                    extras += float(dp.price or 0)
-                for dw in child.device_work_entries.all():
-                    extras += float(dw.price or 0)
-                for dd in child.device_delivery_entries.all():
-                    extras += float(dd.price or 0)
+                # for dp in child.device_parameter_entries.all():
+                #     extras += float(dp.price or 0)
+                # for dw in child.device_work_entries.all():
+                #     extras += float(dw.price or 0)
+                # for dd in child.device_delivery_entries.all():
+                #     extras += float(dd.price or 0)
         subtotal = base + extras
         # проектный / дисконт
         proj = float(dev.project_coefficient_override or 0)
@@ -3394,14 +3394,15 @@ def specification_data(request, order_number):
             'id': '', 'spec_index': '', 'full_name': obj_name,
             'count': '', 'price': '', 'total': '', 'is_object_header': True
         })
+        group_counter = 0
         for grp in groups[gk]['devices'].values():
+            group_counter += 1
             dev = grp['repr']
-            idx = dev.index or ''
             price = grp['price']
             total = price * grp['count']
             data.append({
                 'id': ','.join(map(str, grp['ids'])),
-                'spec_index': idx,
+                'spec_index': group_counter,
                 'full_name': dev.get_full_name(),
                 'count': grp['count'],
                 'price': round(price, 2),

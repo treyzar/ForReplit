@@ -3,6 +3,7 @@
 - hosts: all
   remote_user: vsa
   become: yes
-#  become_user: marketing
+  vars_files:
+    - db_credentials.yml
   roles:
     - backup_restore_config

@@ -319,11 +319,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $table.find('tbody').empty();
         
         // Добавим строки
-        if (specifications.length === 0) {
-            $table.find('tbody').append(
-                '<tr><td colspan="6" class="text-center">Нет доступных спецификаций</td></tr>'
-            );
-        } else {
+        if (specifications.length) {
             specifications.forEach(spec => {
                 $table.find('tbody').append(`
                     <tr>
@@ -357,6 +353,7 @@ document.addEventListener('DOMContentLoaded', function () {
             order: [[1, 'asc']],
             language: {
                 url: ruLangUrl,
+                emptyTable: 'Нет доступных спецификаций'
             },
         });
         
@@ -1200,27 +1197,6 @@ document.addEventListener('DOMContentLoaded', function () {
         updatePositionsCount();
         updateTotalSum();
         updateCreateSpecificationButton();
-    }
-    
-    
-    function appendAfterLastSubRow(mainRow, newSubRow) {
-        // 1) Найдём последний элемент, который уже вставлен именно для этого mainRow
-        //    Сразу после mainRow могут быть:
-        //    - строка «конструктив» (для кабинета),
-        //    - терминалы,
-        //    - уже вставленные sub-rows опций (у тех, кто уже вставлен раньше).
-        //    Нужно прокрутить siblings, пока они имеют data-parent-id == mainRow.dataset.rowId
-        let last = mainRow;
-        let sibling = mainRow.nextElementSibling;
-        const parentId = mainRow.dataset.rowId;
-        
-        while (sibling && sibling.dataset.parentId === parentId) {
-            last = sibling;
-            sibling = sibling.nextElementSibling;
-        }
-        
-        // 2) Вставляем newSubRow сразу после last
-        last.insertAdjacentElement('afterend', newSubRow);
     }
     
     function createSubTerminalRow(terminal, parentQuantity, parentRow) {
