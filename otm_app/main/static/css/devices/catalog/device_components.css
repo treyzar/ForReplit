@@ -1,0 +1,498 @@
+/* ========================================================================
+   Стили для компонентов устройства
+   ======================================================================== */
+
+/* ========================================================================
+   Группы компонентов
+   ======================================================================== */
+.device-component-group {
+    border-left: 4px solid var(--gray-medium);
+    padding-left: 1.5rem;
+    margin-left: 0.5rem;
+    margin-bottom: 2rem;
+    position: relative;
+}
+
+.device-component-group--manageable {
+    position: relative;
+}
+
+.device-component-group--manageable .device-component-item {
+    padding-right: 2.5rem;
+}
+
+.device-component-group__title {
+    color: var(--gray-dark);
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+}
+
+.device-component-group__title i {
+    margin-right: 0.5rem;
+    color: var(--gray-medium);
+}
+
+/* ========================================================================
+   Элементы компонентов
+   ======================================================================== */
+.device-component-item {
+    background: var(--gray-lightest);
+    border-radius: 8px;
+    padding: 0.4rem;
+    margin-bottom: 0.75rem;
+    border-left: 3px solid var(--gray-bg);
+    transition: all 0.2s ease;
+    position: relative;
+    border: 1px solid transparent;
+}
+
+.device-component-item:hover {
+    border-left-color: var(--gray-medium);
+    background: rgba(228, 57, 0, 0.02);
+    transform: translateX(2px);
+}
+
+.device-component-item--manageable {
+    padding-right: 2.5rem; /* Место для кнопки удаления */
+}
+
+.device-component-item--manageable:hover {
+    border-color: rgba(228, 57, 0, 0.1);
+}
+
+.device-component-item__name {
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 0.1rem;
+}
+
+.device-component-item__data {
+    margin-bottom: 0.5rem;
+    color: var(--gray-light);
+    font-size: 0.9rem;
+}
+
+.device-status-badge {
+    background: var(--primary-orange);
+    color: var(--white);
+    font-size: 0.8rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+}
+
+/* ========================================================================
+   Кнопки управления компонентами
+   ======================================================================== */
+
+/* Кнопки удаления компонентов */
+.component-remove-btn {
+    width: 24px;
+    height: 24px;
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    padding: 0;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    opacity: 0.7;
+    transform: scale(0.9);
+}
+
+.component-remove-btn:hover {
+    background: #c82333;
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+}
+
+.component-remove-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.4);
+    opacity: 1;
+}
+
+.component-remove-btn:focus-visible {
+    outline: 2px solid var(--primary-orange);
+    outline-offset: 2px;
+}
+
+.component-remove-btn:active {
+    transform: scale(0.95);
+}
+
+/* Показываем кнопки удаления при наведении */
+.device-component-item--manageable:hover .component-remove-btn {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* ========================================================================
+   Модальные окна для компонентов
+   ======================================================================== */
+
+/* Фильтры компонентов */
+.component-filters {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    align-items: center;
+}
+
+.component-search-group {
+    flex: 1;
+    min-width: 0;
+}
+
+.component-type-filter {
+    flex-shrink: 0;
+    min-width: 200px;
+}
+
+/* Группировка компонентов по типам в модальном окне */
+.components-by-type {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--white);
+}
+
+.component-type-group {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.component-type-group:last-child {
+    border-bottom: none;
+}
+
+.component-type-header {
+    background: var(--gray-lightest);
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: var(--gray-dark);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.component-type-header i {
+    color: var(--primary-orange);
+    font-size: 0.9rem;
+}
+
+.component-type-items {
+    background: var(--white);
+}
+
+.component-selection-item {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.component-selection-item:last-child {
+    border-bottom: none;
+}
+
+.component-selection-item:hover {
+    background: var(--gray-lightest);
+}
+
+.component-selection-item.selected {
+    background: var(--primary-orange-light);
+    border-color: var(--primary-orange);
+}
+
+.component-selection-item__checkbox {
+    margin-top: 0.25rem;
+    flex-shrink: 0;
+}
+
+.component-selection-item__content {
+    flex: 1;
+    min-width: 0;
+}
+
+.component-selection-item__name {
+    font-weight: 600;
+    color: var(--gray-dark);
+    margin-bottom: 0.25rem;
+    line-height: 1.3;
+}
+
+.component-selection-item__type {
+    font-size: 0.8rem;
+    color: var(--primary-orange);
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+
+.component-selection-item__details {
+    font-size: 0.8rem;
+    color: var(--gray-light);
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.component-selection-item__detail {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.component-selection-item__detail i {
+    font-size: 0.7rem;
+    opacity: 0.7;
+}
+
+/* Индикатор статуса компонента */
+.component-status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 0.5rem;
+}
+
+.component-status-indicator--active {
+    background: #28a745;
+}
+
+.component-status-indicator--inactive {
+    background: #dc3545;
+}
+
+/* ========================================================================
+   Заголовки модальных окон для компонентов
+   ======================================================================== */
+#componentModalTitle {
+    font-weight: 600;
+}
+
+/* ========================================================================
+   Анимации для компонентов
+   ======================================================================== */
+.device-component-group {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: slideInUp 0.3s ease forwards;
+}
+
+.device-component-group:nth-child(1) { animation-delay: 0.05s; }
+.device-component-group:nth-child(2) { animation-delay: 0.15s; }
+.device-component-group:nth-child(3) { animation-delay: 0.25s; }
+.device-component-group:nth-child(n+4) { animation-delay: 0.35s; }
+
+.device-component-item {
+    opacity: 0;
+    transform: translateX(-10px);
+    animation: slideInLeft 0.2s ease forwards;
+}
+
+.device-component-group:nth-child(1) .device-component-item:nth-child(1) { animation-delay: 0.1s; }
+.device-component-group:nth-child(1) .device-component-item:nth-child(2) { animation-delay: 0.15s; }
+.device-component-group:nth-child(1) .device-component-item:nth-child(3) { animation-delay: 0.2s; }
+.device-component-group:nth-child(1) .device-component-item:nth-child(n+4) { animation-delay: 0.25s; }
+
+.device-component-group:nth-child(2) .device-component-item:nth-child(1) { animation-delay: 0.2s; }
+.device-component-group:nth-child(2) .device-component-item:nth-child(2) { animation-delay: 0.25s; }
+.device-component-group:nth-child(2) .device-component-item:nth-child(3) { animation-delay: 0.3s; }
+.device-component-group:nth-child(2) .device-component-item:nth-child(n+4) { animation-delay: 0.35s; }
+
+.device-component-group:nth-child(n+3) .device-component-item { animation-delay: 0.3s; }
+
+@keyframes slideInLeft {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Плавное появление новых компонентов */
+.component-fade-in {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    animation: componentSlideIn 0.4s ease forwards;
+}
+
+@keyframes componentSlideIn {
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Плавное исчезновение групп компонентов */
+.component-group-fade-out {
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.3s ease;
+}
+
+/* ========================================================================
+   Типы компонентов с цветовой индикацией
+   ======================================================================== */
+.component-type-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.component-type-badge--cpu {
+    background: #e3f2fd;
+    color: #1565c0;
+}
+
+.component-type-badge--memory {
+    background: #f3e5f5;
+    color: #7b1fa2;
+}
+
+.component-type-badge--io {
+    background: #e8f5e8;
+    color: #2e7d32;
+}
+
+.component-type-badge--power {
+    background: #fff3e0;
+    color: #ef6c00;
+}
+
+.component-type-badge--communication {
+    background: #fce4ec;
+    color: #c2185b;
+}
+
+.component-type-badge--default {
+    background: var(--gray-lightest);
+    color: var(--gray-medium);
+}
+
+/* ========================================================================
+   Стили для пустых состояний компонентов
+   ======================================================================== */
+.components-empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--gray-light);
+}
+
+.components-empty-state i {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    opacity: 0.4;
+    color: var(--gray-lighter);
+}
+
+.components-empty-state p {
+    font-size: 1rem;
+    margin: 0;
+}
+
+/* ========================================================================
+   Responsive адаптация для компонентов
+   ======================================================================== */
+@media (max-width: 768px) {
+    .component-remove-btn {
+        width: 20px;
+        height: 20px;
+        font-size: 0.6rem;
+        top: 6px;
+        right: 6px;
+    }
+
+    .device-component-item--manageable {
+        padding-right: 2rem;
+    }
+
+    .component-filters {
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: stretch;
+    }
+
+    .component-type-filter {
+        min-width: auto;
+    }
+
+    .component-selection-item {
+        padding: 0.5rem 0.75rem;
+    }
+
+    .component-selection-item__name {
+        font-size: 0.9rem;
+    }
+
+    .component-selection-item__details {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .device-component-item--manageable {
+        padding-right: 1.5rem;
+    }
+
+    .device-component-group {
+        padding-left: 1rem;
+        margin-left: 0.25rem;
+    }
+
+    .component-type-header {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    .component-selection-item {
+        padding: 0.5rem;
+    }
+
+    .components-by-type {
+        max-height: 300px;
+    }
+}
+
+/* ========================================================================
+   Accessibility улучшения для компонентов
+   ======================================================================== */
+@media (prefers-contrast: high) {
+    .component-remove-btn {
+        background: #000;
+        border: 1px solid #fff;
+    }
+
+    .component-remove-btn:hover {
+        background: #333;
+    }
+
+    .component-status-indicator--active {
+        background: #000;
+        border: 1px solid #28a745;
+    }
+
+    .component-status-indicator--inactive {
+        background: #000;
+        border: 1px solid #dc3545;
+    }
+}

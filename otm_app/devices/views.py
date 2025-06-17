@@ -1,3 +1,5 @@
+from ast import Param
+
 from OpenSSL.rand import status
 from django.db import transaction, IntegrityError
 from django.db.models import Subquery, Max, Q
@@ -993,6 +995,7 @@ def detail_relay_terminal(request, device_id):
         for param_relation in device_parameters:
             param = param_relation.parameter
             parameters_list.append({
+                'id': param.id,
                 'name': param.name,
                 'type': param.parameter_type,
                 'comment': param.comment,
@@ -1058,6 +1061,7 @@ def get_modification_data(request, device_id, mod_id=None):
             for param_relation in mod_parameters:
                 param = param_relation.parameter
                 parameters_list.append({
+                    'id': param.id,
                     'name': param.name,
                     'type': param.parameter_type,
                     'comment': param.comment,
@@ -1080,7 +1084,9 @@ def get_modification_data(request, device_id, mod_id=None):
                 if comp_type_name not in components_by_type:
                     components_by_type[comp_type_name] = []
                 components_by_type[comp_type_name].append({
+                    'id': comp.id,
                     'component': {
+                        'id': comp.id,
                         'component_name': comp.component_name,
                     },
                     'is_active': comp.is_active,
@@ -1108,6 +1114,7 @@ def get_modification_data(request, device_id, mod_id=None):
             for param_relation in device_parameters:
                 param = param_relation.parameter
                 parameters_list.append({
+                    'id': param.id,
                     'name': param.name,
                     'type': param.parameter_type,
                     'comment': param.comment,
@@ -1128,7 +1135,9 @@ def get_modification_data(request, device_id, mod_id=None):
                 if comp_type_name not in components_by_type:
                     components_by_type[comp_type_name] = []
                 components_by_type[comp_type_name].append({
+                    'id': comp.id,
                     'component': {
+                        'id': comp.id,
                         'component_name': comp.component_name,
                     },
                     'is_active': comp.is_active,
@@ -1349,6 +1358,740 @@ def delete_modification(request, device_id, mod_id):
             'success': False,
             'message': f'Произошла ошибка при удалении модификации: {str(e)}'
         }, status=500)
+
+
+# =========================================================================
+# УПРАВЛЕНИЕ ПАРАМЕТРАМИ СЕРИЙ УСТРОЙСТВ
+# =========================================================================
+
+@login_required
+def get_available_parameters_for_series(request, device_id):
+    """Получить доступные для добавления параметры к серии устройства"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем все параметры, уже привязанные к этой серии
+        assigned_param_ids = DeviceRZAParameter.objects.filter(
+            device_rza=device
+        ).values_list('parameter_id', flat=True)
+
+        # Получаем все доступные параметры (исключая уже привязанные)
+        available_parameters = Parameter.objects.filter(
+            depth=1
+        ).exclude(
+            id__in=assigned_param_ids
+        ).order_by('name')
+
+        # Добавляем поиск если передан параметр
+        search = request.GET.get('search', '').strip()
+        if search:
+            available_parameters = available_parameters.filter(
+                Q(name__icontains=search) | Q(comment__icontains=search)
+            )
+
+        # Пагинация для больших списков
+        paginator = Paginator(available_parameters, 20)
+        page = request.GET.get('page', 1)
+        try:
+            parameters_page = paginator.page(page)
+        except EmptyPage:
+            parameters_page = paginator.page(paginator.num_pages)
+
+        # Сериализуем данные
+        parameters_data = []
+        for param in parameters_page:
+            parameters_data.append({
+                'id': param.id,
+                'name': param.name,
+                'parameter_type': param.get_parameter_type_display(),
+                'comment': param.comment or '',
+                'can_add_multiple': param.can_add_multiple
+            })
+
+        return JsonResponse({
+            'success': True,
+            'parameters': parameters_data,
+            'has_next': parameters_page.has_next(),
+            'has_previous': parameters_page.has_previous(),
+            'current_page': parameters_page.number,
+            'total_pages': paginator.num_pages,
+            'total_count': paginator.count
+        })
+
+    except Exception as e:
+        print(f"Ошибка получения доступных параметров для серии: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def add_parameter_to_series(request, device_id):
+    """Добавить параметры к серии устройства"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем список ID параметров из POST данных
+        parameter_ids = request.POST.getlist('parameter_ids[]')
+        if not parameter_ids:
+            return JsonResponse({
+                'success': False,
+                'error': 'Не выбраны параметры для добавления'
+            }, status=400)
+
+        # Проверяем, что все параметры существуют и являются коренными
+        parameters = Parameter.objects.filter(
+            id__in=parameter_ids,
+            depth=1
+        )
+
+        if parameters.count() != len(parameter_ids):
+            return JsonResponse({
+                'success': False,
+                'error': 'Некоторые выбранные параметры недоступны'
+            }, status=400)
+
+        # Проверяем, какие параметры уже привязаны
+        existing_assignments = DeviceRZAParameter.objects.filter(
+            device_rza=device,
+            parameter_id__in=parameter_ids
+        ).values_list('parameter_id', flat=True)
+
+        # Создаем новые связи только для непривязанных параметров
+        new_assignments = []
+        added_parameters = []
+
+        for param in parameters:
+            if param.id not in existing_assignments:
+                assignment = DeviceRZAParameter(
+                    device_rza=device,
+                    parameter=param
+                )
+                new_assignments.append(assignment)
+
+                added_parameters.append({
+                    'id': param.id,
+                    'name': param.name,
+                    'parameter_type': param.get_parameter_type_display(),
+                    'comment': param.comment or ''
+                })
+
+        # Массовое создание
+        if new_assignments:
+            DeviceRZAParameter.objects.bulk_create(new_assignments)
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Добавлено параметров: {len(new_assignments)}',
+            'added_parameters': added_parameters,
+            'total_added': len(new_assignments)
+        })
+
+    except Exception as e:
+        print(f"Ошибка добавления параметров к серии: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def remove_parameter_from_series(request, device_id, param_id):
+    """Удалить параметр из серии устройства"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        parameter = get_object_or_404(Parameter, id=param_id)
+
+        # Ищем связь между серией и параметром
+        assignment = DeviceRZAParameter.objects.filter(
+            device_rza=device,
+            parameter=parameter
+        ).first()
+
+        if not assignment:
+            return JsonResponse({
+                'success': False,
+                'error': 'Параметр не привязан к данной серии'
+            }, status=404)
+
+        # Проверяем, используется ли этот параметр в заказах в терминалах данной серии
+        # if TerminalParameter.objects.filter(
+        #     parameter_value__parameter=parameter,
+        #     terminal__terminal=device
+        # ).exists():
+        #     return JsonResponse({
+        #         'success': False,
+        #         'error': 'Параметр используется в заказах и не может быть удален'
+        #     }, status=400)
+
+        # Удаляем связь
+        parameter_name = parameter.name
+        assignment.delete()
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Параметр "{parameter_name}" удален из серии'
+        })
+
+    except Exception as e:
+        print(f"Ошибка удаления параметра из серии: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+# =========================================================================
+# УПРАВЛЕНИЕ КОМПОНЕНТАМИ СЕРИЙ УСТРОЙСТВ
+# =========================================================================
+
+@login_required
+def get_available_components_for_series(request, device_id):
+    """Получить доступные для добавления компоненты к серии устройства"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем все компоненты, уже привязанные к этой серии
+        assigned_comp_ids = DeviceRZAComponent.objects.filter(
+            device_rza=device
+        ).values_list('component_id', flat=True)
+
+        # Получаем все доступные компоненты (исключая уже привязанные)
+        available_components = DeviceComponent.objects.filter(
+            is_active=True
+        ).exclude(
+            id__in=assigned_comp_ids
+        ).select_related('component_type').order_by('component_name')
+
+        # Добавляем поиск, если передан параметр
+        search = request.GET.get('search', '').strip()
+        if search:
+            available_components = available_components.filter(
+                Q(component_name__icontains=search) |
+                Q(component_type__name__icontains=search)
+            )
+
+        # Фильтр по типу компонента
+        component_type_id = request.GET.get('component_type', '').strip()
+        if component_type_id:
+            try:
+                component_type_id = int(component_type_id)
+                available_components = available_components.filter(
+                    component_type_id=component_type_id
+                )
+            except (ValueError, TypeError):
+                # Если передан некорректный ID типа, игнорируем фильтр
+                pass
+
+        # Пагинация
+        paginator = Paginator(available_components, 20)
+        page = request.GET.get('page', 1)
+        try:
+            components_page = paginator.page(page)
+        except EmptyPage:
+            components_page = paginator.page(paginator.num_pages)
+
+        # Группируем компоненты по типам для удобного отображения
+        components_by_type = {}
+        for comp in components_page:
+            comp_type = comp.component_type.name
+            if comp_type not in components_by_type:
+                components_by_type[comp_type] = []
+
+            components_by_type[comp_type].append({
+                'id': comp.id,
+                'component_name': comp.component_name,
+                'component_type': comp_type,
+                'component_type_id': comp.component_type.id,
+                'is_active': comp.is_active,
+                'produx_id': comp.produx_id
+            })
+
+        # Получаем список всех типов компонентов для фильтра
+        component_types = ComponentType.objects.all().order_by('name')
+        types_data = [{'id': ct.id, 'name': ct.name} for ct in component_types]
+
+        return JsonResponse({
+            'success': True,
+            'components_by_type': components_by_type,
+            'component_types': types_data,
+            'has_next': components_page.has_next(),
+            'has_previous': components_page.has_previous(),
+            'current_page': components_page.number,
+            'total_pages': paginator.num_pages,
+            'total_count': paginator.count
+        })
+
+    except Exception as e:
+        print(f"Ошибка получения доступных компонентов для серии: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def add_component_to_series(request, device_id):
+    """Добавить компоненты к серии устройства"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем список ID компонентов из POST данных
+        component_ids = request.POST.getlist('component_ids[]')
+        if not component_ids:
+            return JsonResponse({
+                'success': False,
+                'error': 'Не выбраны компоненты для добавления'
+            }, status=400)
+
+        # Проверяем, что все компоненты существуют и активны
+        components = DeviceComponent.objects.filter(
+            id__in=component_ids,
+            is_active=True
+        ).select_related('component_type')
+
+        if components.count() != len(component_ids):
+            return JsonResponse({
+                'success': False,
+                'error': 'Некоторые выбранные компоненты недоступны'
+            }, status=400)
+
+        # Проверяем, какие компоненты уже привязаны
+        existing_assignments = DeviceRZAComponent.objects.filter(
+            device_rza=device,
+            component_id__in=component_ids
+        ).values_list('component_id', flat=True)
+
+        # Создаем новые связи только для непривязанных компонентов
+        new_assignments = []
+        added_components = []
+
+        for comp in components:
+            if comp.id not in existing_assignments:
+                assignment = DeviceRZAComponent(
+                    device_rza=device,
+                    component=comp
+                )
+                new_assignments.append(assignment)
+
+                added_components.append({
+                    'id': comp.id,
+                    'component_name': comp.component_name,
+                    'component_type': comp.component_type.name,
+                    'component_type_id': comp.component_type.id,
+                    'is_active': comp.is_active
+                })
+
+        # Массовое создание
+        if new_assignments:
+            DeviceRZAComponent.objects.bulk_create(new_assignments)
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Добавлено компонентов: {len(new_assignments)}',
+            'added_components': added_components,
+            'total_added': len(new_assignments)
+        })
+
+    except Exception as e:
+        print(f"Ошибка добавления компонентов к серии: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def remove_component_from_series(request, device_id, comp_id):
+    """Удалить компонент из серии устройства"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        component = get_object_or_404(DeviceComponent, id=comp_id)
+
+        # Ищем связь между серией и компонентом
+        assignment = DeviceRZAComponent.objects.filter(
+            device_rza=device,
+            component=component
+        ).first()
+
+        if not assignment:
+            return JsonResponse({
+                'success': False,
+                'error': 'Компонент не привязан к данной серии'
+            }, status=404)
+
+        # Удаляем связь
+        component_name = component.component_name
+        assignment.delete()
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Компонент "{component_name}" удален из серии'
+        })
+
+    except Exception as e:
+        print(f"Ошибка удаления компонента из серии: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+# =========================================================================
+# УПРАВЛЕНИЕ ПАРАМЕТРАМИ МОДИФИКАЦИИ УСТРОЙСТВА
+# =========================================================================
+
+@login_required
+def get_available_parameters(request, device_id, mod_id):
+    """Получить доступные для добавления параметров к модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+        # Получаем все параметры, уже привязанные к этой модификации
+        assigned_param_ids = ModRZAParameter.objects.filter(
+            mod_rza=modification
+        ).values_list('parameter_id', flat=True)
+
+        # Получаем все доступные параметры (исключая уже привязанные)
+        available_parameters = Parameter.objects.filter(
+            depth=1
+        ).exclude(
+            id__in=assigned_param_ids
+        ).order_by('name')
+
+        # Добавляем поиск если передан параметр
+        search = request.GET.get('search', '').strip()
+        if search:
+            available_parameters = available_parameters.filter(
+                Q(name__icontains=search) | Q(comment__icontains=search)
+            )
+
+        # Пагинация для больших списков
+        paginator = Paginator(available_parameters, 20)
+        page = request.GET.get('page', 1)
+        try:
+            parameters_page = paginator.page(page)
+        except EmptyPage:
+            parameters_page = paginator.page(paginator.num_pages)
+
+        # Сериализуем данные
+        parameters_data = []
+        for param in parameters_page:
+            parameters_data.append({
+                'id': param.id,
+                'name': param.name,
+                'parameter_type': param.get_parameter_type_display(),
+                'comment': param.comment or '',
+                'can_add_multiple': param.can_add_multiple
+            })
+
+        return JsonResponse({
+            'success': True,
+            'parameters': parameters_data,
+            'has_next': parameters_page.has_next(),
+            'has_previous': parameters_page.has_previous(),
+            'current_page': parameters_page.number,
+            'total_pages': paginator.num_pages,
+            'total_count': paginator.count
+        })
+
+    except Exception as e:
+        print(f"Ошибка получения доступных параметров: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def add_parameter_to_modification(request, device_id, mod_id):
+    """Добавить параметры к модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+        # Получаем список ID параметров из POST данных
+        parameter_ids = request.POST.getlist('parameter_ids[]')
+        if not parameter_ids:
+            return JsonResponse({
+                'success': False,
+                'error': 'Не выбраны параметры для добавления'
+            }, status=400)
+
+        # Проверяем, что все параметры существуют и являются листовыми
+        parameters = Parameter.objects.filter(
+            id__in=parameter_ids,
+            depth=1
+        )
+
+        if parameters.count() != len(parameter_ids):
+            return JsonResponse({
+                'success': False,
+                'error': 'Некоторые выбранные параметры недоступны'
+            }, status=400)
+
+        # Проверяем, какие параметры уже привязаны
+        existing_assignments = ModRZAParameter.objects.filter(
+            mod_rza=modification,
+            parameter_id__in=parameter_ids
+        ).values_list('parameter_id', flat=True)
+
+        # Создаем новые связи только для непривязанных параметров
+        new_assignments = []
+        added_parameters = []
+
+        for param in parameters:
+            if param.id not in existing_assignments:
+                assignment = ModRZAParameter(
+                    mod_rza=modification,
+                    parameter=param
+                )
+                new_assignments.append(assignment)
+
+                added_parameters.append({
+                    'id': param.id,
+                    'name': param.name,
+                    'parameter_type': param.get_parameter_type_display(),
+                    'comment': param.comment or ''
+                })
+
+        # Массовое создание
+        if new_assignments:
+            ModRZAParameter.objects.bulk_create(new_assignments)
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Добавлено параметров: {len(new_assignments)}',
+            'added_parameters': added_parameters,
+            'total_added': len(new_assignments)
+        })
+
+    except Exception as e:
+        print(f"Ошибка добавления параметров: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def remove_parameter_from_modification(request, device_id, mod_id, param_id):
+    """Удалить параметр из модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+        parameter = get_object_or_404(Parameter, id=param_id)
+
+        # Ищем связь между модификацией и параметром
+        assignment = ModRZAParameter.objects.filter(
+            mod_rza=modification,
+            parameter=parameter
+        ).first()
+
+        if not assignment:
+            return JsonResponse({
+                'success': False,
+                'error': 'Параметр не привязан к данной модификации'
+            }, status=404)
+
+        # Проверяем, используется ли этот параметр в заказах в терминалах данной модификации
+        if TerminalParameter.objects.filter(
+            parameter_value__parameter=parameter,
+            terminal__terminal_mod=modification
+        ).exists():
+            return JsonResponse({
+                'success': False,
+                'error': 'Параметр используется в заказах и не может быть удален'
+            }, status=400)
+
+        # Удаляем связь
+        parameter_name = parameter.name
+        assignment.delete()
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Параметр "{parameter_name}" удален из модификации'
+        })
+
+    except Exception as e:
+        print(f"Ошибка удаления параметра: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+# =========================================================================
+# УПРАВЛЕНИЕ КОМПОНЕНТАМИ МОДИФИКАЦИИ УСТРОЙСТВА
+# =========================================================================
+
+@login_required
+def get_available_components(request, device_id, mod_id):
+    """Получить доступные для добавления компоненты к модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+        # Получаем все компоненты, уже привязанные к этой модификации
+        assigned_comp_ids = ModRZAComponent.objects.filter(
+            mod_rza=modification
+        ).values_list('component_id', flat=True)
+
+        # Получаем все доступные компоненты (исключая уже привязанные)
+        available_components = DeviceComponent.objects.filter(
+            is_active=True
+        ).exclude(
+            id__in=assigned_comp_ids
+        ).select_related('component_type').order_by('component_name')
+
+        # Добавляем поиск, если передан параметр
+        search = request.GET.get('search', '').strip()
+        if search:
+            available_components = available_components.filter(
+                Q(component_name__icontains=search) |
+                Q(component_type__name__icontains=search)
+            )
+
+        # Фильтр по типу компонента
+        component_type_id = request.GET.get('component_type', '').strip()
+        if component_type_id:
+            try:
+                component_type_id = int(component_type_id)
+                available_components = available_components.filter(
+                    component_type_id=component_type_id
+                )
+            except (ValueError, TypeError):
+                # Если передан некорректный ID типа, игнорируем фильтр
+                pass
+
+        # Пагинация
+        paginator = Paginator(available_components, 20)
+        page = request.GET.get('page', 1)
+        try:
+            components_page = paginator.page(page)
+        except EmptyPage:
+            components_page = paginator.page(paginator.num_pages)
+
+        # Группируем компоненты по типам для удобного отображения
+        components_by_type = {}
+        for comp in components_page:
+            comp_type = comp.component_type.name
+            if comp_type not in components_by_type:
+                components_by_type[comp_type] = []
+
+            components_by_type[comp_type].append({
+                'id': comp.id,
+                'component_name': comp.component_name,
+                'component_type': comp_type,
+                'component_type_id': comp.component_type.id,
+                'is_active': comp.is_active,
+                'produx_id': comp.produx_id
+            })
+
+        # Получаем список всех типов компонентов для фильтра
+        component_types = ComponentType.objects.all().order_by('name')
+        types_data = [{'id': ct.id, 'name': ct.name} for ct in component_types]
+
+        return JsonResponse({
+            'success': True,
+            'components_by_type': components_by_type,
+            'component_types': types_data,
+            'has_next': components_page.has_next(),
+            'has_previous': components_page.has_previous(),
+            'current_page': components_page.number,
+            'total_pages': paginator.num_pages,
+            'total_count': paginator.count
+        })
+
+    except Exception as e:
+        print(f"Ошибка получения доступных компонентов: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def add_component_to_modification(request, device_id, mod_id):
+    """Добавить компоненты к модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+
+        # Получаем список ID компонентов из POST данных
+        component_ids = request.POST.getlist('component_ids[]')
+        if not component_ids:
+            return JsonResponse({
+                'success': False,
+                'error': 'Не выбраны компоненты для добавления'
+            }, status=400)
+
+        # Проверяем, что все компоненты существуют и активны
+        components = DeviceComponent.objects.filter(
+            id__in=component_ids,
+            is_active=True
+        ).select_related('component_type')
+
+        if components.count() != len(component_ids):
+            return JsonResponse({
+                'success': False,
+                'error': 'Некоторые выбранные компоненты недоступны'
+            }, status=400)
+
+        # Проверяем, какие компоненты уже привязаны
+        existing_assignments = ModRZAComponent.objects.filter(
+            mod_rza=modification,
+            component_id__in=component_ids
+        ).values_list('component_id', flat=True)
+
+        # Создаем новые связи только для непривязанных компонентов
+        new_assignments = []
+        added_components = []
+
+        for comp in components:
+            if comp.id not in existing_assignments:
+                assignment = ModRZAComponent(
+                    mod_rza=modification,
+                    component=comp
+                )
+                new_assignments.append(assignment)
+
+                added_components.append({
+                    'id': comp.id,
+                    'component_name': comp.component_name,
+                    'component_type': comp.component_type.name,
+                    'component_type_id': comp.component_type.id,
+                    'is_active': comp.is_active
+                })
+
+        # Массовое создание
+        if new_assignments:
+            ModRZAComponent.objects.bulk_create(new_assignments)
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Добавлено компонентов: {len(new_assignments)}',
+            'added_components': added_components,
+            'total_added': len(new_assignments)
+        })
+
+    except Exception as e:
+        print(f"Ошибка добавления компонентов: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def remove_component_from_modification(request, device_id, mod_id, comp_id):
+    """Удалить компонент из модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+        modification = get_object_or_404(ModRZA, id=mod_id, device_rza=device)
+        component = get_object_or_404(DeviceComponent, id=comp_id)
+
+        # Ищем связь между модификацией и компонентом
+        assignment = ModRZAComponent.objects.filter(
+            mod_rza=modification,
+            component=component
+        ).first()
+
+        if not assignment:
+            return JsonResponse({
+                'success': False,
+                'error': 'Компонент не привязан к данной модификации'
+            }, status=404)
+
+        # Удаляем связь
+        component_name = component.component_name
+        assignment.delete()
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Компонент "{component_name}" удален из модификации'
+        })
+
+    except Exception as e:
+        print(f"Ошибка удаления компонента: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
 @login_required

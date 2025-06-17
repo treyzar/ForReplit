@@ -27,7 +27,8 @@ urlpatterns = [
          name='get_modification_data'),
     path('catalog/devices_relay_terminals/<int:device_id>/modification-data/<int:mod_id>/', views.get_modification_data,
          name='get_modification_data_mod'),
-# Добавляем в конец списка urlpatterns, в секцию relay terminals
+
+    # Добавление, редактирование и удаление модификации на странице серии
     path('catalog/devices_relay_terminals/<int:device_id>/add-modification/', views.add_modification_to_device,
          name='add_modification_to_device'),
     path('catalog/devices_relay_terminals/<int:device_id>/modifications/', views.get_device_modifications,
@@ -36,6 +37,39 @@ urlpatterns = [
          name='edit_modification'),
     path('catalog/devices_relay_terminals/<int:device_id>/delete-modification/<int:mod_id>/', views.delete_modification,
          name='delete_modification'),
+
+    # Управление параметрами серий
+    path('catalog/devices_relay_terminals/<int:device_id>/parameters/available/',
+         views.get_available_parameters_for_series, name='get_available_parameters_for_series'),
+    path('catalog/devices_relay_terminals/<int:device_id>/parameters/add/',
+         views.add_parameter_to_series, name='add_parameter_to_series'),
+    path('catalog/devices_relay_terminals/<int:device_id>/parameters/<int:param_id>/remove/',
+         views.remove_parameter_from_series, name='remove_parameter_from_series'),
+
+    # Управление компонентами серий
+    path('catalog/devices_relay_terminals/<int:device_id>/components/available/',
+         views.get_available_components_for_series, name='get_available_components_for_series'),
+    path('catalog/devices_relay_terminals/<int:device_id>/components/add/',
+         views.add_component_to_series, name='add_component_to_series'),
+    path('catalog/devices_relay_terminals/<int:device_id>/components/<int:comp_id>/remove/',
+         views.remove_component_from_series, name='remove_component_from_series'),
+
+    # Управление параметрами модификации
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/parameters/available/',
+         views.get_available_parameters, name='get_available_parameters'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/parameters/add/',
+         views.add_parameter_to_modification, name='add_parameter_to_modification'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/parameters/<int:param_id>/remove/',
+         views.remove_parameter_from_modification, name='remove_parameter_from_modification'),
+
+    # Управление компонентами модификации
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/components/available/',
+         views.get_available_components, name='get_available_components'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/components/add/',
+         views.add_component_to_modification, name='add_component_to_modification'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/components/<int:comp_id>/remove/',
+         views.remove_component_from_modification, name='remove_component_from_modification'),
+
 
 
     path('catalog/devices_power_devices', views.devices_power_devices, name='devices_power_devices'),
