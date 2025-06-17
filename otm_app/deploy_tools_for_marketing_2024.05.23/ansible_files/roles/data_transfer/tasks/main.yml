@@ -7,17 +7,35 @@
 #    src: templates/add_column_model_sql.py.j2
 #    dest: /home/{{ user }}/add_column_model_sql.py
 
-- name: copy script 2
-  become: yes
-  template:
-    src: templates/import_all_xml.py.j2
-    dest: /home/{{ user }}/import_all_xml.py
+#- name: copy script 2
+#  become: yes
+#  template:
+#    src: templates/import_all_xml.py.j2
+#    dest: /home/{{ user }}/import_all_xml.py
 
 #- name: copy script 3
 #  become: yes
 #  template:
 #    src: templates/model_sql.py.j2
 #    dest: /home/{{ user }}/model_sql.py
+
+- name: copy script 4.1 (смена всех имён Заказчиков, копирование файла Excel)
+  become: yes
+  template:
+    src: templates/customers_new.xlsx.j2
+    dest: /home/{{ user }}/customers_new.xlsx
+
+- name: copy script 4.2 (смена всех имён Заказчиков, копирование скрипта замены имён)
+  become: yes
+  template:
+    src: templates/customer_name.py.j2
+    dest: /home/{{ user }}/customer_name.py
+
+- name: copy script 4.3 (смена всех имён Заказчиков, копирование скрипта обновления базы)
+  become: yes
+  template:
+    src: templates/customer_clean_update.py.j2
+    dest: /home/{{ user }}/customer_clean_update.py
 
 #- name: Install psycopg2 and sqlalchemy package
 #  become: yes
@@ -45,9 +63,17 @@
 #  become: yes
 #  command: python3 /home/{{ user }}/add_column_model_sql.py
 
-- name: Run import_all_xml.py script
+#- name: Run import_all_xml.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/import_all_xml.py
+
+- name: Run customer_name.py script
   become: yes
-  command: python3 /home/{{ user }}/import_all_xml.py
+  command: python3 /home/{{ user }}/customer_name.py
+
+- name: Run customer_clean_update.py script
+  become: yes
+  command: python3 /home/{{ user }}/customer_clean_update.py
 
 #- name: copy script !!!
 #  become: yes

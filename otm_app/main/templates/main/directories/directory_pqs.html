@@ -296,7 +296,18 @@
                 order: [],
                 select: true,
                 autoWidth: false,
-                dom: 'lfrtip',
+                dom: 'lBfrtip',
+                buttons: [
+                    {
+                        extend: 'excel',
+                        text: '<i class="fas fa-file-excel"></i>',
+                        className: 'btn btn-secondary',
+                        titleAttr: 'Excel',
+                        exportOptions: {
+                            columns: [1, 2, 3]
+                        }
+                    }
+                ],
                 "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
                 "iDisplayLength": 10,
                 language: {
