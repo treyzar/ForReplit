@@ -20,11 +20,17 @@ const DeviceDetailManager = {
             // Загружаем конфигурацию
             this.config = this.loadConfig();
 
+            // Инициализируем флаг загрузки
+            this.isLoading = false;
+
             // Привязываем обработчики событий
             this.bindEvents();
 
             // Инициализируем тултипы
             this.initTooltips();
+
+            // Инициализируем отслеживание Shift
+            this.initShiftDetection();
 
             // Устанавливаем начальное состояние (серия)
             this.currentSelection = null;
@@ -35,13 +41,55 @@ const DeviceDetailManager = {
                 deviceId: this.config.deviceId
             });
 
-            // console.log('✅ DeviceDetailManager инициализирован');
+            this.initSubModules();
+
             return true;
 
         } catch (error) {
             console.error('❌ Ошибка инициализации DeviceDetailManager:', error);
             return false;
         }
+    },
+
+    initSubModules: function() {
+        // Инициализируем менеджер параметров
+        DeviceParametersManager.init({
+            deviceCode: this.config.seriesName
+        });
+
+        // Инициализируем менеджер компонентов
+        DeviceComponentsManager.init({
+            deviceCode: this.config.seriesName
+        });
+
+        // Создаем debounced версию reloadCurrentData для предотвращения частых вызовов
+        this.debouncedReload = this.debounce(() => {
+            this.reloadCurrentData();
+        }, 300);
+
+        // Устанавливаем callback для обновления данных
+        DeviceParametersManager.setDataChangedCallback(() => {
+            this.debouncedReload();
+        });
+
+        DeviceComponentsManager.setDataChangedCallback(() => {
+            this.debouncedReload();
+        });
+
+        // Устанавливаем начальный контекст (серия)
+        this.updateModulesContext();
+    },
+
+    debounce: function(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func.apply(this, args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
     },
 
     // =========================================================================
@@ -74,17 +122,17 @@ const DeviceDetailManager = {
     },
 
     reinitTooltips: function() {
-        // Удаляем старые тултипы
-        const existingTooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-        existingTooltips.forEach(el => {
-            const tooltip = bootstrap.Tooltip.getInstance(el);
-            if (tooltip) {
-                tooltip.dispose();
-            }
-        });
-
-        // Инициализируем заново
-        this.initTooltips();
+        // Инициализируем только стандартные tooltips (не для кнопок удаления)
+        if (typeof bootstrap !== 'undefined') {
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]:not(.parameter-remove-btn):not(.component-remove-btn)'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl, {
+                    trigger: 'hover focus',
+                    delay: { show: 500, hide: 100 },
+                    container: 'body'
+                });
+            });
+        }
     },
 
     // =========================================================================
@@ -119,11 +167,13 @@ const DeviceDetailManager = {
             this.loadSeriesData();
             this.currentSelection = null;
             this.updateModificationStates();
+            this.updateModulesContext();
         } else {
             // Загружаем данные модификации
             this.loadModificationData(modId, modCode, modName);
             this.currentSelection = { modId, modCode, modName };
             this.updateModificationStates($modElement);
+            this.updateModulesContext();
         }
     },
 
@@ -137,17 +187,23 @@ const DeviceDetailManager = {
         const url = this.config.modDataUrl;
 
         fetch(url)
-            .then(response => response.json())
+            .then(response => {
+                return response.json();
+            })
             .then(data => {
+                this.isLoading = false;
+
                 if (data.success) {
                     this.updateContentWithAnimation(data.data);
                     this.updateBadges('series', data.data);
                 } else {
+                    console.error('📥 loadSeriesData: ОШИБКА -', data);
                     this.showError('Ошибка загрузки данных серии');
                 }
             })
             .catch(error => {
-                console.error('Ошибка загрузки данных серии:', error);
+                this.isLoading = false;
+                console.error('📥 loadSeriesData: ИСКЛЮЧЕНИЕ -', error);
                 this.showError('Ошибка загрузки данных');
             });
     },
@@ -158,17 +214,22 @@ const DeviceDetailManager = {
         const url = `${this.config.modDataUrl}${modId}/`;
 
         fetch(url)
-            .then(response => response.json())
+            .then(response => {
+                return response.json();
+            })
             .then(data => {
+                this.isLoading = false;
                 if (data.success) {
                     this.updateContentWithAnimation(data.data);
                     this.updateBadges('modification', data.data);
                 } else {
+                    this.isLoading = false;
+                    console.error('📥 loadModificationData: ОШИБКА -', data);
                     this.showError('Ошибка загрузки данных модификации');
                 }
             })
             .catch(error => {
-                console.error('Ошибка загрузки данных модификации:', error);
+                console.error('📥 loadModificationData: ИСКЛЮЧЕНИЕ -', error);
                 this.showError('Ошибка загрузки данных');
             });
     },
@@ -188,7 +249,7 @@ const DeviceDetailManager = {
         $parametersContent.addClass('content-fade-out');
         $componentsContent.addClass('content-fade-out');
 
-        // Обновляем контент с задержкой для плавного перехода
+        // Сокращенные задержки для более быстрой анимации
         setTimeout(() => {
             this.updateParameters(data.parameters);
             this.updateComponents(data.components_by_type);
@@ -200,12 +261,12 @@ const DeviceDetailManager = {
             $parametersContent.removeClass('content-fade-out').addClass('content-fade-in');
             $componentsContent.removeClass('content-fade-out').addClass('content-fade-in');
 
-            // Убираем классы анимации через некоторое время
+            // Убираем классы анимации
             setTimeout(() => {
                 $parametersContent.removeClass('content-fade-in');
                 $componentsContent.removeClass('content-fade-in');
-            }, 400);
-        }, 200);
+            }, 200);
+        }, 100);
     },
 
     updateParameters: function(parameters) {
@@ -224,8 +285,11 @@ const DeviceDetailManager = {
             html = '<div class="parameters-simple-list">';
 
             parameters.forEach(param => {
+                // Всегда делаем параметры управляемыми (с кнопкой удаления)
+                const itemClass = 'parameter-item parameter-item--manageable';
+
                 html += `
-                    <div class="parameter-item">
+                    <div class="${itemClass}" ${param.id ? `data-param-id="${param.id}"` : ''}>
                         <div class="parameter-item__header">
                             <div class="parameter-item__content">
                                 <h6 class="parameter-item__name">${param.name}</h6>
@@ -236,6 +300,16 @@ const DeviceDetailManager = {
                                 <i class="fas fa-info-circle"></i>
                                 ${param.comment}
                             </div>
+                        ` : ''}
+                        
+                        ${param.id ? `
+                            <!-- Кнопка удаления параметра -->
+                            <button type="button"
+                                    class="device-remove-btn parameter-remove-btn"
+                                    data-param-id="${param.id}"
+                                    title="Удалить параметр">
+                                <i class="fas fa-times"></i>
+                            </button>
                         ` : ''}
                     </div>
                 `;
@@ -261,18 +335,39 @@ const DeviceDetailManager = {
             `;
         } else {
             Object.entries(componentsByType).forEach(([compType, components]) => {
+                // Всегда делаем компоненты управляемыми (с кнопкой удаления)
+                const groupClass = 'device-component-group device-component-group--manageable';
+
                 html += `
-                    <div class="device-component-group">
+                    <div class="${groupClass}">
                         <h5 class="device-component-group__title">
                             <i class="fas fa-layer-group"></i> ${compType}
                         </h5>
                 `;
 
                 components.forEach(compData => {
+                    // Всегда делаем элементы управляемыми
+                    const itemClass = 'device-component-item device-component-item--manageable';
+
+                    // Получаем ID компонента (может быть в разных местах в зависимости от структуры данных)
+                    const compId = compData.component?.id || compData.id;
+                    const compName = compData.component?.component_name || compData.component_name;
+                    const isActive = compData.is_active !== false; // по умолчанию true
+
                     html += `
-                        <div class="device-component-item">
-                            <div class="device-component-item__name">${compData.component.component_name}</div>
-                            ${!compData.is_active ? '<span class="device-status-badge">Неактивный</span>' : ''}
+                        <div class="${itemClass}" ${compId ? `data-comp-id="${compId}"` : ''}>
+                            <div class="device-component-item__name">${compName}</div>
+                            ${!isActive ? '<span class="device-status-badge">Неактивный</span>' : ''}
+                            
+                            ${compId ? `
+                                <!-- Кнопка удаления компонента -->
+                                <button type="button"
+                                        class="device-remove-btn component-remove-btn"
+                                        data-comp-id="${compId}"
+                                        title="Удалить компонент">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            ` : ''}
                         </div>
                     `;
                 });
@@ -324,6 +419,25 @@ const DeviceDetailManager = {
         }
     },
 
+    updateModulesContext: function() {
+        const context = {
+            deviceId: this.config.deviceId
+        };
+
+        if (this.currentSelection) {
+            // Модификация выбрана
+            context.type = 'modification';
+            context.modId = this.currentSelection.modId;
+            context.modCode = this.currentSelection.modCode;
+        } else {
+            // Работаем с серией
+            context.type = 'series';
+        }
+
+        DeviceParametersManager.setContext(context);
+        DeviceComponentsManager.setContext(context);
+    },
+
     // =========================================================================
     // СОСТОЯНИЯ ЗАГРУЗКИ И ОШИБОК
     // =========================================================================
@@ -369,7 +483,145 @@ const DeviceDetailManager = {
 
         $('#parameters-content').html(errorHtml);
         $('#components-content').html(errorHtml);
-    }
+    },
+
+    reloadCurrentData: function() {
+        if (this.isLoading) {
+            return;
+        }
+
+        this.isLoading = true;
+        if (this.currentSelection) {
+            // Перезагружаем данные модификации
+            this.loadModificationData(
+                this.currentSelection.modId,
+                this.currentSelection.modCode,
+                this.currentSelection.modName
+            );
+        } else {
+            // Перезагружаем данные серии
+            this.loadSeriesData();
+        }
+    },
+
+    // =========================================================================
+    // ВИЗУАЛЬНАЯ ИНДИКАЦИЯ SHIFT (исправленная версия)
+    // =========================================================================
+
+    initShiftDetection: function() {
+        let isShiftPressed = false;
+
+        // Отслеживание нажатия Shift
+        $(document).on('keydown', (e) => {
+            if (e.shiftKey && !isShiftPressed) {
+                isShiftPressed = true;
+                this.updateShiftState(true);
+            }
+        });
+
+        // Отслеживание отпускания Shift
+        $(document).on('keyup', (e) => {
+            if (!e.shiftKey && isShiftPressed) {
+                isShiftPressed = false;
+                this.updateShiftState(false);
+            }
+        });
+
+        // Отслеживание потери фокуса окна
+        $(window).on('blur', () => {
+            if (isShiftPressed) {
+                isShiftPressed = false;
+                this.updateShiftState(false);
+            }
+        });
+    },
+
+    updateShiftState: function(isPressed) {
+        const $removeButtons = $('.parameter-remove-btn, .component-remove-btn');
+
+        if (isPressed) {
+            // Добавляем визуальные индикаторы
+            $removeButtons.addClass('shift-pressed');
+            $('body').addClass('quick-delete-cursor');
+
+            // Показываем общее уведомление о режиме быстрого удаления
+            this.showQuickDeleteNotification(true);
+
+        } else {
+            // Убираем визуальные индикаторы
+            $removeButtons.removeClass('shift-pressed');
+            $('body').removeClass('quick-delete-cursor');
+
+            // Скрываем уведомление
+            this.showQuickDeleteNotification(false);
+        }
+    },
+
+    showQuickDeleteNotification: function(show) {
+        if (show) {
+            // Создаем или показываем уведомление о режиме быстрого удаления
+            let $notification = $('#quick-delete-notification');
+            if ($notification.length === 0) {
+                $notification = $('<div id="quick-delete-notification" class="quick-delete-notification">' +
+                    '<i class="fas fa-bolt"></i> ' +
+                    '<span>Режим быстрого удаления активен</span>' +
+                    '</div>');
+                $('body').append($notification);
+            }
+            $notification.addClass('quick-delete-notification--show');
+        } else {
+            // Скрываем уведомление
+            $('#quick-delete-notification').removeClass('quick-delete-notification--show');
+        }
+    },
+
+    // =========================================================================
+    // ЗАЩИТА ОТ ДВОЙНОГО УДАЛЕНИЯ
+    // =========================================================================
+
+    deletionInProgress: new Set(), // Хранит ID элементов, которые сейчас удаляются
+
+    isElementBeingDeleted: function(elementId, type) {
+        const key = `${type}_${elementId}`;
+        return this.deletionInProgress.has(key);
+    },
+
+    markElementForDeletion: function(elementId, type) {
+        const key = `${type}_${elementId}`;
+        this.deletionInProgress.add(key);
+
+        // Убираем визуальные изменения - просто блокируем повторные клики
+        console.debug(`Элемент ${key} помечен для удаления`);
+    },
+
+    unmarkElementForDeletion: function(elementId, type) {
+        const key = `${type}_${elementId}`;
+        this.deletionInProgress.delete(key);
+
+        console.debug(`Элемент ${key} разблокирован`);
+    },
+
+    // Упрощаем очистку tooltips
+    aggressiveTooltipCleanup: function() {
+        // Просто удаляем все висячие tooltip элементы
+        $('.tooltip').remove();
+    },
+
+    safeElementRemoval: function($element, callback) {
+        if (!$element || !$element.length) {
+            if (callback) callback();
+            return;
+        }
+
+        // Простая очистка - удаляем висячие tooltips
+        $('.tooltip').remove();
+
+        // Немедленно удаляем элемент
+        $element.fadeOut(150, function() {
+            $(this).remove();
+            if (callback) callback();
+        });
+    },
 };
 
 // =============================================================================

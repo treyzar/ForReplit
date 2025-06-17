@@ -1,5 +1,5 @@
 /* ========================================================================
-   Детальная страница устройства РЗА - Простой дизайн
+   Детальная страница устройства РЗА - Основной файл стилей
    ======================================================================== */
 
 /* ========================================================================
@@ -22,11 +22,6 @@
     --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.04);
     --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.06);
     --shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.08);
-
-    /* Цвета для типов параметров */
-    --param-select: #28a745;
-    --param-custom: #17a2b8;
-    --param-composite: #fd7e14;
 }
 
 /* ========================================================================
@@ -183,7 +178,7 @@
 }
 
 /* ========================================================================
-   Content Cards
+   Content Cards (общие стили)
    ======================================================================== */
 .device-content-card {
     background: var(--white);
@@ -204,6 +199,11 @@
     background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--gray-bg) 100%);
     border-bottom: 1px solid var(--border-color);
     padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.75rem;
 }
 
 .device-content-card__title {
@@ -213,12 +213,15 @@
     font-weight: 600;
     display: flex;
     align-items: center;
+    flex: 1;
+    min-width: 0;
 }
 
 .device-content-card__title i {
     margin-right: 0.75rem;
     color: var(--primary-orange);
     font-size: 1.1rem;
+    flex-shrink: 0;
 }
 
 .device-content-card__body {
@@ -232,26 +235,38 @@
     padding: 0.25rem 0.75rem;
     border-radius: 15px;
     margin-left: 0.5rem;
+    flex-shrink: 0;
+}
+
+/* Контейнер для действий в заголовке */
+.device-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    margin-right: 0.75rem; /* Отступ от заголовка */
 }
 
 /* ========================================================================
-   Информативные иконки
+   Информативные иконки и тултипы
    ======================================================================== */
 .device-info-icon {
     color: var(--gray-lighter);
     font-size: 0.9rem;
     margin-left: 0.5rem;
     cursor: help;
-    transition: color 0.2s ease;
+    transition: all 0.2s ease;
+    opacity: 0.6;
+    flex-shrink: 0;
 }
 
 .device-info-icon:hover {
     color: var(--primary-orange);
+    opacity: 1;
+    transform: scale(1.1);
 }
 
-/* ========================================================================
-   Custom Bootstrap Tooltip Styles
-   ======================================================================== */
+/* Custom Bootstrap Tooltip Styles */
 .tooltip .tooltip-inner {
     background-color: var(--gray-dark);
     color: var(--white);
@@ -280,103 +295,19 @@
     border-right-color: var(--gray-dark) !important;
 }
 
-/* ========================================================================
-   Простой список параметров
-   ======================================================================== */
-.parameters-simple-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.parameter-item {
-    background: var(--gray-lightest);
-    border: 1px solid var(--gray-bg);
-    border-radius: 8px;
-    padding: 0.75rem;
-    transition: all 0.2s ease;
-    border-left: 3px solid var(--gray-bg);
-}
-
-.parameter-item:hover {
-    border-left-color: var(--primary-orange);
-    box-shadow: var(--shadow-light);
-    transform: translateX(2px);
-}
-
-.parameter-item__header {
-    display: flex;
-    align-items: center;
-    margin-bottom: 0;
-}
-
-.parameter-item__icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: 0.75rem;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-    background: var(--gray-bg);
-    color: var(--gray-medium);
-}
-
-/* Цвета иконок по типам параметров */
-.parameter-item:has(.fas.fa-list) .parameter-item__icon {
-    background: rgba(40, 167, 69, 0.1);
-    color: var(--param-select);
-}
-
-.parameter-item:has(.fas.fa-keyboard) .parameter-item__icon {
-    background: rgba(23, 162, 184, 0.1);
-    color: var(--param-custom);
-}
-
-.parameter-item:has(.fas.fa-puzzle-piece) .parameter-item__icon {
-    background: rgba(253, 126, 20, 0.1);
-    color: var(--param-composite);
-}
-
-.parameter-item__content {
-    flex: 1;
-    min-width: 0;
-}
-
-.parameter-item__name {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--gray-dark);
-    margin: 0;
-    line-height: 1.3;
-}
-
-.parameter-item__type {
-    font-size: 0.75rem;
-    color: var(--gray-light);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    margin-top: 0.15rem;
-    display: block;
-}
-
-.parameter-item__comment {
-    background: var(--primary-orange-light);
-    border: 1px solid rgba(228, 57, 0, 0.2);
-    border-radius: 6px;
-    padding: 0.5rem;
+/* Кастомизация Bootstrap tooltips */
+.tooltip {
     font-size: 0.8rem;
-    color: var(--gray-medium);
-    font-style: italic;
-    margin-top: 0.5rem;
 }
 
-.parameter-item__comment i {
-    color: var(--primary-orange);
-    margin-right: 0.4rem;
+.tooltip-inner {
+    background-color: var(--gray-dark);
+    color: var(--white);
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    max-width: 250px;
+    text-align: left;
+    line-height: 1.4;
 }
 
 /* ========================================================================
@@ -386,10 +317,11 @@
     background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--white) 100%);
     border: 1px solid var(--gray-bg);
     border-radius: 0.5rem;
-    overflow: hidden;
-    transition: all 0.2s ease;
+    overflow: visible;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     height: 100%;
     margin-bottom: 1rem;
+    position: relative;
 }
 
 .device-modification:hover {
@@ -440,61 +372,139 @@
     font-size: 0.9rem;
 }
 
-/* ========================================================================
-   Компоненты
-   ======================================================================== */
-.device-component-group {
-    border-left: 4px solid var(--gray-medium);
-    padding-left: 1.5rem;
-    margin-left: 0.5rem;
-    margin-bottom: 2rem;
+/* Кнопки действий на карточках модификаций */
+.device-modification__actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 10;
+    pointer-events: none;
 }
 
-.device-component-group__title {
-    color: var(--gray-dark);
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
+.device-modification:hover .device-modification__actions {
+    opacity: 1;
+}
+
+.device-modification__actions > * {
+    pointer-events: auto;
+}
+
+.device-modification__action-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 4px;
     display: flex;
     align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    padding: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
 }
 
-.device-component-group__title i {
-    margin-right: 0.5rem;
-    color: var(--gray-medium);
+.device-modification__edit-btn:hover,
+.device-modification__delete-btn:hover {
+    transform: translateY(-1px);
 }
 
-.device-component-item {
-    background: var(--gray-lightest);
-    border-radius: 8px;
-    padding: 0.4rem;
-    margin-bottom: 0.75rem;
-    border-left: 3px solid var(--gray-bg);
-    transition: border-color 0.2s ease;
+.device-modification__action-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 0 0 4px currentColor;
 }
 
-.device-component-item:hover {
-    border-left-color: var(--gray-medium);
+.device-modification__action-btn:active {
+    transform: translateY(0);
 }
 
-.device-component-item__name {
-    font-weight: 600;
-    color: var(--gray-dark);
-    margin-bottom: 0.1rem;
+/* Активная модификация */
+.device-modification--active {
+    box-shadow: 0 4px 20px var(--primary-orange-light) !important;
+    transform: translateY(-4px) !important;
+    background: linear-gradient(135deg, var(--primary-orange-light), var(--white)) !important;
+    border-radius: 0.5rem !important;
 }
 
-.device-component-item__data {
-    margin-bottom: 0.5rem;
-    color: var(--gray-light);
-    font-size: 0.9rem;
+.device-modification--active .device-modification__header {
+    background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%) !important;
+    border-top-left-radius: 0.3rem;
+    border-top-right-radius: 0.3rem;
+    position: relative;
 }
 
-.device-status-badge {
-    background: var(--primary-orange);
+.device-modification--active .device-modification__header::after {
+    content: '\f00c'; /* FontAwesome check icon */
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
     color: var(--white);
-    font-size: 0.8rem;
-    padding: 0.25rem 0.75rem;
-    border-radius: 15px;
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Hover эффект для неактивных модификаций */
+.device-modification:not(.device-modification--active):hover {
+    border-color: rgba(228, 57, 0, 0.3);
+    box-shadow: 0 6px 20px rgba(228, 57, 0, 0.1);
+}
+
+/* ========================================================================
+   Кнопки добавления в заголовках
+   ======================================================================== */
+.device-add-modification-btn {
+    width: 32px;
+    height: 32px;
+    background: #e43900;
+    color: white;
+    border: 2px solid #e43900;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    padding: 0;
+    outline: none;
+    position: relative;
+}
+
+.device-add-modification-btn:hover {
+    background: #cc3300;
+    border-color: #cc3300;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(228, 57, 0, 0.15);
+}
+
+.device-add-modification-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(228, 57, 0, 0.15);
+}
+
+.device-add-modification-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(228, 57, 0, 0.15);
+}
+
+.device-add-modification-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.device-add-modification-btn i {
+    color: white;
+    font-size: inherit;
+    line-height: 1;
 }
 
 /* ========================================================================
@@ -519,168 +529,8 @@
 }
 
 /* ========================================================================
-   Responsive Design
-   ======================================================================== */
-@media (max-width: 768px) {
-    .device-detail-container {
-        margin: 10px;
-        padding: 10px 15px;
-    }
-
-    .device-detail-inner {
-        padding: 0.5rem 0.75rem;
-    }
-
-    .device-hero {
-        padding: 2rem 1.5rem;
-        text-align: center;
-    }
-
-    .device-series-title {
-        font-size: 2rem;
-    }
-
-    .device-title {
-        font-size: 1.4rem;
-    }
-
-    .device-content-card__body {
-        padding: 1.5rem;
-    }
-
-    .parameter-item__header {
-        flex-direction: column;
-        align-items: flex-end;
-    }
-
-    .parameter-item__icon {
-        margin-bottom: 0.5rem;
-        margin-right: 0;
-    }
-}
-
-@media (max-width: 576px) {
-    .device-series-title {
-        font-size: 1.6rem;
-    }
-
-    .device-title {
-        font-size: 1.2rem;
-    }
-
-    .device-modification {
-        margin-bottom: 1rem;
-    }
-
-    .device-meta {
-        gap: 0.5rem;
-    }
-
-    .parameters-simple-list {
-        gap: 0.75rem;
-    }
-
-    .parameter-item {
-        padding: 1rem;
-    }
-}
-
-
-
-/* ========================================================================
-   Уведомления о смене контекста
-   ======================================================================== */
-
-.device-context-notification {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    background: var(--white);
-    border: 1px solid var(--primary-orange);
-    border-radius: 8px;
-    padding: 0.75rem 1rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    z-index: 1050;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    transform: translateX(100%);
-    opacity: 0;
-    transition: all 0.3s ease;
-    font-size: 0.9rem;
-    color: var(--gray-dark);
-    max-width: 300px;
-}
-
-.device-context-notification--show {
-    transform: translateX(0);
-    opacity: 1;
-}
-
-.device-context-notification i {
-    color: var(--primary-orange);
-    font-size: 1rem;
-    flex-shrink: 0;
-}
-
-.device-context-notification span {
-    font-weight: 500;
-}
-
-/* ========================================================================
-   Иконки с тултипами
-   ======================================================================== */
-
-.device-info-icon {
-    font-size: 0.9rem;
-    color: var(--gray-lighter);
-    margin-left: 0.5rem;
-    cursor: help;
-    transition: all 0.2s ease;
-    opacity: 0.6;
-}
-
-.device-info-icon:hover {
-    color: var(--primary-orange);
-    opacity: 1;
-    transform: scale(1.1);
-}
-
-/* Кастомизация Bootstrap tooltips */
-.tooltip {
-    font-size: 0.8rem;
-}
-
-.tooltip-inner {
-    background-color: var(--gray-dark);
-    color: var(--white);
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
-    max-width: 250px;
-    text-align: left;
-    line-height: 1.4;
-}
-
-.tooltip.bs-tooltip-top .tooltip-arrow::before {
-    border-top-color: var(--gray-dark);
-}
-
-.tooltip.bs-tooltip-bottom .tooltip-arrow::before {
-    border-bottom-color: var(--gray-dark);
-}
-
-.tooltip.bs-tooltip-start .tooltip-arrow::before {
-    border-left-color: var(--gray-dark);
-}
-
-.tooltip.bs-tooltip-end .tooltip-arrow::before {
-    border-right-color: var(--gray-dark);
-}
-
-/* ========================================================================
    Бейджи с кодами устройств
    ======================================================================== */
-
 .device-code-badge {
     font-size: 0.8rem;
     font-weight: 600;
@@ -718,11 +568,10 @@
 /* ========================================================================
    Плавные анимации для контента
    ======================================================================== */
-
 #parameters-content,
 #components-content {
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    min-height: 200px; /* Минимальная высота для предотвращения резких скачков */
+    min-height: 200px;
     position: relative;
     overflow: hidden;
 }
@@ -738,63 +587,9 @@
     transform: translateY(0);
 }
 
-/* Плавные анимации для элементов списков */
-.parameter-item,
-.device-component-group {
-    opacity: 0;
-    transform: translateY(20px);
-    animation: slideInUp 0.3s ease forwards;
-}
-
-.parameter-item:nth-child(1) { animation-delay: 0.05s; }
-.parameter-item:nth-child(2) { animation-delay: 0.1s; }
-.parameter-item:nth-child(3) { animation-delay: 0.15s; }
-.parameter-item:nth-child(4) { animation-delay: 0.2s; }
-.parameter-item:nth-child(5) { animation-delay: 0.25s; }
-.parameter-item:nth-child(n+6) { animation-delay: 0.3s; }
-
-.device-component-group:nth-child(1) { animation-delay: 0.05s; }
-.device-component-group:nth-child(2) { animation-delay: 0.15s; }
-.device-component-group:nth-child(3) { animation-delay: 0.25s; }
-.device-component-group:nth-child(n+4) { animation-delay: 0.35s; }
-
-@keyframes slideInUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Анимации для компонентов внутри групп */
-.device-component-item {
-    opacity: 0;
-    transform: translateX(-10px);
-    animation: slideInLeft 0.2s ease forwards;
-}
-
-.device-component-group:nth-child(1) .device-component-item:nth-child(1) { animation-delay: 0.1s; }
-.device-component-group:nth-child(1) .device-component-item:nth-child(2) { animation-delay: 0.15s; }
-.device-component-group:nth-child(1) .device-component-item:nth-child(3) { animation-delay: 0.2s; }
-.device-component-group:nth-child(1) .device-component-item:nth-child(n+4) { animation-delay: 0.25s; }
-
-.device-component-group:nth-child(2) .device-component-item:nth-child(1) { animation-delay: 0.2s; }
-.device-component-group:nth-child(2) .device-component-item:nth-child(2) { animation-delay: 0.25s; }
-.device-component-group:nth-child(2) .device-component-item:nth-child(3) { animation-delay: 0.3s; }
-.device-component-group:nth-child(2) .device-component-item:nth-child(n+4) { animation-delay: 0.35s; }
-
-.device-component-group:nth-child(n+3) .device-component-item { animation-delay: 0.3s; }
-
-@keyframes slideInLeft {
-    to {
-        opacity: 1;
-        transform: translateX(0);
-    }
-}
-
 /* ========================================================================
    Улучшенные состояния загрузки
    ======================================================================== */
-
 .device-loading-state {
     display: flex;
     flex-direction: column;
@@ -833,93 +628,6 @@
     animation: fadeIn 0.3s ease 0.2s forwards;
 }
 
-/* ========================================================================
-   Дополнительные стили для динамического переключения модификаций
-   ======================================================================== */
-
-/* ========================================================================
-   Состояния модификаций
-   ======================================================================== */
-
-/* Активная модификация */
-.device-modification--active {
-    /*border: 2px solid var(--primary-orange) !important;*/
-    box-shadow: 0 4px 20px var(--primary-orange-light) !important;
-    transform: translateY(-4px) !important;
-    background: linear-gradient(135deg, var(--primary-orange-light), var(--white)) !important;
-    border-radius: 0.5rem !important;
-}
-
-.device-modification--active .device-modification__header {
-    background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%) !important;
-
-    /* вот эти две строчки отвечают за закругление верха у хедера */
-    border-top-left-radius: 0.3rem;
-    border-top-right-radius: 0.3rem;
-
-    position: relative;
-}
-
-.device-modification--active .device-modification__header::after {
-    content: '\f00c'; /* FontAwesome check icon */
-    font-family: 'Font Awesome 5 Free';
-    font-weight: 900;
-    position: absolute;
-    top: 0.5rem;
-    right: 0.75rem;
-    color: var(--white);
-    font-size: 0.9rem;
-    opacity: 0.9;
-}
-
-/* Hover эффект для неактивных модификаций */
-.device-modification:not(.device-modification--active):hover {
-    border-color: rgba(228, 57, 0, 0.3);
-    box-shadow: 0 6px 20px rgba(228, 57, 0, 0.1);
-}
-
-/* ========================================================================
-   Подзаголовки секций
-   ======================================================================== */
-
-.device-section-subtitle {
-    font-size: 0.85rem;
-    font-weight: 400;
-    color: var(--gray-light);
-    margin-left: 0.5rem;
-    padding: 0.2rem 0.6rem;
-    background: var(--gray-lightest);
-    border-radius: 12px;
-    border: 1px solid var(--gray-bg);
-    display: inline-block;
-    transition: all 0.2s ease;
-}
-
-.device-section-subtitle--modification {
-    background: var(--primary-orange-light);
-    border-color: rgba(228, 57, 0, 0.2);
-    color: var(--primary-orange);
-    font-weight: 500;
-}
-
-/* ========================================================================
-   Состояния загрузки и ошибок
-   ======================================================================== */
-
-.device-loading-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 3rem 2rem;
-    color: var(--gray-light);
-}
-
-.device-loading-state p {
-    margin: 0;
-    font-size: 0.95rem;
-}
-
 .device-error-state {
     display: flex;
     flex-direction: column;
@@ -941,54 +649,124 @@
 }
 
 /* ========================================================================
-   Анимации переходов
+   Уведомления о смене контекста
    ======================================================================== */
-
-#parameters-content,
-#components-content {
-    transition: opacity 0.3s ease;
-}
-
-.device-modification {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* ========================================================================
-   Индикаторы активности в заголовках
-   ======================================================================== */
-
-.device-content-card__title {
-    position: relative;
-}
-
-.device-section-indicator {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    width: 8px;
-    height: 8px;
-    background: var(--primary-orange);
-    border-radius: 50%;
-    border: 2px solid var(--white);
+.device-context-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--white);
+    border: 1px solid var(--primary-orange);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transform: translateX(100%);
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+    color: var(--gray-dark);
+    max-width: 300px;
 }
 
-.device-section-indicator--active {
+.device-context-notification--show {
+    transform: translateX(0);
     opacity: 1;
 }
 
-/* ========================================================================
-   Улучшения для мобильных устройств
-   ======================================================================== */
+.device-context-notification i {
+    color: var(--primary-orange);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
 
+.device-context-notification span {
+    font-weight: 500;
+}
+
+/* ========================================================================
+   Анимации для новых элементов
+   ======================================================================== */
+.modification-fade-in {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    animation: modificationSlideIn 0.4s ease forwards;
+}
+
+@keyframes modificationSlideIn {
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ========================================================================
+   Responsive Design
+   ======================================================================== */
 @media (max-width: 768px) {
-    .device-section-subtitle {
-        display: block;
-        margin-left: 0;
-        margin-top: 0.5rem;
+    .device-detail-container {
+        margin: 10px;
+        padding: 10px 15px;
+    }
+
+    .device-detail-inner {
+        padding: 0.5rem 0.75rem;
+    }
+
+    .device-hero {
+        padding: 2rem 1.5rem;
         text-align: center;
+    }
+
+    .device-series-title {
+        font-size: 2rem;
+    }
+
+    .device-title {
+        font-size: 1.4rem;
+    }
+
+    .device-content-card__body {
+        padding: 1.5rem;
+    }
+
+    .device-add-modification-btn,
+    .device-add-management-btn {
+        width: 28px;
+        height: 28px;
         font-size: 0.8rem;
+    }
+
+    .device-modification__action-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+    }
+
+    .device-modification__actions {
+        top: 6px;
+        right: 6px;
+        gap: 3px;
+    }
+
+    .device-content-card__header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .device-header-actions {
+        margin-right: 0;
+        margin-bottom: 0.5rem;
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .device-content-card__title {
+        width: 100%;
     }
 
     .device-modification {
@@ -1000,60 +778,32 @@
     }
 }
 
-/* ========================================================================
-   Альтернативные варианты визуальной индикации
-   ======================================================================== */
+@media (max-width: 576px) {
+    .device-series-title {
+        font-size: 1.6rem;
+    }
 
-/* Вариант 1: Цветная полоска слева в заголовках */
-.device-content-card__header--series::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: var(--gray-medium);
-    border-radius: 0 2px 2px 0;
-}
+    .device-title {
+        font-size: 1.2rem;
+    }
 
-.device-content-card__header--modification::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: var(--primary-orange);
-    border-radius: 0 2px 2px 0;
-}
+    .device-modification {
+        margin-bottom: 1rem;
+    }
 
-/* Вариант 2: Бейджи в заголовках */
-.device-type-badge {
-    font-size: 0.7rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 10px;
-    margin-left: 0.5rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
+    .device-meta {
+        gap: 0.5rem;
+    }
 
-.device-type-badge--series {
-    background: var(--gray-bg);
-    color: var(--gray-medium);
-}
+    .device-content-card__title {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
 
-.device-type-badge--modification {
-    background: var(--primary-orange);
-    color: var(--white);
-}
-
-/* Вариант 3: Изменение фона карточек */
-.device-content-card--series {
-    border-left: 3px solid var(--gray-medium);
-}
-
-.device-content-card--modification {
-    border-left: 3px solid var(--primary-orange);
-    background: linear-gradient(135deg, var(--white) 0%, var(--primary-orange-light) 100%);
+    .device-add-modification-btn,
+    .device-add-management-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+    }
 }
