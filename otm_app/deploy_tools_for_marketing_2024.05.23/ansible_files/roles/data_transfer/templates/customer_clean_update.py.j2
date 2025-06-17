@@ -1,0 +1,60 @@
+import os
+from collections import defaultdict
+
+from sqlalchemy import create_engine, select, update, delete, func
+from sqlalchemy.orm import Session
+from model_sql import Customer, Order, ContactCustomer, Affiliate
+
+# 1) Настройка подключения
+engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+session = Session(engine)
+
+# 2) Сгруппировать по имени и найти все, где count > 1
+dup_query = (
+    session.query(Customer.customer, func.array_agg(Customer.id))
+           .group_by(Customer.customer)
+           .having(func.count(Customer.id) > 1)
+)
+duplicates = dup_query.all()  # список кортежей (имя, [id1, id2, ...])
+
+# Преобразуем в словарь: name → [id1, id2, ...]
+dups_by_name = {name: ids for name, ids in duplicates}
+
+# 3) Для каждой группы выбираем «главный» id и список «лишних»
+for name, id_list in dups_by_name.items():
+    canonical_id = min(id_list)           # например, самый маленький
+    redundant_ids = [i for i in id_list if i != canonical_id]
+
+    if not redundant_ids:
+        continue
+
+    # 4) Обновить в Order
+    session.execute(
+        update(Order)
+        .where(Order.customer_id.in_(redundant_ids))
+        .values(customer_id=canonical_id)
+    )
+
+    # 5) Обновить в ContactCustomer
+    session.execute(
+        update(ContactCustomer)
+        .where(ContactCustomer.customer_id.in_(redundant_ids))
+        .values(customer_id=canonical_id)
+    )
+
+    # 5) Обновить в Affiliate
+    session.execute(
+      update(Affiliate)
+      .where(Affiliate.customer_id.in_(redundant_ids))
+      .values(customer_id=canonical_id)
+    )
+
+    # 6) Наконец — удалить «лишние» записи из Customer
+    session.execute(
+        delete(Customer)
+        .where(Customer.id.in_(redundant_ids))
+    )
+
+# 7) Закоммитить все изменения
+session.commit()
+session.close()
