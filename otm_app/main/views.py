@@ -1064,47 +1064,80 @@ def order_edit(request, order_number, *args, **kwargs):
 
 @login_required
 def edit_order_update(request, order_number, *args, **kwargs):
-    order = get_object_or_404(Order, order_number=order_number)
+    order = get_object_or_404(
+        Order.objects
+        .select_related('country', 'customer', 'manager', 'intermediary')
+        .prefetch_related(
+            'related_orders',
+            'affiliates',
+            'divisions__affiliate',  # чтобы сразу подтянуть affiliate у division
+            'objects_order__division',  # чтобы сразу подтянуть division у object
+            'equipments',
+            'works',
+            'pqs',
+            'file_otm',
+        ),
+        order_number=order_number
+    )
     if request.method == 'GET':
         # Базовые данные
         data = model_to_dict(order)
 
+        # Вспомогательная функция для списка словарей
+        def safe_list(qs, id_attr, text_func):
+            result = []
+            for obj in qs:
+                try:
+                    text = text_func(obj)
+                except Exception:
+                    text = ''
+                result.append({'id': getattr(obj, id_attr), 'text': text})
+            return result
+
         # Собираем ID связанных объектов
         data.update({
-            'related_orders': [
-                {'id': ro.id, 'text': ro.order_number}
-                for ro in order.related_orders.all()
-            ],
+            'related_orders': safe_list(
+                order.related_orders.all(),
+                'id',
+                lambda ro: str(ro.order_number)
+            ),
             'country': order.country.id if order.country else None,
             'country_text': order.country.country if order.country else '',
             'customer': order.customer.id if order.customer else None,
             'customer_text': order.customer.customer if order.customer else '',
-            'affiliates': [
-                {'id': a.id, 'text': a.affiliate}
-                for a in order.affiliates.all()
-            ],
-            'divisions': [
-                {'id': d.id, 'text': f"{d.division} [{d.affiliate.affiliate}]"}
-                for d in order.divisions.all()
-            ],
-            'objects_order': [
-                {'id': o.id, 'text': f"{o.object} [{o.division.division}]"}
-                for o in order.objects_order.all()
-            ],
-            'equipments': [
-                {'id': e.id, 'text': e.equipment}
-                for e in order.equipments.all()
-            ],
-            'works': [
-                {'id': w.id, 'text': w.TypeOfWork}
-                for w in order.works.all()
-            ],
-            'pqs': [
-                {'id': pq.id, 'text': pq.pq}
-                for pq in order.pqs.all()
-            ],
+            'affiliates': safe_list(
+                order.affiliates.all(),
+                'id',
+                lambda a: a.affiliate or ''
+            ),
+            'divisions': safe_list(
+                order.divisions.all(),
+                'id',
+                lambda d: f"{d.division} [{d.affiliate.affiliate}]" if d.affiliate else d.division or ''
+            ),
+            'objects_order': safe_list(
+                order.objects_order.all(),
+                'id',
+                lambda o: f"{o.object}"
+                          + (f" [{o.division.division}]" if o.division else "")
+            ),
+            'equipments': safe_list(
+                order.equipments.all(),
+                'id',
+                lambda e: e.equipment or ''
+            ),
+            'works': safe_list(
+                order.works.all(),
+                'id',
+                lambda w: w.TypeOfWork or ''
+            ),
+            'pqs': safe_list(
+                order.pqs.all(),
+                'id',
+                lambda pq: pq.pq or ''
+            ),
             'manager': order.manager.id if order.manager else None,
-            'manager_text': order.manager.first_name + ' ' + order.manager.last_name if order.manager else '',
+            'manager_text': order.manager.get_full_name() if order.manager else '',
             'intermediary': order.intermediary.id if order.intermediary else None,
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
         })

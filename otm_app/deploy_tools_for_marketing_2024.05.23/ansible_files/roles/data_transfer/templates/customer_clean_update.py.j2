@@ -1,60 +1,87 @@
+import warnings
+from sqlalchemy.exc import SAWarning
+
+# Глушим предупреждения SAWarning
+warnings.filterwarnings("ignore", category=SAWarning)
+
 import os
 from collections import defaultdict
-
-from sqlalchemy import create_engine, select, update, delete, func
-from sqlalchemy.orm import Session
-from model_sql import Customer, Order, ContactCustomer, Affiliate
+from sqlalchemy import create_engine, MetaData, Table, update, delete, func
+from sqlalchemy.orm import Session, registry
 
 # 1) Настройка подключения
 engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+
+# 2) Reflection: автозагрузка таблиц из базы
+metadata = MetaData()
+customer_table = Table("Customer", metadata, autoload_with=engine)
+order_table = Table("Order", metadata, autoload_with=engine)
+contact_customer_table = Table("Contact_customers", metadata, autoload_with=engine)
+affiliate_table = Table("Affiliate", metadata, autoload_with=engine)
+
+mapper_registry = registry()
+
+class Customer: pass
+class Affiliate: pass
+class Order: pass
+class ContactCustomer: pass
+
+mapper_registry.map_imperatively(Customer, customer_table)
+mapper_registry.map_imperatively(Affiliate, order_table)
+mapper_registry.map_imperatively(Order, contact_customer_table)
+mapper_registry.map_imperatively(ContactCustomer, affiliate_table)
+
+# Сессия
 session = Session(engine)
 
-# 2) Сгруппировать по имени и найти все, где count > 1
+# 3) Найти дубликаты по имени
 dup_query = (
-    session.query(Customer.customer, func.array_agg(Customer.id))
-           .group_by(Customer.customer)
-           .having(func.count(Customer.id) > 1)
+    session.query(customer_table.c.customer, func.array_agg(customer_table.c.id))
+           .group_by(customer_table.c.customer)
+           .having(func.count(customer_table.c.id) > 1)
 )
-duplicates = dup_query.all()  # список кортежей (имя, [id1, id2, ...])
+duplicates = dup_query.all()  # [(name, [id1,id2,...]), ...]
 
-# Преобразуем в словарь: name → [id1, id2, ...]
 dups_by_name = {name: ids for name, ids in duplicates}
 
-# 3) Для каждой группы выбираем «главный» id и список «лишних»
+# 4) Обработка каждой группы
 for name, id_list in dups_by_name.items():
-    canonical_id = min(id_list)           # например, самый маленький
+    canonical_id = min(id_list)
     redundant_ids = [i for i in id_list if i != canonical_id]
-
     if not redundant_ids:
         continue
 
-    # 4) Обновить в Order
+    print(f"Merging '{name}': keep {canonical_id}, remove {redundant_ids}")
+
+    # Перепривязка в Order
     session.execute(
-        update(Order)
-        .where(Order.customer_id.in_(redundant_ids))
+        update(order_table)
+        .where(order_table.c.customer_id.in_(redundant_ids))
         .values(customer_id=canonical_id)
     )
 
-    # 5) Обновить в ContactCustomer
+    # Перепривязка в Contact_customers
     session.execute(
-        update(ContactCustomer)
-        .where(ContactCustomer.customer_id.in_(redundant_ids))
+        update(contact_customer_table)
+        .where(contact_customer_table.c.customer_id.in_(redundant_ids))
         .values(customer_id=canonical_id)
     )
 
-    # 5) Обновить в Affiliate
+    # Перепривязка в Affiliate
     session.execute(
-      update(Affiliate)
-      .where(Affiliate.customer_id.in_(redundant_ids))
-      .values(customer_id=canonical_id)
+        update(affiliate_table)
+        .where(affiliate_table.c.customer_id.in_(redundant_ids))
+        .values(customer_id=canonical_id)
     )
 
-    # 6) Наконец — удалить «лишние» записи из Customer
+    # Удаление дубликатов из Customer
     session.execute(
-        delete(Customer)
-        .where(Customer.id.in_(redundant_ids))
+        delete(customer_table)
+        .where(customer_table.c.id.in_(redundant_ids))
     )
 
-# 7) Закоммитить все изменения
+# 5) Коммит и завершение
 session.commit()
 session.close()
+
+print("Очистка и объединение дубликатов выполнены.")

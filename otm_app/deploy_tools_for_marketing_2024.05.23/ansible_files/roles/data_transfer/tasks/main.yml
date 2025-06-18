@@ -19,19 +19,20 @@
 #    src: templates/model_sql.py.j2
 #    dest: /home/{{ user }}/model_sql.py
 
-- name: copy script 4.1 (смена всех имён Заказчиков, копирование файла Excel)
+- name: copy script 4.1 (СЃРјРµРЅР° РІСЃРµС… РёРјС‘РЅ Р—Р°РєР°Р·С‡РёРєРѕРІ, РєРѕРїРёСЂРѕРІР°РЅРёРµ С„Р°Р№Р»Р° Excel)
   become: yes
-  template:
-    src: templates/customers_new.xlsx.j2
+  copy:
+    src: templates/customers_new.xlsx
     dest: /home/{{ user }}/customers_new.xlsx
+    mode: '0644'
 
-- name: copy script 4.2 (смена всех имён Заказчиков, копирование скрипта замены имён)
+- name: copy script 4.2 (СЃРјРµРЅР° РІСЃРµС… РёРјС‘РЅ Р—Р°РєР°Р·С‡РёРєРѕРІ, РєРѕРїРёСЂРѕРІР°РЅРёРµ СЃРєСЂРёРїС‚Р° Р·Р°РјРµРЅС‹ РёРјС‘РЅ)
   become: yes
   template:
-    src: templates/customer_name.py.j2
-    dest: /home/{{ user }}/customer_name.py
+    src: templates/customer_name_change.py.j2
+    dest: /home/{{ user }}/customer_name_change.py
 
-- name: copy script 4.3 (смена всех имён Заказчиков, копирование скрипта обновления базы)
+- name: copy script 4.3 (СЃРјРµРЅР° РІСЃРµС… РёРјС‘РЅ Р—Р°РєР°Р·С‡РёРєРѕРІ, РєРѕРїРёСЂРѕРІР°РЅРёРµ СЃРєСЂРёРїС‚Р° РѕР±РЅРѕРІР»РµРЅРёСЏ Р±Р°Р·С‹)
   become: yes
   template:
     src: templates/customer_clean_update.py.j2
@@ -66,6 +67,14 @@
 #- name: Run import_all_xml.py script
 #  become: yes
 #  command: python3 /home/{{ user }}/import_all_xml.py
+
+- name: Install pandas package
+  become: yes
+  pip:
+    name:
+      - pandas
+      - openpyxl
+    state: present
 
 - name: Run customer_name.py script
   become: yes
