@@ -1,38 +1,73 @@
-import xml.etree.ElementTree as ET
+import warnings
+from sqlalchemy.exc import SAWarning
+
+# Игнорируем предупреждения SAWarning
+warnings.filterwarnings("ignore", category=SAWarning)
+
 import os
-import paramiko
-import subprocess
 import pandas as pd
+from sqlalchemy import create_engine, MetaData, Table
+from sqlalchemy.orm import sessionmaker, registry
 
-import sqlalchemy
-from sqlalchemy import create_engine, Table
-from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
-from model_sql import Country, Customer, Affiliate, Division, Object, Equipment, TypeOfWork, \
-    PQ, Intermediary, Designer, Order, Contact, ContactDesigner, ContactIntermediary, \
-    ContactAffiliate, ContactObject, ContactCustomer, ContactDivision, ContactPQ, OrderContact, \
-    OrderObject, OrderAffiliate, OrderDivision, OrderEquipment, OrderTypeOfWork, OrderPQ
+# ———————————————————————————————————————————————————————————————
+# 1) Путь к Excel-файлу (рядом со скриптом)
+base_dir = os.path.dirname(__file__)
+xlsx_path = os.path.join(base_dir, 'customers_new.xlsx')
 
+# 2) Настройка подключения
 engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
 
+# ----------------------------------------------
+# Автозагрузка схемы из базы (reflection)
+metadata = MetaData()
+customer_table = Table("Customer", metadata, autoload_with=engine)
+affiliate_table = Table("Affiliate", metadata, autoload_with=engine)
+
+mapper_registry = registry()
+
+class Customer: pass
+class Affiliate: pass
+
+mapper_registry.map_imperatively(Customer, customer_table)
+mapper_registry.map_imperatively(Affiliate, affiliate_table)
+
+# ----------------------------------------------
 Session = sessionmaker(bind=engine)
 session = Session()
 
-# Читаем Excel без заголовка, столбец A → индекс 0
-df = pd.read_excel('customers_new.xlsx', header=None, usecols=[0])
+# 3) Чтение трёх столбцов: A (0), B (1), C (2)
+df = pd.read_excel(xlsx_path, header=None, usecols=[0, 1, 2])
 
 for idx, row in df.iterrows():
-    customer_id = idx + 1            # строка 0 → id 1, строка 1 → id 2 и т.д.
-    new_name = row[0]
-    if pd.isna(new_name):
-        # если ячейка пустая, пропускаем
+    customer_id    = idx + 1
+    new_name       = row[0]
+    country_id     = int(row[1]) if not pd.isna(row[1]) else None
+    affiliate_name = row[2].strip() if isinstance(row[2], str) and row[2].strip() else None
+
+    # 4) Получаем ORM-объект Customer
+    customer = session.get(Customer, customer_id)
+    if not customer:
         continue
 
-    # Вариант 1: одно обновление за раз
-    session.query(Customer) \
-           .filter(Customer.id == customer_id) \
-           .update({ 'customer': new_name })
+    # 5) Обновляем имя и страну
+    setattr(customer, 'customer', new_name)
+    setattr(customer, 'country_id', country_id)
 
-# Применяем все изменения
+    # 6) Обрабатываем филиал (если задан)
+    if affiliate_name:
+        exists = (
+            session.query(Affiliate)
+                   .filter(getattr(Affiliate, 'affiliate') == affiliate_name)
+                   .first()
+        )
+        if not exists:
+            new_aff = Affiliate()
+            setattr(new_aff, 'affiliate', affiliate_name)
+            setattr(new_aff, 'customer_id', customer_id)
+            session.add(new_aff)
+
+# 7) Сохраняем все изменения
 session.commit()
 session.close()
+
+print("Обновление заказчиков и филиалов завершено.")
