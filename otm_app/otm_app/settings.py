@@ -182,6 +182,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'simple_history.middleware.HistoryRequestMiddleware',
+    'otm_app.middleware.LoginRequiredMiddleware',
 #    'debug_toolbar.middleware.DebugToolbarMiddleware',
 #    'silk.middleware.SilkyMiddleware',
     'edo.middleware.CustomSecurityMiddleware'

@@ -1,0 +1,44 @@
+<style>
+    /* -------------- Футер (.app-footer) -------------- */
+    .app-footer {
+        max-width: 1600px;
+        margin: 0 auto; /* по центру */
+        padding: 15px 25px;
+        border-radius: 8px 8px 0 0; /* скругляем только верхние углы */
+        background: #fff;
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+        /* Если нужно, чтобы текст был “приглушённым” */
+        color: #6c757d;
+        /* Убедитесь, что футер не “нависает” над шапкой: z-index ниже */
+        z-index: 0;
+    }
+
+    /* Центрируем меню футера аналогично шапке */
+    .app-footer .footer__nav .nav-link {
+        color: #495057;
+        margin: 0 0.5rem;
+        font-weight: 500;
+        transition: color .2s;
+    }
+
+    .app-footer .footer__nav .nav-link:hover,
+    .app-footer .footer__nav .nav-link.active {
+        color: #e43900;
+    }
+</style>
+
+<div style="width: 100%; max-width: 1600px; margin: 0 auto;">
+    <footer class="app-footer">
+        <div class="footer__inner d-flex align-items-center justify-content-between">
+            <nav class="footer__nav d-none d-md-flex">
+                <ul class="nav">
+                    <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link">Заказы</a></li>
+                    <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link">Справочники</a></li>
+                    <li class="nav-item"><a href="#" class="nav-link">Каталоги</a></li>
+                    <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link">Документы</a></li>
+                </ul>
+            </nav>
+            <p class="mb-0">&copy; {% now "Y" %} ООО "НПП Бреслер". Все права защищены</p>
+        </div>
+    </footer>
+</div>

@@ -18,7 +18,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from main.models import Order, Contract
-from .forms import CustomUserCreationForm
+from .forms import CustomUserCreationForm, RegisterForm
 from .serializers import UserSerializer
 
 
@@ -35,33 +35,28 @@ def user(request):
 
 
 class Register(View):
-    form_class = CustomUserCreationForm
-    success_url = reverse_lazy('/')
+    form_class = RegisterForm
+    success_url = '/'
     template_name = 'registration/register.html'
 
     def get(self, request):
-        context = {
-            'form': CustomUserCreationForm()
-        }
-        return render(request, self.template_name, context)
+        return render(request, self.template_name, {
+            'form': self.form_class()
+        })
 
     def post(self, request):
-        form = CustomUserCreationForm(request.POST)
-
+        form = self.form_class(request.POST)
         if form.is_valid():
-            user = form.save()
-            user.save()
-            username = form.cleaned_data.get('username')
-            password = form.cleaned_data.get('password1')
-            #user_group = Group.objects.get(name=form.cleaned_data['groups'])
-            #user.groups.add(user_group)
-            custom_user = authenticate(username=username, password=password)
-            login(request, custom_user)
-            return redirect('home')
-        context = {
-            'form': form
-        }
-        return render(request, self.template_name, context)
+            user = form.save()              # сохраняем нового пользователя
+            user = authenticate(
+                username=form.cleaned_data['username'],
+                password=form.cleaned_data['password1']
+            )
+            if user:
+                login(request, user)        # сразу логиним
+            return redirect(self.success_url)
+        # при ошибках валидации — рендерим форму с ошибками
+        return render(request, self.template_name, {'form': form})
 
 
 @login_required

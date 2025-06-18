@@ -1,24 +1,197 @@
 {% extends 'main/base.html' %}
+{% load static %}
 {% load crispy_forms_filters %}
 {% load crispy_forms_tags %}
 
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
 {% block title %}
-Авторизация
+    Авторизация
 {% endblock %}
 
 {% block content %}
-    <div class="container py-5">
-        <h1>Авторизация</h1>
-        <hr>
-        {% if form.errors %}
-            <p>{{ form.errors.error }}</p>
-        {% endif %}
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+            background-color: #fff;
+        }
 
-        <form action="{% url 'login' %}" method="post">
-            {{ form|crispy }}
-            {% csrf_token %}
-            <button type="submit" class="btn btn-primary">Отправить</button>
-        </form>
-        <a href="{% url 'password_reset' %}">Забыли пароль?</a>
+        p {
+            color: #b3b3b3;
+            font-weight: 300;
+        }
+
+        a {
+            transition: .3s all ease;
+        }
+
+        a:hover {
+            text-decoration: none !important;
+        }
+
+        .half, .half .container > .row {
+            height: 100vh;
+            min-height: 600px;
+        }
+
+        .half .bg {
+            width: 25%;
+            background: linear-gradient(135deg, #e0e0e0 0%, #a0a0a0 100%);
+            background-size: cover;
+            background-position: center;
+        }
+
+        @media (max-width: 767.98px) {
+            .half .bg {
+                width: 100%;
+                height: 200px;
+            }
+        }
+
+        .half .contents {
+            width: 75%;
+            background: #f6f7fc;
+            display: flex;
+            align-items: center;
+        }
+
+        @media (max-width: 767.98px) {
+            .half .contents {
+                width: 100%;
+            }
+        }
+
+        .form-block {
+            background: #fff;
+            padding: 40px;
+            max-width: 400px;
+            box-shadow: 0 15px 30px 0 rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        @media (max-width: 767.98px) {
+            .form-block {
+                padding: 25px;
+            }
+        }
+
+        .form-control {
+            border: 1px solid transparent;
+            border-radius: 4px;
+            height: 54px;
+            background: #efefef;
+        }
+
+        .form-control:focus {
+            background-color: #efefef;
+            border: 1px solid #e8450e;
+            outline: none;
+        }
+
+        .forgot-pass {
+            font-size: 14px;
+            color: #888;
+        }
+
+        .forgot-pass:hover {
+            color: #e8450e;
+        }
+
+        .btn-primary {
+            height: 54px;
+            padding-left: 30px;
+            padding-right: 30px;
+            background-color: #e8450e;
+            border-color: #e8450e;
+        }
+
+        .btn-primary:hover {
+            background-color: #cf3a0c;
+            border-color: #cf3a0c;
+        }
+
+        .control {
+            position: relative;
+            padding-left: 30px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            font-size: 14px;
+            display: block;
+        }
+
+        .control__indicator {
+            position: absolute;
+            top: 2px;
+            left: 0;
+            height: 20px;
+            width: 20px;
+            background: #e6e6e6;
+            border-radius: 4px;
+        }
+
+        .control input {
+            position: absolute;
+            z-index: -1;
+            opacity: 0;
+        }
+
+        .control input:checked ~ .control__indicator {
+            background: #e8450e;
+        }
+
+        .control__indicator:after {
+            content: '\e5ca';
+            font-family: 'icomoon';
+            display: none;
+            font-size: 16px;
+            position: absolute;
+        }
+
+        .control input:checked ~ .control__indicator:after {
+            display: block;
+            color: #fff;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .btn-outline-secondary {
+            display: inline-flex; /* превращаем в флекс-контейнер */
+            align-items: center; /* вертикально центрируем содержимое */
+            justify-content: center; /* горизонтально центрируем содержимое */
+            height: 54px; /* та же высота, что и у кнопки */
+            line-height: 1; /* сбрасываем line-height, чтобы не влиял */
+            padding: 0 30px; /* те же отступы, что и у кнопки */
+        }
+
+    </style>
+    <div class="d-md-flex half">
+        <div class="bg" style="background-image: url('{% static 'images/login-bg.png' %}');"></div>
+        <div class="contents">
+            <div class="container">
+                <div class="row align-items-center justify-content-center">
+                    <div class="col-md-6">
+                        <div class="form-block mx-auto">
+                            <div class="text-center mb-5">
+                                <h3>Добро пожаловать!</h3>
+                            </div>
+                            <form method="post" action="{% url 'login' %}" novalidate>
+                                {% csrf_token %}
+                                {{ form|crispy }}
+                                <div class="action-buttons d-flex justify-content-between mt-3">
+                                    <button type="submit" class="btn btn-primary">Войти</button>
+                                    <a type="button" href="{% url 'register' %}"
+                                       class="btn btn-outline-secondary">Регистрация</a>
+                                </div>
+                                <div class="text-center mt-3">
+                                    <a href="{% url 'password_reset' %}" class="forgot-pass">Забыли пароль?</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 {% endblock %}

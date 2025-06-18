@@ -1,0 +1,180 @@
+{% load static %}
+<style>
+    /* --- шапка --- */
+    /* Корневой блок .app-header */
+    .app-header {
+        max-width: 1600px;
+        margin: 20px auto;
+        padding: 15px 25px;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        /* position: sticky; */
+        top: 0;
+        z-index: 1;
+    }
+
+    /* Внутренний контейнер */
+    .app-header .app-header__inner {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 0.75rem 1.25rem;
+    }
+
+    /* Логотип */
+    .app-header .app-header__logo img {
+        display: block;
+    }
+
+    /* Навигационные ссылки */
+    .app-header .app-header__nav .nav-link {
+        color: #495057;
+        margin: 0 0.5rem;
+        font-weight: 500;
+        transition: color .2s;
+    }
+
+    /* Состояние hover/active у навссылок */
+    .app-header .app-header__nav .nav-link:hover,
+    .app-header .app-header__nav .nav-link.active {
+        color: #e43900;
+    }
+
+    /* Поле поиска */
+    .app-header .app-header__search input {
+        width: 200px;
+    }
+
+    /* Блок пользователя: кнопка дропдауна */
+    .app-header .app-header__user .dropdown-toggle {
+        color: #333;
+        position: relative;
+        transition: color .2s;
+    }
+
+    /* Hover/фокус у дропдаун-кнопки */
+    .app-header .app-header__user .dropdown-toggle:hover,
+    .app-header .app-header__user .dropdown-toggle:focus {
+        color: #e43900;
+        text-decoration: none;
+    }
+
+    /* Само меню дропдауна */
+    .app-header .app-header__user .dropdown-menu {
+        border-radius: 6px;
+        min-width: 10rem;
+    }
+
+    /* Пункты меню дропдауна */
+    .app-header .app-header__user .dropdown-item {
+        font-size: 0.9rem;
+    }
+
+    /* Адаптация под мобильные */
+    @media (max-width: 767px) {
+        .app-header .app-header__nav,
+        .app-header .app-header__search {
+            display: none !important;
+        }
+    }
+</style>
+<div style="width: 100%; max-width: 1600px; margin: 0 auto;">
+    <header class="app-header">
+        <div class="app-header__inner d-flex align-items-center justify-content-between">
+            <!-- Логотип -->
+            <a href="{% url 'orders' %}" class="header__logo d-flex align-items-center">
+                <img src="{% static 'images/logo_word_beta_black.png' %}"
+                     alt="Логотип"
+                     height="32">
+            </a>
+
+            <!-- Навигация -->
+            <nav class="app-header__nav d-none d-md-flex">
+                <ul class="nav">
+                    <li class="nav-item">
+                        <a href="{% url 'orders' %}" class="nav-link">Заказы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'directories' %}" class="nav-link">Справочники</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'catalog' %}" class="nav-link">Каталоги</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'documents_list' %}" class="nav-link">Документы</a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Поиск
+            <div class="header__search d-none d-lg-block">
+                <input type="text"
+                       class="form-control form-control-sm"
+                       placeholder="Поиск по заказам…">
+            </div> -->
+
+            <!-- Пользовательский блок -->
+            <div class="app-header__user d-flex align-items-center">
+                {% if user.is_authenticated %}
+                    <div class="dropdown me-3">
+                        <a href="#"
+                           class="d-flex align-items-center text-decoration-none dropdown-toggle"
+                           id="userDropdown"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <img src="https://ui-avatars.com/api/?name={{ user.username }}&size=32&background=E43900&color=fff"
+                                 alt="avatar"
+                                 class="rounded-circle me-2"
+                                 width="32" height="32">
+                            <span class="fw-medium">{{ user.get_short_name|default:user.username }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end text-small shadow mt-2"
+                            aria-labelledby="userDropdownHeader" style="border-radius: 0.5rem;">
+                            <li><a class="dropdown-item" href="{% url 'account' %}"><i
+                                    class="fas fa-user-circle me-2"></i>Профиль</a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i
+                                    class="fas fa-sign-out-alt me-2"></i>Выйти</a></li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-sm btn-outline-secondary me-2">Войти</a>
+                    <a href="{% url 'register' %}" class="btn btn-sm btn-primary">Регистрация</a>
+                {% endif %}
+                <!-- Кнопка бургера на мобильных -->
+                <button class="btn btn-sm btn-light d-md-none" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#mobileNav">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Мобильная навигация -->
+        <div class="collapse bg-white" id="mobileNav">
+            <nav class="p-3">
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link">Заказы</a></li>
+                    <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link">Справочники</a></li>
+                    <li class="nav-item"><a href="{% url 'catalog' %}" class="nav-link">Каталоги</a></li>
+                    <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link">Документы</a></li>
+                    {% if user.is_authenticated %}
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li class="nav-item"><a href="{% url 'account' %}" class="nav-link">Профиль</a></li>
+                        <li class="nav-item"><a href="{% url 'logout' %}" class="nav-link text-danger">Выйти</a></li>
+                    {% else %}
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li class="nav-item"><a href="{% url 'login' %}" class="nav-link">Войти</a></li>
+                        <li class="nav-item"><a href="{% url 'register' %}" class="nav-link">Регистрация</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </header>
+</div>
