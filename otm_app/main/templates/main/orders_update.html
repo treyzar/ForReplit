@@ -173,7 +173,7 @@
 
         <div class="table-responsive" style="overflow-x: hidden">
             <table id="order_table" class="table table-hover"
-                   style="width:100%; table-layout: fixed; word-wrap: break-word;">
+                   style="width:100%; table-layout: fixed; word-wrap: normal;">
                 <thead>
                 <tr>
                     <th style="width: 5%; text-align: center;">№</th>
@@ -682,6 +682,37 @@
                         d.length = d.length;
                     }
                 },
+                columnDefs: [
+                    {
+                        targets: [2, 3, 4, 5, 6, 7, 8, 9],
+                        render: function (data, type) {
+                            if (type === 'display') {
+                                // обрезаем текст без тега <br> для показа
+                                var plain = $('<div>').html(data).text();
+                                var short = plain.length > 30
+                                    ? plain.substr(0, 30) + '…'
+                                    : plain;
+                                // оставляем оригинальный data с <br> в атрибуте title
+                                return '<span ' +
+                                    'data-bs-toggle="tooltip" ' +
+                                    'data-bs-html="true" ' +
+                                    'title="' + data + '">' +
+                                    $('<div>').text(short).html() +
+                                    '</span>';
+                            }
+                            return data;
+                        }
+                    }
+                ],
+                drawCallback: function () {
+                    // инициализируем Bootstrap-tooltip для новых элементов
+                    var tipTriggerList = [].slice.call(
+                        document.querySelectorAll('[data-bs-toggle="tooltip"]')
+                    );
+                    tipTriggerList.forEach(function (el) {
+                        new bootstrap.Tooltip(el);
+                    });
+                },
                 columns: [
                     {
                         data: 'order_number',
@@ -731,10 +762,23 @@
                 },
             });
 
+            window.isSuperuser = {{ request.user.is_superuser|yesno:"true,false" }};
+
             // Обработчик клика по строке таблицы для перехода на страницу продукта
             $('#order_table tbody').on('click', 'tr', function (event) {
                 // Игнорируем клики по кнопкам, иконкам и другим интерактивным элементам
                 if ($(event.target).closest('button, a, input, .dropdown, .bi-three-dots-vertical').length) {
+                    return;
+                }
+
+                // Если не суперпользователь — показываем SweetAlert и выходим
+                if (!window.isSuperuser) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Доступ временно закрыт',
+                        text: 'Извините, у вас нет прав на просмотр деталей заказа.',
+                        confirmButtonText: 'ОК'
+                    });
                     return;
                 }
 
