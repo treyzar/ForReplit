@@ -237,6 +237,7 @@
                     Основная информация
                 </button>
             </li>
+            {% if user.is_superuser %}
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="TechnicalCommercialOffer-tab" data-bs-toggle="tab"
                         data-bs-target="#TechnicalCommercialOffer"
@@ -259,6 +260,7 @@
                     Техническая информация
                 </button>
             </li>
+            {% endif %}
         </ul>
 
         <div class="tab-content" id="myTabContent">
@@ -266,6 +268,7 @@
                 {% include 'main/order_details/main_info.html' %}
             </div>
 
+            {% if user.is_superuser %}
             <div class="tab-pane fade" id="TechnicalCommercialOffer" role="tabpanel"
                  aria-labelledby="TechnicalCommercialOffer-tab"
                  style="width:100%;">
@@ -287,6 +290,7 @@
                     {% include 'main/order_details/device_info.html' %}
                 </div>
             </div>
+            {% endif %}
         </div>
     </div>
 
