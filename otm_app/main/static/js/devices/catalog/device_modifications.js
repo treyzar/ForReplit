@@ -22,7 +22,6 @@ const DeviceModificationsManager = {
             this.bindEvents();
             this.initModals();
 
-            // console.log('✅ DeviceModificationsManager инициализирован');
             return true;
 
         } catch (error) {
@@ -41,7 +40,7 @@ const DeviceModificationsManager = {
         if (addModalElement && typeof bootstrap !== 'undefined') {
             this.addModal = new bootstrap.Modal(addModalElement);
 
-            // Навешиваем “когда модалка уже открылась” → фокус на инпут:
+            // Навешиваем "когда модалка уже открылась" → фокус на инпут:
             $(addModalElement).on('shown.bs.modal', () => {
                 $('#newModCode').focus();
             });
@@ -52,7 +51,7 @@ const DeviceModificationsManager = {
         if (editModalElement && typeof bootstrap !== 'undefined') {
             this.editModal = new bootstrap.Modal(editModalElement);
 
-            // Навешиваем “когда модалка уже открылась” → фокус на инпут:
+            // Навешиваем "когда модалка уже открылась" → фокус на инпут:
             $(editModalElement).on('shown.bs.modal', () => {
                 $('#editModCode').focus();
             });
@@ -89,13 +88,21 @@ const DeviceModificationsManager = {
         });
 
         // =============================================================
-        // РЕДАКТИРОВАНИЕ МОДИФИКАЦИИ
+        // РЕДАКТИРОВАНИЕ МОДИФИКАЦИИ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
         // =============================================================
 
-        // Кнопки редактирования модификации
-        $(document).on('click', '.device-modification__edit-btn', (e) => {
+        // Кнопки редактирования модификации (новый селектор)
+        $(document).on('click', '.device-modification__edit-btn, .modification-card__action-btn:has(.fa-edit)', (e) => {
             e.stopPropagation(); // Предотвращаем клик по карточке
-            const modId = $(e.currentTarget).data('mod-id');
+
+            // Ищем ближайший родительский элемент модификации
+            const $modCard = $(e.currentTarget).closest('.modification-card');
+            if ($modCard.length === 0) {
+                console.error('Не найдена карточка модификации для редактирования');
+                return;
+            }
+
+            const modId = $modCard.data('mod-id');
             this.openEditModal(modId);
         });
 
@@ -115,13 +122,21 @@ const DeviceModificationsManager = {
         });
 
         // =============================================================
-        // УДАЛЕНИЕ МОДИФИКАЦИИ
+        // УДАЛЕНИЕ МОДИФИКАЦИИ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
         // =============================================================
 
-        // Кнопки удаления модификации
-        $(document).on('click', '.device-modification__delete-btn', (e) => {
+        // Кнопки удаления модификации (новый селектор)
+        $(document).on('click', '.device-modification__delete-btn, .modification-card__action-btn:has(.fa-trash-alt)', (e) => {
             e.stopPropagation(); // Предотвращаем клик по карточке
-            const modId = $(e.currentTarget).data('mod-id');
+
+            // Ищем ближайший родительский элемент модификации
+            const $modCard = $(e.currentTarget).closest('.modification-card');
+            if ($modCard.length === 0) {
+                console.error('Не найдена карточка модификации для удаления');
+                return;
+            }
+
+            const modId = $modCard.data('mod-id');
             this.handleDeleteModification(modId);
         });
 
@@ -146,20 +161,23 @@ const DeviceModificationsManager = {
     },
 
     openEditModal: function(modId) {
-        // Получаем данные модификации из карточки
-        const $modCard = $(`.device-modification[data-mod-id="${modId}"]`);
+        // Получаем данные модификации из карточки (обновленные селекторы)
+        const $modCard = $(`.modification-card[data-mod-id="${modId}"]`);
 
         if ($modCard.length === 0) {
             this.showNotification('error', 'Ошибка!', 'Модификация не найдена');
+            console.error('Карточка модификации не найдена для ID:', modId);
             return;
         }
 
-        // Заполняем форму редактирования
-        const modCode = $modCard.attr('data-mod-code') || '';
-        const modName = $modCard.attr('data-mod-name') || '';
-        const alterModCode = $modCard.attr('data-alter-mod-code') || '';
-        const secModCode = $modCard.attr('data-sec-mod-code') || '';
+        // Используем .attr() вместо .data() для более надежного получения значений
+        // и добавляем дополнительные проверки на null/undefined
+        const modCode = this.getDataAttribute($modCard, 'mod-code');
+        const modName = this.getDataAttribute($modCard, 'mod-name');
+        const alterModCode = this.getDataAttribute($modCard, 'alter-mod-code');
+        const secModCode = this.getDataAttribute($modCard, 'sec-mod-code');
 
+        // Заполняем форму редактирования
         $('#editModId').val(modId);
         $('#editModCode').val(modCode);
         $('#editModName').val(modName);
@@ -177,24 +195,45 @@ const DeviceModificationsManager = {
 
     closeAddModal: function() {
         if (this.addModal) {
+            // Убираем фокус со всех элементов внутри модального окна
+            $('#addModificationModal').find('*').blur();
+
+            // Сбрасываем фокус с документа
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+
+            // Скрываем модальное окно
             this.addModal.hide();
+
+            // Дополнительно убираем фокус после небольшой задержки
+            setTimeout(() => {
+                if (document.activeElement && document.activeElement.closest('#addModificationModal')) {
+                    document.activeElement.blur();
+                }
+            }, 100);
         }
     },
 
     closeEditModal: function() {
         if (this.editModal) {
-            // 1) Находим текущее активное (сфокусированное) внутри документа
-            const focused = document.activeElement;
+            // Убираем фокус со всех элементов внутри модального окна
+            $('#editModificationModal').find('*').blur();
 
-            // 2) Проверяем, что этот элемент — потомок нашего модального окна
-            const modalEl = document.getElementById('editModificationModal');
-            if (focused && modalEl.contains(focused)) {
-                // Если да, сбрасываем фокус
-                focused.blur();
+            // Сбрасываем фокус с документа
+            if (document.activeElement) {
+                document.activeElement.blur();
             }
 
-            // 3) Теперь можно безопасно скрыть модалку
+            // Скрываем модальное окно
             this.editModal.hide();
+
+            // Дополнительно убираем фокус после небольшой задержки
+            setTimeout(() => {
+                if (document.activeElement && document.activeElement.closest('#editModificationModal')) {
+                    document.activeElement.blur();
+                }
+            }, 100);
         }
     },
 
@@ -209,6 +248,32 @@ const DeviceModificationsManager = {
             this.clearAllErrors(formSelector);
             $(previewSelector).addClass('d-none');
         }
+    },
+
+    getDataAttribute: function($element, attributeName) {
+        // Сначала пробуем получить через .attr()
+        let value = $element.attr(`data-${attributeName}`);
+
+        // Если не получилось или значение null/undefined, пробуем через .data()
+        if (value === undefined || value === null) {
+            value = $element.data(attributeName);
+        }
+
+        // Если все еще null/undefined, возвращаем пустую строку
+        if (value === undefined || value === null || value === 'undefined' || value === 'null') {
+            return '';
+        }
+
+        // Преобразуем в строку и очищаем
+        const result = String(value).trim();
+        return result;
+    },
+
+    safeDataValue: function(value) {
+        if (value === undefined || value === null || value === 'undefined' || value === 'null') {
+            return '';
+        }
+        return String(value);
     },
 
     getFormData: function(formSelector) {
@@ -455,8 +520,8 @@ const DeviceModificationsManager = {
     // =========================================================================
 
     handleDeleteModification: function(modId) {
-        // Получаем название модификации для подтверждения
-        const $modCard = $(`.device-modification[data-mod-id="${modId}"]`);
+        // Получаем название модификации для подтверждения (обновленные селекторы)
+        const $modCard = $(`.modification-card[data-mod-id="${modId}"]`);
         const modCode = $modCard.data('mod-code');
         const modName = $modCard.data('mod-name');
 
@@ -513,49 +578,59 @@ const DeviceModificationsManager = {
     // =========================================================================
 
     addModificationToList: function(modificationData) {
-        const $container = $('#modifications-container');
+        const $container = $('#modificationsList');
         const $emptyState = $('#modifications-empty-state');
 
-        // Если контейнер не существует, создаем его
-        if ($container.length === 0) {
-            // Скрываем пустое состояние
-            $emptyState.addClass('d-none');
+        // Скрываем пустое состояние если оно есть
+        $emptyState.addClass('d-none');
 
-            // Создаем контейнер для модификаций
-            const containerHtml = '<div class="row" id="modifications-container"></div>';
-            $emptyState.parent().append(containerHtml);
-        } else {
-            // Скрываем пустое состояние если оно есть
-            $emptyState.addClass('d-none');
-        }
-
-        // Создаем HTML для новой модификации
+        // Создаем HTML для новой модификации (новая структура)
         const modificationHtml = this.createModificationHtml(modificationData);
 
         // Добавляем новую модификацию
-        $('#modifications-container').append(modificationHtml);
+        $container.append(modificationHtml);
 
         // Добавляем анимацию появления
-        const $newMod = $('#modifications-container').children().last();
+        const $newMod = $container.children().last();
         $newMod.addClass('modification-fade-in');
+
+        // Уведомляем DeviceFiltersManager об изменениях
+        setTimeout(() => {
+            if (typeof DeviceFiltersManager !== 'undefined' &&
+                typeof DeviceFiltersManager.updateModificationsInfo === 'function') {
+                DeviceFiltersManager.updateModificationsInfo();
+            }
+        }, 100);
     },
 
     updateModificationCard: function(modificationData) {
-        const $modCard = $(`.device-modification[data-mod-id="${modificationData.id}"]`);
+        const $modCard = $(`.modification-card[data-mod-id="${modificationData.id}"]`);
 
         if ($modCard.length === 0) {
             console.error('Карточка модификации не найдена для обновления');
             return;
         }
 
-        // Обновляем data-атрибуты
-        $modCard.attr('data-mod-code', modificationData.mod_code);
-        $modCard.attr('data-mod-name', modificationData.mod_name);
-        $modCard.attr('data-alter-mod-code', modificationData.alter_mod_code || '');
-        $modCard.attr('data-sec-mod-code', modificationData.SEC_mod_code || '');
+        // Безопасно обрабатываем все значения
+        const modCode = this.safeDataValue(modificationData.mod_code);
+        const modName = this.safeDataValue(modificationData.mod_name);
+        const alterModCode = this.safeDataValue(modificationData.alter_mod_code);
+        const secModCode = this.safeDataValue(modificationData.SEC_mod_code);
+
+        // Обновляем data-атрибуты используя .attr() для надежности
+        $modCard.attr('data-mod-code', modCode);
+        $modCard.attr('data-mod-name', modName);
+        $modCard.attr('data-alter-mod-code', alterModCode);
+        $modCard.attr('data-sec-mod-code', secModCode);
+
+        // Также очищаем кэш jQuery data()
+        $modCard.removeData('mod-code');
+        $modCard.removeData('mod-name');
+        $modCard.removeData('alter-mod-code');
+        $modCard.removeData('sec-mod-code');
 
         // Обновляем содержимое карточки
-        const newInnerHtml = this.createModificationHtml(modificationData, true);
+        const newInnerHtml = this.createModificationContentHtml(modificationData);
 
         // Заменяем содержимое карточки
         $modCard.html(newInnerHtml);
@@ -606,7 +681,7 @@ const DeviceModificationsManager = {
     },
 
     removeModificationFromList: function(modId) {
-        const $modCard = $(`.device-modification[data-mod-id="${modId}"]`).parent();
+        const $modCard = $(`.modification-card[data-mod-id="${modId}"]`);
 
         if ($modCard.length === 0) {
             return;
@@ -617,79 +692,146 @@ const DeviceModificationsManager = {
             $(this).remove();
 
             // Проверяем, остались ли модификации
-            const remainingMods = $('#modifications-container .device-modification').length;
+            const remainingMods = $('#modificationsList .modification-card').length;
             $('.device-count-badge').text(remainingMods);
 
             if (remainingMods === 0) {
                 // Показываем пустое состояние
                 $('#modifications-empty-state').removeClass('d-none');
-                $('#modifications-container').remove();
+            }
+
+            // Уведомляем DeviceFiltersManager ПОСЛЕ завершения удаления
+            if (typeof DeviceFiltersManager !== 'undefined' &&
+                typeof DeviceFiltersManager.updateModificationsInfo === 'function') {
+                DeviceFiltersManager.updateModificationsInfo();
             }
         });
     },
 
-    createModificationHtml: function(data, isUpdate = false) {
-        const secCodeHtml = data.SEC_mod_code ?
-            `<span class="device-modification__sec-code">ШЭТ: ${data.SEC_mod_code}</span>` : '';
+    createModificationHtml: function(data) {
+        // Безопасно обрабатываем все значения
+        const modCode = this.safeDataValue(data.mod_code);
+        const modName = this.safeDataValue(data.mod_name);
+        const alterModCode = this.safeDataValue(data.alter_mod_code);
+        const secModCode = this.safeDataValue(data.SEC_mod_code);
+        const fullCode = this.safeDataValue(data.full_code);
 
-        const alterCodeHtml = data.alter_mod_code ?
-            `<p class="device-modification__alt">
+        const secCodeHtml = secModCode ?
+            `<span class="modification-card__sec-code">ШЭТ: ${secModCode}</span>` : '';
+
+        const alterCodeHtml = alterModCode ?
+            `<p class="modification-card__alt">
                 <small>
                     <i class="fas fa-info-circle"></i>
-                    Альт. код: ${data.alter_mod_code}
+                    Альт. код: ${alterModCode}
                 </small>
             </p>` : '';
 
-        const innerHtml = `
+        return `
+            <div class="modification-card"
+                 data-mod-id="${data.id}"
+                 data-mod-code="${modCode}"
+                 data-mod-name="${modName}"
+                 data-alter-mod-code="${alterModCode}"
+                 data-sec-mod-code="${secModCode}">
+    
+                <!-- Место для фотографии -->
+                <div class="modification-card__image">
+                    <div class="modification-card__image-placeholder">
+                        <i class="fas fa-image"></i>
+                    </div>
+                </div>
+    
+                <!-- Основная информация -->
+                <div class="modification-card__content">
+                    <div class="modification-card__header">
+                        <h5 class="modification-card__title">${fullCode}</h5>
+                        ${secCodeHtml}
+                    </div>
+                    <div class="modification-card__body">
+                        <p class="modification-card__name">${modName}</p>
+                        ${alterCodeHtml}
+                    </div>
+                </div>
+    
+                <!-- Кнопки действий -->
+                <div class="modification-card__actions">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary modification-card__action-btn device-modification__edit-btn"
+                            data-mod-id="${data.id}"
+                            title="Редактировать модификацию">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger modification-card__action-btn device-modification__delete-btn"
+                            data-mod-id="${data.id}"
+                            title="Удалить модификацию">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    },
+
+    createModificationContentHtml: function(data) {
+        // Безопасно обрабатываем все значения
+        const modCode = this.safeDataValue(data.mod_code);
+        const modName = this.safeDataValue(data.mod_name);
+        const alterModCode = this.safeDataValue(data.alter_mod_code);
+        const secModCode = this.safeDataValue(data.SEC_mod_code);
+        const fullCode = this.safeDataValue(data.full_code);
+
+        const secCodeHtml = secModCode ?
+            `<span class="modification-card__sec-code">ШЭТ: ${secModCode}</span>` : '';
+
+        const alterCodeHtml = alterModCode ?
+            `<p class="modification-card__alt">
+                <small>
+                    <i class="fas fa-info-circle"></i>
+                    Альт. код: ${alterModCode}
+                </small>
+            </p>` : '';
+
+        return `
+            <!-- Место для фотографии -->
+            <div class="modification-card__image">
+                <div class="modification-card__image-placeholder">
+                    <i class="fas fa-image"></i>
+                </div>
+            </div>
+    
+            <!-- Основная информация -->
+            <div class="modification-card__content">
+                <div class="modification-card__header">
+                    <h5 class="modification-card__title">${fullCode}</h5>
+                    ${secCodeHtml}
+                </div>
+                <div class="modification-card__body">
+                    <p class="modification-card__name">${modName}</p>
+                    ${alterCodeHtml}
+                </div>
+            </div>
+    
             <!-- Кнопки действий -->
-            <div class="device-modification__actions">
-                <button type="button" 
-                        class="btn btn-light device-modification__action-btn device-modification__edit-btn"
+            <div class="modification-card__actions">
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary modification-card__action-btn device-modification__edit-btn"
                         data-mod-id="${data.id}"
                         title="Редактировать модификацию">
                     <i class="fas fa-edit"></i>
                 </button>
-                <button type="button" 
-                        class="btn btn-light device-modification__action-btn device-modification__delete-btn"
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger modification-card__action-btn device-modification__delete-btn"
                         data-mod-id="${data.id}"
                         title="Удалить модификацию">
                     <i class="fas fa-trash-alt"></i>
                 </button>
             </div>
-
-            <div class="device-modification__header">
-                <h5 class="device-modification__code">${data.full_code}</h5>
-                ${secCodeHtml}
-            </div>
-            <div class="device-modification__body">
-                <p class="device-modification__name">${data.mod_name}</p>
-                ${alterCodeHtml}
-            </div>
         `;
-
-        if (isUpdate) {
-            // Возвращаем только внутреннее содержимое для обновления существующей карточки
-            return innerHtml;
-        } else {
-            // Возвращаем полную структуру для новой карточки
-            return `
-                <div class="col-lg-4 col-md-6 mb-3">
-                    <div class="device-modification"
-                         data-mod-id="${data.id}"
-                         data-mod-code="${data.mod_code}"
-                         data-mod-name="${data.mod_name}"
-                         data-alter-mod-code="${data.alter_mod_code || ''}"
-                         data-sec-mod-code="${data.SEC_mod_code || ''}"
-                         style="cursor: pointer;">
-                        ${innerHtml}
-                    </div>
-                </div>
-            `;
-        }
     },
 
     updateModificationsCount: function() {
-        const currentCount = $('#modifications-container .device-modification').length;
+        const currentCount = $('#modificationsList .modification-card').length;
         $('.device-count-badge').text(currentCount);
     },
 
@@ -728,7 +870,21 @@ const DeviceModificationsManager = {
 
     showNotification: function(type, title, text) {
         if (typeof Swal !== 'undefined') {
-            Swal.fire(title, text, type);
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: type,
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                focusConfirm: false,
+                // Убираем фокус после закрытия
+                willClose: () => {
+                    // Убираем фокус с активного элемента перед закрытием
+                    if (document.activeElement) {
+                        document.activeElement.blur();
+                    }
+                }
+            });
         } else {
             // Fallback для случая, если SweetAlert2 недоступен
             alert(`${title}: ${text}`);
@@ -745,11 +901,21 @@ const DeviceModificationsManager = {
                 confirmButtonColor: '#dc3545',
                 cancelButtonColor: '#6c757d',
                 confirmButtonText: confirmText,
-                cancelButtonText: cancelText
+                cancelButtonText: cancelText,
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                focusConfirm: false,
+                focusCancel: false,
+                // Убираем фокус после закрытия
+                willClose: () => {
+                    if (document.activeElement) {
+                        document.activeElement.blur();
+                    }
+                }
             });
         } else {
             // Fallback для случая, если SweetAlert2 недоступен
             return Promise.resolve({ isConfirmed: confirm(`${title}\n${text}`) });
         }
-    }
+    },
 };

@@ -1742,10 +1742,11 @@ def get_available_parameters(request, device_id, mod_id):
 
         # Получаем все доступные параметры (исключая уже привязанные)
         available_parameters = Parameter.objects.filter(
-            depth=1
+            depth=1,
+            device_rza_assignments__device_rza=device
         ).exclude(
             id__in=assigned_param_ids
-        ).order_by('name')
+        ).distinct().order_by('name')
 
         # Добавляем поиск если передан параметр
         search = request.GET.get('search', '').strip()
@@ -1920,10 +1921,11 @@ def get_available_components(request, device_id, mod_id):
 
         # Получаем все доступные компоненты (исключая уже привязанные)
         available_components = DeviceComponent.objects.filter(
-            is_active=True
+            is_active=True,
+            device_rza_components__device_rza=device
         ).exclude(
             id__in=assigned_comp_ids
-        ).select_related('component_type').order_by('component_name')
+        ).select_related('component_type').distinct().order_by('component_name')
 
         # Добавляем поиск, если передан параметр
         search = request.GET.get('search', '').strip()
