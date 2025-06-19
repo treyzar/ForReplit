@@ -62,6 +62,12 @@ const DeviceDetailManager = {
             deviceCode: this.config.seriesName
         });
 
+        // Инициализируем менеджер фильтров
+        DeviceFiltersManager.init({
+            deviceId: this.config.deviceId,
+            seriesName: this.config.seriesName
+        });
+
         // Создаем debounced версию reloadCurrentData для предотвращения частых вызовов
         this.debouncedReload = this.debounce(() => {
             this.reloadCurrentData();
@@ -140,27 +146,49 @@ const DeviceDetailManager = {
     // =========================================================================
 
     bindEvents: function() {
-        // Клики по модификациям (только если не кликнули по кнопкам действий)
-        $(document).on('click', '.device-modification', (e) => {
+        // Клики по модификациям (обновленные селекторы для новой структуры)
+        $(document).on('click', '.modification-card', (e) => {
             // Проверяем, что клик не по кнопкам действий или их элементам
-            if ($(e.target).closest('.device-modification__actions').length > 0) {
+            if ($(e.target).closest('.modification-card__actions').length > 0) {
                 return; // Игнорируем клик
             }
 
-            const $modification = $(e.currentTarget);
-            const modId = $modification.data('mod-id');
-            const modCode = $modification.data('mod-code');
-            const modName = $modification.data('mod-name');
+            const $modificationCard = $(e.currentTarget);
+            const modId = $modificationCard.data('mod-id');
+            const modCode = $modificationCard.data('mod-code');
+            const modName = $modificationCard.data('mod-name');
 
-            this.handleModificationClick(modId, modCode, modName, $modification);
+            this.handleModificationClick(modId, modCode, modName, $modificationCard);
+        });
+
+        // Глобальная очистка фокуса при закрытии модальных окон
+        $(document).on('hidden.bs.modal', '.modal', function () {
+            // Убираем фокус с любых элементов внутри закрытого модального окна
+            $(this).find('*').blur();
+
+            // Убираем фокус с активного элемента если он внутри модального окна
+            if (document.activeElement && $(document.activeElement).closest('.modal').length) {
+                document.activeElement.blur();
+            }
+
+            // Возвращаем фокус на body
+            setTimeout(() => {
+                if (document.activeElement && document.activeElement.tagName === 'BODY') {
+                    // Все в порядке
+                } else {
+                    document.body.focus();
+                    document.body.blur();
+                }
+            }, 50);
         });
     },
 
     // =========================================================================
-    // ОБРАБОТКА КЛИКОВ
+    // ОБРАБОТКА КЛИКОВ ПО МОДИФИКАЦИЯМ
     // =========================================================================
 
     handleModificationClick: function(modId, modCode, modName, $modElement) {
+
         // Проверяем, кликнули ли мы по уже активной модификации
         if (this.currentSelection && this.currentSelection.modId === modId) {
             // Возвращаемся к серии
@@ -410,12 +438,12 @@ const DeviceDetailManager = {
     },
 
     updateModificationStates: function($activeElement = null) {
-        // Убираем активное состояние со всех модификаций
-        $('.device-modification').removeClass('device-modification--active');
+        // Убираем активное состояние со всех модификаций (обновленные селекторы)
+        $('.modification-card').removeClass('modification-card--active');
 
         // Добавляем активное состояние к выбранной модификации
         if ($activeElement) {
-            $activeElement.addClass('device-modification--active');
+            $activeElement.addClass('modification-card--active');
         }
     },
 
@@ -622,6 +650,19 @@ const DeviceDetailManager = {
             if (callback) callback();
         });
     },
+
+    // =========================================================================
+    // ПУБЛИЧНЫЕ МЕТОДЫ ДЛЯ ИНТЕГРАЦИИ
+    // =========================================================================
+
+    // Метод для получения текущего состояния (для отладки)
+    getCurrentState: function() {
+        return {
+            currentSelection: this.currentSelection,
+            isLoading: this.isLoading,
+            config: this.config
+        };
+    }
 };
 
 // =============================================================================

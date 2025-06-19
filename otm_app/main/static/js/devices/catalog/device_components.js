@@ -23,7 +23,6 @@ const DeviceComponentsManager = {
             this.bindEvents();
             this.initModals();
 
-            console.log('✅ DeviceComponentsManager инициализирован');
             return true;
 
         } catch (error) {
@@ -612,7 +611,22 @@ const DeviceComponentsManager = {
 
     showNotification: function(type, title, text) {
         if (typeof Swal !== 'undefined') {
-            Swal.fire(title, text, type);
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: type,
+                // Добавляем настройки для корректного управления фокусом
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                focusConfirm: false,
+                // Убираем фокус после закрытия
+                willClose: () => {
+                    // Убираем фокус с активного элемента перед закрытием
+                    if (document.activeElement) {
+                        document.activeElement.blur();
+                    }
+                }
+            });
         } else {
             alert(`${title}: ${text}`);
         }
@@ -628,7 +642,17 @@ const DeviceComponentsManager = {
                 confirmButtonColor: '#dc3545',
                 cancelButtonColor: '#6c757d',
                 confirmButtonText: confirmText,
-                cancelButtonText: cancelText
+                cancelButtonText: cancelText,
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                focusConfirm: false,
+                focusCancel: false,
+                // Убираем фокус после закрытия
+                willClose: () => {
+                    if (document.activeElement) {
+                        document.activeElement.blur();
+                    }
+                }
             });
         } else {
             return Promise.resolve({ isConfirmed: confirm(`${title}\n${text}`) });

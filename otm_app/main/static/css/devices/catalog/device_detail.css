@@ -101,83 +101,6 @@
 }
 
 /* ========================================================================
-   Hero Section
-   ======================================================================== */
-.device-hero {
-    background: linear-gradient(135deg, var(--gray-dark) 0%, var(--gray-medium) 100%);
-    color: var(--white);
-    padding: 3rem 2.5rem;
-    border-radius: 16px;
-    box-shadow: var(--shadow-medium);
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 2rem;
-}
-
-.device-hero::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" fill-opacity="0.04"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-    pointer-events: none;
-}
-
-.device-hero-content {
-    position: relative;
-    z-index: 1;
-}
-
-.device-series-title {
-    font-size: 2.5rem;
-    font-weight: 700;
-    margin-bottom: 0.5rem;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    color: var(--white);
-}
-
-.device-title {
-    font-size: 1.8rem;
-    font-weight: 500;
-    margin-bottom: 1rem;
-    opacity: 0.95;
-    color: var(--white);
-}
-
-.device-title-short {
-    font-weight: 300;
-    opacity: 0.8;
-}
-
-.device-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-}
-
-.device-badge {
-    font-size: 0.9rem;
-    padding: 0.5rem 1rem;
-    border-radius: 25px;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    font-weight: 500;
-}
-
-.device-badge--category {
-    background: var(--primary-orange);
-    color: var(--white);
-}
-
-.device-badge--voltage {
-    background: var(--primary-orange);
-    color: var(--white);
-}
-
-/* ========================================================================
    Content Cards (общие стили)
    ======================================================================== */
 .device-content-card {
@@ -247,6 +170,119 @@
     margin-right: 0.75rem; /* Отступ от заголовка */
 }
 
+
+/* ========================================================================
+   Compact Hero Section - Горизонтальная карточка
+   ======================================================================== */
+.device-hero-compact {
+    background: linear-gradient(135deg,
+        rgba(58, 58, 58, 0.95) 0%,
+        rgba(90, 98, 104, 0.9) 100%),
+        linear-gradient(45deg,
+        rgba(228, 57, 0, 0.03) 0%,
+        rgba(204, 51, 0, 0.05) 100%);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    box-shadow: var(--shadow-medium);
+    border: 1px solid var(--border-color);
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.device-hero-compact::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="0.5" fill="white" fill-opacity="0.02"/><circle cx="75" cy="75" r="0.5" fill="white" fill-opacity="0.02"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    pointer-events: none;
+}
+
+.device-hero-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    position: relative;
+    z-index: 1;
+    color: var(--white);
+}
+
+.device-info-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.device-series-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0 0 0.4rem 0;
+    color: var(--white);
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    letter-spacing: 0.5px;
+}
+
+.device-title {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0;
+    opacity: 0.9;
+    line-height: 1.3;
+    color: var(--white);
+}
+
+.device-title-short {
+    font-weight: 300;
+    opacity: 0.7;
+    font-size: 1rem;
+}
+
+.device-meta-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.device-badge {
+    font-size: 0.85rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 20px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.device-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.device-badge--category {
+    background: linear-gradient(135deg, var(--primary-orange), var(--primary-orange-hover));
+    color: var(--white);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.device-badge--voltage {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--white);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.device-badge i {
+    margin-right: 0.4rem;
+    font-size: 0.75rem;
+}
+
 /* ========================================================================
    Информативные иконки и тултипы
    ======================================================================== */
@@ -308,152 +344,6 @@
     max-width: 250px;
     text-align: left;
     line-height: 1.4;
-}
-
-/* ========================================================================
-   Модификации
-   ======================================================================== */
-.device-modification {
-    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--white) 100%);
-    border: 1px solid var(--gray-bg);
-    border-radius: 0.5rem;
-    overflow: visible;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    height: 100%;
-    margin-bottom: 1rem;
-    position: relative;
-}
-
-.device-modification:hover {
-    border-color: var(--primary-orange);
-    box-shadow: 0 4px 15px var(--primary-orange-light);
-    transform: translateY(-2px);
-}
-
-.device-modification__header {
-    background: linear-gradient(135deg, var(--gray-medium) 0%, var(--gray-dark) 100%);
-    color: var(--white);
-    padding: 1rem 1.25rem;
-    position: relative;
-}
-
-.device-modification__code {
-    font-size: 1.1rem;
-    font-weight: 700;
-    margin: 0;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-}
-
-.device-modification__sec-code {
-    font-size: 0.8rem;
-    opacity: 0.9;
-    background: var(--primary-orange);
-    color: var(--white);
-    padding: 0.2rem 0.5rem;
-    border-radius: 15px;
-    margin-top: 0.5rem;
-    display: inline-block;
-}
-
-.device-modification__body {
-    padding: 1.25rem;
-}
-
-.device-modification__name {
-    font-weight: 500;
-    color: var(--gray-medium);
-    margin-bottom: 0.5rem;
-    line-height: 1.4;
-}
-
-.device-modification__alt {
-    margin: 0;
-    color: var(--gray-light);
-    font-size: 0.9rem;
-}
-
-/* Кнопки действий на карточках модификаций */
-.device-modification__actions {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    display: flex;
-    gap: 4px;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    z-index: 10;
-    pointer-events: none;
-}
-
-.device-modification:hover .device-modification__actions {
-    opacity: 1;
-}
-
-.device-modification__actions > * {
-    pointer-events: auto;
-}
-
-.device-modification__action-btn {
-    width: 28px;
-    height: 28px;
-    border: none;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    transition: all 0.2s ease;
-    cursor: pointer;
-    padding: 0;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    backdrop-filter: blur(10px);
-}
-
-.device-modification__edit-btn:hover,
-.device-modification__delete-btn:hover {
-    transform: translateY(-1px);
-}
-
-.device-modification__action-btn:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 0 0 4px currentColor;
-}
-
-.device-modification__action-btn:active {
-    transform: translateY(0);
-}
-
-/* Активная модификация */
-.device-modification--active {
-    box-shadow: 0 4px 20px var(--primary-orange-light) !important;
-    transform: translateY(-4px) !important;
-    background: linear-gradient(135deg, var(--primary-orange-light), var(--white)) !important;
-    border-radius: 0.5rem !important;
-}
-
-.device-modification--active .device-modification__header {
-    background: linear-gradient(135deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%) !important;
-    border-top-left-radius: 0.3rem;
-    border-top-right-radius: 0.3rem;
-    position: relative;
-}
-
-.device-modification--active .device-modification__header::after {
-    content: '\f00c'; /* FontAwesome check icon */
-    font-family: 'Font Awesome 5 Free';
-    font-weight: 900;
-    position: absolute;
-    top: 0.5rem;
-    right: 0.75rem;
-    color: var(--white);
-    font-size: 0.9rem;
-    opacity: 0.9;
-}
-
-/* Hover эффект для неактивных модификаций */
-.device-modification:not(.device-modification--active):hover {
-    border-color: rgba(228, 57, 0, 0.3);
-    box-shadow: 0 6px 20px rgba(228, 57, 0, 0.1);
 }
 
 /* ========================================================================
@@ -716,17 +606,27 @@
         padding: 0.5rem 0.75rem;
     }
 
-    .device-hero {
-        padding: 2rem 1.5rem;
-        text-align: center;
+    .device-hero-compact {
+        padding: 1.25rem 1.5rem;
+    }
+
+    .device-hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .device-meta-badges {
+        justify-content: flex-start;
+        width: 100%;
     }
 
     .device-series-title {
-        font-size: 2rem;
+        font-size: 1.4rem;
     }
 
     .device-title {
-        font-size: 1.4rem;
+        font-size: 1rem;
     }
 
     .device-content-card__body {
@@ -738,18 +638,6 @@
         width: 28px;
         height: 28px;
         font-size: 0.8rem;
-    }
-
-    .device-modification__action-btn {
-        width: 24px;
-        height: 24px;
-        font-size: 0.7rem;
-    }
-
-    .device-modification__actions {
-        top: 6px;
-        right: 6px;
-        gap: 3px;
     }
 
     .device-content-card__header {
@@ -768,31 +656,21 @@
     .device-content-card__title {
         width: 100%;
     }
-
-    .device-modification {
-        margin-bottom: 1rem;
-    }
-
-    .device-modification--active {
-        transform: translateY(-2px) !important;
-    }
 }
 
 @media (max-width: 576px) {
+
+    .device-hero-compact {
+        padding: 1rem 1.25rem;
+    }
+
     .device-series-title {
-        font-size: 1.6rem;
+        font-size: 1.3rem;
     }
 
-    .device-title {
-        font-size: 1.2rem;
-    }
-
-    .device-modification {
-        margin-bottom: 1rem;
-    }
-
-    .device-meta {
-        gap: 0.5rem;
+    .device-badge {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.7rem;
     }
 
     .device-content-card__title {
