@@ -2554,7 +2554,7 @@ def order_history_view(request, order_number, *args, **kwargs):
             'record': record,
             'changes': changes,
         })
-    return render(request, 'main/order_history.html', {'order': order, 'history_with_diff': history_with_diff})
+    return render(request, 'main/order_details/order_history.html', {'order': order, 'history_with_diff': history_with_diff})
 
 
 @login_required

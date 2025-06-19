@@ -34,7 +34,10 @@
                                 {% if history.history_type != '-' %}
                                     <div class="timeline-body">
                                         {% if history.history_type == '+' %}
-                                            <p> Первоначальная фиксация </p>
+                                            <p> Заказ №{{ history.record.order_number }} создан </p>
+                                            <ul style="list-style: none; padding: 0;">
+                                                <li class="text-sm-end">Кем: {{ history.record.history_user }}</li>
+                                            </ul>
                                         {% else %}
                                             <ul style="list-style: none; padding: 0;">
                                                 <li class="text-sm-end">Кем: {{ history.record.history_user }}</li>
