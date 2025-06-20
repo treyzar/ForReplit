@@ -121,13 +121,22 @@ const DeviceDetailManager = {
             tooltipTriggerList.map(function (tooltipTriggerEl) {
                 return new bootstrap.Tooltip(tooltipTriggerEl, {
                     trigger: 'hover focus',
-                    delay: { show: 500, hide: 100 }
+                    delay: { show: 500, hide: 100 },
+                    container: 'body'
                 });
             });
         }
     },
 
     reinitTooltips: function() {
+        // Уничтожаем старые tooltips
+        $('[data-bs-toggle="tooltip"]').each(function() {
+            const tooltip = bootstrap.Tooltip.getInstance(this);
+            if (tooltip) {
+                tooltip.dispose();
+            }
+        });
+
         // Инициализируем только стандартные tooltips (не для кнопок удаления)
         if (typeof bootstrap !== 'undefined') {
             const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]:not(.parameter-remove-btn):not(.component-remove-btn)'));
@@ -662,7 +671,7 @@ const DeviceDetailManager = {
             isLoading: this.isLoading,
             config: this.config
         };
-    }
+    },
 };
 
 // =============================================================================
