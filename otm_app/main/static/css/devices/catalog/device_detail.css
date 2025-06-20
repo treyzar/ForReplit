@@ -213,7 +213,7 @@
 
 .device-info-main {
     flex: 1;
-    min-width: 0;
+    min-width: 50%;
 }
 
 .device-series-title {
@@ -240,12 +240,48 @@
     font-size: 1rem;
 }
 
-.device-meta-badges {
+/* Контейнер для всех бейджей */
+.device-badges-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: flex-end;
+    flex-shrink: 0;
+    max-width: 45%;
+}
+
+/* Контейнер для бейджа категории - без ограничений */
+.device-category-badge {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.device-category-badge .device-badge {
+    max-width: none; /* Без ограничений ширины */
+    flex-shrink: 0;
+}
+
+/* Контейнер для voltage бейджей */
+.device-voltage-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
-    align-items: center;
+    gap: 0.5rem;
     justify-content: flex-end;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scroll-behavior: smooth;
+}
+
+.device-voltage-badges::-webkit-scrollbar {
+    display: none;
+}
+
+.device-voltage-badges .device-badge {
+    max-width: 120px; /* Ограничиваем только voltage бейджи */
+    flex-shrink: 0;
 }
 
 .device-badge {
@@ -253,17 +289,23 @@
     padding: 0.45rem 0.9rem;
     border-radius: 20px;
     font-weight: 500;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.2);
     white-space: nowrap;
     transition: all 0.2s ease;
+    flex-shrink: 0;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .device-badge:hover {
     transform: translateY(-1px);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    z-index: 10;
+    position: relative;
 }
 
 .device-badge--category {
@@ -281,6 +323,7 @@
 .device-badge i {
     margin-right: 0.4rem;
     font-size: 0.75rem;
+    flex-shrink: 0;
 }
 
 /* ========================================================================
@@ -596,7 +639,85 @@
 /* ========================================================================
    Responsive Design
    ======================================================================== */
+
+@media (max-width: 1200px) {
+    .device-category-badge .device-badge {
+        max-width: 250px; /* Начинаем ограничивать категорию */
+    }
+
+    .device-voltage-badges .device-badge {
+        max-width: 100px;
+    }
+}
+
+@media (max-width: 992px) {
+    .device-badges-container {
+        max-width: 50%;
+    }
+
+    .device-category-badge .device-badge {
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .device-voltage-badges .device-badge {
+        max-width: 100px;
+    }
+
+    .device-info-main {
+        min-width: 45%; /* Уменьшаем минимум для левой части */
+    }
+}
+
+@media (max-width: 850px) {
+    .device-category-badge .device-badge {
+        max-width: 160px; /* Еще сильнее сужаем */
+    }
+
+    .device-voltage-badges .device-badge {
+        max-width: 90px;
+    }
+}
+
 @media (max-width: 768px) {
+    .device-hero-compact {
+        padding: 1.25rem 1.5rem;
+    }
+
+    .device-hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .device-badges-container {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: 100%;
+        max-width: none;
+        gap: 0.5rem;
+    }
+
+    .device-category-badge,
+    .device-voltage-badges {
+        width: auto;
+    }
+
+    .device-voltage-badges {
+        justify-content: flex-start;
+        overflow-x: visible;
+    }
+
+    .device-category-badge .device-badge,
+    .device-voltage-badges .device-badge {
+        max-width: none;
+        overflow: visible;
+        text-overflow: unset;
+        white-space: normal;
+    }
+
     .device-detail-container {
         margin: 10px;
         padding: 10px 15px;
@@ -616,9 +737,24 @@
         gap: 1rem;
     }
 
-    .device-meta-badges {
-        justify-content: flex-start;
+    .device-badge {
+        max-width: none; /* Убираем ограничение на мобильных */
+        overflow: visible;
+        text-overflow: unset;
+    }
+
+    /* Убираем ограничения для левой части */
+    .device-info-main {
+        min-width: auto;
         width: 100%;
+    }
+
+    /* Возвращаем перенос текста на мобильных */
+    .device-series-title,
+    .device-title {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: unset;
     }
 
     .device-series-title {

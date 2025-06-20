@@ -56,22 +56,34 @@
                     </h2>
                 </div>
 
-                <!-- Правая часть - бейджи -->
-                {% if device.device_category or voltage_classes %}
-                    <div class="device-meta-badges">
-                        {% if device.device_category %}
-                            <span class="device-badge device-badge--category">
+                <!-- Правая часть - бейджи в два блока -->
+                <div class="device-badges-container">
+                    <!-- Бейдж категории - всегда в полном виде -->
+                    {% if device.device_category %}
+                        <div class="device-category-badge">
+                            <span class="device-badge device-badge--category"
+                                  data-bs-toggle="tooltip"
+                                  data-bs-placement="top"
+                                  data-bs-title="{{ device.device_category.device_category }}">
                                 <i class="fas fa-tag"></i> {{ device.device_category.device_category }}
                             </span>
-                        {% endif %}
+                        </div>
+                    {% endif %}
 
-                        {% for voltage_class in voltage_classes %}
-                            <span class="device-badge device-badge--voltage">
-                                <i class="fas fa-bolt"></i> {{ voltage_class.voltage_class }}
-                            </span>
-                        {% endfor %}
-                    </div>
-                {% endif %}
+                    <!-- Классы напряжения - могут сжиматься -->
+                    {% if voltage_classes %}
+                        <div class="device-voltage-badges">
+                            {% for voltage_class in voltage_classes %}
+                                <span class="device-badge device-badge--voltage"
+                                      data-bs-toggle="tooltip"
+                                      data-bs-placement="top"
+                                      data-bs-title="{{ voltage_class.voltage_class }}">
+                                    <i class="fas fa-bolt"></i> {{ voltage_class.voltage_class }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
             </div>
         </div>
 
