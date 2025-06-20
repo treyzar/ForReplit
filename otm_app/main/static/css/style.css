@@ -1080,6 +1080,17 @@ section {
     z-index: 3 !important;
 }
 
+/* Меняем размеры шрифтов в DataTables для "Показать записей" и "записей на странице" */
+
+.dt-length label {
+    font-size: 0.875rem;
+}
+
+.dt-info {
+    font-size: 0.875rem;
+}
+
+
 /* Pagination (Bootstrap markup внутри .dt-paging) */
 
 /* В колонке col-sm-12 col-md-7 — правая сторона */
@@ -1095,6 +1106,7 @@ section {
     border: none !important;
     box-shadow: none !important;
     text-shadow: none !important;
+    font-size: 0.875rem !important;
 }
 
 /* Hover на неактивных кнопках */

@@ -1,7 +1,7 @@
 {% extends 'main/base.html' %}
 {% load static %}
 
-{% block title %}Документы{% endblock %}
+{% block title %}Реестр писем{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href={% static 'css/edo_documents.css' %}>
@@ -11,10 +11,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
         <div class="page-header d-flex align-items-center">
-            <button class="btn btn-sm btn-primary mx-2" id="create-document-btn" title="Создать новый документ">
+            <button class="btn btn-sm btn-primary mx-2" id="create-document-btn" title="Создать новый документ"
+                    style="font-size: 12px;">
                 <i class="fas fa-plus"></i>
             </button>
-            <h2 class="h4 mb-0">Список документов</h2>
+            <h5 class="mb-0">Исходящие письма</h5>
         </div>
 
         <!-- === Блок фильтров === -->
@@ -49,7 +50,7 @@
 
         <div class="table-responsive">
             <table id="documents_table" class="table table-hover"
-                   style="width:100%; table-layout: fixed; word-wrap: break-word;">
+                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: 14px;">
                 <thead>
                 <tr>
                     <th style="width: 6%; text-align: center;">№</th>

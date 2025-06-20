@@ -165,10 +165,10 @@
                 <i class="fas fa-plus"></i>
             </button> -->
 
-            <button class="btn btn-sm btn-primary mx-2" id="dialogAddOrder_update">
+            <button class="btn btn-sm btn-primary mx-2" id="dialogAddOrder_update" style="font-size: 12px;">
                 <i class="fas fa-plus"></i>
             </button>
-            <h2 class="h4 mb-0">Список Заказов</h2>
+            <h5 class="mb-0">Список Заказов</h5>
         </div>
 
         <div class="table-responsive" style="overflow-x: hidden">
@@ -176,17 +176,17 @@
                    style="width:100%; table-layout: fixed; word-wrap: normal;">
                 <thead>
                 <tr>
-                    <th style="width: 5%; text-align: center;">№</th>
-                    <th style="width: 7%; text-align: center;">Страна</th>
-                    <th style="width: 10%; text-align: center;">Заказчик</th>
-                    <th style="width: 10%; text-align: center;">Филиал</th>
-                    <th style="width: 10%; text-align: center;">Объект</th>
-                    <th style="width: 10%; text-align: center;">Оборудование</th>
-                    <th style="width: 10%; text-align: center;">Работы</th>
-                    <th style="width: 8%; text-align: center;">№ тендера</th>
-                    <th style="width: 10%; text-align: center;">Участник запроса</th>
-                    <th style="width: 10%; text-align: center;">Статус заказа</th>
-                    <th style="width: 8%; text-align: center;">Дата отгрузки</th>
+                    <th style="width: 5%; text-align: center; font-size: 14px;">№</th>
+                    <th style="width: 7%; text-align: center; font-size: 14px;">Страна</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Заказчик</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Филиал</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Объект</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Оборудование</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Работы</th>
+                    <th style="width: 8%; text-align: center; font-size: 14px">№ тендера</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Участник запроса</th>
+                    <th style="width: 10%; text-align: center; font-size: 14px">Статус заказа</th>
+                    <th style="width: 8%; text-align: center; font-size: 14px">Дата отгрузки</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -682,28 +682,28 @@
                         d.length = d.length;
                     }
                 },
-                columnDefs: [
-                    {
-                        targets: [2, 3, 4, 5, 6, 7, 8, 9],
-                        render: function (data, type) {
-                            if (type === 'display') {
-                                // обрезаем текст без тега <br> для показа
-                                var plain = $('<div>').html(data).text();
-                                var short = plain.length > 30
-                                    ? plain.substr(0, 30) + '…'
-                                    : plain;
-                                // оставляем оригинальный data с <br> в атрибуте title
-                                return '<span ' +
-                                    'data-bs-toggle="tooltip" ' +
-                                    'data-bs-html="true" ' +
-                                    'title="' + data + '">' +
-                                    $('<div>').text(short).html() +
-                                    '</span>';
-                            }
-                            return data;
-                        }
-                    }
-                ],
+                //columnDefs: [
+                //    {
+                //        targets: [2, 3, 4, 5, 6, 7, 8, 9],
+                //        render: function (data, type) {
+                //            if (type === 'display') {
+                //                // обрезаем текст без тега <br> для показа
+                //                var plain = $('<div>').html(data).text();
+                //                var short = plain.length > 30
+                //                    ? plain.substr(0, 30) + '…'
+                //                    : plain;
+                //                // оставляем оригинальный data с <br> в атрибуте title
+                //                return '<span ' +
+                //                    'data-bs-toggle="tooltip" ' +
+                //                    'data-bs-html="true" ' +
+                //                    'title="' + data + '">' +
+                //                    $('<div>').text(short).html() +
+                //                    '</span>';
+                //            }
+                //            return data;
+                //        }
+                //    }
+                //],
                 drawCallback: function () {
                     // инициализируем Bootstrap-tooltip для новых элементов
                     var tipTriggerList = [].slice.call(
