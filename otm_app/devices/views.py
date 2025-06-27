@@ -1,6 +1,4 @@
-from ast import Param
 
-from OpenSSL.rand import status
 from django.db import transaction, IntegrityError
 from django.db.models import Subquery, Max, Q
 from django.shortcuts import render, get_object_or_404
@@ -8,7 +6,6 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage
-from win32comext.adsi.demos.search import search
 
 from .serializers import *
 from main.models import NkuInOrder, PowerDeviceInOrder
