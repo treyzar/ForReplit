@@ -27,6 +27,8 @@ urlpatterns = [
          name='get_modification_data'),
     path('catalog/devices_relay_terminals/<int:device_id>/modification-data/<int:mod_id>/', views.get_modification_data,
          name='get_modification_data_mod'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/paginated/',
+         views.get_device_modifications_paginated, name='get_device_modifications_paginated'),
 
     # Добавление, редактирование и удаление модификации на странице серии
     path('catalog/devices_relay_terminals/<int:device_id>/add-modification/', views.add_modification_to_device,
@@ -69,6 +71,22 @@ urlpatterns = [
          views.add_component_to_modification, name='add_component_to_modification'),
     path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/components/<int:comp_id>/remove/',
          views.remove_component_from_modification, name='remove_component_from_modification'),
+
+    # =========================================================================
+    # СИСТЕМА ФИЛЬТРАЦИИ МОДИФИКАЦИЙ
+    # =========================================================================
+
+    # Получение данных для фильтров (параметры и компоненты)
+    path('catalog/devices_relay_terminals/<int:device_id>/filter/data/',
+         views.get_filter_data, name='get_filter_data'),
+
+    # Применение фильтров (POST)
+    path('catalog/devices_relay_terminals/<int:device_id>/filter/apply/',
+         views.apply_filters, name='apply_filters'),
+
+    # Получение модификаций по фильтрам (GET с параметрами)
+    path('catalog/devices_relay_terminals/<int:device_id>/filter/modifications/',
+         views.get_modifications_by_filters, name='get_modifications_by_filters'),
 
 
 
