@@ -62,11 +62,13 @@ const DeviceDetailManager = {
             deviceCode: this.config.seriesName
         });
 
-        // Инициализируем менеджер фильтров
-        DeviceFiltersManager.init({
-            deviceId: this.config.deviceId,
-            seriesName: this.config.seriesName
-        });
+        // Инициализируем менеджер фильтров (если есть)
+        // if (typeof DeviceFiltersManager !== 'undefined') {
+        //     DeviceFiltersManager.init({
+        //         deviceId: this.config.deviceId,
+        //         seriesName: this.config.seriesName
+        //     });
+        // }
 
         // Создаем debounced версию reloadCurrentData для предотвращения частых вызовов
         this.debouncedReload = this.debounce(() => {
@@ -155,19 +157,24 @@ const DeviceDetailManager = {
     // =========================================================================
 
     bindEvents: function() {
-        // Клики по модификациям (обновленные селекторы для новой структуры)
-        $(document).on('click', '.modification-card', (e) => {
-            // Проверяем, что клик не по кнопкам действий или их элементам
-            if ($(e.target).closest('.modification-card__actions').length > 0) {
+        // Клики по модификациям в sidebar (обновленные селекторы)
+        $(document).on('click', '.device-modification-item:not(.device-modification-item--series)', (e) => {
+            // Проверяем, что клик не по кнопкам действий
+            if ($(e.target).closest('.device-mod-actions').length > 0) {
                 return; // Игнорируем клик
             }
 
-            const $modificationCard = $(e.currentTarget);
-            const modId = $modificationCard.data('mod-id');
-            const modCode = $modificationCard.data('mod-code');
-            const modName = $modificationCard.data('mod-name');
+            const $modificationItem = $(e.currentTarget);
+            const modId = $modificationItem.data('mod-id');
+            const modCode = $modificationItem.data('mod-code');
+            const modName = $modificationItem.data('mod-name');
 
-            this.handleModificationClick(modId, modCode, modName, $modificationCard);
+            this.handleModificationClick(modId, modCode, modName, $modificationItem);
+        });
+
+        // Клик по серии устройства
+        $(document).on('click', '.device-modification-item--series', (e) => {
+            this.handleSeriesClick();
         });
 
         // Глобальная очистка фокуса при закрытии модальных окон
@@ -193,7 +200,7 @@ const DeviceDetailManager = {
     },
 
     // =========================================================================
-    // ОБРАБОТКА КЛИКОВ ПО МОДИФИКАЦИЯМ
+    // ОБРАБОТКА КЛИКОВ ПО МОДИФИКАЦИЯМ И СЕРИИ
     // =========================================================================
 
     handleModificationClick: function(modId, modCode, modName, $modElement) {
@@ -201,17 +208,25 @@ const DeviceDetailManager = {
         // Проверяем, кликнули ли мы по уже активной модификации
         if (this.currentSelection && this.currentSelection.modId === modId) {
             // Возвращаемся к серии
-            this.loadSeriesData();
-            this.currentSelection = null;
-            this.updateModificationStates();
-            this.updateModulesContext();
-        } else {
-            // Загружаем данные модификации
-            this.loadModificationData(modId, modCode, modName);
-            this.currentSelection = { modId, modCode, modName };
-            this.updateModificationStates($modElement);
-            this.updateModulesContext();
+            this.handleSeriesClick();
+            return;
         }
+
+        // Загружаем данные модификации
+        this.loadModificationData(modId, modCode, modName);
+        this.currentSelection = { modId, modCode, modName };
+        this.updateModificationStates($modElement);
+        this.updateModulesContext();
+        this.updateContentHeader(modCode, modName, 'modification');
+    },
+
+    handleSeriesClick: function() {
+        // Загружаем данные серии
+        this.loadSeriesData();
+        this.currentSelection = null;
+        this.updateModificationStates();
+        this.updateModulesContext();
+        this.updateContentHeader(this.config.seriesName, 'Серия устройства', 'series');
     },
 
     // =========================================================================
@@ -224,9 +239,7 @@ const DeviceDetailManager = {
         const url = this.config.modDataUrl;
 
         fetch(url)
-            .then(response => {
-                return response.json();
-            })
+            .then(response => response.json())
             .then(data => {
                 this.isLoading = false;
 
@@ -251,9 +264,7 @@ const DeviceDetailManager = {
         const url = `${this.config.modDataUrl}${modId}/`;
 
         fetch(url)
-            .then(response => {
-                return response.json();
-            })
+            .then(response => response.json())
             .then(data => {
                 this.isLoading = false;
                 if (data.success) {
@@ -417,7 +428,7 @@ const DeviceDetailManager = {
     },
 
     updateBadges: function(type, data) {
-        const $parametersBadge = $('#parameters-badge');
+        const $parametersBadge = $('#params-badge');
         const $componentsBadge = $('#components-badge');
 
         if (type === 'series') {
@@ -426,11 +437,13 @@ const DeviceDetailManager = {
 
             $parametersBadge
                 .text(seriesCode)
-                .removeClass('device-code-badge--modification');
+                .removeClass('device-code-badge--modification')
+                .addClass('device-context-badge--series');
 
             $componentsBadge
                 .text(seriesCode)
-                .removeClass('device-code-badge--modification');
+                .removeClass('device-code-badge--modification')
+                .addClass('device-context-badge--series');
 
         } else if (type === 'modification') {
             // Для модификации добавляем код модификации
@@ -438,21 +451,43 @@ const DeviceDetailManager = {
 
             $parametersBadge
                 .text(modificationCode)
-                .addClass('device-code-badge--modification');
+                .removeClass('device-context-badge--series')
+                .addClass('device-context-badge--modification');
 
             $componentsBadge
                 .text(modificationCode)
-                .addClass('device-code-badge--modification');
+                .removeClass('device-context-badge--series')
+                .addClass('device-context-badge--modification');
+        }
+    },
+
+    updateContentHeader: function(title, subtitle, type) {
+        const $title = $('#device-title');
+        const $subtitle = $('#device-subtitle');
+
+        if ($title.length) {
+            if (type === 'series') {
+                $title.text(title);
+            } else {
+                $title.text(`${this.config.seriesName}.${title}`);
+            }
+        }
+
+        if ($subtitle.length) {
+            $subtitle.text(subtitle);
         }
     },
 
     updateModificationStates: function($activeElement = null) {
-        // Убираем активное состояние со всех модификаций (обновленные селекторы)
-        $('.modification-card').removeClass('modification-card--active');
+        // Убираем активное состояние со всех модификаций
+        $('.device-modification-item').removeClass('active');
 
-        // Добавляем активное состояние к выбранной модификации
+        // Добавляем активное состояние к выбранной модификации или серии
         if ($activeElement) {
-            $activeElement.addClass('modification-card--active');
+            $activeElement.addClass('active');
+        } else {
+            // Если нет активного элемента, активируем серию
+            $('.device-modification-item--series').addClass('active');
         }
     },
 
@@ -542,7 +577,7 @@ const DeviceDetailManager = {
     },
 
     // =========================================================================
-    // ВИЗУАЛЬНАЯ ИНДИКАЦИЯ SHIFT (исправленная версия)
+    // ВИЗУАЛЬНАЯ ИНДИКАЦИЯ SHIFT
     // =========================================================================
 
     initShiftDetection: function() {
@@ -626,15 +661,12 @@ const DeviceDetailManager = {
     markElementForDeletion: function(elementId, type) {
         const key = `${type}_${elementId}`;
         this.deletionInProgress.add(key);
-
-        // Убираем визуальные изменения - просто блокируем повторные клики
         console.debug(`Элемент ${key} помечен для удаления`);
     },
 
     unmarkElementForDeletion: function(elementId, type) {
         const key = `${type}_${elementId}`;
         this.deletionInProgress.delete(key);
-
         console.debug(`Элемент ${key} разблокирован`);
     },
 
@@ -658,6 +690,34 @@ const DeviceDetailManager = {
             $(this).remove();
             if (callback) callback();
         });
+    },
+
+    // =========================================================================
+    // МЕТОДЫ ДЛЯ ФИЛЬТРОВ (вызываются из HTML)
+    // =========================================================================
+
+    toggleFilters: function() {
+        if (typeof DeviceFiltersManager !== 'undefined') {
+            DeviceFiltersManager.toggleFiltersSection();
+        }
+    },
+
+    toggleDropdown: function(dropdownId) {
+        if (typeof DeviceFiltersManager !== 'undefined') {
+            DeviceFiltersManager.toggleDropdown(dropdownId);
+        }
+    },
+
+    applyFilters: function() {
+        if (typeof DeviceFiltersManager !== 'undefined') {
+            DeviceFiltersManager.applyFilters();
+        }
+    },
+
+    resetFilters: function() {
+        if (typeof DeviceFiltersManager !== 'undefined') {
+            DeviceFiltersManager.resetFilters();
+        }
     },
 
     // =========================================================================

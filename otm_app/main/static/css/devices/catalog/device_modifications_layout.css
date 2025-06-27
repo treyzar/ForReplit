@@ -1,583 +1,356 @@
 /* ========================================================================
-   Стили для структуры модификаций с боковой панелью фильтров
+   Стили для модификаций устройства (адаптированные для sidebar)
    ======================================================================== */
 
 /* ========================================================================
    Переменные
    ======================================================================== */
 :root {
-    --sidebar-width: 320px;
+    --sidebar-width: 380px;
     --card-border-radius: 12px;
     --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 /* ========================================================================
-   Основной контейнер модификаций
+   СТАРЫЕ СТИЛИ (закомментированы, так как структура изменилась)
    ======================================================================== */
+
+/*
 .modifications-container {
-    display: flex;
-    min-height: 600px;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--white);
+    // Старая структура больше не используется
 }
 
-/* ========================================================================
-   Боковая панель фильтров
-   ======================================================================== */
 .modifications-sidebar {
-    width: var(--sidebar-width);
-    min-width: var(--sidebar-width);
-    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--gray-bg) 100%);
-    border-right: 1px solid var(--border-color);
-    display: flex;
-    flex-direction: column;
-    position: relative;
+    // Перенесено в device_detail.css как .device-sidebar
 }
 
-/* Заголовок боковой панели */
-.modifications-sidebar__header {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border-color);
-    background: var(--white);
-    display: flex;
-    align-items: center;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-.modifications-sidebar__title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--gray-dark);
-    display: flex;
-    align-items: center;
-}
-
-.modifications-sidebar__title i {
-    margin-right: 0.5rem;
-    color: var(--primary-orange);
-    font-size: 0.9rem;
-}
-
-/* Контент боковой панели */
-.modifications-sidebar__content {
-    flex: 1;
-    padding: 1.25rem;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: var(--gray-lighter) transparent;
-}
-
-/* ========================================================================
-   Секции фильтров
-   ======================================================================== */
-.filter-section {
-    margin-bottom: 2rem;
-}
-
-.filter-section:last-child {
-    margin-bottom: 0;
-}
-
-.filter-section__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.75rem;
-}
-
-.filter-section__title {
-    margin: 0;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--gray-dark);
-    display: flex;
-    align-items: center;
-}
-
-.filter-section__title i {
-    margin-right: 0.5rem;
-    color: var(--gray-medium);
-    font-size: 0.8rem;
-}
-
-.filter-section__counter {
-    font-size: 0.8rem;
-    color: var(--gray-light);
-    font-weight: 500;
-}
-
-/* Поисковые поля в фильтрах */
-.filter-section__search {
-    margin-bottom: 0.75rem;
-}
-
-.search-input-group {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.search-input-group__icon {
-    position: absolute;
-    left: 0.75rem;
-    color: var(--gray-light);
-    font-size: 0.85rem;
-    z-index: 5;
-    pointer-events: none;
-}
-
-.search-input-group__input {
-    padding-left: 2.5rem;
-    padding-right: 0.75rem;
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-    border: 1px solid var(--gray-bg);
-    border-radius: 6px;
-    font-size: 0.85rem;
-    background: var(--white);
-    transition: all 0.2s ease;
-    width: 100%;
-}
-
-.search-input-group__input:focus {
-    border-color: var(--primary-orange);
-    box-shadow: 0 0 0 0.2rem rgba(228, 57, 0, 0.1);
-    outline: none;
-}
-
-.search-input-group__input::placeholder {
-    color: var(--gray-lighter);
-    font-size: 0.8rem;
-}
-
-/* Списки фильтров */
-.filter-section__list {
-    max-height: 200px;
-    overflow-y: auto;
-    border: 1px solid var(--gray-bg);
-    border-radius: 6px;
-    background: var(--white);
-    scrollbar-width: thin;
-    scrollbar-color: var(--gray-lighter) transparent;
-}
-
-.filter-list-placeholder {
-    padding: 1rem;
-    text-align: center;
-    color: var(--gray-light);
-    font-size: 0.8rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.filter-list-placeholder i {
-    color: var(--gray-lighter);
-    font-size: 1.2rem;
-}
-
-/* Элементы списка фильтров */
-.filter-list-item {
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--gray-lightest);
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    font-size: 0.85rem;
-}
-
-.filter-list-item:last-child {
-    border-bottom: none;
-}
-
-.filter-list-item:hover {
-    background: var(--gray-lightest);
-}
-
-.filter-list-item.selected {
-    background: var(--primary-orange-light);
-    color: var(--primary-orange);
-}
-
-.filter-list-item__checkbox {
-    margin-right: 0.5rem;
-    flex-shrink: 0;
-}
-
-.filter-list-item__label {
-    flex: 1;
-    cursor: pointer;
-    line-height: 1.3;
-}
-
-/* Кнопки управления фильтрами */
-.filter-actions {
-    margin-top: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.filter-actions .btn {
-    font-size: 0.85rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-}
-
-.filter-actions .btn i {
-    margin-right: 0.4rem;
-    font-size: 0.8rem;
-}
-
-/* ========================================================================
-   Основная область модификаций
-   ======================================================================== */
 .modifications-main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    background: var(--white);
-    min-width: 0; /* Для корректной работы flexbox */
+    // Больше не нужно - модификации теперь в sidebar
 }
-
-/* Панель инструментов */
-.modifications-toolbar {
-    padding: 1.25rem;
-    border-bottom: 1px solid var(--border-color);
-    background: var(--white);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-}
-
-.modifications-search {
-    flex: 1;
-    max-width: 400px;
-}
-
-.modifications-search .search-input-group__input {
-    padding: 0.75rem 0.75rem 0.75rem 2.5rem;
-    font-size: 0.9rem;
-}
-
-.modifications-info__text {
-    font-size: 0.85rem;
-    color: var(--gray-light);
-    font-weight: 500;
-    white-space: nowrap;
-}
+*/
 
 /* ========================================================================
-   Список модификаций
+   Стили для модальных окон модификаций (сохраняем)
    ======================================================================== */
-.modifications-list {
-    flex: 1;
-    padding: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    overflow-y: auto;
+
+/* Модальное окно добавления/редактирования модификации */
+#addModificationModal .modal-dialog,
+#editModificationModal .modal-dialog {
+    max-width: 600px;
 }
 
-/* Горизонтальные карточки модификаций */
-.modification-card {
-    display: flex;
-    align-items: center;
-    background: var(--white);
-    border: 1px solid var(--border-color);
+#addModificationModal .modal-content,
+#editModificationModal .modal-content {
+    border: none;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
     border-radius: var(--card-border-radius);
-    padding: 1rem;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    cursor: pointer;
-    position: relative;
-    min-height: 80px;
-}
-
-.modification-card:hover {
-    border-color: var(--primary-orange);
-    box-shadow: var(--card-shadow-hover);
-    transform: translateY(-2px);
-}
-
-.modification-card--active {
-    border-color: var(--primary-orange);
-    background: var(--primary-orange-light);
-    box-shadow: var(--card-shadow-hover);
-    transform: translateY(-2px);
-}
-
-/* Место для изображения */
-.modification-card__image {
-    width: 60px;
-    height: 60px;
-    border-radius: 8px;
-    background: var(--gray-lightest);
-    border: 1px solid var(--gray-bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: 1rem;
-    flex-shrink: 0;
-}
-
-.modification-card__image-placeholder {
-    color: var(--gray-lighter);
-    font-size: 1.5rem;
-}
-
-/* Основной контент карточки */
-.modification-card__content {
-    flex: 1;
-    min-width: 0;
-}
-
-.modification-card__header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-}
-
-.modification-card__title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--gray-dark);
-    margin: 0;
-    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-    letter-spacing: 0.5px;
-}
-
-.modification-card__sec-code {
-    font-size: 0.75rem;
-    background: var(--primary-orange);
-    color: var(--white);
-    padding: 0.25rem 0.5rem;
-    border-radius: 12px;
-    font-weight: 500;
-}
-
-.modification-card__body {
-    margin: 0;
-}
-
-.modification-card__name {
-    font-size: 0.9rem;
-    color: var(--gray-medium);
-    margin: 0 0 0.25rem 0;
-    font-weight: 500;
-    line-height: 1.3;
-}
-
-.modification-card__alt {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--gray-light);
-}
-
-.modification-card__alt i {
-    margin-right: 0.25rem;
-    opacity: 0.7;
-}
-
-/* Кнопки действий на карточках */
-.modification-card__actions {
-    display: flex;
-    gap: 0.5rem;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-}
-
-.modification-card:hover .modification-card__actions {
-    opacity: 1;
-}
-
-.modification-card__action-btn {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    transition: all 0.2s ease;
-}
-
-.modification-card__action-btn:hover {
-    transform: translateY(-1px);
+    overflow: hidden;
 }
 
 /* ========================================================================
-   Пагинация
+   Дополнительные стили для модификаций в sidebar
    ======================================================================== */
-.modifications-pagination {
-    padding: 1.25rem;
-    border-top: 1px solid var(--border-color);
-    background: var(--gray-lightest);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-}
 
-.modifications-pagination__info {
-    font-size: 0.85rem;
-    color: var(--gray-light);
-    font-weight: 500;
-}
-
-.modifications-pagination .pagination {
-    margin: 0;
-}
-
-.modifications-pagination .page-link {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.85rem;
-    border-color: var(--gray-bg);
-    color: var(--gray-medium);
-}
-
-.modifications-pagination .page-link:hover {
-    background-color: var(--primary-orange-light);
-    border-color: var(--primary-orange);
-    color: var(--primary-orange);
-}
-
-.modifications-pagination .page-item.active .page-link {
-    background-color: var(--primary-orange);
-    border-color: var(--primary-orange);
-}
-
-/* ========================================================================
-   Responsive Design
-   ======================================================================== */
-@media (max-width: 1200px) {
-    :root {
-        --sidebar-width: 280px;
-    }
-}
-
-@media (max-width: 992px) {
-    .modifications-container {
-        flex-direction: column;
-    }
-
-    .modifications-sidebar {
-        width: 100%;
-        min-width: 100%;
-        max-height: 300px;
-        border-right: none;
-        border-bottom: 1px solid var(--border-color);
-    }
-
-    .modifications-sidebar__header {
-        padding: 0.75rem 1rem;
-    }
-
-    .modifications-sidebar__content {
-        padding: 1rem;
-    }
-}
-
-@media (max-width: 768px) {
-    .modifications-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.75rem;
-        padding: 1rem;
-    }
-
-    .modifications-search {
-        max-width: none;
-    }
-
-    .modification-card {
-        padding: 0.75rem;
-        min-height: 70px;
-    }
-
-    .modification-card__image {
-        width: 50px;
-        height: 50px;
-        margin-right: 0.75rem;
-    }
-
-    .modification-card__header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-    }
-
-    .modification-card__title {
-        font-size: 1rem;
-    }
-
-    .modifications-list {
-        padding: 1rem;
-    }
-
-    .modifications-pagination {
-        padding: 1rem;
-    }
-}
-
-@media (max-width: 576px) {
-    .modification-card__actions {
-        opacity: 1; /* Всегда показываем на мобильных */
-    }
-
-    .modification-card__action-btn {
-        width: 28px;
-        height: 28px;
-        font-size: 0.75rem;
-    }
-
-    .filter-section__list {
-        max-height: 150px;
-    }
-}
-
-/* ========================================================================
-   Утилиты для анимаций
-   ======================================================================== */
-.fade-in {
+/* Анимация появления модификаций */
+.device-modification-item {
     opacity: 0;
     transform: translateY(10px);
-    animation: fadeInUp 0.3s ease forwards;
+    animation: modificationFadeIn 0.3s ease forwards;
 }
 
-@keyframes fadeInUp {
+.device-modification-item:nth-child(1) { animation-delay: 0.05s; }
+.device-modification-item:nth-child(2) { animation-delay: 0.1s; }
+.device-modification-item:nth-child(3) { animation-delay: 0.15s; }
+.device-modification-item:nth-child(4) { animation-delay: 0.2s; }
+.device-modification-item:nth-child(5) { animation-delay: 0.25s; }
+.device-modification-item:nth-child(n+6) { animation-delay: 0.3s; }
+
+@keyframes modificationFadeIn {
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-.loading-shimmer {
-    background: linear-gradient(90deg, var(--gray-lightest) 0%, var(--gray-bg) 50%, var(--gray-lightest) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
+/* Состояния при фильтрации */
+.device-modification-item.filtering {
+    transition: all 0.3s ease;
 }
 
-@keyframes shimmer {
-    0% {
-        background-position: -200% 0;
+.device-modification-item.match-highlight {
+    border-color: #28a745 !important;
+    box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+}
+
+/* Индикаторы количества в модификациях */
+.device-mod-stats {
+    opacity: 0.8;
+    transition: opacity 0.2s ease;
+}
+
+.device-modification-item:hover .device-mod-stats {
+    opacity: 1;
+}
+
+.device-mod-stat span {
+    font-weight: 600;
+    color: var(--primary-orange);
+}
+
+/* Визуальная индикация при применении фильтров */
+.device-modifications-list.filtering-active {
+    position: relative;
+}
+
+.device-modifications-list.filtering-active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary-orange) 0%, var(--primary-orange-hover) 100%);
+    z-index: 1;
+}
+
+/* Счетчик отфильтрованных модификаций */
+.device-filtered-count {
+    background: var(--primary-orange-light);
+    color: var(--primary-orange);
+    padding: 0.5rem 1rem;
+    margin: 0.5rem 1rem;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: none;
+}
+
+.device-filtered-count.show {
+    display: block;
+}
+
+/* ========================================================================
+   Стили для пустых состояний
+   ======================================================================== */
+
+.device-modifications-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--gray-light);
+}
+
+.device-modifications-empty i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+}
+
+.device-modifications-empty p {
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+}
+
+.device-modifications-empty .btn {
+    background: var(--primary-orange);
+    color: var(--white);
+    padding: 0.5rem 1.5rem;
+    border-radius: 6px;
+    border: none;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.device-modifications-empty .btn:hover {
+    background: var(--primary-orange-hover);
+    transform: translateY(-1px);
+}
+
+/* ========================================================================
+   Индикаторы загрузки для модификаций
+   ======================================================================== */
+
+.device-modifications-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+}
+
+.device-modifications-loading .spinner-border {
+    width: 2rem;
+    height: 2rem;
+    border-width: 0.2rem;
+    color: var(--primary-orange);
+}
+
+/* ========================================================================
+   Responsive адаптация
+   ======================================================================== */
+
+@media (max-width: 768px) {
+    /* Упрощаем анимации на мобильных */
+    .device-modification-item {
+        animation: none;
+        opacity: 1;
+        transform: none;
     }
-    100% {
-        background-position: 200% 0;
+
+    /* Всегда показываем действия на мобильных */
+    .device-mod-actions {
+        opacity: 1 !important;
+    }
+
+    /* Уменьшаем отступы */
+    .device-modifications-list {
+        padding: 0.5rem;
+    }
+
+    .device-modification-item {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+}
+
+@media (max-width: 576px) {
+    /* Еще более компактный вид на маленьких экранах */
+    .device-mod-code {
+        font-size: 0.9rem;
+    }
+
+    .device-mod-name {
+        font-size: 0.85rem;
+    }
+
+    .device-mod-stats {
+        font-size: 0.75rem;
+    }
+
+    .device-mod-action-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+    }
+}
+
+/* ========================================================================
+   Утилиты для анимаций
+   ======================================================================== */
+
+/* Плавное появление при добавлении */
+.modification-add-animation {
+    animation: slideInLeft 0.4s ease forwards;
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Плавное исчезновение при удалении */
+.modification-remove-animation {
+    animation: slideOutLeft 0.3s ease forwards;
+}
+
+@keyframes slideOutLeft {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+}
+
+/* Эффект пульсации при обновлении */
+.modification-update-pulse {
+    animation: updatePulse 0.6s ease;
+}
+
+@keyframes updatePulse {
+    0%, 100% {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    50% {
+        box-shadow: 0 0 0 4px rgba(228, 57, 0, 0.2);
+    }
+}
+
+/* ========================================================================
+   Визуальные индикаторы состояний
+   ======================================================================== */
+
+/* Индикатор синхронизации */
+.device-mod-syncing {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary-orange);
+    animation: syncPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes syncPulse {
+    0%, 100% {
+        opacity: 0.3;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+/* Бейдж для новых модификаций */
+.device-mod-new-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #28a745;
+    color: var(--white);
+    font-size: 0.65rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* ========================================================================
+   Доступность и контрастность
+   ======================================================================== */
+
+@media (prefers-contrast: high) {
+    .device-modification-item {
+        border-width: 3px;
+    }
+
+    .device-modification-item.active {
+        outline: 3px solid var(--primary-orange);
+        outline-offset: 2px;
+    }
+
+    .device-mod-action-btn {
+        border: 2px solid var(--white);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .device-modification-item,
+    .modification-add-animation,
+    .modification-remove-animation,
+    .modification-update-pulse {
+        animation: none !important;
+        transition: none !important;
     }
 }

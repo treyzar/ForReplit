@@ -8,6 +8,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage
+from win32comext.adsi.demos.search import search
 
 from .serializers import *
 from main.models import NkuInOrder, PowerDeviceInOrder
@@ -980,10 +981,8 @@ def detail_relay_terminal(request, device_id):
             id=device_id
         )
 
-        # Получаем модификации для этого устройства
-        modifications = ModRZA.objects.filter(
-            device_rza=device
-        ).order_by('mod_code')
+        # Получаем только количество модификаций для отображения счетчика
+        modifications_count = ModRZA.objects.filter(device_rza=device).count()
 
         # Получаем параметры для серии (только основные, связанные напрямую)
         device_parameters = DeviceRZAParameter.objects.filter(
@@ -1023,15 +1022,19 @@ def detail_relay_terminal(request, device_id):
                 'additional_data': comp.additional_data
             })
 
+        # Количество компонентов
+        total_components = sum(len(components) for components in components_by_type.values())
+
         # Формируем серийный номер в формате "Бреслер-0107.{rza_code}"
         series_name = f"Бреслер-0107.{device.rza_code}"
 
         context = {
             'device': device,
             'series_name': series_name,
-            'modifications': modifications,
+            'modifications_count': modifications_count,
             'parameters_list': parameters_list,
             'components_by_type': components_by_type,
+            'total_components': total_components,
             'voltage_classes': device.voltage_class.all(),
         }
 
@@ -1041,6 +1044,90 @@ def detail_relay_terminal(request, device_id):
         print(f"Ошибка в detail_relay_terminal: {str(e)}")
         return JsonResponse({'error': 'Internal server error'}, status=500)
 
+
+@require_GET
+@login_required
+def get_device_modifications_paginated(request, device_id):
+    """Получение модификаций устройства с пагинацией и поиском"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем параметры запроса
+        page = int(request.GET.get('page', 1))
+        per_page = int(request.GET.get('per_page', 10))  # По умолчанию 10 на страницу
+        search = request.GET.get('search', '').strip()
+
+        # Базовый queryset модификаций
+        modifications = ModRZA.objects.filter(device_rza=device)
+
+        # Применяем поиск если есть
+        if search:
+            modifications = modifications.filter(
+                Q(mod_name__icontains=search) |
+                Q(mod_code__icontains=search) |
+                Q(alter_mod_code__icontains=search) |
+                Q(SEC_mod_code__icontains=search)
+            )
+
+        # Сортировка по коду модификации
+        modifications = modifications.order_by('mod_code')
+
+        # Пагинация
+        paginator = Paginator(modifications, per_page)
+
+        try:
+            page_modifications = paginator.page(page)
+        except EmptyPage:
+            page_modifications = paginator.page(paginator.num_pages)
+
+        # Сериализуем данные модификаций
+        modifications_data = []
+        for mod in page_modifications:
+            modifications_data.append({
+                'id': mod.id,
+                'mod_code': mod.mod_code,
+                'mod_name': mod.mod_name,
+                'alter_mod_code': mod.alter_mod_code or '',
+                'SEC_mod_code': mod.SEC_mod_code or '',
+                'full_code': f"Бреслер-0107.{device.rza_code}.{mod.mod_code}",
+                'device_rza_id': device.id
+            })
+
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'modifications': modifications_data,
+                'pagination': {
+                    'current_page': page_modifications.number,
+                    'total_pages': paginator.num_pages,
+                    'total_count': paginator.count,
+                    'per_page': per_page,
+                    'has_next': page_modifications.has_next(),
+                    'has_previous': page_modifications.has_previous(),
+                    'next_page_number': page_modifications.next_page_number() if page_modifications.has_next() else None,
+                    'previous_page_number': page_modifications.previous_page_number() if page_modifications.has_previous() else None,
+                },
+                'search': search,
+                'device': {
+                    'id': device.id,
+                    'rza_code': device.rza_code,
+                    'series_name': f"Бреслер-0107.{device.rza_code}"
+                }
+            }
+        })
+
+    except ValueError:
+        return JsonResponse({
+            'success': False,
+            'error': 'Неверные параметры пагинации'
+        }, status=400)
+
+    except Exception as e:
+        print(f"Ошибка в get_device_modifications_paginated: {str(e)}")
+        return JsonResponse({
+            'success': False,
+            'error': 'Внутренняя ошибка сервера'
+        }, status=500)
 
 @login_required
 def get_modification_data(request, device_id, mod_id=None):
@@ -2094,6 +2181,241 @@ def remove_component_from_modification(request, device_id, mod_id, comp_id):
     except Exception as e:
         print(f"Ошибка удаления компонента: {str(e)}")
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+
+# =========================================================================
+# СИСТЕМА ФИЛЬТРАЦИИ МОДИФИКАЦИЙ (пока не реализовано на фронтенде)
+# =========================================================================
+
+@login_required
+def get_filter_data(request, device_id):
+    """Получить данные для фильтрации модификаций (параметры и компоненты)"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем все параметры, используемые в модификациях данного устройства
+        used_parameter_ids = ModRZAParameter.objects.filter(
+            mod_rza__device_rza=device
+        ).values_list('parameter_id', flat=True).distinct()
+
+        parameters = Parameter.objects.filter(
+            id__in=used_parameter_ids
+        ).order_by('name')
+
+        # Поиск по параметрам, если указан
+        params_search = request.GET.get('params_search', '').strip()
+        if params_search:
+            parameters = parameters.filter(
+                Q(name__icontains=params_search) |
+                Q(comment__icontains=params_search)
+            )
+
+        # Получаем все компоненты, используемые в модификациях данного устройства
+        used_component_ids = ModRZAComponent.objects.filter(
+            mod_rza__device_rza=device
+        ).values_list('component_id', flat=True).distinct()
+
+        components = DeviceComponent.objects.filter(
+            id__in=used_component_ids,
+            is_active=True
+        ).select_related('component_type').order_by('component_name')
+
+        # Поиск по компонентам, если указан
+        components_search = request.GET.get('components_search', '').strip()
+        if components_search:
+            components = components.filter(
+                Q(ccomponent_name__icontains=components_search) |
+                Q(component_type__name__icontains=components_search)
+            )
+
+        # Группируем компоненты по типам
+        components_by_type = {}
+        for component in components:
+            type_name = component.component_type.name
+            if type_name not in components_by_type:
+                components_by_type[type_name] = []
+
+            components_by_type[type_name].append({
+                'id': component.id,
+                'component_name': component.component_name,
+                'component_type_name': type_name,
+                'is_active': component.is_active
+            })
+
+        # Получаем типы компонентов для дополнительной фильтрации
+        component_types = ComponentType.objects.filter(
+            components__in=components
+        ).distinct().order_by('name')
+
+        # Сериализуем данные
+        parameters_serializer = ParameterFilterSerializer(parameters, many=True)
+        component_types_serializer = ComponentTypeFilterSerializer(
+            component_types,
+            many=True,
+            context={'device_id': device_id}
+        )
+
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'parameters': parameters_serializer.data,
+                'components_by_type': components_by_type,
+                'component_types': component_types_serializer.data,
+                'parameters_count': parameters.count(),
+                'components_count': components.count()
+            }
+        })
+
+    except Exception as e:
+        print(f"Ошибка получения данных для фильтрации: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@require_POST
+@login_required
+def apply_filters(request, device_id):
+    """Применить фильтры и получить отфильтрованные модификации"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Парсим JSON данные
+        data = json.loads(request.body.decode('utf-8'))
+        serializer = ApplyFiltersSerializer(data=data)
+
+        if not serializer.is_valid():
+            return JsonResponse({
+                'success': False,
+                'errors': serializer.errors
+            }, status=400)
+
+        validated_data = serializer.validated_data
+        parameter_ids = validated_data.get('parameter_ids', [])
+        component_ids = validated_data.get('component_ids', [])
+        search = validated_data.get('search', '').strip()
+
+        # Начинаем с базового queryset модификаций данного устройства
+        modifications = ModRZA.objects.filter(device_rza=device)
+
+        # Применяем текстовый поиск
+        if search:
+            modifications = modifications.filter(
+                Q(mod_name__icontains=search) |
+                Q(mod_code__icontains=search) |
+                Q(alter_mod_code__icontains=search) |
+                Q(SEC_mod_code__icontains=search)
+            )
+
+        # Фильтрация по параметрам
+        if parameter_ids:
+            for param_id in parameter_ids:
+                modifications = modifications.filter(
+                    mod_parameters__parameter_id=param_id
+                )
+
+        # Фильтрация по компонентам
+        if component_ids:
+            for comp_id in component_ids:
+                modifications = modifications.filter(
+                    mod_components__component_id=comp_id
+                )
+
+        # Получаем уникальные модификации
+        modifications = modifications.distinct().order_by('mod_code')
+
+        # Сериализуем данные
+        serializer = ModificationFilterSerializer(modifications, many=True)
+
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'modifications': serializer.data,
+                'total_count': modifications.count(),
+                'applied_filters': {
+                    'parameter_ids': parameter_ids,
+                    'components_ids': component_ids,
+                    'search': search
+                }
+            }
+        })
+
+    except json.JSONDecodeError:
+        return JsonResponse({
+            'success': False,
+            'error': 'Некорректный формат JSON'
+        }, status=400)
+
+    except Exception as e:
+        print(f"Ошибка применения фильтров: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@login_required
+def get_modifications_by_filters(request, device_id):
+    """GET запрос для получения модификаций с параметрами фильтрации через URL"""
+    try:
+        device = get_object_or_404(DeviceRZA, id=device_id)
+
+        # Получаем параметры из URL
+        parameter_ids = request.GET.getlist('parameter_ids')
+        component_ids = request.GET.getlist('component_ids')
+        search = request.GET.get('search', '').strip()
+
+        # Преобразуем строки в числа
+        try:
+            parameter_ids = [int(pid) for pid in parameter_ids if pid]
+            component_ids = [int(cid) for cid in component_ids if cid]
+        except ValueError:
+            return JsonResponse({
+                'success': False,
+                'error': 'Некорректные ID параметров или компонентов'
+            }, status=400)
+
+        # Применяем логику фильтрации
+        modifications = ModRZA.objects.filter(device_rza=device)
+
+        if search:
+            modifications = modifications.filter(
+                Q(mod_name__icontains=search) |
+                Q(mod_code__icontains=search) |
+                Q(alter_mod_code__icontains=search) |
+                Q(SEC_mod_code__icontains=search)
+            )
+
+        if parameter_ids:
+            for param_id in parameter_ids:
+                modifications = modifications.filter(
+                    mod_parameters__parameter_id=param_id
+                )
+
+        if component_ids:
+            for comp_id in component_ids:
+                modifications = modifications.filter(
+                    mod_components__component_id=comp_id
+                )
+
+        modifications = modifications.distinct().order_by('mod_code')
+
+        # Сериализуем результат
+        serializer = ModificationFilterSerializer(modifications, many=True)
+
+        return JsonResponse({
+            'success': True,
+            'data': {
+                'modifications': serializer.data,
+                'total_count': modifications.count(),
+                'applied_filters': {
+                    'parameter_ids': parameter_ids,
+                    'component_ids': component_ids,
+                    'search': search
+                }
+            }
+        })
+
+    except Exception as e:
+        print(f"Ошибка получения мдификаций по фильтрам: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
 
 
 @login_required

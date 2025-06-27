@@ -88,299 +88,215 @@
         </div>
 
         <!-- Main Content -->
-        <div class="row">
-            <!-- Модификации с боковой панелью фильтров -->
-            <div class="col-12">
-                <div class="device-content-card">
-                    <div class="device-content-card__header">
-                        <div class="device-header-actions">
+        <div class="device-main-container">
+            <!-- Sidebar with Filters + Modifications -->
+            <div class="device-sidebar">
+                <!-- Filters Section -->
+{#                <div class="device-filters-section" id="filters-section">#}
+{#                    <div class="device-filters-header">#}
+{#                        <h3 class="device-filters-title">#}
+{#                            <i class="fas fa-filter"></i> Фильтры#}
+{#                        </h3>#}
+{#                        <span class="device-filters-toggle" id="filters-toggle">#}
+{#                            <i class="fas fa-chevron-down"></i>#}
+{#                        </span>#}
+{#                    </div>#}
+{##}
+{#                    <div class="device-filters-content" id="filters-content">#}
+{#                        <!-- Параметры -->#}
+{#                        <div class="device-filter-group">#}
+{#                            <div class="device-filter-label">#}
+{#                                <span><i class="fas fa-list-ul"></i> Параметры</span>#}
+{#                                <span class="device-filter-counter empty" id="params-counter">0</span>#}
+{#                            </div>#}
+{#                            <div class="device-filter-select">#}
+{#                                <div class="device-filter-select-toggle">#}
+{#                                    <span id="params-selected">Выберите параметры</span>#}
+{#                                    <i class="fas fa-chevron-down"></i>#}
+{#                                </div>#}
+{#                                <div class="device-filter-dropdown" id="params-dropdown">#}
+{#                                    <!-- Опции будут добавлены через JS -->#}
+{#                                </div>#}
+{#                            </div>#}
+{#                        </div>#}
+{##}
+{#                        <!-- Компоненты -->#}
+{#                        <div class="device-filter-group">#}
+{#                            <div class="device-filter-label">#}
+{#                                <span><i class="fas fa-microchip"></i> Компоненты</span>#}
+{#                                <span class="device-filter-counter empty" id="components-counter">0</span>#}
+{#                            </div>#}
+{#                            <div class="device-filter-select">#}
+{#                                <div class="device-filter-select-toggle">#}
+{#                                    <span id="components-selected">Выберите компоненты</span>#}
+{#                                    <i class="fas fa-chevron-down"></i>#}
+{#                                </div>#}
+{#                                <div class="device-filter-dropdown" id="components-dropdown">#}
+{#                                    <!-- Опции будут добавлены через JS -->#}
+{#                                </div>#}
+{#                            </div>#}
+{#                        </div>#}
+{##}
+{#                        <!-- Кнопки действий -->#}
+{#                        <div class="device-filters-actions">#}
+{#                            <button class="btn device-btn-apply" id="apply-filters"disabled>#}
+{#                                <i class="fas fa-check"></i> Применить#}
+{#                            </button>#}
+{#                            <button class="btn device-btn-reset">#}
+{#                                <i class="fas fa-times"></i> Сбросить#}
+{#                            </button>#}
+{#                        </div>#}
+{#                    </div>#}
+{#                </div>#}
+
+                <!-- Modifications Section -->
+                <div class="device-modifications-section">
+                    <div class="device-modifications-header">
+                        <div class="device-modifications-header-top">
                             <button type="button" class="device-add-modification-btn" id="addModificationBtn" data-device-id="{{ device.id }}">
                                 <i class="fas fa-plus"></i>
                             </button>
+                            <h3 class="device-modifications-title">
+                                Модификации устройства
+                                <span class="device-count-badge">{{ modifications_count }}</span>
+                            </h3>
                         </div>
-                        <h3 class="device-content-card__title">
-                            Модификации устройства
-                            <span class="device-count-badge">{{ modifications.count }}</span>
-                        </h3>
+
+                        <div class="device-modifications-search">
+                            <input type="text"
+                                   class="form-control"
+                                   placeholder="Поиск модификаций..."
+                                   id="modificationsSearch">
+                            <i class="fas fa-search search-icon"></i>
+                            <button type="button"
+                                    class="search-clear-btn"
+                                    id="clearModificationsSearch"
+                                    style="display: none;"
+                                    title="Очистить поиск">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="device-content-card__body">
-                        <div class="modifications-container">
-                            <!-- Боковая панель фильтров -->
-                            <div class="modifications-sidebar" id="modificationsSidebar">
-                                <div class="modifications-sidebar__header">
-                                    <h5 class="modifications-sidebar__title">
-                                        <i class="fas fa-filter"></i> Фильтры
-                                    </h5>
-                                </div>
 
-                                <div class="modifications-sidebar__content">
-                                    <!-- Фильтр по параметрам -->
-                                    <div class="filter-section">
-                                        <div class="filter-section__header">
-                                            <h6 class="filter-section__title">
-                                                <i class="fas fa-list-ul"></i> Параметры
-                                            </h6>
-                                            <span class="filter-section__counter" id="parametersCounter">(0)</span>
-                                        </div>
-                                        <div class="filter-section__search">
-                                            <div class="search-input-group">
-                                                <i class="fas fa-search search-input-group__icon"></i>
-                                                <input type="text"
-                                                       class="form-control search-input-group__input"
-                                                       id="parametersSearch"
-                                                       placeholder="Поиск параметров...">
-                                            </div>
-                                        </div>
-                                        <div class="filter-section__list" id="parametersList">
-                                            <!-- Динамически загружаемый список параметров -->
-                                            <div class="filter-list-placeholder">
-                                                <i class="fas fa-info-circle"></i>
-                                                <span>Кликните для поиска параметров</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Фильтр по компонентам -->
-                                    <div class="filter-section">
-                                        <div class="filter-section__header">
-                                            <h6 class="filter-section__title">
-                                                <i class="fas fa-microchip"></i> Компоненты
-                                            </h6>
-                                            <span class="filter-section__counter" id="componentsCounter">(0)</span>
-                                        </div>
-                                        <div class="filter-section__search">
-                                            <div class="search-input-group">
-                                                <i class="fas fa-search search-input-group__icon"></i>
-                                                <input type="text"
-                                                       class="form-control search-input-group__input"
-                                                       id="componentsSearch"
-                                                       placeholder="Поиск компонентов...">
-                                            </div>
-                                        </div>
-                                        <div class="filter-section__list" id="componentsList">
-                                            <!-- Динамически загружаемый список компонентов -->
-                                            <div class="filter-list-placeholder">
-                                                <i class="fas fa-info-circle"></i>
-                                                <span>Кликните для поиска компонентов</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Кнопки управления фильтрами -->
-                                    <div class="filter-actions">
-                                        <button type="button" class="btn btn-primary btn-sm" id="applyFilters">
-                                            <i class="fas fa-check"></i> Применить фильтры
-                                        </button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="resetFilters">
-                                            <i class="fas fa-times"></i> Сбросить все
-                                        </button>
-                                    </div>
-                                </div>
+                    <div class="device-modifications-list" id="modificationsList">
+                        <!-- Контент будет загружен через JavaScript -->
+                        <div class="modifications-loading-state">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Загрузка...</span>
                             </div>
-
-                            <!-- Основная область с модификациями -->
-                            <div class="modifications-main" id="modificationsMain">
-                                <!-- Панель поиска и управления -->
-                                <div class="modifications-toolbar">
-                                    <div class="modifications-search">
-                                        <div class="search-input-group">
-                                            <i class="fas fa-search search-input-group__icon"></i>
-                                            <input type="text"
-                                                   class="form-control search-input-group__input"
-                                                   id="modificationsSearch"
-                                                   placeholder="Поиск по коду или названию модификации...">
-                                        </div>
-                                    </div>
-                                    <div class="modifications-info">
-                                        <span class="modifications-info__text" id="modificationsInfo">
-                                            Показано: {{ modifications.count }} модификаций
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <!-- Список модификаций -->
-                                <div class="modifications-list" id="modificationsList">
-                                    {% if modifications %}
-                                        {% for mod in modifications %}
-                                            <div class="modification-card"
-                                                 data-mod-id="{{ mod.id }}"
-                                                 data-mod-code="{{ mod.mod_code|default:'' }}"
-                                                 data-mod-name="{{ mod.mod_name|default:'Базовая модификация' }}"
-                                                 data-alter-mod-code="{{ mod.alter_mod_code|default:'' }}"
-                                                 data-sec-mod-code="{{ mod.SEC_mod_code|default:'' }}">
-
-                                                <!-- Место для фотографии -->
-                                                <div class="modification-card__image">
-                                                    <div class="modification-card__image-placeholder">
-                                                        <i class="fas fa-image"></i>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Основная информация -->
-                                                <div class="modification-card__content">
-                                                    <div class="modification-card__header">
-                                                        <h5 class="modification-card__title">{{ series_name }}.{{ mod.mod_code }}</h5>
-                                                        {% if mod.SEC_mod_code %}
-                                                            <span class="modification-card__sec-code">ШЭТ: {{ mod.SEC_mod_code }}</span>
-                                                        {% endif %}
-                                                    </div>
-                                                    <div class="modification-card__body">
-                                                        <p class="modification-card__name">{{ mod.mod_name|default:"Базовая модификация" }}</p>
-                                                        {% if mod.alter_mod_code %}
-                                                            <p class="modification-card__alt">
-                                                                <small>
-                                                                    <i class="fas fa-info-circle"></i>
-                                                                    Альт. код: {{ mod.alter_mod_code }}
-                                                                </small>
-                                                            </p>
-                                                        {% endif %}
-                                                    </div>
-                                                </div>
-
-                                                <!-- Кнопки действий -->
-                                                <div class="modification-card__actions">
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-outline-primary modification-card__action-btn device-modification__edit-btn"
-                                                            data-mod-id="{{ mod.id }}"
-                                                            title="Редактировать модификацию">
-                                                        <i class="fas fa-edit"></i>
-                                                    </button>
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-outline-danger modification-card__action-btn device-modification__delete-btn"
-                                                            data-mod-id="{{ mod.id }}"
-                                                            title="Удалить модификацию">
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        {% endfor %}
-                                    {% else %}
-                                        <div class="device-empty-state" id="modifications-empty-state">
-                                            <i class="fas fa-exclamation-circle"></i>
-                                            <p>Модификации не найдены</p>
-                                        </div>
-                                    {% endif %}
-                                </div>
-
-                                <!-- Пагинация -->
-                                <div class="modifications-pagination" id="modificationsPagination" style="display: none;">
-                                    <div class="modifications-pagination__info">
-                                        <span id="paginationInfo">Показано 1-20 из 150 модификаций</span>
-                                    </div>
-                                    <nav aria-label="Навигация по модификациям">
-                                        <ul class="pagination pagination-sm justify-content-center" id="paginationControls">
-                                            <!-- Динамически генерируемые кнопки пагинации -->
-                                        </ul>
-                                    </nav>
-                                </div>
-                            </div>
+                            <p class="mt-2 mb-0">Загрузка модификаций...</p>
                         </div>
+                    </div>
+
+                    <!-- Добавляем контейнер для пагинации -->
+                    <div class="device-modifications-pagination" id="modificationsPagination" style="display: none;">
+                        <!-- Пагинация будет добавлена через JavaScript -->
                     </div>
                 </div>
             </div>
 
-            <!-- Параметры -->
-            <div class="col-lg-6">
-                <div class="device-content-card">
-                    <div class="device-content-card__header">
-                        <div class="device-header-actions">
-                            <button type="button" class="device-add-management-btn" id="addParameterBtn">
-                                <i class="fas fa-plus"></i>
-                            </button>
-                        </div>
-                        <h3 class="device-content-card__title">
-                            Параметры
-                            <span id="parameters-badge" class="device-code-badge">{{ series_name }}</span>
-                            <i class="fas fa-info-circle device-info-icon" data-bs-toggle="tooltip" title="Подсказка"></i>
-                        </h3>
-                    </div>
-                    <div class="device-content-card__body">
-                        <div id="parameters-content">
-                            {% if parameters_list %}
-                                <div class="parameters-simple-list">
-                                    {% for param in parameters_list %}
-                                        <div class="parameter-item parameter-item--manageable" data-param-id="{{ param.id }}">
-                                            <div class="parameter-item__header">
-                                                <div class="parameter-item__content">
-                                                    <h6 class="parameter-item__name">{{ param.name }}</h6>
-                                                </div>
-                                            </div>
-                                            {% if param.comment %}
-                                                <div class="parameter-item__comment">
-                                                    <i class="fas fa-info-circle"></i>
-                                                    {{ param.comment }}
-                                                </div>
-                                            {% endif %}
-
-                                            <!-- Кнопка удаления параметра -->
-                                            <button type="button"
-                                                    class="device-remove-btn parameter-remove-btn"
-                                                    data-param-id="{{ param.id }}"
-                                                    title="Удалить параметр">
-                                                <i class="fas fa-times"></i>
-                                            </button>
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            {% else %}
-                                <div class="device-empty-state">
-                                    <i class="fas fa-exclamation-circle"></i>
-                                    <p>Параметры не найдены</p>
-                                </div>
-                            {% endif %}
-                        </div>
-                    </div>
+            <!-- Main Content Area -->
+            <div class="device-main-content">
+                <div class="device-content-header">
+                    <h1 class="device-content-title" id="device-title">{{ series_name }}</h1>
+                    <p class="device-content-subtitle" id="device-subtitle">Базовая серия устройства</p>
                 </div>
-            </div>
 
-            <!-- Компоненты -->
-            <div class="col-lg-6">
-                <div class="device-content-card">
-                    <div class="device-content-card__header">
-                        <div class="device-header-actions">
-                            <button type="button" class="device-add-management-btn" id="addComponentBtn">
+                <div class="device-content-body">
+                    <!-- Parameters Card -->
+                    <div class="device-section-card">
+                        <div class="device-card-header">
+                            <button type="button" class="device-add-management-btn" id="addParameterBtn" title="Добавить параметр">
                                 <i class="fas fa-plus"></i>
                             </button>
+                            <h3 class="device-card-title">
+                                Параметры
+                                <span class="device-context-badge device-context-badge--series" id="params-badge">{{ series_name }}</span>
+                            </h3>
                         </div>
-                        <h3 class="device-content-card__title">
-                            Компоненты
-                            <span id="components-badge" class="device-code-badge">{{ series_name }}</span>
-                            <i class="fas fa-info-circle device-info-icon" data-bs-toggle="tooltip" title="Подсказка"></i>
-                        </h3>
-                    </div>
-                    <div class="device-content-card__body">
-                        <div id="components-content">
-                            {% if components_by_type %}
-                                {% for comp_type, components in components_by_type.items %}
-                                    <div class="device-component-group device-component-group--manageable">
-                                        <h5 class="device-component-group__title">
-                                            <i class="fas fa-layer-group"></i> {{ comp_type }}
-                                        </h5>
-
-                                        {% for comp_data in components %}
-                                            <div class="device-component-item device-component-item--manageable" data-comp-id="{{ comp_data.component.id }}">
-                                                <div class="device-component-item__name">{{ comp_data.component.component_name }}</div>
-                                                {% if not comp_data.is_active %}
-                                                    <span class="device-status-badge">Неактивный</span>
+                        <div class="device-card-body">
+                            <div id="parameters-content">
+                                {% if parameters_list %}
+                                    <div class="parameters-simple-list">
+                                        {% for param in parameters_list %}
+                                            <div class="parameter-item parameter-item--manageable" data-param-id="{{ param.id }}">
+                                                <div class="parameter-item__header">
+                                                    <div class="parameter-item__content">
+                                                        <h6 class="parameter-item__name">{{ param.name }}</h6>
+                                                    </div>
+                                                </div>
+                                                {% if param.comment %}
+                                                    <div class="parameter-item__comment">
+                                                        <i class="fas fa-info-circle"></i>
+                                                        {{ param.comment }}
+                                                    </div>
                                                 {% endif %}
 
-                                                <!-- Кнопка удаления компонента -->
+                                                <!-- Кнопка удаления параметра -->
                                                 <button type="button"
-                                                        class="device-remove-btn component-remove-btn"
-                                                        data-comp-id="{{ comp_data.component.id }}"
-                                                        title="Удалить компонент">
+                                                        class="device-remove-btn parameter-remove-btn"
+                                                        data-param-id="{{ param.id }}"
+                                                        title="Удалить параметр">
                                                     <i class="fas fa-times"></i>
                                                 </button>
                                             </div>
                                         {% endfor %}
                                     </div>
-                                {% endfor %}
-                            {% else %}
-                                <div class="device-empty-state">
-                                    <i class="fas fa-exclamation-circle"></i>
-                                    <p>Компоненты не найдены</p>
-                                </div>
-                            {% endif %}
+                                {% else %}
+                                    <div class="device-empty-state">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                        <p>Параметры не найдены</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Components Card -->
+                    <div class="device-section-card">
+                        <div class="device-card-header">
+                            <button type="button" class="device-add-management-btn" id="addComponentBtn" title="Добавить компонент">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <h3 class="device-card-title">
+                                Компоненты
+                                <span class="device-context-badge device-context-badge--series" id="components-badge">{{ series_name }}</span>
+                            </h3>
+                        </div>
+                        <div class="device-card-body">
+                            <div id="components-content">
+                                {% if components_by_type %}
+                                    {% for comp_type, components in components_by_type.items %}
+                                        <div class="device-component-group device-component-group--manageable">
+                                            <h5 class="device-component-group__title">
+                                                <i class="fas fa-layer-group"></i> {{ comp_type }}
+                                            </h5>
+
+                                            {% for comp_data in components %}
+                                                <div class="device-component-item device-component-item--manageable" data-comp-id="{{ comp_data.component.id }}">
+                                                    <div class="device-component-item__name">{{ comp_data.component.component_name }}</div>
+                                                    {% if not comp_data.is_active %}
+                                                        <span class="device-status-badge">Неактивный</span>
+                                                    {% endif %}
+
+                                                    <!-- Кнопка удаления компонента -->
+                                                    <button type="button"
+                                                            class="device-remove-btn component-remove-btn"
+                                                            data-comp-id="{{ comp_data.component.id }}"
+                                                            title="Удалить компонент">
+                                                        <i class="fas fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="device-empty-state">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                        <p>Компоненты не найдены</p>
+                                    </div>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -713,6 +629,7 @@
      data-available-components-url="{% url 'get_available_components' device.id 0 %}"
      data-add-component-url="{% url 'add_component_to_modification' device.id 0 %}"
      data-remove-component-url="{% url 'remove_component_from_modification' device.id 0 0 %}"
+     data-modifications-paginated-url="{% url 'get_device_modifications_paginated' device.id %}"
      style="display: none;">
 </div>
 {% endblock %}
@@ -722,7 +639,6 @@
     <script src="{% static 'js/devices/catalog/device_parameters.js' %}"></script>
     <script src="{% static 'js/devices/catalog/device_components.js' %}"></script>
     <script src="{% static 'js/devices/catalog/device_modifications.js' %}"></script>
-    <script src="{% static 'js/devices/catalog/device_filters.js' %}"></script>
 
     <!-- Затем основные модули -->
     <script src="{% static 'js/devices/catalog/device_detail.js' %}"></script>

@@ -1,6 +1,6 @@
 /**
- * Модуль управления параметрами устройств РЗА
- * Отвечает за добавление, удаление и управление параметрами серий и модификаций
+ * Модуль управления параметрами устройств РЗА.
+ * Отвечает за добавление, удаление и управление параметрами серий и модификаций.
  */
 const DeviceParametersManager = {
 
@@ -11,7 +11,7 @@ const DeviceParametersManager = {
     config: null,
     addModal: null,
     currentContext: null, // { type: 'series'|'modification', deviceId, modId?, modCode? }
-    onDataChanged: null, // Callback для уведомления о изменениях
+    onDataChanged: null, // Callback для уведомления об изменениях
 
     // =========================================================================
     // ИНИЦИАЛИЗАЦИЯ
@@ -22,7 +22,6 @@ const DeviceParametersManager = {
             this.config = config;
             this.bindEvents();
             this.initModals();
-
             return true;
 
         } catch (error) {
@@ -48,16 +47,16 @@ const DeviceParametersManager = {
     },
 
     // =========================================================================
-    // ОБРАБОТЧИКИ СОБЫТИЙ
+    // ОБРАБОТЧИКИ СОБЫТИЙ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
     // =========================================================================
 
     bindEvents: function() {
-        // Кнопка добавления параметров
+        // Кнопка добавления параметров в заголовке карточки
         $(document).on('click', '#addParameterBtn', () => {
             this.openParametersModal();
         });
 
-        // Кнопки удаления параметров
+        // Кнопки удаления параметров (обновленный селектор)
         $(document).on('click', '.parameter-remove-btn', (e) => {
             e.stopPropagation();
             const paramId = $(e.currentTarget).data('param-id');
@@ -96,6 +95,7 @@ const DeviceParametersManager = {
 
     setContext: function(context) {
         this.currentContext = context;
+        console.log('🔄 DeviceParametersManager: Обновлен контекст', context);
     },
 
     getCurrentContext: function() {
@@ -231,7 +231,7 @@ const DeviceParametersManager = {
             return;
         }
 
-        let html = '<ul class="pagination pagination-sm justify-content-center">';
+        let html = '<ul class="pagination pagination-sm justify-content-center parameters-pagination">';
 
         // Кнопка "Предыдущая"
         if (data.has_previous) {
@@ -356,7 +356,7 @@ const DeviceParametersManager = {
         }
     },
 
-    // Метод для выполнения удаления
+    // Метод для выполнения удаления (обновлен для новой структуры)
     performParameterDeletion: function(paramId, isQuickDelete = false) {
         if (!this.currentContext) {
             console.error('Контекст не установлен');
@@ -371,7 +371,7 @@ const DeviceParametersManager = {
             }
         }
 
-        // Помечаем элемент как "в процессе удаления" (только для защиты от двойного клика)
+        // Помечаем элемент как "в процессе удаления"
         if (typeof DeviceDetailManager !== 'undefined' && DeviceDetailManager.markElementForDeletion) {
             DeviceDetailManager.markElementForDeletion(paramId, 'param');
         }
@@ -406,7 +406,7 @@ const DeviceParametersManager = {
                     DeviceDetailManager.aggressiveTooltipCleanup();
                 }
 
-                // Удаляем элемент
+                // Удаляем элемент с анимацией
                 if (typeof DeviceDetailManager !== 'undefined' && DeviceDetailManager.safeElementRemoval) {
                     DeviceDetailManager.safeElementRemoval($parameterElement);
                 } else {

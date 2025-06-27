@@ -102,3 +102,98 @@ class ModRZASerializer(serializers.ModelSerializer):
 
         return value.strip()
 
+
+class ParameterFilterSerializer(serializers.ModelSerializer):
+    """Сериализатор для параметров в фильтрах"""
+    parameter_type_display = serializers.CharField(source='get_parameter_type_display', read_only=True)
+
+    class Meta:
+        model = Parameter
+        fields = ['id', 'name', 'parameter_type', 'parameter_type_display', 'comment']
+
+
+class ComponentFilterSerializer(serializers.ModelSerializer):
+    """Сериализатор для компонентов в фильтрах"""
+    component_type_name = serializers.CharField(source='component_type.name', read_only=True)
+
+    class Meta:
+        model = DeviceComponent
+        fields = ['id', 'component_name', 'component_type_name', 'is_active']
+
+
+class ComponentTypeFilterSerializer(serializers.ModelSerializer):
+    """Сериализатор для типов компонентов в фильтрах"""
+    components_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ComponentType
+        fields = ['id', 'name', 'components_count']
+
+    def get_components_count(self, obj):
+        # Получаем device_id из контекста
+        device_id = self.context.get('device_id')
+        if device_id:
+            # Считаем компоненты этого типа, используемые в модификациях данного устройства
+            return DeviceComponent.objects.filter(
+                component_type=obj,
+                mod_rza_components__mod_rza__device_rza_id=device_id
+            ).distinct().count()
+        return 0
+
+
+class ModificationFilterSerializer(serializers.ModelSerializer):
+    """Сериализатор для модификаций в результатах фильтрации"""
+    device_rza_name = serializers.CharField(source='device_rza.rza_name', read_only=True)
+    full_code = serializers.SerializerMethodField()
+    parameters_count = serializers.SerializerMethodField()
+    components_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ModRZA
+        fields = [
+            'id', 'mod_name', 'mod_code', 'alter_mod_code', 'SEC_mod_code', 'device_rza', 'device_rza_name',
+            'full_code', 'parameters_count', 'components_count'
+        ]
+
+    def det_full_code(self, obj):
+        """Возвращает полный текст в формате Бреслер-0107.{rza_code}.{mod_code}"""
+        if obj.device_rza and obj.device_rza.rza_code and obj.mod_code:
+            return f"Бреслер-0107.{obj.device_rza.rza_code}.{obj.mod_code}"
+        return ""
+
+    def get_parameters_count(self, obj):
+        """Количество параметров модификации"""
+        return obj.mod_parameters.count()
+
+    def get_components_count(self, obj):
+        """Количество компонентов модификации"""
+        return obj.mod_components.count()
+
+
+class FilterDataSerializer(serializers.Serializer):
+    """Сериализатор для данных фильтрации (параметры и компоненты)"""
+    parameters = ParameterFilterSerializer(many=True, read_only=True)
+    components_by_type = serializers.DictField(read_only=True)
+    components_types = ComponentTypeFilterSerializer(many=True, read_only=True)
+
+
+class ApplyFiltersSerializer(serializers.Serializer):
+    """Сериализатор для применения фильтров"""
+    parameter_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_empty=True,
+        help_text='Список ID параметров для фильтрации'
+    )
+    components_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_empty=True,
+        help_text='Список ID компонентов для фильтрации'
+    )
+    search = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=255,
+        help_text='Поисковый запрос по названию/коду модификации'
+    )

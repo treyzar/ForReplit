@@ -12,6 +12,17 @@ const DeviceModificationsManager = {
     addModal: null,
     editModal: null,
 
+    // Свойства для пагинации
+    paginationConfig: {
+        currentPage: 1,
+        perPage: 10,
+        totalPages: 1,
+        totalCount: 0,
+        searchQuery: '',
+        isLoading: false
+    },
+    searchTimeout: null, // Для debounce поиска
+
     // =========================================================================
     // ИНИЦИАЛИЗАЦИЯ
     // =========================================================================
@@ -21,6 +32,7 @@ const DeviceModificationsManager = {
             this.config = config;
             this.bindEvents();
             this.initModals();
+            this.initPagination();
 
             return true;
 
@@ -59,7 +71,7 @@ const DeviceModificationsManager = {
     },
 
     // =========================================================================
-    // ОБРАБОТЧИКИ СОБЫТИЙ
+    // ОБРАБОТЧИКИ СОБЫТИЙ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
     // =========================================================================
 
     bindEvents: function() {
@@ -67,7 +79,7 @@ const DeviceModificationsManager = {
         // ДОБАВЛЕНИЕ МОДИФИКАЦИИ
         // =============================================================
 
-        // Кнопка добавления модификации
+        // Кнопка добавления модификации в sidebar
         $(document).on('click', '#addModificationBtn', () => {
             this.openAddModal();
         });
@@ -91,18 +103,18 @@ const DeviceModificationsManager = {
         // РЕДАКТИРОВАНИЕ МОДИФИКАЦИИ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
         // =============================================================
 
-        // Кнопки редактирования модификации (новый селектор)
-        $(document).on('click', '.device-modification__edit-btn, .modification-card__action-btn:has(.fa-edit)', (e) => {
+        // Кнопки редактирования модификации в sidebar
+        $(document).on('click', '.device-mod-edit-btn', (e) => {
             e.stopPropagation(); // Предотвращаем клик по карточке
 
             // Ищем ближайший родительский элемент модификации
-            const $modCard = $(e.currentTarget).closest('.modification-card');
-            if ($modCard.length === 0) {
+            const $modItem = $(e.currentTarget).closest('.device-modification-item');
+            if ($modItem.length === 0) {
                 console.error('Не найдена карточка модификации для редактирования');
                 return;
             }
 
-            const modId = $modCard.data('mod-id');
+            const modId = $modItem.data('mod-id');
             this.openEditModal(modId);
         });
 
@@ -125,18 +137,18 @@ const DeviceModificationsManager = {
         // УДАЛЕНИЕ МОДИФИКАЦИИ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
         // =============================================================
 
-        // Кнопки удаления модификации (новый селектор)
-        $(document).on('click', '.device-modification__delete-btn, .modification-card__action-btn:has(.fa-trash-alt)', (e) => {
+        // Кнопки удаления модификации в sidebar
+        $(document).on('click', '.device-mod-delete-btn', (e) => {
             e.stopPropagation(); // Предотвращаем клик по карточке
 
             // Ищем ближайший родительский элемент модификации
-            const $modCard = $(e.currentTarget).closest('.modification-card');
-            if ($modCard.length === 0) {
+            const $modItem = $(e.currentTarget).closest('.device-modification-item');
+            if ($modItem.length === 0) {
                 console.error('Не найдена карточка модификации для удаления');
                 return;
             }
 
-            const modId = $modCard.data('mod-id');
+            const modId = $modItem.data('mod-id');
             this.handleDeleteModification(modId);
         });
 
@@ -161,21 +173,20 @@ const DeviceModificationsManager = {
     },
 
     openEditModal: function(modId) {
-        // Получаем данные модификации из карточки (обновленные селекторы)
-        const $modCard = $(`.modification-card[data-mod-id="${modId}"]`);
+        // Получаем данные модификации из карточки в sidebar (обновленные селекторы)
+        const $modItem = $(`.device-modification-item[data-mod-id="${modId}"]`);
 
-        if ($modCard.length === 0) {
+        if ($modItem.length === 0) {
             this.showNotification('error', 'Ошибка!', 'Модификация не найдена');
             console.error('Карточка модификации не найдена для ID:', modId);
             return;
         }
 
         // Используем .attr() вместо .data() для более надежного получения значений
-        // и добавляем дополнительные проверки на null/undefined
-        const modCode = this.getDataAttribute($modCard, 'mod-code');
-        const modName = this.getDataAttribute($modCard, 'mod-name');
-        const alterModCode = this.getDataAttribute($modCard, 'alter-mod-code');
-        const secModCode = this.getDataAttribute($modCard, 'sec-mod-code');
+        const modCode = this.getDataAttribute($modItem, 'mod-code');
+        const modName = this.getDataAttribute($modItem, 'mod-name');
+        const alterModCode = this.getDataAttribute($modItem, 'alter-mod-code');
+        const secModCode = this.getDataAttribute($modItem, 'sec-mod-code');
 
         // Заполняем форму редактирования
         $('#editModId').val(modId);
@@ -439,8 +450,8 @@ const DeviceModificationsManager = {
         // Показываем уведомление об успехе
         this.showNotification('success', 'Успешно!', 'Модификация была успешно создана');
 
-        // Обновляем список модификаций
-        this.addModificationToList(modificationData);
+        // Обновляем список модификаций в sidebar
+        this.refreshCurrentPage();
 
         // Обновляем счетчик
         this.updateModificationsCount();
@@ -508,8 +519,8 @@ const DeviceModificationsManager = {
         // Показываем уведомление об успехе
         this.showNotification('success', 'Успешно!', 'Модификация была успешно отредактирована');
 
-        // Обновляем карточку модификации
-        this.updateModificationCard(modificationData);
+        // Обновляем карточку модификации в sidebar
+        this.refreshCurrentPage();
 
         // Обновляем бейджи в DeviceDetailManager, если эта модификация активна
         this.updateDetailBadgesIfActive(modificationData);
@@ -521,9 +532,9 @@ const DeviceModificationsManager = {
 
     handleDeleteModification: function(modId) {
         // Получаем название модификации для подтверждения (обновленные селекторы)
-        const $modCard = $(`.modification-card[data-mod-id="${modId}"]`);
-        const modCode = $modCard.data('mod-code');
-        const modName = $modCard.data('mod-name');
+        const $modItem = $(`.device-modification-item[data-mod-id="${modId}"]`);
+        const modCode = $modItem.data('mod-code');
+        const modName = $modItem.data('mod-name');
 
         // Показываем диалог подтверждения
         this.showConfirmDialog(
@@ -567,34 +578,30 @@ const DeviceModificationsManager = {
         this.showNotification('success', 'Удалено!', 'Модификация была успешно удалена');
 
         // Удаляем карточку модификации с анимацией
-        this.removeModificationFromList(modId);
+        this.refreshCurrentPage();
 
         // Сбросит DeviceDetailManager, если мы удалили активную модификацию
         this.updateDetailAfterDelete(modId);
     },
 
     // =========================================================================
-    // ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+    // ОБНОВЛЕНИЕ ИНТЕРФЕЙСА (АДАПТИРОВАНО ДЛЯ SIDEBAR)
     // =========================================================================
 
     addModificationToList: function(modificationData) {
         const $container = $('#modificationsList');
-        const $emptyState = $('#modifications-empty-state');
 
-        // Скрываем пустое состояние если оно есть
-        $emptyState.addClass('d-none');
-
-        // Создаем HTML для новой модификации (новая структура)
+        // Создаем HTML для новой модификации (новая структура sidebar)
         const modificationHtml = this.createModificationHtml(modificationData);
 
-        // Добавляем новую модификацию
+        // Добавляем новую модификацию в конец списка
         $container.append(modificationHtml);
 
         // Добавляем анимацию появления
         const $newMod = $container.children().last();
         $newMod.addClass('modification-fade-in');
 
-        // Уведомляем DeviceFiltersManager об изменениях
+        // Уведомляем DeviceFiltersManager об изменениях (если есть)
         setTimeout(() => {
             if (typeof DeviceFiltersManager !== 'undefined' &&
                 typeof DeviceFiltersManager.updateModificationsInfo === 'function') {
@@ -603,10 +610,10 @@ const DeviceModificationsManager = {
         }, 100);
     },
 
-    updateModificationCard: function(modificationData) {
-        const $modCard = $(`.modification-card[data-mod-id="${modificationData.id}"]`);
+    updateModificationItem: function(modificationData) {
+        const $modItem = $(`.device-modification-item[data-mod-id="${modificationData.id}"]`);
 
-        if ($modCard.length === 0) {
+        if ($modItem.length === 0) {
             console.error('Карточка модификации не найдена для обновления');
             return;
         }
@@ -618,27 +625,27 @@ const DeviceModificationsManager = {
         const secModCode = this.safeDataValue(modificationData.SEC_mod_code);
 
         // Обновляем data-атрибуты используя .attr() для надежности
-        $modCard.attr('data-mod-code', modCode);
-        $modCard.attr('data-mod-name', modName);
-        $modCard.attr('data-alter-mod-code', alterModCode);
-        $modCard.attr('data-sec-mod-code', secModCode);
+        $modItem.attr('data-mod-code', modCode);
+        $modItem.attr('data-mod-name', modName);
+        $modItem.attr('data-alter-mod-code', alterModCode);
+        $modItem.attr('data-sec-mod-code', secModCode);
 
         // Также очищаем кэш jQuery data()
-        $modCard.removeData('mod-code');
-        $modCard.removeData('mod-name');
-        $modCard.removeData('alter-mod-code');
-        $modCard.removeData('sec-mod-code');
+        $modItem.removeData('mod-code');
+        $modItem.removeData('mod-name');
+        $modItem.removeData('alter-mod-code');
+        $modItem.removeData('sec-mod-code');
 
         // Обновляем содержимое карточки
         const newInnerHtml = this.createModificationContentHtml(modificationData);
 
         // Заменяем содержимое карточки
-        $modCard.html(newInnerHtml);
+        $modItem.html(newInnerHtml);
 
         // Добавляем анимацию обновления
-        $modCard.addClass('modification-fade-in');
+        $modItem.addClass('modification-fade-in');
         setTimeout(() => {
-            $modCard.removeClass('modification-fade-in');
+            $modItem.removeClass('modification-fade-in');
         }, 400);
     },
 
@@ -677,28 +684,26 @@ const DeviceModificationsManager = {
 
             // Обновляем бейджи на «series»
             DeviceDetailManager.updateBadges('series', {});
+
+            // Активируем серию в sidebar
+            $('.device-modification-item--series').addClass('active');
         }
     },
 
     removeModificationFromList: function(modId) {
-        const $modCard = $(`.modification-card[data-mod-id="${modId}"]`);
+        const $modItem = $(`.device-modification-item[data-mod-id="${modId}"]`);
 
-        if ($modCard.length === 0) {
+        if ($modItem.length === 0) {
             return;
         }
 
         // Анимация исчезновения
-        $modCard.fadeOut(300, function() {
+        $modItem.fadeOut(300, function() {
             $(this).remove();
 
-            // Проверяем, остались ли модификации
-            const remainingMods = $('#modificationsList .modification-card').length;
+            // Проверяем, остались ли модификации (исключая серию)
+            const remainingMods = $('#modificationsList .device-modification-item:not(.device-modification-item--series)').length;
             $('.device-count-badge').text(remainingMods);
-
-            if (remainingMods === 0) {
-                // Показываем пустое состояние
-                $('#modifications-empty-state').removeClass('d-none');
-            }
 
             // Уведомляем DeviceFiltersManager ПОСЛЕ завершения удаления
             if (typeof DeviceFiltersManager !== 'undefined' &&
@@ -717,53 +722,42 @@ const DeviceModificationsManager = {
         const fullCode = this.safeDataValue(data.full_code);
 
         const secCodeHtml = secModCode ?
-            `<span class="modification-card__sec-code">ШЭТ: ${secModCode}</span>` : '';
+            `<div class="device-mod-sec">
+                <span class="device-mod-sec-badge">ШЭТ: ${secModCode}</span>
+            </div>` : '';
 
         const alterCodeHtml = alterModCode ?
-            `<p class="modification-card__alt">
+            `<div class="device-mod-alt">
                 <small>
                     <i class="fas fa-info-circle"></i>
                     Альт. код: ${alterModCode}
                 </small>
-            </p>` : '';
+            </div>` : '';
 
         return `
-            <div class="modification-card"
+            <div class="device-modification-item"
                  data-mod-id="${data.id}"
                  data-mod-code="${modCode}"
                  data-mod-name="${modName}"
                  data-alter-mod-code="${alterModCode}"
                  data-sec-mod-code="${secModCode}">
-    
-                <!-- Место для фотографии -->
-                <div class="modification-card__image">
-                    <div class="modification-card__image-placeholder">
-                        <i class="fas fa-image"></i>
-                    </div>
-                </div>
-    
-                <!-- Основная информация -->
-                <div class="modification-card__content">
-                    <div class="modification-card__header">
-                        <h5 class="modification-card__title">${fullCode}</h5>
-                        ${secCodeHtml}
-                    </div>
-                    <div class="modification-card__body">
-                        <p class="modification-card__name">${modName}</p>
-                        ${alterCodeHtml}
-                    </div>
-                </div>
-    
+                
+                <div class="device-mod-code">${fullCode}</div>
+                <div class="device-mod-name">${modName}</div>
+                                
+                ${alterCodeHtml}
+                ${secCodeHtml}
+                
                 <!-- Кнопки действий -->
-                <div class="modification-card__actions">
+                <div class="device-mod-actions">
                     <button type="button"
-                            class="btn btn-sm btn-outline-primary modification-card__action-btn device-modification__edit-btn"
+                            class="device-mod-action-btn device-mod-edit-btn"
                             data-mod-id="${data.id}"
                             title="Редактировать модификацию">
                         <i class="fas fa-edit"></i>
                     </button>
                     <button type="button"
-                            class="btn btn-sm btn-outline-danger modification-card__action-btn device-modification__delete-btn"
+                            class="device-mod-action-btn device-mod-delete-btn"
                             data-mod-id="${data.id}"
                             title="Удалить модификацию">
                         <i class="fas fa-trash-alt"></i>
@@ -782,46 +776,35 @@ const DeviceModificationsManager = {
         const fullCode = this.safeDataValue(data.full_code);
 
         const secCodeHtml = secModCode ?
-            `<span class="modification-card__sec-code">ШЭТ: ${secModCode}</span>` : '';
+            `<div class="device-mod-sec">
+                <span class="device-mod-sec-badge">ШЭТ: ${secModCode}</span>
+            </div>` : '';
 
         const alterCodeHtml = alterModCode ?
-            `<p class="modification-card__alt">
+            `<div class="device-mod-alt">
                 <small>
                     <i class="fas fa-info-circle"></i>
                     Альт. код: ${alterModCode}
                 </small>
-            </p>` : '';
+            </div>` : '';
 
         return `
-            <!-- Место для фотографии -->
-            <div class="modification-card__image">
-                <div class="modification-card__image-placeholder">
-                    <i class="fas fa-image"></i>
-                </div>
-            </div>
-    
-            <!-- Основная информация -->
-            <div class="modification-card__content">
-                <div class="modification-card__header">
-                    <h5 class="modification-card__title">${fullCode}</h5>
-                    ${secCodeHtml}
-                </div>
-                <div class="modification-card__body">
-                    <p class="modification-card__name">${modName}</p>
-                    ${alterCodeHtml}
-                </div>
-            </div>
-    
+            <div class="device-mod-code">${fullCode}</div>
+            <div class="device-mod-name">${modName}</div>
+                        
+            ${alterCodeHtml}
+            ${secCodeHtml}
+            
             <!-- Кнопки действий -->
-            <div class="modification-card__actions">
+            <div class="device-mod-actions">
                 <button type="button"
-                        class="btn btn-sm btn-outline-primary modification-card__action-btn device-modification__edit-btn"
+                        class="device-mod-action-btn device-mod-edit-btn"
                         data-mod-id="${data.id}"
                         title="Редактировать модификацию">
                     <i class="fas fa-edit"></i>
                 </button>
                 <button type="button"
-                        class="btn btn-sm btn-outline-danger modification-card__action-btn device-modification__delete-btn"
+                        class="device-mod-action-btn device-mod-delete-btn"
                         data-mod-id="${data.id}"
                         title="Удалить модификацию">
                     <i class="fas fa-trash-alt"></i>
@@ -831,7 +814,8 @@ const DeviceModificationsManager = {
     },
 
     updateModificationsCount: function() {
-        const currentCount = $('#modificationsList .modification-card').length;
+        // Считаем модификации (исключая серию)
+        const currentCount = $('#modificationsList .device-modification-item:not(.device-modification-item--series)').length;
         $('.device-count-badge').text(currentCount);
     },
 
@@ -917,5 +901,390 @@ const DeviceModificationsManager = {
             // Fallback для случая, если SweetAlert2 недоступен
             return Promise.resolve({ isConfirmed: confirm(`${title}\n${text}`) });
         }
+    },
+
+
+    // =========================================================================
+    // ПАГИНАЦИЯ И ПОИСК МОДИФИКАЦИЙ
+    // =========================================================================
+
+    /**
+     * Инициализация пагинации модификаций
+     */
+    initPagination: function() {
+        // Привязываем обработчики для поиска
+        this.bindSearchEvents();
+
+        // Загружаем первую страницу модификаций
+        this.loadModificationsPage(1, '');
+    },
+
+    /**
+     * Привязка событий для поиска
+     */
+    bindSearchEvents: function() {
+        // Поиск модификаций с debounce
+        $(document).on('input', '#modificationsSearch', (e) => {
+            const searchQuery = $(e.target).val().trim();
+
+            // Показываем/скрываем кнопку очистки
+            this.toggleClearButton(searchQuery);
+
+            // Очищаем предыдущий таймаут
+            if (this.searchTimeout) {
+                clearTimeout(this.searchTimeout);
+            }
+
+            // Устанавливаем новый таймаут для debounce (300ms)
+            this.searchTimeout = setTimeout(() => {
+                this.handleSearch(searchQuery);
+            }, 300);
+        });
+
+        // Обработчики для пагинации
+        $(document).on('click', '.modifications-pagination .page-link', (e) => {
+            e.preventDefault();
+
+            const $link = $(e.currentTarget);
+            const page = $link.data('page');
+
+            if (page && !$link.parent().hasClass('disabled')) {
+                this.loadModificationsPage(page, this.paginationConfig.searchQuery);
+            }
+        });
+
+        // Кнопка очистки поиска
+        $(document).on('click', '#clearModificationsSearch', () => {
+            this.clearSearch();
+        });
+
+        // Очистка поиска по Escape
+        $(document).on('keydown', '#modificationsSearch', (e) => {
+            if (e.key === 'Escape') {
+                this.clearSearch();
+            }
+        });
+    },
+
+    /**
+     * Обработка поиска
+     */
+    handleSearch: function(searchQuery) {
+        // Сбрасываем на первую страницу при новом поиске
+        this.paginationConfig.currentPage = 1;
+        this.paginationConfig.searchQuery = searchQuery;
+
+        // Загружаем результаты поиска
+        this.loadModificationsPage(1, searchQuery);
+    },
+
+    /**
+     * Загрузка страницы модификаций
+     */
+    loadModificationsPage: function(page = 1, search = '') {
+        // Предотвращаем множественные запросы
+        if (this.paginationConfig.isLoading) {
+            return;
+        }
+
+        this.paginationConfig.isLoading = true;
+        this.showModificationsLoading();
+
+        const url = `/devices/catalog/devices_relay_terminals/${this.config.deviceId}/modifications/paginated/`;
+        const params = new URLSearchParams({
+            page: page,
+            per_page: this.paginationConfig.perPage,
+            search: search
+        });
+
+        fetch(`${url}?${params}`)
+            .then(response => response.json())
+            .then(data => {
+                this.paginationConfig.isLoading = false;
+                this.hideModificationsLoading();
+
+                if (data.success) {
+                    this.handleModificationsPageLoaded(data.data);
+                } else {
+                    console.error('Ошибка загрузки модификаций:', data.error);
+                    this.showModificationsError('Ошибка загрузки модификаций');
+                }
+            })
+            .catch(error => {
+                this.paginationConfig.isLoading = false;
+                this.hideModificationsLoading();
+                console.error('Ошибка при загрузке модификаций:', error);
+                this.showModificationsError('Ошибка сети при загрузке модификаций');
+            });
+    },
+
+    /**
+     * Обработка загруженной страницы модификаций
+     */
+    handleModificationsPageLoaded: function(data) {
+        // Обновляем конфигурацию пагинации
+        this.paginationConfig.currentPage = data.pagination.current_page;
+        this.paginationConfig.totalPages = data.pagination.total_pages;
+        this.paginationConfig.totalCount = data.pagination.total_count;
+        this.paginationConfig.searchQuery = data.search;
+
+        // Обновляем список модификаций
+        this.updateModificationsList(data.modifications);
+
+        // Обновляем пагинацию
+        this.updatePaginationControls(data.pagination);
+
+        // Обновляем счетчик
+        this.updateModificationsCounter(data.pagination.total_count);
+    },
+
+    /**
+     * Обновление списка модификаций
+     */
+    updateModificationsList: function(modifications) {
+        const $container = $('#modificationsList');
+
+        if (!modifications || modifications.length === 0) {
+            // Показываем empty state
+            $container.html(`
+                <div class="device-empty-state" id="modifications-empty-state">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <p>Модификации не найдены</p>
+                    ${this.paginationConfig.searchQuery ? 
+                        `<small class="text-muted">Попробуйте изменить поисковый запрос</small>` : 
+                        ''
+                    }
+                </div>
+            `);
+            return;
+        }
+
+        // Генерируем HTML для модификаций
+        let html = '';
+        modifications.forEach(mod => {
+            html += this.createModificationHtml(mod);
+        });
+
+        // Обновляем контейнер с анимацией
+        $container.fadeOut(150, () => {
+            $container.html(html).fadeIn(150);
+        });
+    },
+
+    /**
+     * Обновление элементов управления пагинацией
+     */
+    updatePaginationControls: function(pagination) {
+        const $paginationContainer = $('#modificationsPagination');
+
+        // Если только одна страница или нет модификаций, скрываем пагинацию
+        if (pagination.total_pages <= 1) {
+            $paginationContainer.hide();
+            return;
+        }
+
+        let paginationHtml = '<nav aria-label="Навигация по модификациям"><ul class="pagination pagination-sm modifications-pagination">';
+
+        // Кнопка "Предыдущая"
+        if (pagination.has_previous) {
+            paginationHtml += `
+                <li class="page-item">
+                    <a class="page-link" href="#" data-page="${pagination.previous_page_number}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+            `;
+        } else {
+            paginationHtml += `
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-left"></i></span>
+                </li>
+            `;
+        }
+
+        // Номера страниц (умная логика отображения)
+        const visiblePages = this.calculateVisiblePages(pagination.current_page, pagination.total_pages);
+
+        visiblePages.forEach(pageNum => {
+            if (pageNum === '...') {
+                paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            } else {
+                const isActive = pageNum === pagination.current_page;
+                paginationHtml += `
+                    <li class="page-item ${isActive ? 'active' : ''}">
+                        <a class="page-link" href="#" data-page="${pageNum}">${pageNum}</a>
+                    </li>
+                `;
+            }
+        });
+
+        // Кнопка "Следующая"
+        if (pagination.has_next) {
+            paginationHtml += `
+                <li class="page-item">
+                    <a class="page-link" href="#" data-page="${pagination.next_page_number}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+            `;
+        } else {
+            paginationHtml += `
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-right"></i></span>
+                </li>
+            `;
+        }
+
+        paginationHtml += '</ul></nav>';
+
+        $paginationContainer.html(paginationHtml).show();
+    },
+
+    /**
+     * Вычисление видимых страниц для пагинации
+     */
+    calculateVisiblePages: function(currentPage, totalPages) {
+        const pages = [];
+        const maxVisiblePages = 7; // Максимум видимых страниц
+
+        if (totalPages <= maxVisiblePages) {
+            // Если страниц мало, показываем все
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
+            }
+        } else {
+            // Умная логика для большого количества страниц
+            const halfVisible = Math.floor(maxVisiblePages / 2);
+
+            pages.push(1); // Всегда показываем первую страницу
+
+            let startPage = Math.max(2, currentPage - halfVisible);
+            let endPage = Math.min(totalPages - 1, currentPage + halfVisible);
+
+            // Добавляем многоточие после первой страницы если нужно
+            if (startPage > 2) {
+                pages.push('...');
+            }
+
+            // Добавляем страницы в середине
+            for (let i = startPage; i <= endPage; i++) {
+                if (i !== 1 && i !== totalPages) {
+                    pages.push(i);
+                }
+            }
+
+            // Добавляем многоточие перед последней страницей если нужно
+            if (endPage < totalPages - 1) {
+                pages.push('...');
+            }
+
+            if (totalPages > 1) {
+                pages.push(totalPages); // Всегда показываем последнюю страницу
+            }
+        }
+
+        return pages;
+    },
+
+    /**
+     * Обновление счетчика модификаций
+     */
+    updateModificationsCounter: function(count) {
+        $('.device-count-badge').text(count);
+    },
+
+    /**
+     * Показать состояние загрузки
+     */
+    showModificationsLoading: function() {
+        const $container = $('#modificationsList');
+        const loadingHtml = `
+            <div class="modifications-loading-state">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Загрузка...</span>
+                </div>
+                <p class="mt-2 mb-0">Загрузка модификаций...</p>
+            </div>
+        `;
+        $container.html(loadingHtml);
+    },
+
+    /**
+     * Скрыть состояние загрузки
+     */
+    hideModificationsLoading: function() {
+        $('.modifications-loading-state').remove();
+    },
+
+    /**
+     * Показать ошибку загрузки
+     */
+    showModificationsError: function(message) {
+        const $container = $('#modificationsList');
+        const errorHtml = `
+            <div class="device-empty-state">
+                <i class="fas fa-exclamation-triangle text-warning"></i>
+                <p>${message}</p>
+                <button class="btn btn-sm btn-outline-primary mt-2" onclick="DeviceModificationsManager.retryLoad()">
+                    <i class="fas fa-redo"></i> Попробовать снова
+                </button>
+            </div>
+        `;
+        $container.html(errorHtml);
+    },
+
+    /**
+     * Повторная попытка загрузки
+     */
+    retryLoad: function() {
+        this.loadModificationsPage(this.paginationConfig.currentPage, this.paginationConfig.searchQuery);
+    },
+
+    /**
+     * Обновление списка после изменений (переопределяем старые методы)
+     */
+    refreshCurrentPage: function() {
+        this.loadModificationsPage(this.paginationConfig.currentPage, this.paginationConfig.searchQuery);
+    },
+
+    /**
+     * Показать/скрыть кнопку очистки поиска
+     */
+    toggleClearButton: function(searchQuery) {
+        const $clearBtn = $('#clearModificationsSearch');
+
+        if (searchQuery && searchQuery.length > 0) {
+            $clearBtn.addClass('show').show();
+        } else {
+            $clearBtn.removeClass('show');
+            // Скрываем с небольшой задержкой для плавности анимации
+            setTimeout(() => {
+                if (!$clearBtn.hasClass('show')) {
+                    $clearBtn.hide();
+                }
+            }, 200);
+        }
+    },
+
+    /**
+     * Очистить поиск
+     */
+    clearSearch: function() {
+        const $searchInput = $('#modificationsSearch');
+        const $clearBtn = $('#clearModificationsSearch');
+
+        // Очищаем поле поиска
+        $searchInput.val('').focus();
+
+        // Скрываем кнопку очистки
+        $clearBtn.removeClass('show');
+        setTimeout(() => {
+            $clearBtn.hide();
+        }, 200);
+
+        // Сбрасываем поиск и загружаем первую страницу
+        this.paginationConfig.searchQuery = '';
+        this.paginationConfig.currentPage = 1;
+        this.loadModificationsPage(1, '');
     },
 };

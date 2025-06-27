@@ -11,7 +11,7 @@ const DeviceComponentsManager = {
     config: null,
     addModal: null,
     currentContext: null, // { type: 'series'|'modification', deviceId, modId?, modCode? }
-    onDataChanged: null, // Callback для уведомления о изменениях
+    onDataChanged: null, // Callback для уведомления об изменениях
 
     // =========================================================================
     // ИНИЦИАЛИЗАЦИЯ
@@ -48,16 +48,16 @@ const DeviceComponentsManager = {
     },
 
     // =========================================================================
-    // ОБРАБОТЧИКИ СОБЫТИЙ
+    // ОБРАБОТЧИКИ СОБЫТИЙ (ОБНОВЛЕННЫЕ СЕЛЕКТОРЫ)
     // =========================================================================
 
     bindEvents: function() {
-        // Кнопка добавления компонентов
+        // Кнопка добавления компонентов в заголовке карточки
         $(document).on('click', '#addComponentBtn', () => {
             this.openComponentsModal();
         });
 
-        // Кнопки удаления компонентов
+        // Кнопки удаления компонентов (обновленный селектор)
         $(document).on('click', '.component-remove-btn', (e) => {
             e.stopPropagation();
             const compId = $(e.currentTarget).data('comp-id');
@@ -394,7 +394,7 @@ const DeviceComponentsManager = {
         }
     },
 
-    // Метод для выполнения удаления
+    // Метод для выполнения удаления (обновлен для новой структуры)
     performComponentDeletion: function(compId, isQuickDelete = false) {
         if (!this.currentContext) {
             console.error('Контекст не установлен');
@@ -409,7 +409,7 @@ const DeviceComponentsManager = {
             }
         }
 
-        // Помечаем элемент как "в процессе удаления" (только для защиты от двойного клика)
+        // Помечаем элемент как "в процессе удаления"
         if (typeof DeviceDetailManager !== 'undefined' && DeviceDetailManager.markElementForDeletion) {
             DeviceDetailManager.markElementForDeletion(compId, 'comp');
         }

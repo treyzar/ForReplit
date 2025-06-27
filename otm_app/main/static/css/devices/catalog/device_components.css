@@ -496,3 +496,399 @@
         border: 1px solid #dc3545;
     }
 }
+
+
+
+/* ========================================================================
+   Адаптация под новую структуру карточек
+   ======================================================================== */
+
+/* Группы компонентов в новых карточках */
+.device-section-card .device-component-group {
+    border-left: 4px solid var(--gray-medium);
+    padding-left: 1.5rem;
+    margin-left: 0.5rem;
+    margin-bottom: 2rem;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.device-section-card .device-component-group:last-child {
+    margin-bottom: 0;
+}
+
+.device-section-card .device-component-group:hover {
+    border-left-color: var(--primary-orange);
+}
+
+/* Заголовок группы */
+.device-section-card .device-component-group__title {
+    color: var(--gray-dark);
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    transition: color 0.3s ease;
+}
+
+.device-section-card .device-component-group:hover .device-component-group__title {
+    color: var(--primary-orange);
+}
+
+.device-section-card .device-component-group__title i {
+    margin-right: 0.5rem;
+    color: var(--gray-medium);
+    transition: color 0.3s ease;
+}
+
+.device-section-card .device-component-group:hover .device-component-group__title i {
+    color: var(--primary-orange);
+}
+
+/* ========================================================================
+   Элементы компонентов в новой структуре
+   ======================================================================== */
+
+.device-section-card .device-component-item {
+    background: var(--gray-lightest);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--gray-bg);
+    transition: all 0.2s ease;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.device-section-card .device-component-item:last-child {
+    margin-bottom: 0;
+}
+
+.device-section-card .device-component-item:hover {
+    background: rgba(228, 57, 0, 0.02);
+    border-color: rgba(228, 57, 0, 0.1);
+    transform: translateX(2px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* Название компонента */
+.device-section-card .device-component-item__name {
+    font-weight: 600;
+    color: var(--gray-dark);
+    font-size: 0.95rem;
+    flex: 1;
+    margin-right: 0.5rem;
+}
+
+/* Статус компонента */
+.device-section-card .device-status-badge {
+    background: var(--primary-orange);
+    color: var(--white);
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-weight: 500;
+    margin-right: 0.5rem;
+}
+
+/* ========================================================================
+   Кнопки управления компонентами в новой структуре
+   ======================================================================== */
+
+.device-section-card .component-remove-btn {
+    width: 26px;
+    height: 26px;
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    padding: 0;
+    opacity: 0;
+    transform: scale(0.9);
+    flex-shrink: 0;
+}
+
+.device-section-card .device-component-item:hover .component-remove-btn {
+    opacity: 0.8;
+    transform: scale(1);
+}
+
+.device-section-card .component-remove-btn:hover {
+    background: #c82333;
+    opacity: 1;
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+}
+
+/* Управляемые компоненты */
+.device-section-card .device-component-item--manageable {
+    padding-right: 0.75rem;
+}
+
+/* ========================================================================
+   Модальные окна компонентов - адаптация
+   ======================================================================== */
+
+/* Обновленные стили для модального окна добавления компонентов */
+#addComponentModal .modal-content {
+    border: none;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+#addComponentModal .modal-header {
+    background: linear-gradient(135deg, var(--gray-lightest) 0%, var(--gray-bg) 100%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding: 1.5rem 2rem;
+}
+
+#addComponentModal .modal-body {
+    padding: 1.5rem;
+}
+
+/* Фильтры компонентов в модальном окне */
+.component-filters {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .component-filters {
+        flex-direction: column;
+    }
+}
+
+/* Список компонентов в модальном окне */
+#componentsSelection {
+    max-height: 450px;
+    overflow-y: auto;
+}
+
+.components-by-type {
+    background: var(--white);
+}
+
+.component-type-group {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.component-type-group:last-child {
+    border-bottom: none;
+}
+
+.component-type-header {
+    background: var(--gray-lightest);
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: var(--gray-dark);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.component-selection-item {
+    padding: 1rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background: var(--white);
+}
+
+.component-selection-item:hover {
+    background: var(--gray-lightest);
+    transform: translateX(2px);
+}
+
+.component-selection-item.selected {
+    background: var(--primary-orange-light);
+    border-left: 3px solid var(--primary-orange);
+}
+
+/* ========================================================================
+   Анимации для компонентов в новой структуре
+   ======================================================================== */
+
+/* Плавное появление групп компонентов */
+.device-section-card .device-component-group {
+    opacity: 0;
+    transform: translateY(15px);
+    animation: componentGroupFadeIn 0.4s ease forwards;
+}
+
+.device-section-card .device-component-group:nth-child(1) { animation-delay: 0.05s; }
+.device-section-card .device-component-group:nth-child(2) { animation-delay: 0.15s; }
+.device-section-card .device-component-group:nth-child(3) { animation-delay: 0.25s; }
+.device-section-card .device-component-group:nth-child(n+4) { animation-delay: 0.35s; }
+
+@keyframes componentGroupFadeIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Плавное появление элементов компонентов */
+.device-section-card .device-component-item {
+    opacity: 0;
+    transform: translateX(-10px);
+    animation: componentItemFadeIn 0.3s ease forwards;
+}
+
+.device-section-card .device-component-group:nth-child(1) .device-component-item:nth-child(1) { animation-delay: 0.1s; }
+.device-section-card .device-component-group:nth-child(1) .device-component-item:nth-child(2) { animation-delay: 0.15s; }
+.device-section-card .device-component-group:nth-child(1) .device-component-item:nth-child(n+3) { animation-delay: 0.2s; }
+
+.device-section-card .device-component-group:nth-child(2) .device-component-item { animation-delay: 0.25s; }
+.device-section-card .device-component-group:nth-child(n+3) .device-component-item { animation-delay: 0.3s; }
+
+@keyframes componentItemFadeIn {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* ========================================================================
+   Пустое состояние для компонентов
+   ======================================================================== */
+
+.device-section-card .device-empty-state {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--gray-light);
+}
+
+.device-section-card .device-empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.3;
+    color: var(--gray-lighter);
+}
+
+.device-section-card .device-empty-state p {
+    font-size: 1rem;
+    margin: 0;
+    color: var(--gray-medium);
+}
+
+/* ========================================================================
+   Визуальная индикация быстрого удаления (сохраняем)
+   ======================================================================== */
+
+.device-section-card .component-remove-btn.shift-pressed {
+    background: #ff6b35 !important;
+    border: 2px solid #ff6b35 !important;
+    box-shadow: 0 0 12px rgba(255, 107, 53, 0.6) !important;
+    opacity: 1 !important;
+    transform: scale(1.1) !important;
+}
+
+.device-section-card .component-remove-btn.shift-pressed:hover {
+    background: #e55a2b !important;
+    transform: scale(1.15) !important;
+    box-shadow: 0 0 18px rgba(255, 107, 53, 0.8) !important;
+}
+
+/* ========================================================================
+   Responsive адаптация для компонентов
+   ======================================================================== */
+
+@media (max-width: 1200px) {
+    /* На планшетах делаем кнопки видимыми постоянно */
+    .device-section-card .component-remove-btn {
+        opacity: 0.7;
+    }
+}
+
+@media (max-width: 768px) {
+    .device-section-card .device-component-group {
+        padding-left: 1rem;
+        margin-left: 0.25rem;
+        border-left-width: 3px;
+        margin-bottom: 1.5rem;
+    }
+
+    .device-section-card .device-component-item {
+        padding: 0.6rem 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .device-section-card .component-remove-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+        opacity: 0.8; /* Всегда видимы на мобильных */
+    }
+
+    .device-section-card .device-component-item__name {
+        font-size: 0.9rem;
+    }
+
+    .device-section-card .device-component-group__title {
+        font-size: 0.95rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .device-section-card .device-component-group {
+        padding-left: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .device-section-card .device-component-item {
+        padding: 0.5rem 0.6rem;
+        border-radius: 6px;
+    }
+
+    .device-section-card .component-remove-btn {
+        width: 20px;
+        height: 20px;
+        font-size: 0.6rem;
+    }
+}
+
+/* ========================================================================
+   Улучшения доступности
+   ======================================================================== */
+
+@media (prefers-contrast: high) {
+    .device-section-card .device-component-group {
+        border-left-width: 5px;
+    }
+
+    .device-section-card .device-component-item {
+        border: 2px solid var(--gray-medium);
+    }
+
+    .device-section-card .device-component-item:hover {
+        border-color: var(--primary-orange);
+        outline: 2px solid var(--primary-orange);
+        outline-offset: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .device-section-card .device-component-group,
+    .device-section-card .device-component-item {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
