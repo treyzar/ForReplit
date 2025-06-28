@@ -145,6 +145,7 @@ $(document).ready(function () {
         var countryId = $(this).val();
         console.log('Выбрана страна:', countryId)
         if (countryId) {
+            console.log('Выбрана страна:', countryId)
             $('#customer').prop("disabled", false);
             $('#customer').val(null);
             // Load cities for the selected country
@@ -168,6 +169,16 @@ $(document).ready(function () {
         } else {
             $('#customer').prop("disabled", true).val(null).trigger('change');
         }
+    });
+    
+    $('#modalAddOrder_update').on('show.bs.modal', function () {
+        const defaultCountry = {id: 29, text: 'Россия'};
+        // Создаём <option> и сразу помечаем selected, но это ещё не запускает change
+        const defaultOption = new Option(defaultCountry.text, defaultCountry.id, true, true);
+        $('#country')
+            .append(defaultOption)             // добавили пункт
+            .val(defaultCountry.id)            // сделали его значением селекта
+            .trigger('change');                // <-- здесь запускается ваш handler!
     });
     
     // кнопка добавления нового заказчика
@@ -1617,7 +1628,7 @@ function getCookie(name) {
 
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('addOrderForm_update');
-    const url  = form.dataset.url;
+    const url = form.dataset.url;
     const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
     
     form.addEventListener('submit', async e => {
@@ -1663,7 +1674,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const modal = bootstrap.Modal.getInstance(modalEl)
                     || new bootstrap.Modal(modalEl);
                 modal.hide();
-
+                
                 // Генерим кастомное событие, передаём текст сообщения
                 const evt = new CustomEvent('OrderListChanged', {
                     detail: {message: 'Заказ успешно добавлен!'}

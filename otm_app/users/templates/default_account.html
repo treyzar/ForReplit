@@ -6,7 +6,23 @@
 {% endblock %}
 
 {% block content %}
-    <div class="container-fluid mt-4 pb-3">
+    <style>
+        /* Custom Styles for Enhanced UI/UX */
+        body {
+            background-color: #f8f9fa; /* Более светлый фон страницы */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+        }
+
+        .enhanced-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 2rem !important; /* Контролируемое пространство */
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+    </style>
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
         <!-- <div class="row">
             <div class="col">
                 <nav aria-label="breadcrumb" class="rounded-3 p-3 mb-4">
@@ -20,7 +36,7 @@
 
         <div class="row">
             <div class="col-1 mx-4">
-                <h4 class="mb-4"></h4>
+                <!--<h4 class="mb-4"></h4>
                 <div class="d-flex flex-column align-items-center">
                     <div class="d-flex flex-column align-items-center">
                         <div class="action-card mb-3 mt-5" data-bs-toggle="tooltip" data-bs-placement="right"
@@ -40,7 +56,7 @@
                             <i class="fa-solid fa-warehouse"></i>
                         </div>
                     </div>
-                </div>
+                </div> -->
             </div>
             <div class="col-8">
                 <h4 class="text-muted mb-4">...</h4>

@@ -100,7 +100,7 @@ def account(request):
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         html = render_to_string(
-            template_name="registration/orders_list.html",
+            template_name="orders_list.html",
             context={"orders": page_obj, "contracts": contracts}
         )
         data_dict = {"html_from_view": html, "has_next": page_obj.has_next()}
@@ -142,12 +142,12 @@ def account(request):
         'shipped_contracts': shipped_contracts,
     }
 
-    return render(request, 'registration/account.html', context)
+    return render(request, 'account.html', context)
 
 
 @login_required
 def default_account(request):
-    return render(request, 'registration/default_account.html')
+    return render(request, 'default_account.html')
 
 
 @login_required
@@ -155,12 +155,12 @@ def profile_info(request):
     # Проверяем, принадлежит ли пользователь к группе "менеджер по региону"
     if not request.user.groups.filter(name='менеджер по региону').exists():
         return redirect('default_profile_info')  # Перенаправляем на дефолтную страницу, если пользователь не в группе
-    return render(request, 'registration/profile_info.html')
+    return render(request, 'profile_info.html')
 
 
 @login_required
 def default_profile_info(request):
-    return render(request, 'registration/default_profile_info.html')
+    return render(request, 'default_profile_info.html')
 
 @login_required
 def sales_statistics(request):
@@ -184,7 +184,7 @@ def sales_statistics(request):
         'sales_count': sales_count,
     }
 
-    return render(request, 'registration/sales_statistics.html', context)
+    return render(request, 'sales_statistics.html', context)
 
 
 @login_required
