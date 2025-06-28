@@ -1,0 +1,54 @@
+import warnings
+from sqlalchemy.exc import SAWarning
+
+# Игнорируем предупреждения SAWarning
+warnings.filterwarnings("ignore", category=SAWarning)
+
+import os
+import pandas as pd
+from sqlalchemy import create_engine, MetaData, Table
+from sqlalchemy.orm import sessionmaker, registry
+
+# ———————————————————————————————————————————————————————————————
+# 1) Путь к Excel-файлу (рядом со скриптом)
+base_dir = os.path.dirname(__file__)
+xlsx_path = os.path.join(base_dir, 'equipments_new.xlsx')
+
+# 2) Настройка подключения
+engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+
+# ----------------------------------------------
+# Автозагрузка схемы из базы (reflection)
+metadata = MetaData()
+equipment_table = Table("Equipment", metadata, autoload_with=engine)
+
+mapper_registry = registry()
+
+class Equipment: pass
+
+mapper_registry.map_imperatively(Equipment, equipment_table)
+
+# ----------------------------------------------
+Session = sessionmaker(bind=engine)
+session = Session()
+
+# 3) Чтение трёх столбцов: A (0), B (1), C (2)
+df = pd.read_excel(xlsx_path, header=None, usecols=[0])
+
+for idx, row in df.iterrows():
+    equipment_id    = idx + 1
+    new_name       = row[0]
+
+    # 4) Получаем ORM-объект
+    equipment = session.get(Equipment, equipment_id)
+    if not equipment:
+        continue
+
+    # 5) Обновляем имя
+    setattr(equipment, 'equipment', new_name)
+
+# 7) Сохраняем все изменения
+session.commit()
+session.close()
+
+print("Обновление оборудования завершено.")

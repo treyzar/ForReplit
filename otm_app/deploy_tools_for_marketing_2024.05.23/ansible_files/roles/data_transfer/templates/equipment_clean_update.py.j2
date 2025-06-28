@@ -1,0 +1,110 @@
+import warnings
+from sqlalchemy.exc import SAWarning
+
+# Глушим предупреждения SAWarning
+warnings.filterwarnings("ignore", category=SAWarning)
+
+import os
+from sqlalchemy import create_engine, MetaData, Table, delete, update, func, select
+from sqlalchemy.orm import Session, registry
+
+# 1) Настройка подключения
+engine = create_engine(
+    "postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm",
+    echo=True
+)
+
+# 2) Reflection: автозагрузка таблиц из базы
+metadata = MetaData()
+equipment_table = Table("Equipment", metadata, autoload_with=engine)
+order_equipment_table = Table("Order_equipments", metadata, autoload_with=engine)
+
+mapper_registry = registry()
+class Equipment: pass
+class OrderEquipment: pass
+mapper_registry.map_imperatively(Equipment, equipment_table)
+mapper_registry.map_imperatively(OrderEquipment, order_equipment_table)
+
+# 3) Открываем сессию
+session = Session(engine)
+
+# 4) Удалить оборудование с именем 'удалить' и отвязать его от заказов
+del_ids = [row[0] for row in session.query(equipment_table.c.id)
+                       .filter(equipment_table.c.equipment == 'удалить').all()]
+if del_ids:
+    session.execute(
+        delete(order_equipment_table)
+        .where(order_equipment_table.c.equipment_id.in_(del_ids))
+    )
+    session.execute(
+        delete(equipment_table)
+        .where(equipment_table.c.id.in_(del_ids))
+    )
+    print(f"Удалено оборудование 'удалить' с IDs: {del_ids}")
+
+# 5) Найти дубликаты по имени
+dup_query = (
+    session.query(equipment_table.c.equipment, func.array_agg(equipment_table.c.id))
+           .group_by(equipment_table.c.equipment)
+           .having(func.count(equipment_table.c.id) > 1)
+)
+duplicates = dup_query.all()  # [(name, [ids...]), ...]
+
+# 6) Обработка каждой группы дубликатов
+for name, id_list in duplicates:
+    if name == 'удалить':
+        continue
+    canonical_id = min(id_list)
+    redundant_ids = [i for i in id_list if i != canonical_id]
+    if not redundant_ids:
+        continue
+
+    print(f"Merging '{name}': keep {canonical_id}, remove {redundant_ids}")
+
+    for old_id in redundant_ids:
+        # получаем все order_id для old_id
+        order_ids = [r[0] for r in session.execute(
+            select(order_equipment_table.c.order_id)
+            .where(order_equipment_table.c.equipment_id == old_id)
+        ).all()]
+
+        for oid in order_ids:
+            # проверяем, есть ли уже связь (oid, canonical_id)
+            exists = session.execute(
+                select(order_equipment_table.c.order_id)
+                .where(
+                    order_equipment_table.c.order_id == oid,
+                    order_equipment_table.c.equipment_id == canonical_id
+                )
+            ).first()
+
+            if exists:
+                # удаляем старую запись
+                session.execute(
+                    delete(order_equipment_table)
+                    .where(
+                        order_equipment_table.c.order_id == oid,
+                        order_equipment_table.c.equipment_id == old_id
+                    )
+                )
+            else:
+                # обновляем на canonical_id
+                session.execute(
+                    update(order_equipment_table)
+                    .where(
+                        order_equipment_table.c.order_id == oid,
+                        order_equipment_table.c.equipment_id == old_id
+                    )
+                    .values(equipment_id=canonical_id)
+                )
+        # удаляем запись equipment old_id
+        session.execute(
+            delete(equipment_table)
+            .where(equipment_table.c.id == old_id)
+        )
+
+# 7) Коммит и завершение
+session.commit()
+session.close()
+
+print("Очистка и объединение дубликатов выполнены.")

@@ -84,6 +84,14 @@
   become: yes
   command: python3 /home/{{ user }}/customer_clean_update.py
 
+- name: Run equipment_name_change.py script
+  become: yes
+  command: python3 /home/{{ user }}/equipment_name_change.py
+
+- name: Run equipment_clean_update.py script
+  become: yes
+  command: python3 /home/{{ user }}/equipment_clean_update.py
+
 #- name: copy script !!!
 #  become: yes
 #  template:

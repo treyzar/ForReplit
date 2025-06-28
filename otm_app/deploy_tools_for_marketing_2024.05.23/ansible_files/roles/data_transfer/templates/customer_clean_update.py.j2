@@ -27,9 +27,9 @@ class Order: pass
 class ContactCustomer: pass
 
 mapper_registry.map_imperatively(Customer, customer_table)
-mapper_registry.map_imperatively(Affiliate, order_table)
-mapper_registry.map_imperatively(Order, contact_customer_table)
-mapper_registry.map_imperatively(ContactCustomer, affiliate_table)
+mapper_registry.map_imperatively(Order, order_table)
+mapper_registry.map_imperatively(ContactCustomer, contact_customer_table)
+mapper_registry.map_imperatively(Affiliate, affiliate_table)
 
 # Сессия
 session = Session(engine)

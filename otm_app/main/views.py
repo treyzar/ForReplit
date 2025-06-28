@@ -1079,20 +1079,33 @@ def edit_order_update(request, order_number, *args, **kwargs):
         ),
         order_number=order_number
     )
+
+    # Вспомогательная функция для GET для формирования списков {'id', 'text'} с защитой от любых ошибок
+    def safe_list(qs, id_attr, text_func):
+        result = []
+        for obj in qs:
+            try:
+                text = text_func(obj)
+            except Exception:
+                text = ''
+            result.append({'id': getattr(obj, id_attr), 'text': text})
+        return result
+
+    # Новый хелпер для POST: возвращает просто ['текст1', 'текст2', …]
+    def safe_text_list(qs, text_func):
+        result = []
+        for obj in qs:
+            try:
+                txt = text_func(obj)
+            except Exception:
+                txt = ''
+            result.append(txt)
+        return result
+
     if request.method == 'GET':
         # Базовые данные
         data = model_to_dict(order)
 
-        # Вспомогательная функция для списка словарей
-        def safe_list(qs, id_attr, text_func):
-            result = []
-            for obj in qs:
-                try:
-                    text = text_func(obj)
-                except Exception:
-                    text = ''
-                result.append({'id': getattr(obj, id_attr), 'text': text})
-            return result
 
         # Собираем ID связанных объектов
         data.update({
@@ -1180,18 +1193,30 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'customer_text': order.customer.customer if order.customer else '',
             'manager_text': order.manager.get_full_name() if order.manager else '',
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
-            'affiliates': [a.affiliate for a in order.affiliates.all()],
-            'divisions': [
-                f"{d.division} [{d.affiliate.affiliate}]"
-                for d in order.divisions.all().select_related('affiliate')
-            ],
-            'objects_order': [
-                f"{o.object} [{o.division.division}]"
-                for o in order.objects_order.all().select_related('division')
-            ],
-            'equipments': [e.equipment for e in order.equipments.all()],
-            'works': [w.TypeOfWork for w in order.works.all()],
-            'pqs': [pq.pq for pq in order.pqs.all()],
+            'affiliates': safe_text_list(
+                order.affiliates.all(),
+                lambda a: a.affiliate or ''
+            ),
+            'divisions': safe_text_list(
+                order.divisions.all(),
+                lambda d: f"{d.division} [{d.affiliate.affiliate}]" if d.affiliate else (d.division or '')
+            ),
+            'objects_order': safe_text_list(
+                order.objects_order.all(),
+                lambda o: o.object + (f" [{o.division.division}]" if o.division else '')
+            ),
+            'equipments': safe_text_list(
+                order.equipments.all(),
+                lambda e: e.equipment or ''
+            ),
+            'works': safe_text_list(
+                order.works.all(),
+                lambda w: w.TypeOfWork or ''
+            ),
+            'pqs': safe_text_list(
+                order.pqs.all(),
+                lambda pq: pq.pq or ''
+            ),
             'related_orders': [
                 {
                     'order_number': ro.order_number,
