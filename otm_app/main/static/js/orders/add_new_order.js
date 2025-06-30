@@ -1,4 +1,5 @@
 $(document).ready(function () {
+    const isSuperUser = window.isSuperUser === true || window.isSuperUser === 'true';
     
     var csrfToken = $('input[name="csrfmiddlewaretoken"]').val();
     var checkbox = $('#check_objects_order');
@@ -87,6 +88,12 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
+                
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -270,6 +277,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -411,6 +422,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -562,6 +577,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -780,6 +799,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -876,6 +899,10 @@ $(document).ready(function () {
                     noResults: function () {
                         // Берём текущее значение из строки поиска Select2
                         const term = $('.select2-container--open .select2-search__field').val() || '';
+                        if (!isSuperUser) {
+                            // Обычным пользователям показываем только текст
+                            return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                        }
                         // Формируем HTML разметку
                         return $(`
                         <div class="text-center py-2">
@@ -927,6 +954,10 @@ $(document).ready(function () {
                         noResults: function () {
                             // Берём текущее значение из строки поиска Select2
                             const term = $('.select2-container--open .select2-search__field').val() || '';
+                            if (!isSuperUser) {
+                                // Обычным пользователям показываем только текст
+                                return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                            }
                             // Формируем HTML разметку
                             return $(`
                             <div class="text-center py-2">
@@ -973,6 +1004,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -1021,6 +1056,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -1068,6 +1107,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">
@@ -1116,6 +1159,10 @@ $(document).ready(function () {
             noResults: function () {
                 // Берём текущее значение из строки поиска Select2
                 const term = $('.select2-container--open .select2-search__field').val() || '';
+                if (!isSuperUser) {
+                    // Обычным пользователям показываем только текст
+                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                }
                 // Формируем HTML разметку
                 return $(`
                 <div class="text-center py-2">

@@ -161,10 +161,6 @@
         </nav> -->
 
         <div class="page-header d-flex align-items-center">
-            <!-- <button class="btn btn-sm btn-primary mx-2" hx-get="{% url 'add_order' %}" hx-target="#dialogAddOrder">
-                <i class="fas fa-plus"></i>
-            </button> -->
-
             <button class="btn btn-sm btn-primary mx-2" id="dialogAddOrder_update" style="font-size: 12px;">
                 <i class="fas fa-plus"></i>
             </button>
@@ -202,6 +198,9 @@
         </div>
     </div>
 
+    <script>
+        window.isSuperUser = {{ request.user.is_superuser|yesno:'true,false' }};
+    </script>
 
     <!-- Модальное окно добавления нового заказа -->
     <div id="modalAddOrder_update" class="modal fade" tabindex="-1" aria-labelledby="modalAddOrderLabel_update"
@@ -746,7 +745,7 @@
                 ],
                 order: [],
                 select: true,
-                dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
+                dom: "<'row mb-3 mt-1'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
                     "<'row'<'col-sm-12'tr>>" +
                     "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
                 "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
