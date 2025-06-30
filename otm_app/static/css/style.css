@@ -89,21 +89,21 @@ body {
     --bs-btn-disabled-border-color: #ec6a3e
 }
 
-.btn-outline-primary{
-	--bs-btn-color:#e8450e;
-	--bs-btn-border-color:#e8450e;
-	--bs-btn-hover-color:#fff;
-	--bs-btn-hover-bg:#e8450e;
-	--bs-btn-hover-border-color:#e8450e;
-	--bs-btn-focus-shadow-rgb:13,110,253;
-	--bs-btn-active-color:#fff;
-	--bs-btn-active-bg:#e8450e;
-	--bs-btn-active-border-color:#e8450e;
-	--bs-btn-active-shadow:inset 0 3px 5px rgba(0, 0, 0, 0.125);
-	--bs-btn-disabled-color:#e8450e;
-	--bs-btn-disabled-bg:transparent;
-	--bs-btn-disabled-border-color:#e8450e;
-	--bs-gradient:none
+.btn-outline-primary {
+    --bs-btn-color: #e8450e;
+    --bs-btn-border-color: #e8450e;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #e8450e;
+    --bs-btn-hover-border-color: #e8450e;
+    --bs-btn-focus-shadow-rgb: 13, 110, 253;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #e8450e;
+    --bs-btn-active-border-color: #e8450e;
+    --bs-btn-active-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
+    --bs-btn-disabled-color: #e8450e;
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: #e8450e;
+    --bs-gradient: none
 }
 
 .form-control:focus {
@@ -822,7 +822,6 @@ section {
     color: #d04d36;
 }
 
-
 .accordion-button:not(.collapsed) {
     color: #000;
     background-color: #f8f9fa;
@@ -875,7 +874,6 @@ section {
     background-color: #ccffcc; /* Светло-зеленый для статуса "Полностью оплачен" */
     border-color: #66ff66;
 }
-
 
 .action-card {
     width: 50px;
@@ -1082,6 +1080,17 @@ section {
     z-index: 3 !important;
 }
 
+/* Меняем размеры шрифтов в DataTables для "Показать записей" и "записей на странице" */
+
+.dt-length label {
+    font-size: 0.875rem;
+}
+
+.dt-info {
+    font-size: 0.875rem;
+}
+
+
 /* Pagination (Bootstrap markup внутри .dt-paging) */
 
 /* В колонке col-sm-12 col-md-7 — правая сторона */
@@ -1097,6 +1106,7 @@ section {
     border: none !important;
     box-shadow: none !important;
     text-shadow: none !important;
+    font-size: 0.875rem !important;
 }
 
 /* Hover на неактивных кнопках */
@@ -1152,4 +1162,3 @@ section {
 /*=============================================
    [end] Кастомные стили DataTables
 =============================================*/
-

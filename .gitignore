@@ -4,6 +4,7 @@ __pycache__/
 /otm_app/docker
 /otm_app/main/media
 /otm_app/media/
+/otm_app/static/
 /otm_app/media/order_files
 /otm_app/.env
 /otm_app/django_otm_dump
