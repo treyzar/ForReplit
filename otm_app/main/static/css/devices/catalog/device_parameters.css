@@ -3,15 +3,6 @@
    ======================================================================== */
 
 /* ========================================================================
-   Цвета для типов параметров
-   ======================================================================== */
-:root {
-    --param-select: #28a745;
-    --param-custom: #17a2b8;
-    --param-composite: #fd7e14;
-}
-
-/* ========================================================================
    Список параметров
    ======================================================================== */
 .parameters-simple-list {
@@ -43,36 +34,6 @@
     margin-bottom: 0;
 }
 
-.parameter-item__icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: 0.75rem;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-    background: var(--gray-bg);
-    color: var(--gray-medium);
-}
-
-/* Цвета иконок по типам параметров */
-.parameter-item:has(.fas.fa-list) .parameter-item__icon {
-    background: rgba(40, 167, 69, 0.1);
-    color: var(--param-select);
-}
-
-.parameter-item:has(.fas.fa-keyboard) .parameter-item__icon {
-    background: rgba(23, 162, 184, 0.1);
-    color: var(--param-custom);
-}
-
-.parameter-item:has(.fas.fa-puzzle-piece) .parameter-item__icon {
-    background: rgba(253, 126, 20, 0.1);
-    color: var(--param-composite);
-}
-
 .parameter-item__content {
     flex: 1;
     min-width: 0;
@@ -84,16 +45,6 @@
     color: var(--gray-dark);
     margin: 0;
     line-height: 1.3;
-}
-
-.parameter-item__type {
-    font-size: 0.75rem;
-    color: var(--gray-light);
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    margin-top: 0.15rem;
-    display: block;
 }
 
 .parameter-item__comment {
@@ -184,16 +135,6 @@
     line-height: 1;
 }
 
-/* Анимация пульсации для кнопки добавления */
-@keyframes buttonPulse {
-    0%, 100% {
-        box-shadow: 0 0 0 0 rgba(228, 57, 0, 0.4);
-    }
-    50% {
-        box-shadow: 0 0 0 4px rgba(228, 57, 0, 0);
-    }
-}
-
 /* Кнопки удаления параметров */
 .parameter-remove-btn {
     width: 24px;
@@ -242,27 +183,6 @@
 .parameter-item--manageable:hover .parameter-remove-btn {
     opacity: 1;
     transform: scale(1);
-}
-
-/* ========================================================================
-   Индикаторы режима работы
-   ======================================================================== */
-.device-mode-indicator {
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    border: 2px solid var(--white);
-}
-
-.device-mode-indicator--series {
-    background: var(--gray-medium);
-}
-
-.device-mode-indicator--modification {
-    background: var(--primary-orange);
 }
 
 /* ========================================================================
@@ -405,82 +325,6 @@
 }
 
 /* ========================================================================
-   Responsive адаптация для параметров
-   ======================================================================== */
-@media (max-width: 768px) {
-    .device-add-management-btn {
-        width: 28px;
-        height: 28px;
-        font-size: 0.8rem;
-    }
-
-    .parameter-remove-btn {
-        width: 20px;
-        height: 20px;
-        font-size: 0.6rem;
-        top: 6px;
-        right: 6px;
-    }
-
-    .parameter-item--manageable {
-        padding-right: 2rem;
-    }
-
-    .parameter-item__header {
-        flex-direction: column;
-        align-items: flex-end;
-    }
-
-    .parameter-item__icon {
-        margin-bottom: 0.5rem;
-        margin-right: 0;
-    }
-
-    .parameters-simple-list {
-        gap: 0.75rem;
-    }
-
-    .parameter-item {
-        padding: 1rem;
-    }
-}
-
-@media (max-width: 576px) {
-    .device-add-management-btn {
-        width: 24px;
-        height: 24px;
-        font-size: 0.7rem;
-    }
-
-    .parameter-item--manageable {
-        padding-right: 1.5rem;
-    }
-
-    .selection-item {
-        padding: 0.75rem;
-    }
-
-    .selection-item__name {
-        font-size: 0.9rem;
-    }
-}
-
-/* ========================================================================
-   Accessibility улучшения
-   ======================================================================== */
-@media (prefers-contrast: high) {
-    .parameter-remove-btn {
-        background: #000;
-        border: 1px solid #fff;
-    }
-
-    .parameter-remove-btn:hover {
-        background: #333;
-    }
-}
-
-
-/* ========================================================================
    Визуальная индикация быстрого удаления
    ======================================================================== */
 
@@ -557,7 +401,6 @@
         transform: scale(1.1);
     }
 }
-
 
 /* ========================================================================
    Адаптация под новую структуру карточек
@@ -769,10 +612,9 @@
 }
 
 /* ========================================================================
-   Визуальная индикация быстрого удаления (сохраняем)
+   Визуальная индикация быстрого удаления (обновленная для новой структуры)
    ======================================================================== */
 
-/* Обновляем стили для новой структуры */
 .device-section-card .parameter-remove-btn.shift-pressed {
     background: #ff6b35 !important;
     border: 2px solid #ff6b35 !important;
@@ -788,9 +630,8 @@
 }
 
 /* ========================================================================
-   Responsive адаптация для новой структуры
+   Responsive адаптация для параметров
    ======================================================================== */
-
 @media (max-width: 1200px) {
     /* На планшетах делаем кнопки видимыми постоянно */
     .device-section-card .parameter-remove-btn {
@@ -799,6 +640,32 @@
 }
 
 @media (max-width: 768px) {
+    .device-add-management-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 0.8rem;
+    }
+
+    .parameter-remove-btn {
+        width: 20px;
+        height: 20px;
+        font-size: 0.6rem;
+        top: 6px;
+        right: 6px;
+    }
+
+    .parameter-item--manageable {
+        padding-right: 2rem;
+    }
+
+    .parameters-simple-list {
+        gap: 0.75rem;
+    }
+
+    .parameter-item {
+        padding: 1rem;
+    }
+
     .device-section-card .parameter-item {
         padding: 0.75rem;
     }
@@ -826,6 +693,24 @@
 }
 
 @media (max-width: 576px) {
+    .device-add-management-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
+    }
+
+    .parameter-item--manageable {
+        padding-right: 1.5rem;
+    }
+
+    .selection-item {
+        padding: 0.75rem;
+    }
+
+    .selection-item__name {
+        font-size: 0.9rem;
+    }
+
     .device-section-card .parameters-simple-list {
         gap: 0.5rem;
     }
@@ -843,10 +728,18 @@
 }
 
 /* ========================================================================
-   Улучшения доступности
+   Accessibility улучшения
    ======================================================================== */
-
 @media (prefers-contrast: high) {
+    .parameter-remove-btn {
+        background: #000;
+        border: 1px solid #fff;
+    }
+
+    .parameter-remove-btn:hover {
+        background: #333;
+    }
+
     .device-section-card .parameter-item {
         border: 2px solid var(--gray-medium);
     }
