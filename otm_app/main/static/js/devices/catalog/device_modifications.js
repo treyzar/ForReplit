@@ -582,6 +582,8 @@ const DeviceModificationsManager = {
 
         // Сбросит DeviceDetailManager, если мы удалили активную модификацию
         this.updateDetailAfterDelete(modId);
+
+        DeviceDetailManager.updateContentHeader(this.config.seriesName, 'Серия устройства', 'series');
     },
 
     // =========================================================================

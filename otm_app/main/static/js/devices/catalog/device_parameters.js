@@ -95,7 +95,7 @@ const DeviceParametersManager = {
 
     setContext: function(context) {
         this.currentContext = context;
-        console.log('🔄 DeviceParametersManager: Обновлен контекст', context);
+        // console.log('🔄 DeviceParametersManager: Обновлен контекст', context);
     },
 
     getCurrentContext: function() {

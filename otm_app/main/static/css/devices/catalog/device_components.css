@@ -141,24 +141,6 @@
    Модальные окна для компонентов
    ======================================================================== */
 
-/* Фильтры компонентов */
-.component-filters {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    align-items: center;
-}
-
-.component-search-group {
-    flex: 1;
-    min-width: 0;
-}
-
-.component-type-filter {
-    flex-shrink: 0;
-    min-width: 200px;
-}
-
 /* Группировка компонентов по типам в модальном окне */
 .components-by-type {
     max-height: 400px;
@@ -347,48 +329,6 @@
 }
 
 /* ========================================================================
-   Типы компонентов с цветовой индикацией
-   ======================================================================== */
-.component-type-badge {
-    font-size: 0.7rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.component-type-badge--cpu {
-    background: #e3f2fd;
-    color: #1565c0;
-}
-
-.component-type-badge--memory {
-    background: #f3e5f5;
-    color: #7b1fa2;
-}
-
-.component-type-badge--io {
-    background: #e8f5e8;
-    color: #2e7d32;
-}
-
-.component-type-badge--power {
-    background: #fff3e0;
-    color: #ef6c00;
-}
-
-.component-type-badge--communication {
-    background: #fce4ec;
-    color: #c2185b;
-}
-
-.component-type-badge--default {
-    background: var(--gray-lightest);
-    color: var(--gray-medium);
-}
-
-/* ========================================================================
    Стили для пустых состояний компонентов
    ======================================================================== */
 .components-empty-state {
@@ -408,96 +348,6 @@
     font-size: 1rem;
     margin: 0;
 }
-
-/* ========================================================================
-   Responsive адаптация для компонентов
-   ======================================================================== */
-@media (max-width: 768px) {
-    .component-remove-btn {
-        width: 20px;
-        height: 20px;
-        font-size: 0.6rem;
-        top: 6px;
-        right: 6px;
-    }
-
-    .device-component-item--manageable {
-        padding-right: 2rem;
-    }
-
-    .component-filters {
-        flex-direction: column;
-        gap: 0.75rem;
-        align-items: stretch;
-    }
-
-    .component-type-filter {
-        min-width: auto;
-    }
-
-    .component-selection-item {
-        padding: 0.5rem 0.75rem;
-    }
-
-    .component-selection-item__name {
-        font-size: 0.9rem;
-    }
-
-    .component-selection-item__details {
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-}
-
-@media (max-width: 576px) {
-    .device-component-item--manageable {
-        padding-right: 1.5rem;
-    }
-
-    .device-component-group {
-        padding-left: 1rem;
-        margin-left: 0.25rem;
-    }
-
-    .component-type-header {
-        padding: 0.5rem 0.75rem;
-        font-size: 0.9rem;
-    }
-
-    .component-selection-item {
-        padding: 0.5rem;
-    }
-
-    .components-by-type {
-        max-height: 300px;
-    }
-}
-
-/* ========================================================================
-   Accessibility улучшения для компонентов
-   ======================================================================== */
-@media (prefers-contrast: high) {
-    .component-remove-btn {
-        background: #000;
-        border: 1px solid #fff;
-    }
-
-    .component-remove-btn:hover {
-        background: #333;
-    }
-
-    .component-status-indicator--active {
-        background: #000;
-        border: 1px solid #28a745;
-    }
-
-    .component-status-indicator--inactive {
-        background: #000;
-        border: 1px solid #dc3545;
-    }
-}
-
-
 
 /* ========================================================================
    Адаптация под новую структуру карточек
@@ -655,19 +505,6 @@
     padding: 1.5rem;
 }
 
-/* Фильтры компонентов в модальном окне */
-.component-filters {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-}
-
-@media (max-width: 768px) {
-    .component-filters {
-        flex-direction: column;
-    }
-}
-
 /* Список компонентов в модальном окне */
 #componentsSelection {
     max-height: 450px;
@@ -818,6 +655,31 @@
 }
 
 @media (max-width: 768px) {
+    .component-remove-btn {
+        width: 20px;
+        height: 20px;
+        font-size: 0.6rem;
+        top: 6px;
+        right: 6px;
+    }
+
+    .device-component-item--manageable {
+        padding-right: 2rem;
+    }
+
+    .component-selection-item {
+        padding: 0.5rem 0.75rem;
+    }
+
+    .component-selection-item__name {
+        font-size: 0.9rem;
+    }
+
+    .component-selection-item__details {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
     .device-section-card .device-component-group {
         padding-left: 1rem;
         margin-left: 0.25rem;
@@ -847,6 +709,28 @@
 }
 
 @media (max-width: 576px) {
+    .device-component-item--manageable {
+        padding-right: 1.5rem;
+    }
+
+    .device-component-group {
+        padding-left: 1rem;
+        margin-left: 0.25rem;
+    }
+
+    .component-type-header {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    .component-selection-item {
+        padding: 0.5rem;
+    }
+
+    .components-by-type {
+        max-height: 300px;
+    }
+
     .device-section-card .device-component-group {
         padding-left: 0.75rem;
         margin-bottom: 1rem;
@@ -881,6 +765,25 @@
         border-color: var(--primary-orange);
         outline: 2px solid var(--primary-orange);
         outline-offset: 2px;
+    }
+
+    .component-remove-btn {
+        background: #000;
+        border: 1px solid #fff;
+    }
+
+    .component-remove-btn:hover {
+        background: #333;
+    }
+
+    .component-status-indicator--active {
+        background: #000;
+        border: 1px solid #28a745;
+    }
+
+    .component-status-indicator--inactive {
+        background: #000;
+        border: 1px solid #dc3545;
     }
 }
 
