@@ -2,8 +2,7 @@ from django.contrib import admin
 
 from django.utils.html import format_html
 from django.contrib import messages
-from django.urls import reverse
-from django.core.exceptions import ValidationError
+from django.utils.safestring import mark_safe
 
 from treebeard.admin import TreeAdmin
 from treebeard.forms import movenodeform_factory
@@ -28,11 +27,38 @@ class DeviceTypeAdmin(admin.ModelAdmin):
     ordering = ('id',)
 
 
+class DeviceSubcategoryOneInline(admin.TabularInline):
+    model = DeviceSubcategoryOne
+    extra = 1
+    fields = ('name',)
+    show_change_link = True
+
+
 @admin.register(DeviceCategory)
 class DeviceCategoryAdmin(admin.ModelAdmin):
     search_fields = ('device_category', )
-    list_display = ('id', 'device_category')
+    list_display = ('id', 'device_category', 'subcategory_count')
     ordering = ('id',)
+    inlines = [DeviceSubcategoryOneInline]
+
+    def subcategory_count(self, obj):
+        return obj.subcategories_one.count()
+
+    subcategory_count.short_description = 'Кол-во подкатегорий'
+
+
+@admin.register(DeviceSubcategoryOne)
+class DeviceSubcategoryOneAdmin(admin.ModelAdmin):
+    list_display = ('name', 'device_category')
+    search_fields = ('name', 'device_category__device_category')
+    list_filter = ('device_category',)
+
+
+@admin.register(DeviceSubcategoryTwo)
+class DeviceSubcategoryTwoAdmin(admin.ModelAdmin):
+    list_display = ('name', 'device_subcategory_one')
+    search_fields = ('name', 'device_subcategory_one__name')
+    list_filter = ('device_subcategory_one',)
 
 
 @admin.register(VoltageClass)
@@ -488,11 +514,170 @@ class CompositeFieldValueAdmin(admin.ModelAdmin):
     field_display.short_description = 'Поле'
 
 
+@admin.register(ComponentVisual)
+class ComponentVisualAdmin(admin.ModelAdmin):
+    list_display = ('component', 'visual_type', 'name', 'is_primary', 'image_preview', 'image_dimensions', 'created_at')
+    list_filter = ('visual_type', 'is_primary', 'component__component_type')
+    search_fields = ('component__component_name', 'name', 'description')
+    ordering = ('component__component_name', 'visual_type', '-is_primary')
+
+    fields = (
+        'component', 'visual_type', 'is_primary', 'name', 'description',
+        'image_file', 'image_preview_large', 'image_dimensions_info',
+        'svg_preview'
+    )
+    readonly_fields = ('image_preview_large', 'image_dimensions_info', 'svg_preview')
+
+    def image_preview(self, obj):
+        """Маленький превью в списке"""
+        if obj.image_file:
+            return format_html(
+                '<img src="{}" style="width: 50px; height: auto; border-radius: 4px;" />',
+                obj.image_file.url
+            )
+        return "Нет изображения"
+
+    image_preview.short_description = 'Превью'
+
+    def image_preview_large(self, obj):
+        """Большой превью в форме редактирования"""
+        if obj.image_file:
+            return format_html(
+                '<img src="{}" style="max-width: 300px; max-height: 200px; border: 1px solid #ddd; border-radius: 4px;" />',
+                obj.image_file.url
+            )
+        return "Изображение не загружено"
+
+    image_preview_large.short_description = 'Превью изображения'
+
+    def image_dimensions(self, obj):
+        """Отображение размеров в списке"""
+        if obj.image_width and obj.image_height:
+            return f"{obj.image_width}×{obj.image_height}px"
+        return "—"
+
+    image_dimensions.short_description = 'Размеры'
+
+    def image_dimensions_info(self, obj):
+        """Подробная информация о размерах"""
+        if obj.image_width and obj.image_height:
+            return format_html(
+                '<strong>Размеры изображения:</strong> {}×{}px<br>'
+                '<strong>Размер файла:</strong> {} КБ',
+                obj.image_width, obj.image_height,
+                round(obj.image_file.size / 1024, 1) if obj.image_file else '—'
+            )
+        return "Размеры не определены"
+
+    image_dimensions_info.short_description = 'Информация об изображении'
+
+    def svg_preview(self, obj):
+        """Превью сгенерированного SVG"""
+        if obj.svg_data:
+            return format_html(
+                '<div style="border: 1px solid #ddd; padding: 10px; background: #f9f9f9; border-radius: 4px;">'
+                '<strong>Сгенерированный SVG:</strong><br>'
+                '<code style="font-size: 12px; word-break: break-all;">{}</code>'
+                '</div>',
+                obj.svg_data[:200] + '...' if len(obj.svg_data) > 200 else obj.svg_data
+            )
+        return "SVG не сгенерирован"
+
+    svg_preview.short_description = 'SVG данные'
+
+    def save_model(self, request, obj, form, change):
+        """Переопределяем сохранение для логирования"""
+        super().save_model(request, obj, form, change)
+
+        if obj.is_primary:
+            # Убираем флаг is_primary у других изображений того же типа для этого компонента
+            ComponentVisual.objects.filter(
+                component=obj.component,
+                visual_type=obj.visual_type,
+                is_primary=True
+            ).exclude(id=obj.id).update(is_primary=False)
+
+
+# Добавляем inline для ComponentVisual в DeviceComponentAdmin
+class ComponentVisualInline(admin.TabularInline):
+    model = ComponentVisual
+    extra = 1
+    fields = ('visual_type', 'name', 'is_primary', 'image_file', 'image_preview')
+    readonly_fields = ('image_preview',)
+
+    def image_preview(self, obj):
+        if obj.image_file:
+            return format_html(
+                '<img src="{}" style="width: 40px; height: auto;" />',
+                obj.image_file.url
+            )
+        return "—"
+
+    image_preview.short_description = 'Превью'
+
+
 @admin.register(DeviceComponent)
 class DeviceComponentAdmin(admin.ModelAdmin):
-    list_display = ('produx_id', 'component_name', 'component_type', 'is_active', 'additional_data', )
-    list_filter = ('component_type', )
-    ordering = ('id',)
+    list_display = ('produx_id', 'component_name', 'component_type', 'is_active',
+                    'slots_width', 'priority_order', 'is_required', 'fixed_slot')
+    list_filter = ('component_type', 'is_active', 'is_required', 'slots_width')
+    search_fields = ('component_name', 'produx_id')
+    ordering = ('priority_order', 'component_name')
+
+    fieldsets = (
+        ('Основная информация', {
+            'fields': ('produx_id', 'component_name', 'component_type', 'is_active')
+        }),
+        ('Размещение в терминале', {
+            'fields': ('slots_width', 'priority_order', 'is_required', 'fixed_slot'),
+            'description': 'Настройки для автоматического размещения компонента в терминале'
+        }),
+        ('Физические размеры', {
+            'fields': ('width_mm', 'height_mm'),
+            'description': 'Реальные размеры компонента в миллиметрах'
+        }),
+        ('Дополнительно', {
+            'fields': ('additional_data',),
+            'classes': ('collapse',)
+        }),
+    )
+
+    inlines = [ComponentVisualInline]
+
+
+@admin.register(TerminalLayout)
+class TerminalLayoutAdmin(admin.ModelAdmin):
+    list_display = ('mod_rza', 'get_terminal_size', 'is_auto_generated', 'updated_at')
+    list_filter = ('is_auto_generated', 'created_at')
+    search_fields = ('mod_rza__mod_name', 'mod_rza__device_rza__rza_code')
+    readonly_fields = ('created_at', 'updated_at', 'layout_preview')
+
+    fields = ('mod_rza', 'user', 'is_auto_generated', 'layout_data', 'layout_preview',
+              'created_at', 'updated_at')
+
+    def get_terminal_size(self, obj):
+        """Извлекает габарит из layout_data"""
+        if obj.layout_data and 'terminal_size' in obj.layout_data:
+            return f"Габарит {obj.layout_data['terminal_size']}"
+        return "—"
+
+    get_terminal_size.short_description = 'Габарит'
+
+    def layout_preview(self, obj):
+        """Превью расстановки в удобном формате"""
+        if obj.layout_data and 'slots' in obj.layout_data:
+            slots_info = []
+            for slot, data in obj.layout_data['slots'].items():
+                try:
+                    component = DeviceComponent.objects.get(id=data.get('component_id'))
+                    slots_info.append(f"Слот {slot}: {component.component_name}")
+                except DeviceComponent.DoesNotExist:
+                    slots_info.append(f"Слот {slot}: Компонент не найден (ID: {data.get('component_id')})")
+
+            return format_html('<br>'.join(slots_info))
+        return "Нет данных о расстановке"
+
+    layout_preview.short_description = 'Превью расстановки'
 
 
 @admin.register(DeviceRZAComponent)

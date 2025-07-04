@@ -1,0 +1,485 @@
+/* ========================================================================
+   Стили для карточки "Внешний вид" терминала - Grid Layout версия
+   ======================================================================== */
+
+/* ========================================================================
+   Переменные
+   ======================================================================== */
+:root {
+    --terminal-bg-color: #f8f9fa;
+    --terminal-border-color: #dee2e6;
+    --component-hover-color: rgba(228, 57, 0, 0.1);
+    --component-active-border: #e43900;
+    --grid-gap: 6px;
+    --component-border-radius: 4px;
+    --tooltip-bg: #3a3a3a;
+}
+
+/* ========================================================================
+   Основная карточка внешнего вида
+   ======================================================================== */
+.device-appearance-card {
+    grid-column: 1 / -1;
+    margin-bottom: 1.5rem;
+    min-height: 600px;
+}
+
+.device-appearance-card .device-card-body {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* ========================================================================
+   Навигация по вкладкам (без изменений)
+   ======================================================================== */
+.appearance-tabs {
+    border-bottom: 1px solid var(--border-color);
+    background: var(--gray-lightest);
+}
+
+.appearance-nav {
+    display: flex;
+    gap: 0;
+    padding: 0 1.5rem;
+}
+
+.appearance-tab-btn {
+    background: none;
+    border: none;
+    padding: 1rem 1.5rem;
+    color: var(--gray-medium);
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+}
+
+.appearance-tab-btn:hover:not(:disabled) {
+    color: var(--primary-orange);
+    background: rgba(228, 57, 0, 0.05);
+}
+
+.appearance-tab-btn.active {
+    color: var(--primary-orange);
+    border-bottom-color: var(--primary-orange);
+    background: var(--white);
+}
+
+.appearance-tab-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.coming-soon {
+    font-size: 0.7rem;
+    background: var(--gray-medium);
+    color: var(--white);
+    padding: 0.2rem 0.4rem;
+    border-radius: 8px;
+    margin-left: 0.5rem;
+}
+
+/* ========================================================================
+   Контент вкладок
+   ======================================================================== */
+.appearance-content {
+    min-height: 500px;
+    position: relative;
+}
+
+.appearance-tab-content {
+    display: none;
+    padding: 1.5rem;
+    height: 100%;
+}
+
+.appearance-tab-content.active {
+    display: block;
+}
+
+/* ========================================================================
+   Состояния загрузки и ошибок
+   ======================================================================== */
+.appearance-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    color: var(--gray-light);
+}
+
+.appearance-error {
+    margin-bottom: 1rem;
+}
+
+.appearance-error .alert {
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    color: #856404;
+}
+
+.appearance-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    text-align: center;
+}
+
+/* ========================================================================
+   Terminal Viewer - Основной контейнер
+   ======================================================================== */
+.terminal-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 100%;
+    min-height: 500px;
+}
+
+/* Информационная панель */
+.terminal-info-bar {
+    background: var(--gray-lightest);
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--terminal-border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.terminal-size-info {
+    font-size: 0.9rem;
+    color: var(--gray-dark);
+    font-weight: 500;
+}
+
+/* ========================================================================
+   Terminal Container - Контейнер с терминалом
+   ======================================================================== */
+.terminal-container {
+    position: relative;
+    flex: 1;
+    background: var(--terminal-bg-color);
+    border: 1px solid var(--terminal-border-color);
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Контур терминала (фоновое изображение) */
+.terminal-outline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.terminal-outline img {
+    max-width: 90%;
+    max-height: 90%;
+    height: auto;
+    opacity: 1;
+}
+
+/* ========================================================================
+   Components Grid - Сетка компонентов
+   ======================================================================== */
+.terminal-components-grid {
+    position: relative;
+    gap: var(--grid-gap);
+    z-index: 2;
+    align-items: center;
+    height: auto;
+    /* Размеры и позиция устанавливаются через JS */
+}
+
+/* Отдельный компонент */
+.terminal-component {
+    position: relative;
+    height: 100%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid transparent;
+    border-radius: var(--component-border-radius);
+    overflow: hidden;
+}
+
+.terminal-component:hover {
+    background: var(--component-hover-color);
+    border-color: var(--component-active-border);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    z-index: 10;
+}
+
+.terminal-component.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.terminal-component.drag-over {
+    background: rgba(228, 57, 0, 0.2);
+    border-color: var(--component-active-border);
+    border-width: 2px;
+}
+
+/* Обертка для изображения компонента */
+.component-image-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+}
+
+.component-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Метка компонента */
+.component-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(58, 58, 58, 0.9);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    text-align: center;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.terminal-component:hover .component-label {
+    opacity: 1;
+}
+
+/* ========================================================================
+   Drag & Drop Overlay
+   ======================================================================== */
+.terminal-drop-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.drop-indicator {
+    position: absolute;
+    background: var(--component-active-border);
+    opacity: 0.5;
+    transition: all 0.2s ease;
+    /* Позиция и размер устанавливаются через JS */
+}
+
+/* ========================================================================
+   Terminal Controls
+   ======================================================================== */
+.terminal-controls {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+}
+
+.terminal-controls .btn {
+    font-size: 0.875rem;
+}
+
+/* ========================================================================
+   Terminal Tooltip
+   ======================================================================== */
+.terminal-tooltip {
+    position: fixed;
+    background: var(--tooltip-bg);
+    color: white;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    pointer-events: none;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    max-width: 250px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.terminal-tooltip.show {
+    opacity: 1;
+}
+
+.terminal-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--tooltip-bg);
+}
+
+.tooltip-content {
+    line-height: 1.4;
+}
+
+/* ========================================================================
+   Состояния компонентов
+   ======================================================================== */
+.terminal-component.component-error {
+    background: #fee;
+    border-color: #dc3545;
+}
+
+.terminal-component.component-inactive {
+    opacity: 0.6;
+    filter: grayscale(100%);
+}
+
+.terminal-component.component-selected {
+    border-color: var(--component-active-border);
+    border-width: 2px;
+    box-shadow: 0 0 0 3px rgba(228, 57, 0, 0.1);
+}
+
+/* ========================================================================
+   Пустые слоты (опционально)
+   ======================================================================== */
+.terminal-slot-empty {
+    grid-column: span 1;
+    height: 100%;
+    border: 2px dashed var(--terminal-border-color);
+    border-radius: var(--component-border-radius);
+    opacity: 0.3;
+    transition: all 0.2s ease;
+}
+
+.terminal-slot-empty.can-drop {
+    opacity: 0.6;
+    border-color: var(--component-active-border);
+    background: var(--component-hover-color);
+}
+
+/* ========================================================================
+   Анимации
+   ======================================================================== */
+@keyframes componentFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.terminal-component {
+    animation: componentFadeIn 0.3s ease-out;
+}
+
+/* ========================================================================
+   Адаптивность
+   ======================================================================== */
+@media (max-width: 1200px) {
+    .device-appearance-card {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 768px) {
+    .appearance-nav {
+        padding: 0 1rem;
+    }
+
+    .appearance-tab-btn {
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .appearance-tab-content {
+        padding: 1rem;
+    }
+
+    .terminal-container {
+        min-height: 300px;
+    }
+
+    .terminal-info-bar {
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+    }
+
+    .coming-soon {
+        display: none;
+    }
+}
+
+@media (max-width: 576px) {
+    .terminal-controls {
+        flex-direction: column;
+    }
+
+    .terminal-controls .btn {
+        width: 100%;
+    }
+
+    .terminal-component {
+        min-height: 40px;
+    }
+}
+
+/* ========================================================================
+   Утилиты
+   ======================================================================== */
+.no-select {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+.cursor-grab {
+    cursor: grab;
+}
+
+.cursor-grabbing {
+    cursor: grabbing;
+}
+
+/* Режим редактирования */
+.terminal-container.edit-mode .terminal-component {
+    cursor: move;
+}
+
+.terminal-container.edit-mode .terminal-component:active {
+    cursor: grabbing;
+}
