@@ -88,6 +88,14 @@ urlpatterns = [
     path('catalog/devices_relay_terminals/<int:device_id>/filter/modifications/',
          views.get_modifications_by_filters, name='get_modifications_by_filters'),
 
+    # API для внешнего вида терминала
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/appearance/',
+         views.get_terminal_appearance_data, name='get_terminal_appearance_data'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/layout/save/',
+         views.save_terminal_layout, name='save_terminal_layout'),
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/layout/reset/',
+         views.reset_terminal_layout, name='reset_terminal_layout'),
+
 
 
     path('catalog/devices_power_devices', views.devices_power_devices, name='devices_power_devices'),

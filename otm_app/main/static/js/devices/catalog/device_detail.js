@@ -62,6 +62,12 @@ const DeviceDetailManager = {
             deviceCode: this.config.seriesName
         });
 
+        // Инициализируем менеджер внешнего вида
+        DeviceAppearanceManager.init({
+            deviceId: this.config.deviceId,
+            seriesName: this.config.seriesName
+        });
+
         // Инициализируем менеджер фильтров (если есть)
         // if (typeof DeviceFiltersManager !== 'undefined') {
         //     DeviceFiltersManager.init({
@@ -218,6 +224,13 @@ const DeviceDetailManager = {
         this.updateModificationStates($modElement);
         this.updateModulesContext();
         this.updateContentHeader(modCode, modName, 'modification');
+
+        // Показываем карточку внешнего вида для модификации
+        DeviceAppearanceManager.showAppearanceCard({
+            modId: modId,
+            modCode: modCode,
+            modName: modName
+        });
     },
 
     handleSeriesClick: function() {
@@ -227,6 +240,9 @@ const DeviceDetailManager = {
         this.updateModificationStates();
         this.updateModulesContext();
         this.updateContentHeader(this.config.seriesName, 'Серия устройства', 'series');
+
+        // Скрываем карточку внешнего вида для серии
+        DeviceAppearanceManager.hideAppearanceCard();
     },
 
     // =========================================================================

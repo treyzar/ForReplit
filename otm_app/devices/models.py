@@ -54,6 +54,38 @@ class DeviceCategory(models.Model):
         return f"{self.device_category}"
 
 
+# Подкатегория 1
+class DeviceSubcategoryOne(models.Model):
+    name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Название подкатегории')
+    device_category = models.ForeignKey(DeviceCategory, models.CASCADE, blank=True, null=True, verbose_name="Категория",
+                                        related_name="subcategories_one")
+
+    class Meta:
+        db_table = 'DeviceSubcategoryOne'
+        ordering = ['name']
+        verbose_name = "Подкатегория"
+        verbose_name_plural = "Подкатегории"
+
+    def __str__(self):
+        return f"{self.name}"
+
+
+# Подкатегория 2 (возможно в будущем пригодится)
+class DeviceSubcategoryTwo(models.Model):
+    name = models.CharField(max_length=350, blank=True, null=True, verbose_name='Название подкатегории (2)')
+    device_subcategory_one = models.ForeignKey(DeviceSubcategoryOne, models.CASCADE, blank=True, null=True,
+                                               verbose_name="Подкатегория(1)", related_name="subcategories_two")
+
+    class Meta:
+        db_table = 'DeviceSubcategoryTwo'
+        ordering = ['name']
+        verbose_name = "Подкатегория (2)"
+        verbose_name_plural = "Подкатегории (2)"
+
+    def __str__(self):
+        return f"{self.name}"
+
+
 class VoltageClass(models.Model):
     voltage_class = models.CharField(max_length=350, blank=True, null=True,
                                      verbose_name='Классификация сетей по напряжению')
@@ -623,6 +655,19 @@ class DeviceComponent(models.Model):
     is_active = models.BooleanField(default=True, verbose_name='Статус')
     additional_data = models.JSONField(blank=True, null=True, verbose_name='Дополнительные данные')
 
+    # Поля для внешнего вида
+    slots_width = models.PositiveIntegerField(default=1, verbose_name='Ширина в слотах',
+                                              help_text='Сколько слотов занимает компонент по ширине')
+    priority_order = models.PositiveIntegerField(default=100, verbose_name='Приоритет размещения',
+                                                 help_text='Чем меньше число, тем выше приоритет')
+    is_required = models.BooleanField(default=False, verbose_name='Обязательный компонент')
+    fixed_slot = models.PositiveIntegerField(null=True, blank=True, verbose_name='Фиксированный слот',
+                                             help_text='Номер слота, где компонент должен располагаться (1-20)')
+
+    # Размеры компонента в миллиметрах (для правильного отображения)
+    width_mm = models.FloatField(null=True, blank=True, verbose_name='Ширина в мм')
+    height_mm = models.FloatField(null=True, blank=True, verbose_name='Высота в мм')
+
     def __str__(self):
         return f"{self.component_name} ({self.component_type.name})"
 
@@ -633,6 +678,7 @@ class DeviceComponent(models.Model):
         verbose_name_plural = 'Компоненты терминала'
         indexes = [
             models.Index(fields=["component_type", "is_active"]),
+            models.Index(fields=["priority_order"]),
         ]
 
 
@@ -666,90 +712,153 @@ class ModRZAComponent(models.Model):
         return f"{self.mod_rza} - {self.component.component_name}"
 
 
-class BusTerminal(models.Model):
-    """Шина"""
-    name = models.CharField(max_length=250, unique=True, verbose_name="Название шины")
-    additional_data = models.JSONField(blank=True, null=True, verbose_name="Дополнительные данные")
+def component_image_upload_path(instance, filename):
+    """Функция для определения пути загрузки изображений компонентов"""
+    # Получаем тип компонента и имя компонента
+    component_type = instance.component.component_type.name.replace(' ', '_').replace('/', '_')
+    component_name = instance.component.component_name.replace(' ', '_').replace('/', '_')
 
-    def __str__(self):
-        return self.name
+    # Возвращаем путь: components/<component_type>/<component_name>/filename
+    return f'images/components/{component_type}/{component_name}/{filename}'
+
+
+class ComponentVisual(models.Model):
+    """Модель для хранения визуальных данных компонентов"""
+
+    VISUAL_TYPE_CHOICES = [
+        ('rear', 'Вид сзади'),
+        ('front', 'Вид спереди'),
+        ('outline', 'Контур терминала'),  # Добавляем тип для контуров габаритов
+    ]
+
+    component = models.ForeignKey(DeviceComponent, on_delete=models.CASCADE,
+                                  related_name='visuals', verbose_name='Компонент')
+    visual_type = models.CharField(max_length=10, choices=VISUAL_TYPE_CHOICES,
+                                   default='rear', verbose_name='Тип вида')
+
+    # Основная картинка для использования
+    is_primary = models.BooleanField(default=False, verbose_name='Основная картинка',
+                                     help_text='Использовать эту картинку для отображения')
+
+    # Файлы изображений
+    image_file = models.ImageField(upload_to=component_image_upload_path,
+                                   verbose_name='Изображение компонента (JPG/PNG)')
+    svg_data = models.TextField(null=True, blank=True, verbose_name='SVG данные',
+                                help_text='Автоматически генерируется из изображения')
+
+    # Метаданные
+    name = models.CharField(max_length=200, verbose_name='Название изображения')
+    description = models.TextField(null=True, blank=True, verbose_name='Описание')
+
+    # Размеры изображения (автоматически определяются)
+    image_width = models.PositiveIntegerField(null=True, blank=True, verbose_name='Ширина изображения (px)')
+    image_height = models.PositiveIntegerField(null=True, blank=True, verbose_name='Высота изображения (px)')
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
+    def save(self, *args, **kwargs):
+        # Автоматически определяем размеры изображения и генерируем SVG
+        if self.image_file:
+            self.extract_image_dimensions()
+            if not self.svg_data:
+                self.generate_svg_from_image()
+        super().save(*args, **kwargs)
+
+    def extract_image_dimensions(self):
+        """Извлекает размеры изображения"""
+        try:
+            from PIL import Image
+            img = Image.open(self.image_file)
+            self.image_width, self.image_height = img.size
+        except Exception as e:
+            print(f"Ошибка определения размеров изображения: {e}")
+
+    def generate_svg_from_image(self):
+        """Генерирует SVG элемент из загруженного изображения"""
+        if self.image_file and self.image_width and self.image_height:
+            # Создаем SVG с встроенным изображением
+            self.svg_data = f'''<image href="{self.image_file.url}" 
+                               width="{self.image_width}" height="{self.image_height}" 
+                               x="0" y="0" />'''
+
+    def get_static_path(self):
+        """Возвращает путь к статическому файлу"""
+        return self.image_file.url if self.image_file else None
+
+    @classmethod
+    def get_terminal_outline(cls, terminal_size):
+        """Получает контур терминала для указанного габарита"""
+        from .constants import TERMINAL_SIZES
+
+        if terminal_size not in TERMINAL_SIZES:
+            return None
+
+        component_name = TERMINAL_SIZES[terminal_size]['component_name']
+
+        try:
+            # Ищем компонент габарита
+            component = DeviceComponent.objects.get(component_name=component_name)
+            # Ищем контур для этого компонента
+            outline = cls.objects.filter(
+                component=component,
+                visual_type='outline',
+                is_primary=True
+            ).first()
+            return outline
+        except DeviceComponent.DoesNotExist:
+            return None
 
     class Meta:
-        db_table = 'BusTerminal'
-        ordering = ["name"]
-        verbose_name = 'Шина'
-        verbose_name_plural = 'Шины'
-
-
-class CaseTerminal(models.Model):
-    """Корпус"""
-    name = models.CharField(max_length=250, unique=True, verbose_name="Название корпуса")
-    buses = models.ManyToManyField(BusTerminal, through="CaseBus", verbose_name="Доступные шины", related_name="cases")
-    additional_data = models.JSONField(blank=True, null=True, verbose_name="Дополнительные данные")
-
-    def __str__(self):
-        return self.name
-
-    class Meta:
-        db_table = 'CaseTerminal'
-        ordering = ["name"]
-        verbose_name = 'Корпус'
-        verbose_name_plural = 'Корпуса'
-
-
-class CaseBus(models.Model):
-    """Промежуточная модель, связывающая корпус и шину"""
-    case = models.ForeignKey(CaseTerminal, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на корпус")
-    bus = models.ForeignKey(BusTerminal, on_delete=models.DO_NOTHING, related_name="case_buses", verbose_name="Ссылка на шину")
-    max_slots = models.PositiveIntegerField(verbose_name="Количество слотов для плат") # Максимальное количество слотов под платы в корпусе с этой шиной
-
-    def __str__(self):
-        return f"{self.case.name}({self.bus.name}): {self.max_slots} слотов"
-
-    class Meta:
-        db_table = 'CaseBus'
-        ordering = ["case"]
+        db_table = 'ComponentVisual'
+        ordering = ['-is_primary', 'created_at']
+        verbose_name = 'Визуальные данные компонента'
+        verbose_name_plural = 'Визуальные данные компонентов'
         constraints = [
-            models.UniqueConstraint(fields=['case', 'bus'], name='unique_bus_for_case')
+            # Для каждого компонента и типа вида может быть только одна основная картинка
+            models.UniqueConstraint(
+                fields=['component', 'visual_type', 'is_primary'],
+                condition=models.Q(is_primary=True),
+                name='unique_primary_visual_per_component_type'
+            )
         ]
 
 
-class SlotAllocationRule(models.Model):
-    """Модель описывает правила распределения слотов"""
-    component = models.ForeignKey(DeviceComponent, on_delete=models.DO_NOTHING, related_name="slot_rules",
-                                  verbose_name="Ссылка на блок(плату)")
-    case_bus = models.ForeignKey(CaseBus, on_delete=models.DO_NOTHING, related_name="slot_rules",
-                                 verbose_name="Ссылка на комбинацию корпуса и шины")
-    slots_required = models.PositiveIntegerField(default=1, verbose_name="Количество слотов, которое занимает блок")
-    conditions = models.JSONField(blank=True, null=True, verbose_name="Дополнительные параметры")
+class TerminalLayout(models.Model):
+    """Модель для сохранения пользовательских расстановок компонентов"""
 
-    def __str__(self):
-        return f"{self.component.component_name} in {self.case_bus}: {self.slots_required} slots"
+    mod_rza = models.ForeignKey(ModRZA, on_delete=models.CASCADE,
+                                related_name='layouts', verbose_name='Модификация')
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE,
+                             verbose_name='Пользователь', null=True, blank=True)
+
+    # JSON структура:
+    # {
+    #   "terminal_size": 2,  // габарит терминала
+    #   "slots": {
+    #     "1": {"component_id": 123, "slots_occupied": [1]},
+    #     "2": {"component_id": 124, "slots_occupied": [2]},
+    #     "3": {"component_id": 125, "slots_occupied": [3, 4]}  // компонент на 2 слота
+    #   }
+    # }
+    layout_data = models.JSONField(default=dict, verbose_name='Данные расстановки')
+
+    is_auto_generated = models.BooleanField(default=True, verbose_name='Автоматически сгенерирована',
+                                            help_text='False если пользователь вручную изменил расстановку')
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
     class Meta:
-        db_table = 'SlotAllocationRule'
-        ordering = ["component", "case_bus"]
-
-
-class CompatibilityRuleComponent(models.Model):
-    """Модель для универсальных условий совместимости компонентов(плат)"""
-    component = models.ForeignKey(DeviceComponent, on_delete=models.DO_NOTHING, related_name="compatibility_rules")
-    mod_rza = models.ForeignKey(ModRZA, on_delete=models.DO_NOTHING, related_name="compatibility_rules")
-    conditions = models.JSONField(blank=True, null=True, verbose_name="Дополнительные правила")
-
-    def __str__(self):
-        return f"Правило для {self.component.component_name} -> {self.mod_rza.mod_name}"
-
-    class Meta:
-        db_table = 'CompatibilityRuleComponent'
-        ordering = ["component"]
-        verbose_name = 'Условие совместимости'
-        verbose_name_plural = 'Условия совместимости'
+        db_table = 'TerminalLayout'
+        ordering = ['-updated_at']
+        verbose_name = 'Расстановка терминала'
+        verbose_name_plural = 'Расстановки терминалов'
         constraints = [
-            # Уникальность пары component + mod_rza
+            # Для каждой модификации может быть только одна актуальная расстановка
             models.UniqueConstraint(
-                fields=['component', 'mod_rza'],
-                name='unique_component_modrza'
+                fields=['mod_rza'],
+                name='unique_layout_per_modification'
             )
         ]
 
