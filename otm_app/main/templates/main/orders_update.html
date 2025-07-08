@@ -149,6 +149,19 @@
             border-radius: 0 !important;
         }
 
+        /*=============================================
+          кастомные стили для #rowContextMenu
+        =============================================*/
+
+        #rowContextMenu ul {
+            margin: 0;
+            padding: 0;
+        }
+
+        #rowContextMenu li:hover {
+            background-color: #f5f5f5;
+        }
+
     </style>
 
     <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
@@ -631,6 +644,17 @@
         </div>
     </div>
 
+    <!-- Контекстное меню -->
+    <div id="rowContextMenu"
+         style="display:none; position:absolute; z-index:10000; background:#fff; border:1px solid #ccc; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2);">
+        <ul style="list-style:none; margin:0; padding:4px 0;">
+            <li class="context-item" data-action="here" style="padding:6px 12px; cursor:pointer; font-size: 14px">Открыть здесь</li>
+            <li class="context-item" data-action="newtab" style="padding:6px 12px; cursor:pointer; font-size: 14px">Открыть в новой
+                вкладке
+            </li>
+        </ul>
+    </div>
+
     <script>
         $('#dialogAddOrder_update').click(function () {
             $('#modalAddOrder_update').modal('show');
@@ -784,8 +808,74 @@
                 // Получаем данные строки через DataTable API
                 var rowData = orderTable.row(this).data();
 
+                //if (rowData && rowData.order_number) {
+                //    window.location.href = `/order/${encodeURIComponent(rowData.order_number)}/`;
+                //}
                 if (rowData && rowData.order_number) {
-                    window.location.href = `/order/${encodeURIComponent(rowData.order_number)}/`;
+                    // Формируем URL заказа
+                    var url = `/order/${encodeURIComponent(rowData.order_number)}/`;
+                    // Открываем в новой вкладке (noopener и noreferrer для безопасности)
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                }
+            });
+
+            $(function () {
+                var $menu = $('#rowContextMenu');
+                var currentRowData = null;
+
+                // 1) Захват правого клика по строке
+                $('#order_table tbody').on('contextmenu', 'tr', function (event) {
+                    event.preventDefault();  // отменяем стандартное меню браузера
+
+                    // Игнорируем клики по интерактивным элементам
+                    if ($(event.target).closest('button, a, input, .dropdown, .bi-three-dots-vertical').length) {
+                        return;
+                    }
+
+                    // Получаем данные этой строки
+                    currentRowData = orderTable.row(this).data();
+                    if (!currentRowData || !currentRowData.order_number) {
+                        return;
+                    }
+
+                    // Позиционируем и показываем своё меню
+                    $menu.css({
+                        top: event.pageY + 'px',
+                        left: event.pageX + 'px',
+                        display: 'block'
+                    });
+                });
+
+                // 2) Нажатие на пункт контекстного меню
+                $menu.on('click', '.context-item', function () {
+                    if (!currentRowData) {
+                        return;
+                    }
+                    var url = '/order/' + encodeURIComponent(currentRowData.order_number) + '/';
+                    var action = $(this).data('action');
+
+                    if (action === 'here') {
+                        window.location.href = url;
+                    } else if (action === 'newtab') {
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                    }
+
+                    hideMenu();
+                });
+
+                // 3) Скрыть меню при клике куда‑угодно
+                $(document).on('click', function (e) {
+                    if (!$(e.target).closest('#rowContextMenu').length) {
+                        hideMenu();
+                    }
+                });
+
+                // 4) Скрыть при скролле или resize
+                $(window).on('scroll resize', hideMenu);
+
+                function hideMenu() {
+                    currentRowData = null;
+                    $menu.hide();
                 }
             });
 

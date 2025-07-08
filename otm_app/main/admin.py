@@ -1,6 +1,6 @@
 # Register your models here.
 from django.contrib import admin
-
+from simple_history.admin import SimpleHistoryAdmin
 
 from .models import *
 
@@ -135,7 +135,7 @@ class OrderPQAdmin(admin.ModelAdmin):
     list_display = ('id', 'pq', 'order', 'order_index')
 
 
-class OrderAdmin(admin.ModelAdmin):
+class OrderAdmin(SimpleHistoryAdmin):
     list_display = ['order_number', 'tender_number', 'order_status', 'country', 'customer', 'get_affiliates',
                     'get_divisions', 'get_objects_order', 'get_equipments', 'get_pqs', 'get_works', 'get_contacts',
                     'intermediary', 'designer', 'note', 'created_at', ]
@@ -188,6 +188,14 @@ class OrderAdmin(admin.ModelAdmin):
     exclude = ('affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works', 'contacts')
     raw_id_fields = ('country', 'customer', 'intermediary', 'designer')
     '''
+
+HistoricalOrder = Order.history.model
+
+@admin.register(HistoricalOrder)
+class HistoricalOrderAdmin(admin.ModelAdmin):
+    list_display = ('order_number', 'history_date', 'history_type', 'history_user')
+    list_filter = ('history_type', 'history_user')
+    search_fields = ('order_number',)
 
 
 @admin.register(CabinetInOrder)
