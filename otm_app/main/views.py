@@ -669,19 +669,22 @@ logging.basicConfig(level=logging.DEBUG)
 
 @login_required
 def orders_data(request):
+    # вытаскиваем draw
+    draw = int(request.GET.get('draw', 0))
+
+    # базовый QuerySet
+    qs = Order.objects.all().select_related("country", "customer")\
+        .prefetch_related("related_orders", "affiliates", "objects_order", "works", "equipments", "pqs")
+
+    # total без фильтрации
+    records_total = qs.count()
+
+    # фильтрация
     search_value = request.GET.get('search[value]', '')
-    order_column_index = request.GET.get('order[0][column]', '')
-    order_dir = request.GET.get('order[0][dir]', 'asc')
-
-    orders_view = Order.objects.all().select_related("country", "customer").prefetch_related(
-        "related_orders", "affiliates", "objects_order", "works", "equipments", "pqs"
-    )
-
-    # Фильтрация поиска
     if search_value:
         terms = search_value.split()
         for term in terms:
-            orders_view = orders_view.filter(
+            qs = qs.filter(
                 Q(order_number__icontains=term) |
                 Q(related_orders__order_number__icontains=term) |
                 Q(country__country__icontains=term) |
@@ -695,60 +698,60 @@ def orders_data(request):
                 Q(order_status__icontains=term) |
                 Q(ship_date__icontains=term)
             )
-        orders_view = orders_view.distinct()
+        qs = qs.distinct()
 
-    # Сортировка
+    # records после фильтрации
+    records_filtered = qs.count()
+
+    # сортировка
     order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer',
-                    'affiliates__affiliate',
-                    'objects_order__object', 'equipments__equipment', 'works__TypeOfWork', 'tender_number',
-                    'pqs__pq', 'order_status', 'ship_date']
-    if order_column_index and order_dir:
-        order_field = order_fields[int(order_column_index)]
+                    'affiliates__affiliate', 'objects_order__object', 'equipments__equipment',
+                    'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date']
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]')
+    if order_col is not None and order_dir:
+        field = order_fields[int(order_col)]
         if order_dir == 'desc':
-            order_field = '-' + order_field
-        orders_view = orders_view.order_by(order_field)
+            field = '-' + field
+        qs = qs.order_by(field)
 
-    # Пагинация
-    start = int(request.GET.get('start', 0))
+    # пагинация
+    start  = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
-
-    if length == -1:
-        page_orders = orders_view
-        records_total = orders_view.count()
-    else:
-        page_number = (start // length) + 1
-        page_size = length
-        paginator = Paginator(orders_view, page_size)
+    if length != -1:
+        page   = (start // length) + 1
+        paginator = Paginator(qs, length)
         try:
-            page_orders = paginator.page(page_number)
+            qs_page = paginator.page(page)
         except EmptyPage:
-            page_orders = []
-        records_total = paginator.count
+            qs_page = []
+    else:
+        qs_page = qs
 
-    serializer = OrderSerializer(page_orders, many=True)
-
+    # сериализуем и форматируем
+    serializer = OrderSerializer(qs_page, many=True)
     data = []
-    for order_data in serializer.data:
-        formatted_data = {
-            'order_number': order_data['order_number'],
-            'related_orders': '; <br>'.join(order_data.get('related_orders', [])),
-            'country': order_data.get('country', []),
-            'customer': order_data.get('customer', []),
-            'affiliates': '; <br>'.join(order_data.get('affiliates', [])),
-            'objects_order': '; <br>'.join(order_data.get('objects_order', [])),
-            'equipments': '; <br>'.join(order_data.get('equipments', [])),
-            'works': '; <br>'.join(order_data.get('works', [])),
-            'pqs': '; <br>'.join(order_data.get('pqs', [])),
-            'tender_number': order_data['tender_number'],
-            'order_status': order_data['order_status'],
-            'ship_date': order_data['ship_date'],
-        }
-        data.append(formatted_data)
+    for od in serializer.data:
+        data.append({
+            'order_number':  od['order_number'],
+            'related_orders':'; <br>'.join(od.get('related_orders', [])),
+            'country':       od.get('country',''),
+            'customer':      od.get('customer',''),
+            'affiliates':    '; <br>'.join(od.get('affiliates', [])),
+            'objects_order': '; <br>'.join(od.get('objects_order', [])),
+            'equipments':    '; <br>'.join(od.get('equipments', [])),
+            'works':         '; <br>'.join(od.get('works', [])),
+            'pqs':           '; <br>'.join(od.get('pqs', [])),
+            'tender_number': od['tender_number'],
+            'order_status':  od['order_status'],
+            'ship_date':     od['ship_date'],
+        })
 
     return JsonResponse({
-        'data': data,
-        'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(data)
+        'draw':            draw,
+        'recordsTotal':    records_total,
+        'recordsFiltered': records_filtered,
+        'data':             data,
     })
 
 

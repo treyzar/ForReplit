@@ -648,8 +648,11 @@
     <div id="rowContextMenu"
          style="display:none; position:absolute; z-index:10000; background:#fff; border:1px solid #ccc; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2);">
         <ul style="list-style:none; margin:0; padding:4px 0;">
-            <li class="context-item" data-action="here" style="padding:6px 12px; cursor:pointer; font-size: 14px">Открыть здесь</li>
-            <li class="context-item" data-action="newtab" style="padding:6px 12px; cursor:pointer; font-size: 14px">Открыть в новой
+            <li class="context-item" data-action="here" style="padding:6px 12px; cursor:pointer; font-size: 14px">
+                Открыть здесь
+            </li>
+            <li class="context-item" data-action="newtab" style="padding:6px 12px; cursor:pointer; font-size: 14px">
+                Открыть в новой
                 вкладке
             </li>
         </ul>
@@ -772,13 +775,15 @@
                 dom: "<'row mb-3 mt-1'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
                     "<'row'<'col-sm-12'tr>>" +
                     "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
-                "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
-                "iDisplayLength": 20,
                 language: {
                     url: '{% static "json/datatables_ru.json" %}', // Ensure this file exists
                     search: "", // Clear default search label, use placeholder instead
-                    searchPlaceholder: "Поиск..."
+                    searchPlaceholder: "Поиск...",
+                    lengthLabels: {
+                        '-1': 'Все'
+                    }
                 },
+                lengthMenu: [20, 50, 100, -1],
                 initComplete: function (settings, json) {
                     $('.dataTables_filter input').addClass('form-control-sm');
                     $('.dataTables_length select').addClass('form-select-sm');
