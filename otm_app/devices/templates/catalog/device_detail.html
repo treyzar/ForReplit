@@ -198,50 +198,26 @@
                                             </span>
                                         </div>
 
-                                        <!-- Контейнер терминала с относительным позиционированием -->
-                                        <div class="terminal-container" id="terminalContainer">
-                                            <!-- Фоновое изображение контура терминала -->
-                                            <div class="terminal-outline" id="terminalOutline">
-                                                <img src="" alt="Контур терминала" id="terminalOutlineImage">
-                                            </div>
-
-                                            <!-- Grid контейнер для компонентов -->
-                                            <div class="terminal-components-grid" id="componentsGrid">
-                                                <!-- Компоненты будут добавлены динамически через JS -->
-                                                <!-- Пример структуры компонента:
-                                                <div class="terminal-component"
-                                                     data-component-id="123"
-                                                     data-slot="1"
-                                                     data-slots-width="1"
-                                                     style="grid-column: 1 / span 1;">
-                                                    <div class="component-image-wrapper">
-                                                        <img src="/path/to/component.jpg"
-                                                             alt="Блок процессора"
-                                                             class="component-image">
-                                                    </div>
-                                                    <div class="component-label">БП-01</div>
-                                                </div>
-                                                -->
-                                            </div>
-
-                                            <!-- Оверлей для drag & drop (опционально) -->
-                                            <div class="terminal-drop-overlay" id="dropOverlay" style="display: none;">
-                                                <div class="drop-indicator"></div>
-                                            </div>
+                                        <!-- Контейнер для сгенерированного изображения терминала -->
+                                        <div class="terminal-image-container" id="terminalContainer">
+                                            <!-- Сюда будет вставлено готовое изображение терминала через JS -->
                                         </div>
 
-                                        <!-- Панель управления (опционально) -->
+                                        <!-- Панель управления -->
                                         <div class="terminal-controls" id="terminalControls">
-                                            <button class="btn btn-sm btn-secondary" id="resetLayoutBtn">
+                                            <button class="btn btn-sm btn-secondary" id="resetLayoutBtn" style="display: none;">
                                                 <i class="fas fa-undo"></i> Сбросить расстановку
                                             </button>
-                                            <button class="btn btn-sm btn-primary" id="saveLayoutBtn">
+                                            <button class="btn btn-sm btn-primary" id="saveLayoutBtn" style="display: none;">
                                                 <i class="fas fa-save"></i> Сохранить
+                                            </button>
+                                            <button class="btn btn-sm btn-info" id="regenerateImageBtn">
+                                                <i class="fas fa-sync-alt"></i> Обновить изображение
                                             </button>
                                         </div>
                                     </div>
 
-                                    <!-- Tooltip контейнер -->
+                                    <!-- Tooltip контейнер для компонентов -->
                                     <div class="terminal-tooltip" id="terminalTooltip" style="display: none;">
                                         <div class="tooltip-content"></div>
                                     </div>

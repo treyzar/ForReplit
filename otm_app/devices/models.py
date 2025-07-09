@@ -43,6 +43,7 @@ class DeviceType(models.Model):
 
 class DeviceCategory(models.Model):
     device_category = models.CharField(max_length=350, blank=True, null=True, verbose_name='Категория устройства')
+    device_category_short = models.CharField(max_length=350, blank=True, null=True, verbose_name='Сокращенное наименование')
 
     class Meta:
         db_table = 'DeviceCategory'
@@ -655,19 +656,6 @@ class DeviceComponent(models.Model):
     is_active = models.BooleanField(default=True, verbose_name='Статус')
     additional_data = models.JSONField(blank=True, null=True, verbose_name='Дополнительные данные')
 
-    # Поля для внешнего вида
-    slots_width = models.PositiveIntegerField(default=1, verbose_name='Ширина в слотах',
-                                              help_text='Сколько слотов занимает компонент по ширине')
-    priority_order = models.PositiveIntegerField(default=100, verbose_name='Приоритет размещения',
-                                                 help_text='Чем меньше число, тем выше приоритет')
-    is_required = models.BooleanField(default=False, verbose_name='Обязательный компонент')
-    fixed_slot = models.PositiveIntegerField(null=True, blank=True, verbose_name='Фиксированный слот',
-                                             help_text='Номер слота, где компонент должен располагаться (1-20)')
-
-    # Размеры компонента в миллиметрах (для правильного отображения)
-    width_mm = models.FloatField(null=True, blank=True, verbose_name='Ширина в мм')
-    height_mm = models.FloatField(null=True, blank=True, verbose_name='Высота в мм')
-
     def __str__(self):
         return f"{self.component_name} ({self.component_type.name})"
 
@@ -678,7 +666,6 @@ class DeviceComponent(models.Model):
         verbose_name_plural = 'Компоненты терминала'
         indexes = [
             models.Index(fields=["component_type", "is_active"]),
-            models.Index(fields=["priority_order"]),
         ]
 
 
@@ -728,13 +715,11 @@ class ComponentVisual(models.Model):
     VISUAL_TYPE_CHOICES = [
         ('rear', 'Вид сзади'),
         ('front', 'Вид спереди'),
-        ('outline', 'Контур терминала'),  # Добавляем тип для контуров габаритов
+        ('outline', 'Габарит терминала'),  # Добавляем тип для габаритов терминала
     ]
 
-    component = models.ForeignKey(DeviceComponent, on_delete=models.CASCADE,
-                                  related_name='visuals', verbose_name='Компонент')
-    visual_type = models.CharField(max_length=10, choices=VISUAL_TYPE_CHOICES,
-                                   default='rear', verbose_name='Тип вида')
+    component = models.ForeignKey(DeviceComponent, on_delete=models.CASCADE, related_name='visuals', verbose_name='Компонент')
+    visual_type = models.CharField(max_length=10, choices=VISUAL_TYPE_CHOICES, default='rear', verbose_name='Тип вида')
 
     # Основная картинка для использования
     is_primary = models.BooleanField(default=False, verbose_name='Основная картинка',
@@ -742,9 +727,7 @@ class ComponentVisual(models.Model):
 
     # Файлы изображений
     image_file = models.ImageField(upload_to=component_image_upload_path,
-                                   verbose_name='Изображение компонента (JPG/PNG)')
-    svg_data = models.TextField(null=True, blank=True, verbose_name='SVG данные',
-                                help_text='Автоматически генерируется из изображения')
+                                   verbose_name='Изображение компонента')
 
     # Метаданные
     name = models.CharField(max_length=200, verbose_name='Название изображения')
@@ -758,56 +741,21 @@ class ComponentVisual(models.Model):
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
     def save(self, *args, **kwargs):
-        # Автоматически определяем размеры изображения и генерируем SVG
+        """Автоматически определяем размеры изображения при сохранении"""
         if self.image_file:
             self.extract_image_dimensions()
-            if not self.svg_data:
-                self.generate_svg_from_image()
         super().save(*args, **kwargs)
 
     def extract_image_dimensions(self):
         """Извлекает размеры изображения"""
         try:
             from PIL import Image
-            img = Image.open(self.image_file)
-            self.image_width, self.image_height = img.size
+            with Image.open(self.image_file) as img:
+                self.image_width, self.image_height = img.size
         except Exception as e:
             print(f"Ошибка определения размеров изображения: {e}")
-
-    def generate_svg_from_image(self):
-        """Генерирует SVG элемент из загруженного изображения"""
-        if self.image_file and self.image_width and self.image_height:
-            # Создаем SVG с встроенным изображением
-            self.svg_data = f'''<image href="{self.image_file.url}" 
-                               width="{self.image_width}" height="{self.image_height}" 
-                               x="0" y="0" />'''
-
-    def get_static_path(self):
-        """Возвращает путь к статическому файлу"""
-        return self.image_file.url if self.image_file else None
-
-    @classmethod
-    def get_terminal_outline(cls, terminal_size):
-        """Получает контур терминала для указанного габарита"""
-        from .constants import TERMINAL_SIZES
-
-        if terminal_size not in TERMINAL_SIZES:
-            return None
-
-        component_name = TERMINAL_SIZES[terminal_size]['component_name']
-
-        try:
-            # Ищем компонент габарита
-            component = DeviceComponent.objects.get(component_name=component_name)
-            # Ищем контур для этого компонента
-            outline = cls.objects.filter(
-                component=component,
-                visual_type='outline',
-                is_primary=True
-            ).first()
-            return outline
-        except DeviceComponent.DoesNotExist:
-            return None
+            self.image_width = None
+            self.image_height = None
 
     class Meta:
         db_table = 'ComponentVisual'
@@ -815,7 +763,6 @@ class ComponentVisual(models.Model):
         verbose_name = 'Визуальные данные компонента'
         verbose_name_plural = 'Визуальные данные компонентов'
         constraints = [
-            # Для каждого компонента и типа вида может быть только одна основная картинка
             models.UniqueConstraint(
                 fields=['component', 'visual_type', 'is_primary'],
                 condition=models.Q(is_primary=True),
@@ -832,15 +779,6 @@ class TerminalLayout(models.Model):
     user = models.ForeignKey('users.User', on_delete=models.CASCADE,
                              verbose_name='Пользователь', null=True, blank=True)
 
-    # JSON структура:
-    # {
-    #   "terminal_size": 2,  // габарит терминала
-    #   "slots": {
-    #     "1": {"component_id": 123, "slots_occupied": [1]},
-    #     "2": {"component_id": 124, "slots_occupied": [2]},
-    #     "3": {"component_id": 125, "slots_occupied": [3, 4]}  // компонент на 2 слота
-    #   }
-    # }
     layout_data = models.JSONField(default=dict, verbose_name='Данные расстановки')
 
     is_auto_generated = models.BooleanField(default=True, verbose_name='Автоматически сгенерирована',
