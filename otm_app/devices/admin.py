@@ -1,7 +1,10 @@
+import json
+
 from django.contrib import admin
 
 from django.utils.html import format_html
 from django.contrib import messages
+from django.forms import TextInput, Textarea
 from django.utils.safestring import mark_safe
 
 from treebeard.admin import TreeAdmin
@@ -514,26 +517,199 @@ class CompositeFieldValueAdmin(admin.ModelAdmin):
     field_display.short_description = 'Поле'
 
 
+# =========================================================================
+# АДМИНКА ДЛЯ ТИПОВ КОМПОНЕНТОВ
+# =========================================================================
+
+@admin.register(ComponentType)
+class ComponentTypeAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'components_count')
+    search_fields = ('name',)
+    ordering = ('name',)
+
+    def components_count(self, obj):
+        """Показывает количество компонентов этого типа"""
+        count = obj.components.filter(is_active=True).count()
+        inactive_count = obj.components.filter(is_active=False).count()
+
+        if inactive_count > 0:
+            return format_html(
+                '<span style="color: green; font-weight: bold;">{}</span> '
+                '<span style="color: #6c757d;">({} неактивных)</span>',
+                count, inactive_count
+            )
+        return format_html('<span style="color: green; font-weight: bold;">{}</span>', count)
+
+    components_count.short_description = 'Количество компонентов'
+
+
+# =========================================================================
+# INLINE ДЛЯ ВИЗУАЛЬНЫХ ДАННЫХ КОМПОНЕНТОВ
+# =========================================================================
+
+class ComponentVisualInline(admin.TabularInline):
+    model = ComponentVisual
+    extra = 1
+    fields = ('visual_type', 'name', 'is_primary', 'image_file', 'image_preview', 'image_dimensions_info')
+    readonly_fields = ('image_preview', 'image_dimensions_info')
+
+    def image_preview(self, obj):
+        """Превью изображения в inline"""
+        if obj.image_file:
+            return format_html(
+                '<img src="{}" style="width: 60px; height: auto; border-radius: 4px; border: 1px solid #ddd;" />',
+                obj.image_file.url
+            )
+        return "—"
+
+    image_preview.short_description = 'Превью'
+
+    def image_dimensions_info(self, obj):
+        """Информация о размерах изображения"""
+        if obj.image_width and obj.image_height:
+            size_mb = round(obj.image_file.size / (1024 * 1024), 2) if obj.image_file else 0
+            return format_html(
+                '<small><strong>{}×{}px</strong><br>{} МБ</small>',
+                obj.image_width, obj.image_height, size_mb
+            )
+        return "—"
+
+    image_dimensions_info.short_description = 'Размеры'
+
+
+# =========================================================================
+# АДМИНКА ДЛЯ КОМПОНЕНТОВ ТЕРМИНАЛА
+# =========================================================================
+
+@admin.register(DeviceComponent)
+class DeviceComponentAdmin(admin.ModelAdmin):
+    list_display = ('produx_id', 'component_name', 'component_type', 'is_active',
+                    'visuals_count', 'has_primary_image', 'created_info')
+    list_display_links = ('produx_id', 'component_name')
+    list_filter = ('component_type', 'is_active', 'visuals__visual_type')
+    search_fields = ('component_name', 'produx_id')
+    ordering = ('component_type__name', 'component_name')
+
+    fieldsets = (
+        ('Основная информация', {
+            'fields': ('produx_id', 'component_name', 'component_type', 'is_active')
+        }),
+        ('Дополнительные данные', {
+            'fields': ('additional_data_formatted',),
+            'classes': ('collapse',),
+            'description': 'JSON данные для хранения дополнительной информации'
+        }),
+    )
+
+    readonly_fields = ('additional_data_formatted',)
+    inlines = [ComponentVisualInline]
+
+    # Кастомный виджет для JSONField
+    formfield_overrides = {
+        models.JSONField: {'widget': Textarea(attrs={'rows': 6, 'cols': 80})},
+    }
+
+    def visuals_count(self, obj):
+        """Количество визуальных данных"""
+        count = obj.visuals.count()
+        if count == 0:
+            return format_html('<span style="color: #dc3545;">Нет изображений</span>')
+
+        types_info = []
+        for visual_type, type_name in ComponentVisual.VISUAL_TYPE_CHOICES:
+            type_count = obj.visuals.filter(visual_type=visual_type).count()
+            if type_count > 0:
+                types_info.append(f"{type_name}: {type_count}")
+
+        return format_html(
+            '<span style="color: #28a745; font-weight: bold;">{}</span><br>'
+            '<small style="color: #6c757d;">{}</small>',
+            count, '<br>'.join(types_info)
+        )
+
+    visuals_count.short_description = 'Изображения'
+
+    def has_primary_image(self, obj):
+        """Есть ли основное изображение"""
+        has_primary = obj.visuals.filter(is_primary=True).exists()
+        if has_primary:
+            primary_visual = obj.visuals.filter(is_primary=True).first()
+            return format_html(
+                '<span style="color: #28a745;">✓ {}</span>',
+                primary_visual.get_visual_type_display()
+            )
+        return format_html('<span style="color: #dc3545;">✗ Нет</span>')
+
+    has_primary_image.short_description = 'Основное изображение'
+
+    def created_info(self, obj):
+        """Информация о создании (если есть временные метки)"""
+        if hasattr(obj, 'created_at'):
+            return obj.created_at.strftime('%d.%m.%Y')
+        return "—"
+
+    created_info.short_description = 'Создан'
+
+    def additional_data_formatted(self, obj):
+        """Форматированный вывод JSON данных"""
+        if obj.additional_data:
+            try:
+                formatted_json = json.dumps(obj.additional_data, indent=2, ensure_ascii=False)
+                return format_html(
+                    '<pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px; '
+                    'border: 1px solid #e9ecef; font-family: monospace; font-size: 12px;">{}</pre>',
+                    formatted_json
+                )
+            except:
+                return str(obj.additional_data)
+        return "Нет дополнительных данных"
+
+    additional_data_formatted.short_description = 'Дополнительные данные (JSON)'
+
+    def get_queryset(self, request):
+        """Оптимизация запросов"""
+        return super().get_queryset(request).select_related('component_type').prefetch_related('visuals')
+
+
+# =========================================================================
+# АДМИНКА ДЛЯ ВИЗУАЛЬНЫХ ДАННЫХ КОМПОНЕНТОВ
+# =========================================================================
+
 @admin.register(ComponentVisual)
 class ComponentVisualAdmin(admin.ModelAdmin):
-    list_display = ('component', 'visual_type', 'name', 'is_primary', 'image_preview', 'image_dimensions', 'created_at')
-    list_filter = ('visual_type', 'is_primary', 'component__component_type')
+    list_display = ('id', 'component_info', 'visual_type', 'name', 'is_primary',
+                    'image_preview', 'image_dimensions', 'file_size', 'created_at')
+    list_display_links = ('id', 'name')
+    list_filter = ('visual_type', 'is_primary', 'component__component_type', 'created_at')
     search_fields = ('component__component_name', 'name', 'description')
     ordering = ('component__component_name', 'visual_type', '-is_primary')
 
     fields = (
         'component', 'visual_type', 'is_primary', 'name', 'description',
-        'image_file', 'image_preview_large', 'image_dimensions_info',
-        'svg_preview'
+        'image_file', 'image_preview_large', 'image_dimensions_detailed'
     )
-    readonly_fields = ('image_preview_large', 'image_dimensions_info', 'svg_preview')
+    readonly_fields = ('image_preview_large', 'image_dimensions_detailed')
+
+    def component_info(self, obj):
+        """Информация о компоненте"""
+        return format_html(
+            '<strong>{}</strong><br>'
+            '<small style="color: #6c757d;">{}</small>',
+            obj.component.component_name,
+            obj.component.component_type.name
+        )
+
+    component_info.short_description = 'Компонент'
 
     def image_preview(self, obj):
         """Маленький превью в списке"""
         if obj.image_file:
             return format_html(
-                '<img src="{}" style="width: 50px; height: auto; border-radius: 4px;" />',
-                obj.image_file.url
+                '<img src="{}" style="width: 50px; height: auto; border-radius: 4px; '
+                'border: 1px solid #ddd; cursor: pointer;" '
+                'onclick="window.open(\'{}\', \'_blank\')" '
+                'title="Кликните для увеличения" />',
+                obj.image_file.url, obj.image_file.url
             )
         return "Нет изображения"
 
@@ -543,8 +719,13 @@ class ComponentVisualAdmin(admin.ModelAdmin):
         """Большой превью в форме редактирования"""
         if obj.image_file:
             return format_html(
-                '<img src="{}" style="max-width: 300px; max-height: 200px; border: 1px solid #ddd; border-radius: 4px;" />',
-                obj.image_file.url
+                '<div style="text-align: center;">'
+                '<img src="{}" style="max-width: 400px; max-height: 300px; border: 1px solid #ddd; '
+                'border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" />'
+                '<br><br>'
+                '<a href="{}" target="_blank" class="button">Открыть в полном размере</a>'
+                '</div>',
+                obj.image_file.url, obj.image_file.url
             )
         return "Изображение не загружено"
 
@@ -558,35 +739,40 @@ class ComponentVisualAdmin(admin.ModelAdmin):
 
     image_dimensions.short_description = 'Размеры'
 
-    def image_dimensions_info(self, obj):
-        """Подробная информация о размерах"""
+    def image_dimensions_detailed(self, obj):
+        """Подробная информация о размерах и файле"""
         if obj.image_width and obj.image_height:
+            file_size_mb = round(obj.image_file.size / (1024 * 1024), 2) if obj.image_file else 0
+            file_size_kb = round(obj.image_file.size / 1024, 1) if obj.image_file else 0
+
             return format_html(
+                '<div style="background: #f8f9fa; padding: 1rem; border-radius: 6px; border: 1px solid #e9ecef;">'
                 '<strong>Размеры изображения:</strong> {}×{}px<br>'
-                '<strong>Размер файла:</strong> {} КБ',
+                '<strong>Размер файла:</strong> {} МБ ({} КБ)<br>'
+                '<strong>Путь к файлу:</strong> <code>{}</code>'
+                '</div>',
                 obj.image_width, obj.image_height,
-                round(obj.image_file.size / 1024, 1) if obj.image_file else '—'
+                file_size_mb, file_size_kb,
+                obj.image_file.name if obj.image_file else '—'
             )
         return "Размеры не определены"
 
-    image_dimensions_info.short_description = 'Информация об изображении'
+    image_dimensions_detailed.short_description = 'Информация о файле'
 
-    def svg_preview(self, obj):
-        """Превью сгенерированного SVG"""
-        if obj.svg_data:
-            return format_html(
-                '<div style="border: 1px solid #ddd; padding: 10px; background: #f9f9f9; border-radius: 4px;">'
-                '<strong>Сгенерированный SVG:</strong><br>'
-                '<code style="font-size: 12px; word-break: break-all;">{}</code>'
-                '</div>',
-                obj.svg_data[:200] + '...' if len(obj.svg_data) > 200 else obj.svg_data
-            )
-        return "SVG не сгенерирован"
+    def file_size(self, obj):
+        """Размер файла"""
+        if obj.image_file:
+            size_mb = round(obj.image_file.size / (1024 * 1024), 2)
+            if size_mb < 0.1:
+                size_kb = round(obj.image_file.size / 1024, 1)
+                return f"{size_kb} КБ"
+            return f"{size_mb} МБ"
+        return "—"
 
-    svg_preview.short_description = 'SVG данные'
+    file_size.short_description = 'Размер файла'
 
     def save_model(self, request, obj, form, change):
-        """Переопределяем сохранение для логирования"""
+        """Переопределяем сохранение для обновления is_primary"""
         super().save_model(request, obj, form, change)
 
         if obj.is_primary:
@@ -597,87 +783,118 @@ class ComponentVisualAdmin(admin.ModelAdmin):
                 is_primary=True
             ).exclude(id=obj.id).update(is_primary=False)
 
-
-# Добавляем inline для ComponentVisual в DeviceComponentAdmin
-class ComponentVisualInline(admin.TabularInline):
-    model = ComponentVisual
-    extra = 1
-    fields = ('visual_type', 'name', 'is_primary', 'image_file', 'image_preview')
-    readonly_fields = ('image_preview',)
-
-    def image_preview(self, obj):
-        if obj.image_file:
-            return format_html(
-                '<img src="{}" style="width: 40px; height: auto;" />',
-                obj.image_file.url
-            )
-        return "—"
-
-    image_preview.short_description = 'Превью'
+    def get_queryset(self, request):
+        """Оптимизация запросов"""
+        return super().get_queryset(request).select_related('component', 'component__component_type')
 
 
-@admin.register(DeviceComponent)
-class DeviceComponentAdmin(admin.ModelAdmin):
-    list_display = ('produx_id', 'component_name', 'component_type', 'is_active',
-                    'slots_width', 'priority_order', 'is_required', 'fixed_slot')
-    list_filter = ('component_type', 'is_active', 'is_required', 'slots_width')
-    search_fields = ('component_name', 'produx_id')
-    ordering = ('priority_order', 'component_name')
-
-    fieldsets = (
-        ('Основная информация', {
-            'fields': ('produx_id', 'component_name', 'component_type', 'is_active')
-        }),
-        ('Размещение в терминале', {
-            'fields': ('slots_width', 'priority_order', 'is_required', 'fixed_slot'),
-            'description': 'Настройки для автоматического размещения компонента в терминале'
-        }),
-        ('Физические размеры', {
-            'fields': ('width_mm', 'height_mm'),
-            'description': 'Реальные размеры компонента в миллиметрах'
-        }),
-        ('Дополнительно', {
-            'fields': ('additional_data',),
-            'classes': ('collapse',)
-        }),
-    )
-
-    inlines = [ComponentVisualInline]
-
+# =========================================================================
+# АДМИНКА ДЛЯ РАССТАНОВОК ТЕРМИНАЛОВ
+# =========================================================================
 
 @admin.register(TerminalLayout)
 class TerminalLayoutAdmin(admin.ModelAdmin):
-    list_display = ('mod_rza', 'get_terminal_size', 'is_auto_generated', 'updated_at')
-    list_filter = ('is_auto_generated', 'created_at')
-    search_fields = ('mod_rza__mod_name', 'mod_rza__device_rza__rza_code')
-    readonly_fields = ('created_at', 'updated_at', 'layout_preview')
+    list_display = ('id', 'modification_info', 'user', 'is_auto_generated',
+                    'components_count', 'terminal_size_info', 'updated_at')
+    list_display_links = ('id',)
+    list_filter = ('is_auto_generated', 'created_at', 'mod_rza__device_rza')
+    search_fields = ('mod_rza__mod_name', 'mod_rza__mod_code', 'mod_rza__device_rza__rza_code', 'user__username')
+    ordering = ('-updated_at',)
+    date_hierarchy = 'updated_at'
 
-    fields = ('mod_rza', 'user', 'is_auto_generated', 'layout_data', 'layout_preview',
-              'created_at', 'updated_at')
+    fields = (
+        'mod_rza', 'user', 'is_auto_generated',
+        'layout_preview', 'layout_data_formatted',
+        'created_at', 'updated_at'
+    )
+    readonly_fields = ('layout_preview', 'layout_data_formatted', 'created_at', 'updated_at')
 
-    def get_terminal_size(self, obj):
-        """Извлекает габарит из layout_data"""
+    # Кастомный виджет для JSONField
+    formfield_overrides = {
+        models.JSONField: {'widget': Textarea(attrs={'rows': 10, 'cols': 100})},
+    }
+
+    def modification_info(self, obj):
+        """Информация о модификации"""
+        return format_html(
+            '<strong>{}</strong><br>'
+            '<small style="color: #6c757d;">Бреслер-0107.{}.{}</small>',
+            obj.mod_rza.mod_name,
+            obj.mod_rza.device_rza.rza_code,
+            obj.mod_rza.mod_code
+        )
+
+    modification_info.short_description = 'Модификация'
+
+    def components_count(self, obj):
+        """Количество компонентов в расстановке"""
+        if obj.layout_data and 'slots' in obj.layout_data:
+            count = len(obj.layout_data['slots'])
+            return format_html('<span style="color: #28a745; font-weight: bold;">{}</span>', count)
+        return format_html('<span style="color: #6c757d;">—</span>')
+
+    components_count.short_description = 'Компонентов'
+
+    def terminal_size_info(self, obj):
+        """Информация о габарите терминала"""
         if obj.layout_data and 'terminal_size' in obj.layout_data:
-            return f"Габарит {obj.layout_data['terminal_size']}"
+            size = obj.layout_data['terminal_size']
+            size_name = f"DB{size * 21 + 7}" if isinstance(size, int) else str(size)
+            return format_html(
+                '<span style="background: #e3f2fd; color: #1976d2; padding: 2px 8px; '
+                'border-radius: 12px; font-size: 11px; font-weight: bold;">{}</span>',
+                size_name
+            )
         return "—"
 
-    get_terminal_size.short_description = 'Габарит'
+    terminal_size_info.short_description = 'Габарит'
 
     def layout_preview(self, obj):
-        """Превью расстановки в удобном формате"""
+        """Превью расстановки"""
         if obj.layout_data and 'slots' in obj.layout_data:
             slots_info = []
             for slot, data in obj.layout_data['slots'].items():
                 try:
                     component = DeviceComponent.objects.get(id=data.get('component_id'))
-                    slots_info.append(f"Слот {slot}: {component.component_name}")
+                    slots_info.append(f"<strong>Слот {slot}:</strong> {component.component_name}")
                 except DeviceComponent.DoesNotExist:
-                    slots_info.append(f"Слот {slot}: Компонент не найден (ID: {data.get('component_id')})")
+                    slots_info.append(
+                        f"<strong>Слот {slot}:</strong> <span style='color: #dc3545;'>Компонент не найден (ID: {data.get('component_id')})</span>")
 
-            return format_html('<br>'.join(slots_info))
-        return "Нет данных о расстановке"
+            if slots_info:
+                return format_html(
+                    '<div style="background: #f8f9fa; padding: 1rem; border-radius: 6px; '
+                    'border: 1px solid #e9ecef; max-height: 200px; overflow-y: auto;">'
+                    '{}</div>',
+                    '<br>'.join(slots_info)
+                )
+
+        return format_html('<div style="color: #6c757d; font-style: italic;">Нет данных о расстановке</div>')
 
     layout_preview.short_description = 'Превью расстановки'
+
+    def layout_data_formatted(self, obj):
+        """Форматированный вывод JSON данных расстановки"""
+        if obj.layout_data:
+            try:
+                formatted_json = json.dumps(obj.layout_data, indent=2, ensure_ascii=False)
+                return format_html(
+                    '<pre style="background: #f8f9fa; padding: 1rem; border-radius: 4px; '
+                    'border: 1px solid #e9ecef; font-family: monospace; font-size: 12px; '
+                    'max-height: 400px; overflow-y: auto;">{}</pre>',
+                    formatted_json
+                )
+            except:
+                return str(obj.layout_data)
+        return "Нет данных расстановки"
+
+    layout_data_formatted.short_description = 'Данные расстановки (JSON)'
+
+    def get_queryset(self, request):
+        """Оптимизация запросов"""
+        return super().get_queryset(request).select_related(
+            'mod_rza', 'mod_rza__device_rza', 'user'
+        )
 
 
 @admin.register(DeviceRZAComponent)

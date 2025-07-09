@@ -1,6 +1,6 @@
 /**
- * Модуль управления внешним видом терминала РЗА
- * Использует HTML/CSS Grid для визуализации компонентов
+ * DeviceAppearanceManager - управление внешним видом терминалов
+ * Отвечает за загрузку и отображение внешнего вида модификаций
  */
 const DeviceAppearanceManager = {
 
@@ -10,21 +10,7 @@ const DeviceAppearanceManager = {
 
     config: null,
     currentModification: null,
-    appearanceData: null,
-    isDragging: false,
-    draggedComponent: null,
-
-    // DOM элементы
-    elements: {
-        viewer: null,
-        container: null,
-        outline: null,
-        outlineImage: null,
-        grid: null,
-        sizeInfo: null,
-        tooltip: null,
-        tooltipContent: null
-    },
+    isLoading: false,
 
     // =========================================================================
     // ИНИЦИАЛИЗАЦИЯ
@@ -33,7 +19,10 @@ const DeviceAppearanceManager = {
     init: function(config) {
         try {
             this.config = config;
-            this.cacheElements();
+            this.currentModification = null;
+            this.isLoading = false;
+
+            // Привязываем обработчики событий
             this.bindEvents();
 
             // console.log('✅ DeviceAppearanceManager инициализирован');
@@ -45,511 +34,462 @@ const DeviceAppearanceManager = {
         }
     },
 
-    cacheElements: function() {
-        this.elements = {
-            viewer: document.getElementById('terminalViewer'),
-            container: document.getElementById('terminalContainer'),
-            outline: document.getElementById('terminalOutline'),
-            outlineImage: document.getElementById('terminalOutlineImage'),
-            grid: document.getElementById('componentsGrid'),
-            sizeInfo: document.getElementById('terminalSizeInfo'),
-            tooltip: document.getElementById('terminalTooltip'),
-            tooltipContent: this.elements.tooltip?.querySelector('.tooltip-content'),
-            resetBtn: document.getElementById('resetLayoutBtn'),
-            saveBtn: document.getElementById('saveLayoutBtn')
-        };
-    },
-
-    // =========================================================================
-    // ОБРАБОТЧИКИ СОБЫТИЙ
-    // =========================================================================
-
     bindEvents: function() {
-        // Переключение вкладок
-        $(document).on('click', '.appearance-tab-btn:not(:disabled)', (e) => {
-            const tab = $(e.currentTarget).data('tab');
-            this.switchTab(tab);
+        // Обработчики для кнопок управления (если понадобятся в будущем)
+        $(document).on('click', '#resetLayoutBtn', () => {
+            this.resetLayout();
         });
 
-        // Кнопки управления
-        if (this.elements.resetBtn) {
-            this.elements.resetBtn.addEventListener('click', () => this.resetLayout());
-        }
+        $(document).on('click', '#saveLayoutBtn', () => {
+            this.saveLayout();
+        });
 
-        if (this.elements.saveBtn) {
-            this.elements.saveBtn.addEventListener('click', () => this.saveLayout());
-        }
-
-        // Обработка изменения размера окна
-        window.addEventListener('resize', this.debounce(() => {
-            if (this.appearanceData) {
-                this.updateGridPosition();
-            }
-        }, 300));
-
-        // Делегирование событий для компонентов
-        if (this.elements.grid) {
-            // Hover эффекты
-            this.elements.grid.addEventListener('mouseenter', (e) => {
-                if (e.target.classList.contains('terminal-component')) {
-                    this.onComponentHover(e);
-                }
-            }, true);
-
-            this.elements.grid.addEventListener('mouseleave', (e) => {
-                if (e.target.classList.contains('terminal-component')) {
-                    this.onComponentOut(e);
-                }
-            }, true);
-
-            // Click события
-            this.elements.grid.addEventListener('click', (e) => {
-                const component = e.target.closest('.terminal-component');
-                if (component) {
-                    this.onComponentClick(e, component);
-                }
-            });
-        }
+        // Обработчики для переключения вкладок (если добавим "Вид спереди")
+        $(document).on('click', '.appearance-tab-btn', (e) => {
+            this.switchTab($(e.currentTarget).data('tab'));
+        });
     },
 
     // =========================================================================
-    // УПРАВЛЕНИЕ СОСТОЯНИЕМ
+    // УПРАВЛЕНИЕ КАРТОЧКОЙ ВНЕШНЕГО ВИДА
     // =========================================================================
 
-    showAppearanceCard: function(modification) {
-        this.currentModification = modification;
+    showAppearanceCard: function(modificationData) {
+        try {
+            console.log('📱 Показываем карточку внешнего вида для модификации:', modificationData);
 
-        // Показываем карточку внешнего вида
-        $('#appearanceCard').show();
+            const $appearanceCard = $('#appearanceCard');
+            const $appearanceBadge = $('#appearance-badge');
 
-        // Обновляем бейдж
-        $('#appearance-badge').text(`${this.config.seriesName}.${modification.modCode}`);
+            // Сохраняем данные текущей модификации
+            this.currentModification = modificationData;
 
-        // Активируем вкладку "Вид сзади"
-        this.switchTab('rear');
+            // Обновляем бейдж с кодом модификации
+            if ($appearanceBadge.length) {
+                const fullCode = `Бреслер-0107.${this.config.seriesName.split('.')[1]}.${modificationData.modCode}`;
+                $appearanceBadge.text(fullCode);
+            }
 
-        // Загружаем данные
-        this.loadAppearanceData();
+            // Показываем карточку с анимацией
+            $appearanceCard.fadeIn(300);
+
+            // Загружаем внешний вид модификации
+            this.loadModificationAppearance(modificationData);
+
+        } catch (error) {
+            console.error('❌ Ошибка показа карточки внешнего вида:', error);
+        }
     },
 
     hideAppearanceCard: function() {
-        $('#appearanceCard').hide();
-        this.currentModification = null;
-        this.appearanceData = null;
-        this.clearView();
-    },
+        try {
+            console.log('📱 Скрываем карточку внешнего вида');
 
-    switchTab: function(tabName) {
-        // Обновляем активные вкладки
-        $('.appearance-tab-btn').removeClass('active');
-        $(`.appearance-tab-btn[data-tab="${tabName}"]`).addClass('active');
+            const $appearanceCard = $('#appearanceCard');
 
-        $('.appearance-tab-content').removeClass('active');
-        $(`#${tabName}ViewTab`).addClass('active');
+            // Очищаем данные текущей модификации
+            this.currentModification = null;
 
-        // Если переключились на "Вид сзади" и есть модификация
-        if (tabName === 'rear' && this.currentModification) {
-            this.loadAppearanceData();
+            // Скрываем карточку с анимацией
+            $appearanceCard.fadeOut(300);
+
+            // Очищаем содержимое
+            this.clearAppearanceContent();
+
+        } catch (error) {
+            console.error('❌ Ошибка скрытия карточки внешнего вида:', error);
         }
     },
 
     // =========================================================================
-    // ЗАГРУЗКА ДАННЫХ
+    // ЗАГРУЗКА ДАННЫХ О ВНЕШНЕМ ВИДЕ
     // =========================================================================
 
-    loadAppearanceData: function() {
-        if (!this.currentModification) {
-            console.error('Нет активной модификации для загрузки внешнего вида');
+    loadModificationAppearance: function(modificationData) {
+        if (this.isLoading) {
+            console.log('⏳ Загрузка уже в процессе');
             return;
         }
 
-        this.showLoadingState();
+        this.isLoading = true;
+        this.showLoading();
 
-        const url = `/devices/catalog/devices_relay_terminals/${this.config.deviceId}/modifications/${this.currentModification.modId}/appearance/`;
-
-        fetch(url)
-            .then(response => response.json())
-            .then(data => {
-                this.hideLoadingState();
-
-                if (data.success) {
-                    this.appearanceData = data.data;
-                    this.renderTerminalView();
+        // Сначала получаем информацию о размещении (быстрее чем генерация изображения)
+        this.loadLayoutInfo(modificationData)
+            .then((layoutData) => {
+                if (layoutData.success) {
+                    // Если есть готовое изображение, загружаем его
+                    // Иначе генерируем новое
+                    this.loadTerminalImage(modificationData);
                 } else {
-                    this.showError(data.error);
+                    this.showError(layoutData.error || 'Ошибка получения информации о размещении');
                 }
             })
-            .catch(error => {
-                this.hideLoadingState();
-                console.error('Ошибка загрузки данных внешнего вида:', error);
-                this.showError('Ошибка загрузки данных внешнего вида');
+            .catch((error) => {
+                console.error('❌ Ошибка загрузки информации о размещении:', error);
+                this.showError('Ошибка загрузки данных о внешнем виде');
+            })
+            .finally(() => {
+                this.isLoading = false;
             });
     },
 
-    // =========================================================================
-    // ОТОБРАЖЕНИЕ СОСТОЯНИЙ
-    // =========================================================================
+    loadLayoutInfo: function(modificationData) {
+        const url = `/devices/catalog/devices_relay_terminals/${this.config.deviceId}/modifications/${modificationData.modId}/layout-info/`;
 
-    showLoadingState: function() {
-        $('#appearanceLoading').show();
-        $('#appearanceError').hide();
-        $('#terminalViewer').hide();
-    },
+        console.log('📊 Загружаем информацию о размещении:', url);
 
-    hideLoadingState: function() {
-        $('#appearanceLoading').hide();
-    },
-
-    showError: function(message) {
-        $('#appearanceError').show();
-        $('#appearanceErrorText').text(message);
-        $('#terminalViewer').hide();
-    },
-
-    showViewer: function() {
-        $('#appearanceError').hide();
-        $('#terminalViewer').show();
-    },
-
-    // =========================================================================
-    // РЕНДЕРИНГ
-    // =========================================================================
-
-    renderTerminalView: function() {
-        if (!this.appearanceData) return;
-
-        this.showViewer();
-        this.clearView();
-        this.renderTerminalInfo();
-        this.renderTerminalOutline();
-        this.renderComponents();
-        this.updateGridPosition();
-    },
-
-    renderTerminalInfo: function() {
-        if (this.appearanceData && this.elements.sizeInfo) {
-            const terminalInfo = this.appearanceData.terminal_info;
-            this.elements.sizeInfo.textContent =
-                `${terminalInfo.name} (${terminalInfo.slots} слотов, ${terminalInfo.width_mm}×${terminalInfo.height_mm}мм)`;
-        }
-    },
-
-    renderTerminalOutline: function() {
-        if (!this.appearanceData.outline || !this.elements.outlineImage) return;
-
-        const outline = this.appearanceData.outline;
-        this.elements.outlineImage.src = outline.image_url;
-        this.elements.outlineImage.onload = () => {
-            this.updateGridPosition();
-        };
-    },
-
-    renderComponents: function() {
-        if (!this.appearanceData.components || !this.appearanceData.layout || !this.elements.grid) {
-            return;
-        }
-
-        const components = this.appearanceData.components;
-        const layout = this.appearanceData.layout;
-        const terminalInfo = this.appearanceData.terminal_info;
-
-        // Устанавливаем количество колонок в grid
-        this.elements.grid.style.gridTemplateColumns = `repeat(${terminalInfo.slots}, 1fr)`;
-
-        // Очищаем grid
-        this.elements.grid.innerHTML = '';
-
-        // Добавляем компоненты
-        Object.entries(layout.slots || {}).forEach(([slotNum, slotData]) => {
-            const component = components.find(c => c.id === slotData.component_id);
-            if (component) {
-                this.renderComponent(component, parseInt(slotNum), slotData.slots_occupied);
+        return fetch(url, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
+            return response.json();
         });
-
-        // Опционально: добавляем пустые слоты
-        // this.renderEmptySlots(terminalInfo.slots, layout.slots);
     },
 
-    renderComponent: function(component, slotNum, slotsOccupied = []) {
-        const componentEl = document.createElement('div');
-        componentEl.className = 'terminal-component';
-        componentEl.dataset.componentId = component.id;
-        componentEl.dataset.slot = slotNum;
-        componentEl.dataset.slotsWidth = component.slots_width || slotsOccupied.length || 1;
+    loadTerminalImage: function(modificationData) {
+        const url = `/devices/catalog/devices_relay_terminals/${this.config.deviceId}/modifications/${modificationData.modId}/terminal-image/`;
 
-        // Устанавливаем позицию в grid
-        const slotsWidth = slotsOccupied.length || component.slots_width || 1;
-        componentEl.style.position = 'absolute';
-        componentEl.style.left = `${(offsetX * scaleX) + gridLeft}px`;
-        componentEl.style.top  = `${(offsetY * scaleY) + gridTop}px`;
-        componentEl.style.width  = `${component.widthMm * scaleX * 0.9}px`;   // 0.9 — ваш дополнительный scale
-        componentEl.style.height = `${component.heightMm * scaleY * 0.9}px`;
+        console.log('🖼️ Загружаем изображение терминала:', url);
 
-        // Добавляем содержимое
-        componentEl.innerHTML = `
-            <div class="component-image-wrapper">
-                <img src="${component.visual ? component.visual.image_url : ''}" 
-                     alt="${component.name}"
-                     class="component-image">
-            </div>
-            <div class="component-label">${this.truncateText(component.name, 20)}</div>
-        `;
-
-        // Добавляем состояния
-        if (!component.is_active) {
-            componentEl.classList.add('component-inactive');
-        }
-
-        this.elements.grid.appendChild(componentEl);
-    },
-
-    renderEmptySlots: function(totalSlots, occupiedSlots) {
-        const occupied = new Set();
-        Object.entries(occupiedSlots || {}).forEach(([slot, data]) => {
-            const slotsWidth = data.slots_occupied?.length || 1;
-            for (let i = 0; i < slotsWidth; i++) {
-                occupied.add(parseInt(slot) + i);
+        fetch(url, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                this.displayTerminalImage(data);
+            } else {
+                this.showError(data.error || 'Ошибка генерации изображения терминала');
+            }
+        })
+        .catch(error => {
+            console.error('❌ Ошибка загрузки изображения терминала:', error);
+            this.showError('Ошибка загрузки изображения терминала');
         });
-
-        for (let i = 1; i <= totalSlots; i++) {
-            if (!occupied.has(i)) {
-                const emptySlot = document.createElement('div');
-                emptySlot.className = 'terminal-slot-empty';
-                emptySlot.dataset.slot = i;
-                emptySlot.style.gridColumn = i;
-                this.elements.grid.appendChild(emptySlot);
-            }
-        }
     },
 
     // =========================================================================
-    // ПОЗИЦИОНИРОВАНИЕ
+    // ОТОБРАЖЕНИЕ ВНЕШНЕГО ВИДА
     // =========================================================================
 
-    updateGridPosition: function() {
-        if (!this.elements.outlineImage || !this.elements.grid || !this.appearanceData) return;
+    displayTerminalImage: function(imageData) {
+        try {
+            console.log('🎨 Отображаем изображение терминала:', imageData);
 
-        const layoutParams = this.appearanceData.terminal_info.layout_params;
-        if (!layoutParams) return;
+            this.hideLoading();
+            this.hideError();
 
-        // Получаем размеры контейнера и изображения
-        const containerRect = this.elements.container.getBoundingClientRect();
-        const img = this.elements.outlineImage;
+            const metadata = imageData.metadata;
+            const context = imageData.context;
 
-        // Ждем загрузки изображения
-        if (!img.complete) return;
+            // Обновляем информацию о терминале
+            this.updateTerminalInfo(metadata);
 
-        // Вычисляем реальные размеры отображаемого изображения
-        const imgRect = img.getBoundingClientRect();
+            // Если изображение возвращается как URL
+            if (imageData.image_data && imageData.image_data.format === 'url') {
+                this.displayImageFromUrl(imageData.image_data.url, metadata);
+            }
+            // Если изображение возвращается как base64
+            else if (imageData.image_data && imageData.image_data.format === 'base64') {
+                this.displayImageFromBase64(imageData.image_data.data, metadata);
+            }
+            else {
+                this.showError('Неизвестный формат изображения');
+            }
 
-        // Масштаб изображения относительно оригинала
-        const scaleX = imgRect.width / img.naturalWidth;
-        const scaleY = imgRect.height / img.naturalHeight;
+        } catch (error) {
+            console.error('❌ Ошибка отображения изображения терминала:', error);
+            this.showError('Ошибка отображения изображения');
+        }
+    },
 
-        // Применяем масштабированные параметры к grid
-        const scaledOffsetX = layoutParams.offset_x * scaleX;
-        const scaledOffsetY = layoutParams.offset_y * scaleY;
-        const scaledSpacing = layoutParams.spacing * scaleX;
+    displayImageFromUrl: function(imageUrl, metadata) {
+        const $terminalViewer = $('#terminalViewer');
+        const $terminalContainer = $('#terminalContainer');
 
-        // Позиционируем grid
-        const gridLeft = imgRect.left - containerRect.left + scaledOffsetX;
-        const gridTop = imgRect.top - containerRect.top + scaledOffsetY;
+        // Создаем изображение терминала
+        const $terminalImage = $('<img>')
+            .attr('src', imageUrl)
+            .attr('alt', 'Внешний вид терминала')
+            .addClass('terminal-generated-image')
+            .css({
+                'max-width': '100%',
+                'height': 'auto',
+                'display': 'block',
+                'margin': '0 auto'
+            });
 
-        // Вычисляем ширину grid на основе доступного пространства
-        const availableWidth = imgRect.width - (scaledOffsetX * 2);
-        const gridHeight = imgRect.height * 0.9; // 80% высоты изображения
+        // Очищаем контейнер и добавляем изображение
+        $terminalContainer.html($terminalImage);
 
-        // Применяем стили
-        Object.assign(this.elements.grid.style, {
-            left: `${gridLeft}px`,
-            top: `${gridTop}px`,
-            width: `${availableWidth}px`,
-            height: `${gridHeight}px`,
-            gap: `${scaledSpacing}px`
-        });
+        // Добавляем интерактивность, если есть метаданные о компонентах
+        // if (metadata && metadata.components && metadata.components.length > 0) {
+        //     this.addImageInteractivity($terminalImage, metadata);
+        // }
+
+        // Показываем viewer
+        $terminalViewer.show();
+    },
+
+    displayImageFromBase64: function(base64Data, metadata) {
+        const imageUrl = `data:image/png;base64,${base64Data}`;
+        this.displayImageFromUrl(imageUrl, metadata);
     },
 
     // =========================================================================
     // ИНТЕРАКТИВНОСТЬ
     // =========================================================================
 
-    onComponentHover: function(event) {
-        const component = event.target.closest('.terminal-component');
-        if (!component || this.isDragging) return;
+    addImageInteractivity: function($image, metadata) {
+        console.log('🎯 Интерактивность временно отключена');
+        return;
+        /*
+        try {
+            console.log('🎯 Добавляем интерактивность к изображению');
 
-        const componentId = component.dataset.componentId;
-        const componentData = this.appearanceData.components.find(c => c.id == componentId);
+            const $container = $image.parent();
 
-        if (componentData) {
-            const tooltipText = [
-                componentData.name,
-                `Тип: ${componentData.type}`,
-                `Слотов: ${component.dataset.slotsWidth}`
-            ].join('<br>');
+            // Создаем overlay для hover эффектов
+            const $interactiveOverlay = $('<div>')
+                .addClass('terminal-interactive-overlay')
+                .css({
+                    'position': 'absolute',
+                    'top': 0,
+                    'left': 0,
+                    'width': '100%',
+                    'height': '100%',
+                    'pointer-events': 'none',
+                    'z-index': 10
+                });
 
-            this.showTooltip(event, tooltipText);
+            $container.css('position', 'relative').append($interactiveOverlay);
+
+            // Ждем загрузки изображения для получения его реальных размеров
+            $image.on('load', () => {
+                this.createComponentHotspots($image, $interactiveOverlay, metadata);
+            });
+
+            // Если изображение уже загружено
+            if ($image[0].complete) {
+                this.createComponentHotspots($image, $interactiveOverlay, metadata);
+            }
+
+        } catch (error) {
+            console.error('❌ Ошибка добавления интерактивности:', error);
         }
+        */
     },
 
-    onComponentOut: function(event) {
-        this.hideTooltip();
+    createComponentHotspots: function($image, $overlay, metadata) {
+        console.log('📏 Создание hotspot\'ов временно отключено');
+        return;
+        /*
+        try {
+            const imageElement = $image[0];
+            const imageRect = imageElement.getBoundingClientRect();
+            const naturalWidth = imageElement.naturalWidth;
+            const naturalHeight = imageElement.naturalHeight;
+            const displayWidth = imageRect.width;
+            const displayHeight = imageRect.height;
+
+            // Коэффициенты масштабирования
+            const scaleX = displayWidth / naturalWidth;
+            const scaleY = displayHeight / naturalHeight;
+
+            console.log('📏 Размеры изображения:', {
+                natural: { width: naturalWidth, height: naturalHeight },
+                display: { width: displayWidth, height: displayHeight },
+                scale: { x: scaleX, y: scaleY }
+            });
+
+            // Создаем hotspot'ы для каждого компонента
+            metadata.components.forEach((component) => {
+                const $hotspot = $('<div>')
+                    .addClass('component-hotspot')
+                    .attr('data-component-id', component.component_id)
+                    .attr('title', `${component.component_name} (${component.component_type})`)
+                    .css({
+                        'position': 'absolute',
+                        'left': (component.x * scaleX) + 'px',
+                        'top': (component.y * scaleY) + 'px',
+                        'width': (component.width * scaleX) + 'px',
+                        'height': (component.height * scaleY) + 'px',
+                        'border': '2px solid transparent',
+                        'cursor': 'pointer',
+                        'pointer-events': 'all',
+                        'transition': 'all 0.2s ease'
+                    });
+
+                // Добавляем обработчики событий
+                $hotspot.on('mouseenter', () => {
+                    $hotspot.css({
+                        'border-color': '#ff6b35',
+                        'background-color': 'rgba(255, 107, 53, 0.1)'
+                    });
+                    this.showComponentTooltip(component, $hotspot);
+                });
+
+                $hotspot.on('mouseleave', () => {
+                    $hotspot.css({
+                        'border-color': 'transparent',
+                        'background-color': 'transparent'
+                    });
+                    this.hideComponentTooltip();
+                });
+
+                $hotspot.on('click', () => {
+                    this.handleComponentClick(component);
+                });
+
+                $overlay.append($hotspot);
+            });
+
+        } catch (error) {
+            console.error('❌ Ошибка создания hotspot\'ов:', error);
+        }
+        */
     },
 
-    onComponentClick: function(event, component) {
-        const componentId = component.dataset.componentId;
-        const componentData = this.appearanceData.components.find(c => c.id == componentId);
+    // =========================================================================
+    // TOOLTIPS И УВЕДОМЛЕНИЯ
+    // =========================================================================
 
-        console.log('Клик по компоненту:', componentData);
+    showComponentTooltip: function(component, $hotspot) {
+        // ВРЕМЕННО ОТКЛЮЧЕНО: Tooltip'ы будут добавлены позже
+        return;
+        /*
+        const $tooltip = $('#terminalTooltip');
+        const $content = $tooltip.find('.tooltip-content');
 
-        // Можно добавить выделение
-        document.querySelectorAll('.terminal-component').forEach(el => {
-            el.classList.remove('component-selected');
+        const tooltipHtml = `
+            <strong>${component.component_name}</strong><br>
+            <small>Тип: ${component.component_type}</small><br>
+            <small>Приоритет: ${component.priority}</small>
+        `;
+
+        $content.html(tooltipHtml);
+
+        // Позиционируем tooltip
+        const hotspotOffset = $hotspot.offset();
+        $tooltip.css({
+            'left': hotspotOffset.left + $hotspot.width() + 10,
+            'top': hotspotOffset.top,
+            'display': 'block'
         });
-        component.classList.add('component-selected');
+        */
+    },
+
+    hideComponentTooltip: function() {
+        // ВРЕМЕННО ОТКЛЮЧЕНО: Tooltip'ы будут добавлены позже
+        return;
+
+        // $('#terminalTooltip').hide();
+    },
+
+    handleComponentClick: function(component) {
+        console.log('🖱️ Обработка кликов по компонентам временно отключена:', component);
+        return;
+        // Здесь можно добавить дополнительную логику, например, открытие модального окна
     },
 
     // =========================================================================
-    // TOOLTIP
+    // УПРАВЛЕНИЕ СОСТОЯНИЯМИ
     // =========================================================================
 
-    showTooltip: function(event, html) {
-        if (!this.elements.tooltip || !this.elements.tooltipContent) return;
+    updateTerminalInfo: function(metadata) {
+        const $terminalSizeInfo = $('#terminalSizeInfo');
 
-        this.elements.tooltipContent.innerHTML = html;
-        this.elements.tooltip.style.display = 'block';
+        if (metadata && metadata.terminal_size) {
+            const sizeText = `Габарит: ${metadata.terminal_size_name || `DB${metadata.terminal_size}`}`;
+            const componentsText = `Компонентов: ${metadata.components_count || 0}`;
 
-        // Позиционирование
-        const rect = event.target.getBoundingClientRect();
-        const tooltipRect = this.elements.tooltip.getBoundingClientRect();
-
-        let left = rect.left + (rect.width / 2) - (tooltipRect.width / 2);
-        let top = rect.top - tooltipRect.height - 10;
-
-        // Проверка границ экрана
-        if (left < 10) left = 10;
-        if (left + tooltipRect.width > window.innerWidth - 10) {
-            left = window.innerWidth - tooltipRect.width - 10;
+            $terminalSizeInfo.html(`
+                <i class="fas fa-info-circle"></i>
+                ${sizeText} | ${componentsText}
+            `);
         }
-        if (top < 10) {
-            top = rect.bottom + 10;
-        }
-
-        this.elements.tooltip.style.left = `${left}px`;
-        this.elements.tooltip.style.top = `${top}px`;
-
-        setTimeout(() => {
-            this.elements.tooltip.classList.add('show');
-        }, 10);
     },
 
-    hideTooltip: function() {
-        if (!this.elements.tooltip) return;
+    showLoading: function() {
+        $('#appearanceLoading').show();
+        $('#appearanceError').hide();
+        $('#terminalViewer').hide();
+    },
 
-        this.elements.tooltip.classList.remove('show');
-        setTimeout(() => {
-            this.elements.tooltip.style.display = 'none';
-        }, 200);
+    hideLoading: function() {
+        $('#appearanceLoading').hide();
+    },
+
+    showError: function(errorMessage) {
+        $('#appearanceLoading').hide();
+        $('#terminalViewer').hide();
+
+        const $error = $('#appearanceError');
+        const $errorText = $('#appearanceErrorText');
+
+        $errorText.text(errorMessage);
+        $error.show();
+    },
+
+    hideError: function() {
+        $('#appearanceError').hide();
+    },
+
+    clearAppearanceContent: function() {
+        $('#terminalViewer').hide();
+        $('#terminalContainer').empty();
+        $('#terminalSizeInfo').empty();
+        this.hideLoading();
+        this.hideError();
     },
 
     // =========================================================================
-    // УПРАВЛЕНИЕ LAYOUT
+    // УПРАВЛЕНИЕ РАССТАНОВКОЙ (ДЛЯ БУДУЩИХ ВЕРСИЙ)
     // =========================================================================
 
     resetLayout: function() {
-        if (!this.currentModification || !this.config) return;
-
-        if (!confirm('Вы уверены, что хотите сбросить расстановку компонентов?')) {
-            return;
-        }
-
-        const url = `/devices/catalog/devices_relay_terminals/${this.config.deviceId}/modifications/${this.currentModification.modId}/layout/reset/`;
-
-        fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': this.getCookie('csrftoken')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                this.showNotification('success', 'Успешно', 'Расстановка сброшена');
-                this.loadAppearanceData(); // Перезагружаем данные
-            } else {
-                this.showNotification('error', 'Ошибка', data.error || 'Не удалось сбросить расстановку');
-            }
-        })
-        .catch(error => {
-            console.error('Ошибка сброса расстановки:', error);
-            this.showNotification('error', 'Ошибка', 'Произошла ошибка при сбросе расстановки');
-        });
+        console.log('🔄 Сброс расстановки компонентов');
+        // Реализовать сброс пользовательской расстановки
     },
 
     saveLayout: function() {
-        // Функционал сохранения текущей расстановки
-        console.log('Сохранение расстановки...');
-        this.showNotification('info', 'В разработке', 'Функция сохранения будет доступна в следующей версии');
+        console.log('💾 Сохранение расстановки компонентов');
+        // Реализовать сохранение пользовательской расстановки
+    },
+
+    switchTab: function(tabName) {
+        console.log('📑 Переключение вкладки:', tabName);
+        // Реализовать переключение между "Вид сзади" и "Вид спереди"
     },
 
     // =========================================================================
-    // УТИЛИТЫ
+    // ПУБЛИЧНЫЕ МЕТОДЫ ДЛЯ ОТЛАДКИ
     // =========================================================================
 
-    clearView: function() {
-        if (this.elements.grid) {
-            this.elements.grid.innerHTML = '';
-        }
-        if (this.elements.outlineImage) {
-            this.elements.outlineImage.src = '';
-        }
-    },
-
-    truncateText: function(text, maxLength) {
-        if (text.length <= maxLength) return text;
-        return text.substring(0, maxLength - 3) + '...';
-    },
-
-    debounce: function(func, wait) {
-        let timeout;
-        return function executedFunction(...args) {
-            const later = () => {
-                clearTimeout(timeout);
-                func.apply(this, args);
-            };
-            clearTimeout(timeout);
-            timeout = setTimeout(later, wait);
+    getCurrentState: function() {
+        return {
+            config: this.config,
+            currentModification: this.currentModification,
+            isLoading: this.isLoading
         };
-    },
-
-    getCookie: function(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    },
-
-    showNotification: function(type, title, text) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: title,
-                text: text,
-                icon: type,
-                timer: 3000,
-                showConfirmButton: false
-            });
-        } else {
-            alert(`${title}: ${text}`);
-        }
     }
 };

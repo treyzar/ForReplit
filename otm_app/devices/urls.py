@@ -88,14 +88,20 @@ urlpatterns = [
     path('catalog/devices_relay_terminals/<int:device_id>/filter/modifications/',
          views.get_modifications_by_filters, name='get_modifications_by_filters'),
 
-    # API для внешнего вида терминала
-    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/appearance/',
-         views.get_terminal_appearance_data, name='get_terminal_appearance_data'),
-    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/layout/save/',
-         views.save_terminal_layout, name='save_terminal_layout'),
-    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/layout/reset/',
-         views.reset_terminal_layout, name='reset_terminal_layout'),
 
+    # =========================================================================
+    # ГЕНЕРАЦИЯ ИЗОБРАЖЕНИЙ ТЕРМИНАЛОВ
+    # =========================================================================
+
+    # Генерация изображения модификации
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/terminal-image/',
+         views.generate_modification_terminal_image,
+         name='generate_modification_terminal_image'),
+
+    # Получение информации о размещении компонентов модификации (без генерации изображения)
+    path('catalog/devices_relay_terminals/<int:device_id>/modifications/<int:mod_id>/layout-info/',
+         views.get_modification_layout_info,
+         name='get_modification_layout_info'),
 
 
     path('catalog/devices_power_devices', views.devices_power_devices, name='devices_power_devices'),
