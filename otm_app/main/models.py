@@ -69,6 +69,7 @@ class Customer(models.Model):
 
 class Affiliate(models.Model):
     affiliate = models.CharField(blank=True, null=True, verbose_name='Филиал заказчика')
+    affiliate_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование филиала заказчика')
     customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name='Заказчик',
                                  related_name='affiliates')
 
@@ -187,6 +188,7 @@ class Contact(models.Model):
     company = models.CharField(blank=True, null=True, verbose_name="Компания")
     email = models.CharField(blank=True, null=True, verbose_name="Эл. почта")
     phone = models.CharField(blank=True, null=True, verbose_name="Номер телефона")
+    address = models.CharField(blank=True, null=True, verbose_name="Адрес")
     customers = models.ManyToManyField(Customer)
     affiliates = models.ManyToManyField(Affiliate)
     divisions = models.ManyToManyField(Division)

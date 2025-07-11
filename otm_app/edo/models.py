@@ -35,6 +35,7 @@ class Document(models.Model):
         excluded_fields=['created_at', 'updated_at'],
         verbose_name='История изменений'
     )
+    note = models.TextField(blank=True, null=True, verbose_name="Заметки")
 
     class Meta:
         db_table = 'Document'

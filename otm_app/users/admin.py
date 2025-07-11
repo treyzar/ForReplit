@@ -14,7 +14,7 @@ class UserAdmin(UserAdmin):
 #    add_form = CustomUserCreationForm # Кастомная форма для создания пользователя косячная, с ней ошибка выходит
     form = CustomUserChangeForm
 
-    list_display = ['username', 'get_avatar', 'first_name', 'last_name', 'third_name', 'post_job', 'departament', 'email', ]
+    list_display = ['id', 'username', 'get_avatar', 'first_name', 'last_name', 'third_name', 'post_job', 'departament', 'email', ]
 
     add_fieldsets = (
         (

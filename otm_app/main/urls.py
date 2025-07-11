@@ -72,7 +72,6 @@ urlpatterns = [
     #path('orders/', views.orders, name='orders'),
     path('orders/', views.orders_update, name='orders'),
     path('orders/orders_data', views.orders_data, name='orders_data'),
-    path('add_order', views.add_order, name='add_order'),
     path('add_order_update', views.add_order_update, name='add_order_update'),
     path('order/<int:order_number>/', views.order_details, name='order_details'),
     path('order/<int:order_number>/order_detail_data', views.order_detail_data, name='order_detail_data'),
