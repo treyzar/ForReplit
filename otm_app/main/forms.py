@@ -21,13 +21,13 @@ class OrderForm(forms.ModelForm):
     class Meta:
         model = Order
         fields = ['related_orders', 'tender_number', 'order_status', 'country', 'customer', 'affiliates', 'divisions',
-                  'objects_order', 'equipments', 'pqs', 'works', 'contacts', 'intermediary', 'designer', 'note',
-                  'manager', 'start_date', 'ship_date']
+                  'objects_order', 'equipments', 'equipments_zip', 'pqs', 'works', 'contacts', 'intermediary',
+                  'designer', 'note', 'manager', 'start_date', 'ship_date']
 
     def __init__(self, *args, **kwargs):
         super(OrderForm, self).__init__(*args, **kwargs)
-        for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'pqs', 'works',
-                           'contacts', 'designer']:
+        for field_name in ['related_orders', 'affiliates', 'divisions', 'objects_order', 'equipments', 'equipments_zip',
+                           'pqs', 'works', 'contacts', 'designer']:
             self.fields[field_name].required = False
             self.fields[field_name].choices = []
         self.fields['note'].required = False

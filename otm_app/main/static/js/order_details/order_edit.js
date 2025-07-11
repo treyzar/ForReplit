@@ -488,6 +488,58 @@ $(document).ready(function () {
             }
         });
         
+        $('#edit_equipments_zip').select2({
+            theme: 'bootstrap-5',
+            width: "100%",
+            language: {
+                noResults: function () {
+                    // Берём текущее значение из строки поиска Select2
+                    const term = $('.select2-container--open .select2-search__field').val() || '';
+                    if (!isSuperUser) {
+                        // Обычным пользователям показываем только текст
+                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
+                    }
+                    // Формируем HTML разметку
+                    return $(`
+                        <div class="text-center py-2">
+                          <div>Совпадений не найдено</div>
+                          <button type="button"
+                                  class="btn btn-primary btn-sm mt-2 create-new-order-equipment-zip">
+                            Добавить «${term}»
+                          </button>
+                        </div>
+                      `);
+                }
+            },
+            dropdownParent: $('#edit_equipments_zip').parent(),
+            placeholder: 'Выберите Оборудование ЗИП... ',
+            allowClear: true,
+            minimumInputLength: 1,
+            ajax: {
+                url: 'get_equipments',
+                dataType: 'json',
+                type: "GET",
+                delay: 250,
+                processResults: function (data) {
+                    return {
+                        results: $.map(data, function (item) {
+                            return {id: item.id, text: item.equipment + ' [ЗИП]'};
+                        })
+                    };
+                }
+            },
+            templateResult: function (data) {
+                if (data.loading) {
+                    return "Loading...";
+                }
+                return data.text;
+            },
+            dropdownCssClass: "bigdrop",
+            escapeMarkup: function (m) {
+                return m;
+            }
+        });
+        
         $('#edit_pqs').select2({
             theme: 'bootstrap-5',
             width: "100%",
@@ -1343,6 +1395,21 @@ $(document).ready(function () {
             });
         });
         
+        // кнопка добавления нового оборудования и функционал модального окна добавления нового оборудования
+        $(document).on('click', '.create-new-order-equipment-zip', function () {
+            // 2.1 Берём то, что пользователь вводит в поле поиска Select2
+            const term = $('.select2-container--open .select2-search__field').val();
+            
+            // 2.2 Закрываем Select2 dropdown
+            $('#edit_equipments').select2('close');
+            
+            // 2.3 Открываем ваше модальное окно добавления новой страны
+            $('#addEquipmentModal').modal('show');
+            
+            // 2.4 Проставляем в него введённый термин
+            $('#newEquipmentInput').val(term).trigger('input');
+        });
+        
         // кнопка добавления нового участника запроса и функционал модального окна добавления нового участника запроса
         $(document).on('click', '.create-new-order-pq', function () {
             // 2.1 Берём то, что пользователь вводит в поле поиска Select2
@@ -1724,6 +1791,7 @@ $(document).ready(function () {
         setMultiSelect2('#edit_divisions', data.divisions);
         setMultiSelect2('#edit_objects_order', data.objects_order);
         setMultiSelect2('#edit_equipments', data.equipments);
+        setMultiSelect2('#edit_equipments_zip', data.equipments_zip);
         setMultiSelect2('#edit_works', data.works);
         setMultiSelect2('#edit_pqs', data.pqs);
         

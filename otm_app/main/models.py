@@ -275,6 +275,8 @@ class Order(models.Model):
     divisions = models.ManyToManyField(Division, blank=True, null=True, verbose_name="Производственные отделения")
     objects_order = models.ManyToManyField(Object, blank=True, null=True, verbose_name="Объекты")
     equipments = models.ManyToManyField(Equipment, blank=True, null=True, verbose_name="Оборудование")
+    equipments_zip = models.ManyToManyField(Equipment, blank=True, null=True, verbose_name="ЗИП",
+                                            related_name="equipments_zip")
     pqs = models.ManyToManyField("PQ", through=OrderPQ, blank=True, null=True, related_name="orders",
                                  verbose_name="Участники запроса")
     works = models.ManyToManyField(TypeOfWork, blank=True, null=True, verbose_name="Типы работ")

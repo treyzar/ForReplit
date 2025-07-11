@@ -446,6 +446,18 @@
                                     </div>
                                 </div>
                                 <div class="info-row">
+                                    <div class="info-label">Оборудование ЗИП:</div>
+                                    <div class="info-value" id="detail_equipments_zip">
+                                        {% if order.equipments_zip.all %}
+                                            {% for equipment in order.equipments_zip.all %}
+                                                <div>{{ equipment | default_if_none:"" }} [ЗИП]</div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="info-row">
                                     <div class="info-label">Виды работ:</div>
                                     <div class="info-value" id="detail_works">
                                         {% if order.works.all %}
