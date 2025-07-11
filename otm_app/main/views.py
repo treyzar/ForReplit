@@ -704,6 +704,7 @@ def orders_data(request):
                 Q(affiliates__affiliate__icontains=term) |
                 Q(objects_order__object__icontains=term) |
                 Q(equipments__equipment__icontains=term) |
+                Q(equipments_zip__equipment__icontains=term) |
                 Q(works__TypeOfWork__icontains=term) |
                 Q(pqs__pq__icontains=term) |
                 Q(tender_number__icontains=term) |
@@ -717,7 +718,7 @@ def orders_data(request):
 
     # сортировка
     order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer',
-                    'affiliates__affiliate', 'objects_order__object', 'equipments__equipment',
+                    'affiliates__affiliate', 'objects_order__object', 'equipments__equipment', 'equipments_zip__equipment',
                     'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date']
     order_col = request.GET.get('order[0][column]')
     order_dir = request.GET.get('order[0][dir]')
@@ -744,6 +745,20 @@ def orders_data(request):
     serializer = OrderSerializer(qs_page, many=True)
     data = []
     for od in serializer.data:
+        # Формируем список оборудования с пометками для ЗИП
+        equipment_items = []
+
+        # Основное оборудование
+        for item in od.get('equipments', []):
+            equipment_items.append(item)
+
+        # Оборудование ЗИП с пометкой
+        for item in od.get('equipments_zip', []):
+            equipment_items.append(f"{item} [ЗИП]")
+
+        # Объединяем элементы через переносы строк
+        combined_equipments = '; <br>'.join(equipment_items)
+
         data.append({
             'order_number':  od['order_number'],
             'related_orders':'; <br>'.join(od.get('related_orders', [])),
@@ -751,7 +766,7 @@ def orders_data(request):
             'customer':      od.get('customer',''),
             'affiliates':    '; <br>'.join(od.get('affiliates', [])),
             'objects_order': '; <br>'.join(od.get('objects_order', [])),
-            'equipments':    '; <br>'.join(od.get('equipments', [])),
+            'equipments':    combined_equipments,
             'works':         '; <br>'.join(od.get('works', [])),
             'pqs':           '; <br>'.join(od.get('pqs', [])),
             'tender_number': od['tender_number'],
@@ -1043,6 +1058,7 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'divisions__affiliate',  # чтобы сразу подтянуть affiliate у division
             'objects_order__division',  # чтобы сразу подтянуть division у object
             'equipments',
+            'equipments_zip',
             'works',
             'pqs',
             'file_otm',
@@ -1106,6 +1122,11 @@ def edit_order_update(request, order_number, *args, **kwargs):
             ),
             'equipments': safe_list(
                 order.equipments.all(),
+                'id',
+                lambda e: e.equipment or ''
+            ),
+            'equipments_zip': safe_list(
+                order.equipments_zip.all(),
                 'id',
                 lambda e: e.equipment or ''
             ),
@@ -1177,6 +1198,10 @@ def edit_order_update(request, order_number, *args, **kwargs):
             ),
             'equipments': safe_text_list(
                 order.equipments.all(),
+                lambda e: e.equipment or ''
+            ),
+            'equipments_zip': safe_text_list(
+                order.equipments_zip.all(),
                 lambda e: e.equipment or ''
             ),
             'works': safe_text_list(

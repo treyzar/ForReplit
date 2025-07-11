@@ -144,6 +144,16 @@
                 </div>
                 <div style="width: 50%">
                     <div class="mb-3">
+                        <label for="edit_equipments_zip" class="form-label">Оборудование ЗИП</label>
+                        <select id="edit_equipments_zip" name="edit_equipments_zip" class="form-select" multiple>
+                            <option value="">Выберите оборудование ЗИП...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div style="width: 50%">
+                    <div class="mb-3">
                         <label for="edit_works" class="form-label">Работы</label>
                         <select id="edit_works" name="edit_works" class="form-select" multiple>
                             <option value="">Выберите тип работ...</option>
@@ -244,6 +254,7 @@
                 divisions: ($('#edit_divisions').val() || []).filter(id => id !== ''),
                 objects_order: ($('#edit_objects_order').val() || []).filter(id => id !== ''),
                 equipments: ($('#edit_equipments').val() || []).filter(id => id !== ''),
+                equipments_zip: ($('#edit_equipments_zip').val() || []).filter(id => id !== ''),
                 works: ($('#edit_works').val() || []).filter(id => id !== ''),
                 tender_number: $('#edit_tender_number').val(),
                 pqs: ($('#edit_pqs').val() || []).filter(id => id !== ''),
@@ -341,6 +352,7 @@
                     renderList('detail_divisions', d.divisions);
                     renderList('detail_objects_order', d.objects_order);
                     renderList('detail_equipments', d.equipments);
+                    renderList('detail_equipments_zip', d.equipments_zip);
                     renderList('detail_works', d.works);
                     renderList('detail_pqs', d.pqs);
 

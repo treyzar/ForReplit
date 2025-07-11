@@ -5,51 +5,51 @@
  * @requires EDO.utils
  * @requires EDO.modal
  */
-EDO.list = (function () {
+EDO.list = (function() {
     // Приватные переменные
     let table;
     const csrfToken = EDO.utils.getCsrfToken();
-    
+
     /**
      * Инициализация таблицы документов
      */
     function init() {
         // Проверка, находимся ли мы на странице списка документов
         if (!isListPage()) return;
-        
+
         // Получаем данные текущего пользователя
         const currentUserElement = document.getElementById('edoCurrentUser');
         const currentUserId = currentUserElement ? parseInt(currentUserElement.dataset.userId) : null;
         const currentUsername = currentUserElement ? currentUserElement.dataset.username : null;
-        
+
         // Инициализация модального окна с пользовательской конфигурацией
         EDO.modal.init({
             pageType: 'list', // Указываем, что это страница списка
-            onDocumentCreated: function (data) {
+            onDocumentCreated: function(data) {
                 // Обновление таблицы после создания документа
                 if (table) {
                     table.ajax.reload();
                 }
             },
-            onDocumentUpdated: function (data) {
+            onDocumentUpdated: function(data) {
                 // Обновление таблицы после обновления документа
                 if (table) {
                     table.ajax.reload();
                 }
             }
         });
-        
+
         // Получаем URL для языкового файла DataTables
         const langUrl = document.getElementById('edoDocumentListDatatableLang')?.dataset.url;
-        
+
         // Подгружаем исполнителей в <select> (в фильтр)
         loadAllExecutors();
-        
+
         // Проверяем, существует ли уже таблица
         if ($.fn.DataTable.isDataTable('#documents_table')) {
             $('#documents_table').DataTable().destroy();
         }
-        
+
         // Инициализация DataTables
         table = $('#documents_table').DataTable({
             processing: true,
@@ -61,16 +61,16 @@ EDO.list = (function () {
                 headers: {
                     'X-CSRFToken': csrfToken
                 },
-                data: function (d) {
+                data: function(d) {
                     // 1) Стандартные параметры DataTables (draw, start, length, columns, order)
                     //    DataTables сам их формирует в объектe d.
                     // 2) Добавляем свои фильтры:
-                    d.executor = $('#filter-executor').val();
+                    d.executor  = $('#filter-executor').val();
                     // (если понадобится, позже можно добавить ещё date, document_number и т.п.)
                 },
-                dataSrc: function (json) {
+                dataSrc: function(json) {
                     // console.log('Полученные данные документов:', json);
-                    
+
                     // Проверяем, есть ли у ответа свойство data (для формата DataTables)
                     // или свойство results (для REST-пагинации Django)
                     if (json.data) {
@@ -87,41 +87,28 @@ EDO.list = (function () {
                 {
                     data: 'document_number',
                     className: 'text-center',
-                    // даём DataTables две «личины» этой ячейки:
-                    render: {
-                        // что показывать пользователю
-                        display: (data, type, row) => data,
-                        // что использовать для сортировки
-                        sort: (data, type, row) => {
-                            // data — строка вида "M07-154845"
-                            const parts = data.split('-');
-                            const seq = parseInt(parts[1], 10);
-                            // на случай невалидного формата
-                            return isNaN(seq) ? 0 : seq;
-                        }
-                    }
                 },
                 {
                     data: 'date',
                     className: 'text-center',
-                    render: function (data) {
+                    render: function(data) {
                         return new Date(data).toLocaleDateString('ru-RU');
                     }
                 },
-                {data: 'recipient', className: 'text-center'},
-                {data: 'theme', className: 'text-center'},
-                {data: 'executor', className: 'text-center'},
+                { data: 'recipient', className: 'text-center' },
+                { data: 'theme', className: 'text-center' },
+                { data: 'executor', className: 'text-center' },
                 {
                     data: 'id',
                     className: 'text-center',
                     orderable: false,
                     searchable: false,
-                    render: function (data, type, row) {
+                    render: function(data, type, row) {
                         // Проверяем, является ли текущий пользователь создателем документа
                         const isOwner = currentUserId && row.created_by && currentUserId === row.created_by.id;
-                        
+
                         let buttons = '';
-                        
+
                         if (isOwner) {
                             buttons = `
                                 <button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${data}" title="Редактировать">
@@ -134,12 +121,12 @@ EDO.list = (function () {
                                 -->
                             `;
                         }
-                        
+
                         // Если нет кнопок, показываем прочерк или сообщение
                         if (!buttons) {
                             return '<span class="text-muted" data-bs-toggle="tooltip" title="Редактировать может только создатель">—</span>';
                         }
-                        
+
                         return `<div class="btn-group" role="group">${buttons}</div>`;
                     }
                 }
@@ -151,8 +138,8 @@ EDO.list = (function () {
             autoWidth: false,
             responsive: true,
             dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
-                "<'row'<'col-sm-12'tr>>" +
-                "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+                 "<'row'<'col-sm-12'tr>>" +
+                 "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
             "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
             "iDisplayLength": 20,
             language: {
@@ -165,7 +152,7 @@ EDO.list = (function () {
                 $('.dataTables_filter input').addClass('form-control-sm');
                 $('.dataTables_length select').addClass('form-select-sm');
             },
-            drawCallback: function (settings) {
+            drawCallback: function(settings) {
                 const api = this.api();
                 // Для плагина searchHighlight (если установлен jquery.highlight.js)
                 if (api.search() && typeof $.fn.highlight === 'function') {
@@ -174,26 +161,26 @@ EDO.list = (function () {
                 }
             }
         });
-        
+
         // Изменение курсора при наведении на строку таблицы
-        $('#documents_table tbody').on('mouseenter', 'tr', function () {
+        $('#documents_table tbody').on('mouseenter', 'tr', function() {
             $(this).css('cursor', 'pointer');
         });
-        
+
         // Инициализация обработчиков событий
         bindRowClick();
         initEventHandlers();
-        
+
         // Перезагрузка при изменении исполнителя
         $('#filter-executor').on('change', () => table.ajax.reload());
-        
+
         // Сброс фильтра
         $('#reset-filters').on('click', () => {
             $('#filter-executor').val(null).trigger('change');
             table.ajax.reload();
         });
     }
-    
+
     /**
      * Обработчик клика по строке таблицы для перехода на просмотр документа
      */
@@ -207,7 +194,7 @@ EDO.list = (function () {
             })
             .on('mouseenter', 'tr', () => $(this).css('cursor', 'pointer'));
     }
-    
+
     /**
      * Инициализация обработчиков событий
      */
@@ -215,19 +202,19 @@ EDO.list = (function () {
         // Обработчик клика по кнопке создания документа
         const createDocumentBtn = document.getElementById('create-document-btn');
         if (createDocumentBtn) {
-            createDocumentBtn.addEventListener('click', function () {
+            createDocumentBtn.addEventListener('click', function() {
                 EDO.modal.openCreateModal();
             });
         }
-        
+
         // Обработчик клика по кнопке редактирования
-        $('#documents_table').on('click', '.edit-btn', function (e) {
+        $('#documents_table').on('click', '.edit-btn', function(e) {
             e.preventDefault();
             e.stopPropagation();
             const documentId = $(this).data('id');
             EDO.modal.openEditModal(documentId);
         });
-        
+
         // Обработчик клика по кнопке удаления
         // $('#documents_table').on('click', '.delete-btn', function(e) {
         //     e.preventDefault();
@@ -238,15 +225,15 @@ EDO.list = (function () {
         //     // Показываем модальное окно подтверждения
         //     showDeleteConfirmModal(documentId, documentNumber);
         // });
-        
+
         // Обработчик подтверждения удаления
-        $('#confirm-delete').on('click', function () {
+        $('#confirm-delete').on('click', function() {
             const documentId = $(this).data('id');
             const modal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
             deleteDocument(documentId, modal);
         });
     }
-    
+
     /**
      * Функция подгружает полный список исполнителей
      */
@@ -258,39 +245,39 @@ EDO.list = (function () {
                 'Content-Type': 'application/json'
             }
         })
-            .then(res => res.json())
-            .then(data => {
-                // если DRF вернул пагинацию — берем data.results, иначе сам data
-                const users = Array.isArray(data) ? data : data.results || [];
-                const $sel = $('#filter-executor').empty();
-                $sel.append('<option value="">Все исполнители</option>');
-                users.forEach(u => {
-                    const name = `${u.first_name} ${u.last_name}`.trim();
-                    $sel.append(
-                        `<option value="${u.id}" data-count="${u.num_documents}">${name}</option>`
-                    );
-                });
-                
-                // инициализируем Select2 с бейджами
-                $sel.select2({
-                    placeholder: 'Выберите исполнителя',
-                    allowClear: true,
-                    width: 'resolve',
-                    theme: 'bootstrap-5',
-                    templateResult: function (item) {
-                        if (!item.id) return item.text;
-                        const count = $(item.element).data('count') || 0;
-                        return $(`
+        .then(res => res.json())
+        .then(data => {
+            // если DRF вернул пагинацию — берем data.results, иначе сам data
+            const users = Array.isArray(data) ? data : data.results || [];
+            const $sel = $('#filter-executor').empty();
+            $sel.append('<option value="">Все исполнители</option>');
+            users.forEach(u => {
+                const name = `${u.first_name} ${u.last_name}`.trim();
+                $sel.append(
+                  `<option value="${u.id}" data-count="${u.num_documents}">${name}</option>`
+                );
+            });
+
+            // инициализируем Select2 с бейджами
+            $sel.select2({
+                placeholder: 'Выберите исполнителя',
+                allowClear: true,
+                width: 'resolve',
+                theme: 'bootstrap-5',
+                templateResult: function(item) {
+                    if (!item.id) return item.text;
+                    const count = $(item.element).data('count') || 0;
+                    return $(`
                       <span>${item.text}
                         <span class="badge bg-secondary ms-lg-1">${count}</span>
                       </span>
                     `);
-                    }
-                });
-            })
-            .catch(err => console.error('Error loading executors:', err));
+                }
+            });
+        })
+        .catch(err => console.error('Error loading executors:', err));
     }
-    
+
     /**
      * Показ модального окна подтверждения удаления
      * @param {string|number} documentId - ID документа
@@ -300,12 +287,12 @@ EDO.list = (function () {
         // Заполняем модальное окно информацией
         $('#document-number').text(documentNumber);
         $('#confirm-delete').data('id', documentId);
-        
+
         // Показываем модальное окно
         const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
         modal.show();
     }
-    
+
     /**
      * Удаление документа
      * @param {string|number} documentId - ID документа
@@ -319,67 +306,67 @@ EDO.list = (function () {
                 'Content-Type': 'application/json'
             }
         })
-            .then(response => {
-                if (response.ok) {
-                    // Скрываем модальное окно
-                    if (modal) {
-                        modal.hide();
-                        setTimeout(EDO.utils.fixBackdropIssue, 300);
-                    }
-                    
-                    // Обновляем таблицу
-                    if (table) {
-                        table.ajax.reload();
-                    }
-                    
-                    // Обновляем список исполнителей
-                    loadAllExecutors();
-                    
-                    // Показываем уведомление
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Документ успешно удален!',
-                        showConfirmButton: false,
-                        timer: 2500,
-                        toast: true,
-                        position: 'top-end',
-                        timerProgressBar: true
-                    });
-                } else {
-                    throw new Error('Ошибка при удалении документа');
-                }
-            })
-            .catch(error => {
-                console.error('Ошибка:', error);
-                
+        .then(response => {
+            if (response.ok) {
                 // Скрываем модальное окно
                 if (modal) {
                     modal.hide();
                     setTimeout(EDO.utils.fixBackdropIssue, 300);
                 }
-                
-                // Показываем уведомление об ошибке
+
+                // Обновляем таблицу
+                if (table) {
+                    table.ajax.reload();
+                }
+
+                // Обновляем список исполнителей
+                loadAllExecutors();
+
+                // Показываем уведомление
                 Swal.fire({
-                    icon: 'error',
-                    title: 'Не удалось удалить документ',
+                    icon: 'success',
+                    title: 'Документ успешно удален!',
                     showConfirmButton: false,
                     timer: 2500,
                     toast: true,
                     position: 'top-end',
                     timerProgressBar: true
                 });
+            } else {
+                throw new Error('Ошибка при удалении документа');
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка:', error);
+
+            // Скрываем модальное окно
+            if (modal) {
+                modal.hide();
+                setTimeout(EDO.utils.fixBackdropIssue, 300);
+            }
+
+            // Показываем уведомление об ошибке
+            Swal.fire({
+                icon: 'error',
+                title: 'Не удалось удалить документ',
+                showConfirmButton: false,
+                timer: 2500,
+                toast: true,
+                position: 'top-end',
+                timerProgressBar: true
             });
+        });
     }
-    
+
     /**
      * Проверка, находимся ли мы на странице списка документов
      * @returns {boolean}
      */
     function isListPage() {
         return window.location.pathname.endsWith('/documents/') ||
-            window.location.pathname.endsWith('/documents');
+               window.location.pathname.endsWith('/documents');
     }
-    
+
     // Публичный API модуля
     return {
         init,
@@ -388,6 +375,6 @@ EDO.list = (function () {
 })();
 
 // Инициализация при загрузке страницы
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function() {
     EDO.list.init();
 });

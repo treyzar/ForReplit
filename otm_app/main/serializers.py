@@ -119,6 +119,7 @@ class OrderSerializer(serializers.ModelSerializer):
     #divisions = serializers.StringRelatedField(many=True)
     objects_order = serializers.StringRelatedField(many=True)
     equipments = serializers.StringRelatedField(many=True)
+    equipments_zip = serializers.StringRelatedField(many=True)
     pqs = serializers.StringRelatedField(many=True)
     works = serializers.StringRelatedField(many=True)
     #contacts = serializers.StringRelatedField(many=True)
@@ -133,7 +134,7 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         #fields = '__all__'
         fields = ['order_number', 'related_orders', 'country', 'customer', 'affiliates', 'objects_order', 'equipments',
-                  'works', 'pqs', 'tender_number', 'order_status', 'ship_date']
+                  'equipments_zip', 'works', 'pqs', 'tender_number', 'order_status', 'ship_date']
 
 
 class TCOSerializer(serializers.ModelSerializer):
