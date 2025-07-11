@@ -9,6 +9,8 @@ server {
     access_log /home/{{ user }}/logs/nginx-access.log;
     error_log /home/{{ user }}/logs/nginx-error.log;
 
+    client_max_body_size 20M;
+
     location /static {
         root /home/{{ user }}/sites/{{ hostname }}/otm_app/;
     }
