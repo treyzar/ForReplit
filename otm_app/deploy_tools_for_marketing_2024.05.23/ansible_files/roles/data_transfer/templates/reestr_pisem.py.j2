@@ -1,5 +1,16 @@
 import warnings
+import logging
 from sqlalchemy.exc import SAWarning
+
+# Настройка логирования в файл
+LOG_FILE = '/tmp/import_documents.log'
+logging.basicConfig(
+    filename=LOG_FILE,
+    level=logging.DEBUG,
+    format='%(asctime)s %(levelname)s %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+logger = logging.getLogger(__name__)
 
 # Игнорируем предупреждения SAWarning
 warnings.filterwarnings("ignore", category=SAWarning)
@@ -8,79 +19,93 @@ import os
 import pandas as pd
 from sqlalchemy import create_engine, MetaData, Table
 from sqlalchemy.orm import sessionmaker, registry
+from datetime import datetime
 
 # ———————————————————————————————————————————————————————————————
-# 1) Путь к Excel-файлу (рядом со скриптом)
+# 1) Путь к Excel‑файлу
 base_dir = os.path.dirname(__file__)
-xlsx_path = os.path.join(base_dir, 'equipments_new.xlsx')
+xlsx_path = os.path.join(base_dir, 'reestr_pisem.xlsx')
+logger.info(f"Using Excel file: {xlsx_path}")
 
 # 2) Настройка подключения
-engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+engine = create_engine(
+    "postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm",
+    echo=False  # отключаем echo для row-by-row вставки
+)
+logger.info("Database engine created.")
 
 # ----------------------------------------------
-# Автозагрузка схемы из базы (reflection)
+# Автозагрузка схемы
 metadata = MetaData()
 document_table = Table("Document", metadata, autoload_with=engine)
+logger.info("Reflected Document table schema.")
 
+# Регистрация ORM‑класса
 mapper_registry = registry()
-
 class Document: pass
-
 mapper_registry.map_imperatively(Document, document_table)
+logger.info("Mapped ORM class Document.")
 
-# ----------------------------------------------
 Session = sessionmaker(bind=engine)
 session = Session()
 
-# 3) Чтение столбцов: A→document_number, B→date (ДД.ММ.ГГГГ), C→recipient, D→theme, E→note
-# Читаем как строки, будем парсить дату вручную
+# 3) Чтение Excel
+# 3) Читаем Excel как раньше
 df = pd.read_excel(
-    xlsx_path,
-    header=None,
-    usecols=[0, 1, 2, 3, 4],
-    dtype={0: str, 1: str, 2: str, 3: str, 4: str}
+    xlsx_path, header=None, skiprows=1, usecols=[0,1,2,3,4],
+    dtype=str, engine='openpyxl'
 )
+logger.info(f"Rows to process: {len(df)}")
 
-# 4) Подготовка статических полей
 CREATED_BY_ID = 2
 EXECUTOR_ID = 2
+imported = 0
 
-import_count = 0
-
+# 4) Обработка каждой строки с коммитом под каждую
 for idx, row in df.iterrows():
-    doc_num   = row[0]
-    date_str  = row[1]
-    recipient = row[2] or ''
-    theme     = row[3] or ''
-    note      = row[4] or ''
-
+    row_num = idx + 2
+    doc_num, date_cell, rec, theme, note = row
+    rec = rec or ''
+    theme = theme or ''
+    note = note or ''
+    logger.debug(f"Row {row_num}: {doc_num}, {date_cell}, {rec}, {theme}, {note}")
     if not doc_num or pd.isna(doc_num):
-        # пропускаем пустые document_number
         continue
-
-    # 5) Парсинг даты в формате ДД.ММ.ГГГГ
+    # parse date
     try:
-        doc_date = datetime.strptime(date_str, '%d.%m.%Y').date()
+        if hasattr(date_cell, 'date'):
+            doc_date = date_cell.date()
+        else:
+            try:
+                doc_date = datetime.strptime(date_cell, '%Y-%m-%d %H:%M:%S').date()
+            except Exception:
+                doc_date = datetime.strptime(date_cell, '%d.%m.%Y').date()
     except Exception as e:
-        print(f"Row {idx+2}: не удалось распознать дату '{date_str}', пропускаем запись. Ошибка: {e}")
+        logger.error(f"Row {row_num}: date parse error '{date_cell}': {e}")
         continue
-
-    # 6) Создаём новый объект Document
+    # создаём экземпляр
     doc = Document()
-    setattr(doc, 'document_number', str(doc_num))
+    doc.document_number = doc_num
     doc.date = doc_date
-    setattr(doc, 'recipient', recipient)
-    setattr(doc, 'theme', theme)
-    setattr(doc, 'note', note)
-    # FK-поля: создаём напрямую *_id
-    setattr(doc, 'created_by_id', CREATED_BY_ID)
-    setattr(doc, 'executor_id', EXECUTOR_ID)
+    doc.recipient = rec
+    doc.theme = theme
+    doc.note = note
+    now = datetime.now()
+    doc.created_at = now
+    doc.updated_at = now
+    doc.created_by_id = CREATED_BY_ID
+    doc.executor_id = EXECUTOR_ID
 
-    session.add(doc)
-    import_count += 1
+    session = Session()
+    try:
+        session.add(doc)
+        session.commit()
+        imported += 1
+    except Exception as e:
+        logger.error(f"Row {row_num}: commit failed: {e}")
+        session.rollback()
+    finally:
+        session.close()
 
-# 7) Сохраняем транзакцию
-session.commit()
-session.close()
-
-print(f"Imported {import_count} documents successfully.")
+logger.info(f"Total successfully imported: {imported}")
+print(f"Finished import, see log at {LOG_FILE}")
