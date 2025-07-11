@@ -239,6 +239,12 @@ EDO.modal = (function() {
             .then(data => {
                 console.log('Получены данные документа:', data);
 
+                // Обновляем заголовок модального окна с номером документа
+                const titleElement = document.getElementById(config.modalTitleId);
+                if (titleElement && data.document_number) {
+                    titleElement.textContent = `Редактирование документа ${data.document_number}`;
+                }
+
                 // Заполняем поля формы данными документа
                 const form = document.getElementById(config.formId);
                 if (form) {
@@ -259,6 +265,13 @@ EDO.modal = (function() {
             })
             .catch(error => {
                 console.error('Ошибка при загрузке информации о документе:', error);
+
+                // В случае ошибки можем оставить базовый заголовок
+                const titleElement = document.getElementById(config.modalTitleId);
+                if (titleElement) {
+                    titleElement.textContent = 'Редактирование документа';
+                }
+
                 Swal.fire({
                     icon: 'error',
                     title: 'Не удалось загрузить информацию о документе',
@@ -588,6 +601,7 @@ EDO.modal = (function() {
             }
         })
         .then(data => {
+            console.log(data);
             // Закрываем модальное окно
             if (modal) {
                 modal.hide();
@@ -602,11 +616,12 @@ EDO.modal = (function() {
             // Подгружаем исполнителей в <select> (в фильтр)
             EDO.list.loadAllExecutors()
 
+            // Показываем номер созданного документа
             Swal.fire({
                 icon: 'success',
-                title: 'Документ успешно создан',
+                title: `Документ ${data.document_number} успешно создан`,
                 showConfirmButton: false,
-                timer: 2500,
+                timer: 3000,
                 toast: true,
                 position: 'top-end',
                 timerProgressBar: true
@@ -730,7 +745,7 @@ EDO.modal = (function() {
 
                 Swal.fire({
                     icon: 'success',
-                    title: 'Документ успешно обновлен',
+                    title: `Документ ${data.document_number} успешно обновлен`,
                     showConfirmButton: false,
                     timer: 2500,
                     toast: true,

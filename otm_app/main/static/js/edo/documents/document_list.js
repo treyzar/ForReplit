@@ -17,6 +17,11 @@ EDO.list = (function() {
         // Проверка, находимся ли мы на странице списка документов
         if (!isListPage()) return;
 
+        // Получаем данные текущего пользователя
+        const currentUserElement = document.getElementById('edoCurrentUser');
+        const currentUserId = currentUserElement ? parseInt(currentUserElement.dataset.userId) : null;
+        const currentUsername = currentUserElement ? currentUserElement.dataset.username : null;
+
         // Инициализация модального окна с пользовательской конфигурацией
         EDO.modal.init({
             pageType: 'list', // Указываем, что это страница списка
@@ -99,21 +104,35 @@ EDO.list = (function() {
                     orderable: false,
                     searchable: false,
                     render: function(data, type, row) {
-                        return `
-                            <div class="btn-group" role="group">
+                        // Проверяем, является ли текущий пользователь создателем документа
+                        const isOwner = currentUserId && row.created_by && currentUserId === row.created_by.id;
+
+                        let buttons = '';
+
+                        if (isOwner) {
+                            buttons = `
                                 <button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${data}" title="Редактировать">
                                     <i class="fas fa-edit"></i>
                                 </button>
+                                <!--
                                 <button class="btn btn-sm btn-outline-secondary delete-btn" data-id="${data}" data-number="${row.document_number}" title="Удалить">
                                     <i class="fas fa-trash"></i>
                                 </button>
-                            </div>
-                        `;
+                                -->
+                            `;
+                        }
+
+                        // Если нет кнопок, показываем прочерк или сообщение
+                        if (!buttons) {
+                            return '<span class="text-muted" data-bs-toggle="tooltip" title="Редактировать может только создатель">—</span>';
+                        }
+
+                        return `<div class="btn-group" role="group">${buttons}</div>`;
                     }
                 }
             ],
             order: [
-                [0, 'asc'],
+                [0, 'desc'],
             ],
             select: true,
             autoWidth: false,
@@ -197,15 +216,15 @@ EDO.list = (function() {
         });
 
         // Обработчик клика по кнопке удаления
-        $('#documents_table').on('click', '.delete-btn', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const documentId = $(this).data('id');
-            const documentNumber = $(this).data('number');
-
-            // Показываем модальное окно подтверждения
-            showDeleteConfirmModal(documentId, documentNumber);
-        });
+        // $('#documents_table').on('click', '.delete-btn', function(e) {
+        //     e.preventDefault();
+        //     e.stopPropagation();
+        //     const documentId = $(this).data('id');
+        //     const documentNumber = $(this).data('number');
+        //
+        //     // Показываем модальное окно подтверждения
+        //     showDeleteConfirmModal(documentId, documentNumber);
+        // });
 
         // Обработчик подтверждения удаления
         $('#confirm-delete').on('click', function() {

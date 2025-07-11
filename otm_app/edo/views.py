@@ -62,11 +62,23 @@ class DocumentViewSet(viewsets.ModelViewSet):
             return DocumentListSerializer
         elif self.action == 'create':
             return DocumentCreateSerializer
+        elif self.action in ['update', 'partial_update']:
+            # Для обновления используем специальный сериализатор
+            return DocumentUpdateSerializer
         return DocumentSerializer
 
     def perform_create(self, serializer):
         """При создании документа автоматически устанавливаем создателя"""
         serializer.save(created_by=self.request.user)
+
+    def perform_update(self, serializer):
+        """При обновлении документа запрещаем изменение номера"""
+        # document_number уже read_only в сериализаторе, но добавим дополнительную проверку
+        if 'document_number' in self.request.data:
+            raise ValidationError({
+                'document_number': 'Изменение номера документа запрещено'
+            })
+        serializer.save()
 
     # Добавляем метод для ручной фильтрации
     def get_queryset(self):
@@ -165,6 +177,44 @@ class DocumentViewSet(viewsets.ModelViewSet):
                 models.Q(executor__first_name__icontains=search_value) |
                 models.Q(executor__last_name__icontains=search_value)
             )
+
+        # Обработка сортировки DataTables
+        order_column_index = request.query_params.get('order[0][column]')
+        order_direction = request.query_params.get('order[0][dir]', 'asc')
+
+        if order_column_index is not None:
+            try:
+                column_index = int(order_column_index)
+
+                # Маппинг индексов колонок к полям модели
+                column_mapping = {
+                    0: 'document_number',  # Номер документа
+                    1: 'date',  # Дата
+                    2: 'recipient',  # Получатель
+                    3: 'theme',  # Тема
+                    4: 'executor__last_name',  # Исполнитель (сортировка по фамилии)
+                }
+
+                if column_index in column_mapping:
+                    field_name = column_mapping[column_index]
+
+                    # Добавляем префикс для убывающей сортировки
+                    if order_direction == 'desc':
+                        field_name = f'-{field_name}'
+
+                    # Применяем сортировку
+                    queryset = queryset.order_by(field_name)
+
+                    # Для исполнителя добавляем дополнительную сортировку по имени
+                    if column_index == 4:
+                        if order_direction == 'desc':
+                            queryset = queryset.order_by('-executor__last_name', '-executor__first_name')
+                        else:
+                            queryset = queryset.order_by('executor__last_name', 'executor__first_name')
+
+            except (ValueError, KeyError):
+                # Если произошла ошибка, используем сортировку по умолчанию
+                pass
 
         total = queryset.count()
         page_qs = queryset[start:start + length]

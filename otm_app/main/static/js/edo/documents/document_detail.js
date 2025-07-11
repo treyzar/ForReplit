@@ -54,29 +54,29 @@ EDO.detail = (function() {
         }
 
         // Обработчик кнопки удаления
-        const deleteBtn = document.querySelector('.btn-outline-danger[data-bs-toggle="modal"][data-bs-target="#deleteConfirmModal"]');
-        if (deleteBtn) {
-            deleteBtn.addEventListener('click', function() {
-                // Устанавливаем номер документа в модальном окне
-                const documentNumberSpan = document.getElementById('document-number');
-                if (documentNumberSpan) {
-                    fetch(`/edo/api/documents/${documentId}/`)
-                        .then(response => response.json())
-                        .then(data => {
-                            documentNumberSpan.textContent = data.document_number;
-                        })
-                        .catch(err => console.error("Ошибка при загрузке данных документа:", err));
-                }
-            });
-        }
+        // const deleteBtn = document.querySelector('.btn-outline-danger[data-bs-toggle="modal"][data-bs-target="#deleteConfirmModal"]');
+        // if (deleteBtn) {
+        //     deleteBtn.addEventListener('click', function() {
+        //         // Устанавливаем номер документа в модальном окне
+        //         const documentNumberSpan = document.getElementById('document-number');
+        //         if (documentNumberSpan) {
+        //             fetch(`/edo/api/documents/${documentId}/`)
+        //                 .then(response => response.json())
+        //                 .then(data => {
+        //                     documentNumberSpan.textContent = data.document_number;
+        //                 })
+        //                 .catch(err => console.error("Ошибка при загрузке данных документа:", err));
+        //         }
+        //     });
+        // }
 
         // Обработчик кнопки подтверждения удаления
-        const confirmDeleteBtn = document.getElementById('confirm-delete');
-        if (confirmDeleteBtn) {
-            confirmDeleteBtn.addEventListener('click', function() {
-                deleteDocument();
-            });
-        }
+        // const confirmDeleteBtn = document.getElementById('confirm-delete');
+        // if (confirmDeleteBtn) {
+        //     confirmDeleteBtn.addEventListener('click', function() {
+        //         deleteDocument();
+        //     });
+        // }
     }
 
     /**
