@@ -162,6 +162,29 @@
             background-color: #f5f5f5;
         }
 
+        /*=============================================
+          кастомные стили для карточек контактов
+        =============================================*/
+
+        .contact-card {
+            border: 1px solid #e3e3e3;
+            border-radius: .375rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            position: relative;
+            background: #fafafa;
+        }
+
+        .contact-card .remove-contact {
+            position: absolute;
+            top: .5rem;
+            right: .5rem;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #dc3545;
+        }
+
+
     </style>
 
     <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
@@ -232,13 +255,13 @@
                         {% csrf_token %}
                         <h5 class="pb-2 border-bottom">Общие сведения</h5>
                         <div class="row">
-                            <div class="col">
+                            <!-- <div class="col">
                                 <div class="mb-3">
                                     <label for="order_number" class="form-label">Номер заказа</label>
                                     <input type="text" id="order_number" name="order_number" class="form-control"
                                            required readonly>
                                 </div>
-                            </div>
+                            </div> -->
                             <div class="col">
                                 <div class="mb-3">
                                     <label for="related_orders" class="form-label">Связанные заказы</label>
@@ -335,7 +358,7 @@
                                     <input class="form-check-input" type="checkbox" value="" id="check_objects_order"
                                            style="margin-top: 2.5rem;">
                                     <label class="form-check-label" for="flexCheckDefault" style="margin-top: 2.2rem;">
-                                        Объект без привязки к производственному отделению
+                                        Объект без привязки к заказчику
                                     </label>
                                 </div>
                             </div>
@@ -439,8 +462,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <label for="newCustomerInput">Сокращённое название заказчика</label>
                     <input type="text" id="newCustomerInput" class="form-control"
-                           placeholder="Введите название нового заказчика">
+                           placeholder="Введите сокращённое название заказчика">
+                    <br>
+                    <label for="newCustomerInputFull">Полное название заказчика</label>
+                    <input type="text" id="newCustomerInputFull" class="form-control"
+                           placeholder="Введите полное название заказчика">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
@@ -459,8 +487,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <label for="newAffiliateInput">Сокращённое название филиала</label>
                     <input type="text" id="newAffiliateInput" class="form-control"
                            placeholder="Введите название нового филиала">
+                    <br>
+                    <label for="newAffiliateInputFull">Полное название филиала</label>
+                    <input type="text" id="newAffiliateInputFull" class="form-control"
+                           placeholder="Введите полное название филиала">
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
@@ -566,15 +599,33 @@
 
     <!-- Модальное окно для добавления нового участника запроса -->
     <div id="addPqModal" class="modal fade" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-lg" role="document"><!-- расширяем ширину -->
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Добавление нового участника запроса</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="text" id="newPqInput" class="form-control"
-                           placeholder="Введите название нового участника запроса">
+                    <!-- Данные PQ -->
+                    <div class="mb-3">
+                        <label for="newPqInput" class="form-label">Сокращённое название участника</label>
+                        <input type="text" id="newPqInput" class="form-control"
+                               placeholder="Введите сокращённое название">
+                        <div class="invalid-feedback" id="pqErrorMessage"></div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="newPqInputFull" class="form-label">Полное название участника</label>
+                        <input type="text" id="newPqInputFull" class="form-control"
+                               placeholder="Введите полное название">
+                    </div>
+
+                    <!-- Блок динамических контактов -->
+                    <div id="contactsContainer">
+                        <!-- здесь будут рендериться карточки контактов -->
+                    </div>
+                    <button type="button" class="btn btn-outline-primary mb-3" id="addContactBtn">
+                        <i class="bi bi-person-plus"></i> Добавить контакт
+                    </button>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
@@ -583,6 +634,7 @@
             </div>
         </div>
     </div>
+
 
     <!-- Модальное окно для добавления нового типа работ -->
     <div id="addWorkModal" class="modal fade" tabindex="-1" role="dialog">
@@ -664,22 +716,22 @@
         });
 
         // Как только модалка начинает открываться — запрашиваем следующий номер
-        $('#modalAddOrder_update').on('show.bs.modal', async function () {
-            try {
-                const resp = await fetch("{% url 'orders_next_number' %}", {
-                    headers: {
-                        'X-CSRFToken': '{{ csrf_token }}'
-                    }
-                });
-                if (!resp.ok) throw new Error('Ошибка сети');
-                const data = await resp.json();
-                $('#order_number').val(data.next);
-            } catch (err) {
-                console.error('Не удалось получить следующий номер заказа:', err);
-                // на случай ошибки можно очистить или оставить предыдущее
-                $('#order_number').val('');
-            }
-        });
+        //$('#modalAddOrder_update').on('show.bs.modal', async function () {
+        //    try {
+        //        const resp = await fetch("{% url 'orders_next_number' %}", {
+        //            headers: {
+        //                'X-CSRFToken': '{{ csrf_token }}'
+        //            }
+        //        });
+        //        if (!resp.ok) throw new Error('Ошибка сети');
+        //        const data = await resp.json();
+        //        $('#order_number').val(data.next);
+        //    } catch (err) {
+        //        console.error('Не удалось получить следующий номер заказа:', err);
+        //        // на случай ошибки можно очистить или оставить предыдущее
+        //        $('#order_number').val('');
+        //    }
+        //});
     </script>
 
     <script>

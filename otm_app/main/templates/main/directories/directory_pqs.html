@@ -4,20 +4,158 @@
 {% endblock %}
 {% block content %}
     {% load static %}
-    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
-        <div class="d-flex justify-content-between align-items-center border-bottom">
-            <h2 class="pb-2">Участники запроса</h2>
+    <style>
+        /* Custom Styles for Enhanced UI/UX */
+        body {
+            background-color: #f8f9fa; /* Более светлый фон страницы */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+        }
+
+        .enhanced-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 2rem !important; /* Контролируемое пространство */
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb-item a {
+            color: #0056b3;
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            color: #003d80;
+            text-decoration: underline;
+        }
+
+        .breadcrumb-item.active {
+            color: #495057;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
+        }
+
+        .page-header h2 {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .btn-custom-primary {
+            background-color: #e43900;
+            border-color: #e83c00;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.95rem;
+            border-radius: 0.3rem;
+            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .btn-custom-primary:hover {
+            background-color: #bd3000;
+            border-color: #ae2a00;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-custom-primary i {
+            margin-right: 0.5em;
+        }
+
+        #pq_table thead {
+            background-color: #e9ecef;
+            color: #212529;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        #pq_table thead th {
+            font-weight: 600;
+            border-bottom-width: 1px;
+            padding: 0.75rem 0.5rem;
+            vertical-align: middle;
+        }
+
+
+        #pq_table tbody tr:hover {
+            background-color: #f1f3f5; /* Более мягкий hover эффект */
+        }
+
+
+        #pq_table td {
+            vertical-align: middle;
+            font-size: 0.875rem;
+            padding: 0.65rem 0.5rem;
+            line-height: 1.5;
+        }
+
+
+        .badge {
+            padding: 0.45em 0.7em;
+            font-size: 0.8em;
+            font-weight: 600;
+            border-radius: 0.25rem;
+            text-transform: capitalize;
+        }
+
+        .modal-content {
+            border-radius: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, .3);
+            border: none;
+        }
+
+        .modal-header {
+            background-color: #f0f2f5;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+
+        .modal-header .btn-close {
+            filter: invert(40%) grayscale(100%) brightness(150%);
+        }
+
+        .modal-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.25rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+
+        /*=============================================
+          Сбросим стили у оригинального #pq_table
+        =============================================*/
+        #pq_table {
+            border: 0 solid #dee2e6 !important;
+            border-radius: 0 !important;
+        }
+
+    </style>
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
+        <div class="page-header d-flex align-items-center">
+            <button class="btn btn-sm btn-primary mx-2" id="addPQBtn" style="font-size: 12px;">
+                <i class="fas fa-plus"></i>
+            </button>
+            <button id="deleteSelectedPQBtn" class="btn btn-danger btn-sm mx-2" style="display: none;">Удалить
+                выбранные
+            </button>
+            <h5 class="mb-0">Участники запроса</h5>
         </div>
-        
-        <button class="btn btn-primary btn-sm mx-2 mt-2" id="addPQBtn">
-            Добавить
-        </button>
-        <button id="deleteSelectedPQBtn" class="btn btn-danger btn-sm  mt-2" style="display: none;">Удалить выбранные
-        </button>
-        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
-            <table id="pq_table" class="table table-striped table-hover"
-                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
-                <thead class="table-dark table-primary">
+        <div class="table-responsive" style="overflow-x: hidden">
+            <table id="pq_table" class="table table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: normal;">
+                <thead>
                 <tr>
                     <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallPQ"/></th>
                     <th style="width: 5%">id</th>
@@ -36,7 +174,7 @@
     <!-- Новое модальное окно для добавления контрагента -->
     <div class="modal fade" id="addPQModal" tabindex="-1" aria-labelledby="addPQModalLabel"
          aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="addPQModalLabel">Добавить нового участника запроса</h5>
@@ -45,8 +183,12 @@
                 <div class="modal-body">
                     <form id="addPQForm">
                         <div class="mb-3">
-                            <label for="newPQName" class="form-label">Название участника запроса</label>
+                            <label for="newPQName" class="form-label">Сокращённое название участника запроса</label>
                             <input type="text" class="form-control" id="newPQName" name="pq" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPQNameFull" class="form-label">Полное название участника запроса</label>
+                            <input type="text" class="form-control" id="newPQNameFull" name="pq_full">
                         </div>
                         <div class="mb-3">
                             <label for="contactSelect" class="form-label">Привязать контактное лицо(а)</label>
@@ -80,7 +222,7 @@
     
     <!-- Модальное окно для редактирования -->
     <div class="modal fade" id="editPQ" tabindex="-1" aria-labelledby="editPQLabel" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="editPQLabel">Редактировать участника запроса</h5>
@@ -90,8 +232,12 @@
                     <form id="editPQForm">
                         <input type="hidden" id="editPQId" name="id">
                         <div class="mb-3">
-                            <label for="editPQName" class="form-label">Название участника запроса</label>
+                            <label for="editPQName" class="form-label">Сокращённое название участника запроса</label>
                             <input type="text" class="form-control" id="editPQName" name="pq" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editPQNameFull" class="form-label">Полное название участника запроса</label>
+                            <input type="text" class="form-control" id="editPQNameFull" name="pq_full">
                         </div>
                         <div class="mb-3">
                             <label for="editContactSelect" class="form-label">Привязать контактное лицо(а)</label>
@@ -102,7 +248,8 @@
                                                 data-post="{{ contact.post }}"
                                                 data-phone="{{ contact.phone }}"
                                                 data-email="{{ contact.email }}"
-                                                data-company="{{ contact.company }}">
+                                                data-company="{{ contact.company }}"
+                                                data-address="{{ contact.address }}">
                                             {{ contact.name }}
                                         </option>
                                     {% endfor %}
@@ -150,6 +297,10 @@
                             <label for="contactEmail" class="form-label">Эл. почта</label>
                             <input type="email" class="form-control" id="contactEmail" name="email">
                         </div>
+                        <div class="mb-3">
+                            <label for="contactAddress" class="form-label">Адрес</label>
+                            <input type="text" class="form-control" id="contactAddress" name="address">
+                        </div>
                     </form>
                 </div>
                 <div class="modal-footer">
@@ -171,6 +322,7 @@
                 '<div><small><strong>Должность:</strong> ' + ($(option.element).data('post') || '-') + '</small></div>' +
                 '<div><small><strong>Номер телефона:</strong> ' + ($(option.element).data('phone') || '-') + '</small></div>' +
                 '<div><small><strong>Эл. почта:</strong> ' + ($(option.element).data('email') || '-') + '</small></div>' +
+                '<div><small><strong>Адрес</strong> ' + ($(option.element).data('address') || '-') + '</small></div>' +
                 '</div>'
             );
             return $option;
@@ -213,6 +365,7 @@
                         newOption.setAttribute('data-post', data.contact.post);
                         newOption.setAttribute('data-phone', data.contact.phone);
                         newOption.setAttribute('data-email', data.contact.email);
+                        newOption.setAttribute('data-address', data.contact.address);
                         // newOption.setAttribute('data-company', data.contact.company);
                         
                         // Добавляем новый option в select и обновляем Select2
@@ -258,8 +411,17 @@
             });
             
             var pqTable = $('#pq_table').DataTable({
+                scrollX: true,
+                scrollCollapse: true,      // чтобы тело таблицы «сжималось» по высоте
+                fixedColumns: {
+                    leftColumns: 1         // зафиксировать первый столбец
+                },
+                // отключаем авто-адаптацию (чтобы на мобилках был горизонтальный скролл, а не «съёживание»)
+                responsive: false,
+                autoWidth: false,
                 serverSide: true,
                 processing: true,
+                searchHighlight: true,
                 ajax: {
                     url: 'directory_pqs/pqs_data',
                     type: 'GET',
@@ -284,7 +446,7 @@
                             // Отображаем строку контактов
                             return data;
                         }
-        },
+                    },
                     {
                         data: null,
                         render: function (data, type, row) {
@@ -295,8 +457,6 @@
                 ],
                 order: [],
                 select: true,
-                autoWidth: false,
-                dom: 'lBfrtip',
                 buttons: [
                     {
                         extend: 'excel',
@@ -308,15 +468,22 @@
                         }
                     }
                 ],
-                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                "iDisplayLength": 10,
+                dom: "<'row mb-3 mt-1'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
+                    "<'row'<'col-sm-12'tr>>" +
+                    "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
                 language: {
-                    url: '{% static "json/datatables_ru.json" %}',
+                    url: '{% static "json/datatables_ru.json" %}', // Ensure this file exists
+                    search: "", // Clear default search label, use placeholder instead
+                    searchPlaceholder: "Поиск...",
+                    lengthLabels: {
+                        '-1': 'Все'
+                    }
                 },
+                lengthMenu: [20, 50, 100, -1],
             });
 
             // Обработчик для кнопки "Добавить"
-            $('#addPQBtn').click(function() {
+            $('#addPQBtn').click(function () {
                 $('#addPQModal').modal('show');
             });
 
@@ -337,24 +504,24 @@
                         'X-CSRFToken': getCookie('csrftoken')
                     }
                 })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        $('#addPQModal').modal('hide');
-                        pqTable.ajax.reload(null, false);
-                        Swal.fire(
-                            'Сохранено!',
-                            'Новый участник запроса успешно добавлен.',
-                            'success'
-                        );
-                    } else {
-                        Swal.fire(
-                            'Ошибка!',
-                            data.error,
-                            'error'
-                        );
-                    }
-                });
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            $('#addPQModal').modal('hide');
+                            pqTable.ajax.reload(null, false);
+                            Swal.fire(
+                                'Сохранено!',
+                                'Новый участник запроса успешно добавлен.',
+                                'success'
+                            );
+                        } else {
+                            Swal.fire(
+                                'Ошибка!',
+                                data.error,
+                                'error'
+                            );
+                        }
+                    });
             });
             
             // Функция для обновления видимости кнопки "Удалить выбранные"
@@ -469,7 +636,7 @@
                         formData.append('contacts[]', contactId);
                     });
                 }
-    
+
                 fetch('/edit-pq/', {
                     method: 'POST',
                     body: formData,

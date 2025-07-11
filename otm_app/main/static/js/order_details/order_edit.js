@@ -23,10 +23,6 @@ $(document).ready(function () {
                 noResults: function () {
                     // Берём текущее значение из строки поиска Select2
                     const term = $('.select2-container--open .select2-search__field').val() || '';
-                    if (!isSuperUser) {
-                        // Обычным пользователям показываем только текст
-                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                    }
                     // Формируем HTML разметку
                     return $(`
                         <div class="text-center py-2">
@@ -121,20 +117,16 @@ $(document).ready(function () {
                 noResults: function () {
                     // Берём текущее значение из строки поиска Select2
                     const term = $('.select2-container--open .select2-search__field').val() || '';
-                    if (!isSuperUser) {
-                        // Обычным пользователям показываем только текст
-                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                    }
                     // Формируем HTML разметку
                     return $(`
-                        <div class="text-center py-2">
-                          <div>Совпадений не найдено</div>
-                          <button type="button"
-                                  class="btn btn-primary btn-sm mt-2 create-new-customer">
-                            Добавить «${term}»
-                          </button>
-                        </div>
-                      `);
+                    <div class="text-center py-2">
+                      <div>Совпадений не найдено</div>
+                      <button type="button"
+                              class="btn btn-primary btn-sm mt-2 create-new-customer">
+                        Добавить «${term}»
+                      </button>
+                    </div>
+                  `);
                 }
             },
             dropdownParent: $('#edit_customer').parent(),
@@ -180,10 +172,6 @@ $(document).ready(function () {
                 noResults: function () {
                     // Берём текущее значение из строки поиска Select2
                     const term = $('.select2-container--open .select2-search__field').val() || '';
-                    if (!isSuperUser) {
-                        // Обычным пользователям показываем только текст
-                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                    }
                     // Формируем HTML разметку
                     return $(`
                         <div class="text-center py-2">
@@ -248,10 +236,6 @@ $(document).ready(function () {
                 noResults: function () {
                     // Берём текущее значение из строки поиска Select2
                     const term = $('.select2-container--open .select2-search__field').val() || '';
-                    if (!isSuperUser) {
-                        // Обычным пользователям показываем только текст
-                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                    }
                     // Формируем HTML разметку
                     return $(`
                         <div class="text-center py-2">
@@ -329,10 +313,6 @@ $(document).ready(function () {
                 noResults: function () {
                     // Берём текущее значение из строки поиска Select2
                     const term = $('.select2-container--open .select2-search__field').val() || '';
-                    if (!isSuperUser) {
-                        // Обычным пользователям показываем только текст
-                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                    }
                     // Формируем HTML разметку
                     return $(`
                         <div class="text-center py-2">
@@ -366,10 +346,6 @@ $(document).ready(function () {
                         noResults: function () {
                             // Берём текущее значение из строки поиска Select2
                             const term = $('.select2-container--open .select2-search__field').val() || '';
-                            if (!isSuperUser) {
-                                // Обычным пользователям показываем только текст
-                                return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                            }
                             // Формируем HTML разметку
                             return $(`
                                 <div class="text-center py-2">
@@ -421,10 +397,6 @@ $(document).ready(function () {
                             noResults: function () {
                                 // Берём текущее значение из строки поиска Select2
                                 const term = $('.select2-container--open .select2-search__field').val() || '';
-                                if (!isSuperUser) {
-                                    // Обычным пользователям показываем только текст
-                                    return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                                }
                                 // Формируем HTML разметку
                                 return $(`
                                     <div class="text-center py-2">
@@ -523,10 +495,6 @@ $(document).ready(function () {
                 noResults: function () {
                     // Берём текущее значение из строки поиска Select2
                     const term = $('.select2-container--open .select2-search__field').val() || '';
-                    if (!isSuperUser) {
-                        // Обычным пользователям показываем только текст
-                        return $('<div class="text-center py-2">Совпадений не найдено</div>');
-                    }
                     // Формируем HTML разметку
                     return $(`
                         <div class="text-center py-2">
@@ -856,6 +824,7 @@ $(document).ready(function () {
             var selectedCountryId = $('#edit_country').val();
             console.log(selectedCountryId)
             var enteredCustomer = $('#newCustomerInput').val();
+            var enteredCustomerFull = $('#newCustomerInputFull').val();
             console.log(enteredCustomer)
             $('#newCustomerInput').on('input', function () {
                 // Clear the error message and remove the red border color when the input field is modified
@@ -887,6 +856,7 @@ $(document).ready(function () {
                                 data: {
                                     countryId: selectedCountryId,
                                     customerName: enteredCustomer,
+                                    customerFullName: enteredCustomerFull,
                                     csrfmiddlewaretoken: csrfToken
                                 },
                                 success: function (response) {
@@ -1387,14 +1357,71 @@ $(document).ready(function () {
             // 2.4 Проставляем в него введённый термин
             $('#newPqInput').val(term).trigger('input');
         });
+        
+        let contactIndex = 0;
+        
+        // Шаблон карточки контакта
+        function getContactCard(idx) {
+            return $(`
+          <div class="contact-card" data-idx="${idx}">
+            <span class="remove-contact">&times;</span>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label">ФИО</label>
+                <input type="text" class="form-control contact-name" placeholder="ФИО">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Должность</label>
+                <input type="text" class="form-control contact-post" placeholder="Должность">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Эл. почта</label>
+                <input type="email" class="form-control contact-email" placeholder="Email">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Телефон</label>
+                <input type="text" class="form-control contact-phone" placeholder="Телефон">
+              </div>
+              <div class="col">
+                <label class="form-label">Адрес</label>
+                <input type="text" class="form-control contact-address" placeholder="Адрес">
+              </div>
+            </div>
+          </div>
+        `);
+        }
+        
+        // добавить новую контактную карточку
+        $('#addContactBtn').on('click', function () {
+            const card = getContactCard(contactIndex++);
+            $('#contactsContainer').append(card);
+        });
+        
+        // удалить карточку контакта
+        $('#contactsContainer').on('click', '.remove-contact', function () {
+            $(this).closest('.contact-card').remove();
+        });
+        
         $('#savePqBtn').on('click', function () {
             var enteredPq = $('#newPqInput').val();
+            var enteredPqFull = $('#newPqInputFull').val();
             $('#newPqInput').on('input', function () {
                 // Clear the error message and remove the red border color when the input field is modified
                 $('#newPqInput').removeClass('is-invalid');
                 $('#pqErrorMessage').remove();
             });
-            // Make an AJAX request to check if the Pq already exists in the database
+            // собираем контакты
+            const contacts = [];
+            $('#contactsContainer .contact-card').each(function () {
+                const $c = $(this);
+                contacts.push({
+                    name: $c.find('.contact-name').val().trim(),
+                    post: $c.find('.contact-post').val().trim(),
+                    email: $c.find('.contact-email').val().trim(),
+                    phone: $c.find('.contact-phone').val().trim(),
+                    address: $c.find('.contact-address').val().trim(),
+                });
+            });
             $.ajax({
                 url: '/orders/check_pq',
                 type: 'POST',
@@ -1414,10 +1441,13 @@ $(document).ready(function () {
                         $.ajax({
                             url: '/orders/add_pq',
                             type: 'POST',
-                            data: {
+                            contentType: 'application/json',
+                            data: JSON.stringify({
                                 pq: enteredPq,
-                                csrfmiddlewaretoken: csrfToken
-                            },
+                                pq_full: enteredPqFull,
+                                contacts: contacts
+                            }),
+                            headers: {'X-CSRFToken': csrfToken},
                             success: function (response) {
                                 var newPqId = response.id;
                                 var newPqName = response.pq;
@@ -1433,6 +1463,10 @@ $(document).ready(function () {
                                 // Установление обновленного списка выбранных филиалов
                                 $('#edit_pqs').val(currentSelection).trigger('change');
                                 console.log('New pq added:', response);
+                                // очистить форму
+                                $('#addPqModal input').val('');
+                                $('#contactsContainer').empty();
+                                contactIndex = 0;
                             },
                             error: function (xhr, textStatus, errorThrown) {
                                 console.error('Failed to add new pq:', errorThrown);

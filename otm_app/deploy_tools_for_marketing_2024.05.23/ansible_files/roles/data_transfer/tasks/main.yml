@@ -19,24 +19,24 @@
 #    src: templates/model_sql.py.j2
 #    dest: /home/{{ user }}/model_sql.py
 
-- name: copy script 4.1 (смена всех имён Заказчиков, копирование файла Excel)
-  become: yes
-  copy:
-    src: templates/customers_new.xlsx
-    dest: /home/{{ user }}/customers_new.xlsx
-    mode: '0644'
-
-- name: copy script 4.2 (смена всех имён Заказчиков, копирование скрипта замены имён)
-  become: yes
-  template:
-    src: templates/customer_name_change.py.j2
-    dest: /home/{{ user }}/customer_name_change.py
-
-- name: copy script 4.3 (смена всех имён Заказчиков, копирование скрипта обновления базы)
-  become: yes
-  template:
-    src: templates/customer_clean_update.py.j2
-    dest: /home/{{ user }}/customer_clean_update.py
+#- name: copy script 4.1 (смена всех имён Заказчиков, копирование файла Excel)
+#  become: yes
+#  copy:
+#    src: templates/customers_new.xlsx
+#    dest: /home/{{ user }}/customers_new.xlsx
+#    mode: '0644'
+#
+#- name: copy script 4.2 (смена всех имён Заказчиков, копирование скрипта замены имён)
+#  become: yes
+#  template:
+#    src: templates/customer_name_change.py.j2
+#    dest: /home/{{ user }}/customer_name_change.py
+#
+#- name: copy script 4.3 (смена всех имён Заказчиков, копирование скрипта обновления базы)
+#  become: yes
+#  template:
+#    src: templates/customer_clean_update.py.j2
+#    dest: /home/{{ user }}/customer_clean_update.py
 
 #- name: Install psycopg2 and sqlalchemy package
 #  become: yes
@@ -68,29 +68,29 @@
 #  become: yes
 #  command: python3 /home/{{ user }}/import_all_xml.py
 
-- name: Install pandas package
-  become: yes
-  pip:
-    name:
-      - pandas
-      - openpyxl
-    state: present
-
-- name: Run customer_name.py script
-  become: yes
-  command: python3 /home/{{ user }}/customer_name.py
-
-- name: Run customer_clean_update.py script
-  become: yes
-  command: python3 /home/{{ user }}/customer_clean_update.py
-
-- name: Run equipment_name_change.py script
-  become: yes
-  command: python3 /home/{{ user }}/equipment_name_change.py
-
-- name: Run equipment_clean_update.py script
-  become: yes
-  command: python3 /home/{{ user }}/equipment_clean_update.py
+#- name: Install pandas package
+#  become: yes
+#  pip:
+#    name:
+#      - pandas
+#      - openpyxl
+#    state: present
+#
+#- name: Run customer_name.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/customer_name.py
+#
+#- name: Run customer_clean_update.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/customer_clean_update.py
+#
+#- name: Run equipment_name_change.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/equipment_name_change.py
+#
+#- name: Run equipment_clean_update.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/equipment_clean_update.py
 
 #- name: copy script !!!
 #  become: yes
@@ -101,4 +101,21 @@
 #- name: Run !!! script
 #  become: yes
 #  command: python3 /home/{{ user }}/restart_db.py
+
+- name: copy script 5.1 (перенос реестра писем, копирование файла Excel)
+  become: yes
+  copy:
+    src: templates/reestr_pisem.xlsx
+    dest: /home/{{ user }}/reestr_pisem.xlsx
+    mode: '0644'
+
+- name: copy script 5.2 (перенос реестра писем, копирование скрипта)
+  become: yes
+  template:
+    src: templates/reestr_pisem.py.j2
+    dest: /home/{{ user }}/reestr_pisem.py
+
+- name: Run reestr_pisem.py script
+  become: yes
+  command: python3 /home/{{ user }}/reestr_pisem.py
 

@@ -141,12 +141,14 @@ def check_customer(request):
 @login_required
 def add_customer(request):
     new_customer = request.POST.get('customerName')
+    new_customer_full = request.POST.get('customerFullName')
     new_country_id = request.POST.get('countryId')
     if new_customer:
-        customer = Customer.objects.create(customer=new_customer, country_id=new_country_id)
+        customer = Customer.objects.create(customer=new_customer, customer_full=new_customer_full, country_id=new_country_id)
         data = {
             'id': customer.id,
             'customer': customer.customer,
+            'customer_full': new_customer_full,
             'country_id': customer.country_id
         }
         return JsonResponse(data)
@@ -190,9 +192,10 @@ def check_affiliate(request):
 @login_required
 def add_affiliate(request):
     new_affiliate = request.POST.get('affiliateName')
+    new_affiliate_full = request.POST.get('affiliateFullName')
     new_customer_id = request.POST.get('customerId')
     if new_affiliate:
-        affiliate = Affiliate.objects.create(affiliate=new_affiliate, customer_id=new_customer_id)
+        affiliate = Affiliate.objects.create(affiliate=new_affiliate, affiliate_full=new_affiliate_full, customer_id=new_customer_id)
         data = {
             'id': affiliate.id,
             'affiliate': affiliate.affiliate,
@@ -434,25 +437,34 @@ def check_pq(request):
 @require_POST
 @login_required
 def add_pq(request):
-    # Проверяем источник данных в зависимости от типа запроса (если application/json, то это в скрипте для order_detail
-    # "добавление нового участника запроса и обновления списка участников"
-    if request.content_type == 'application/json':
-        data = json.loads(request.body)
-        new_pq = data.get('pq_name')
-        pq = PQ.objects.create(pq=new_pq)
-        return JsonResponse({'success': True, 'pq_id': pq.id, 'pq_name': pq.pq})
-    else:
-        new_pq = request.POST.get('pq')
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Неправильный формат JSON'}, status=400)
 
-    if new_pq:
-        pq = PQ.objects.create(pq=new_pq)
-        data = {
-            'id': pq.id,
-            'pq': pq.pq
-        }
-        return JsonResponse(data)
-    else:
-        return JsonResponse({'success': False, 'error': 'Invalid pq data'}, status=400)
+    pq_short = payload.get('pq')
+    pq_full = payload.get('pq_full', '')
+    contacts = payload.get('contacts', [])
+
+    if not pq_short:
+        return JsonResponse({'error': 'Не задано поле pq'}, status=400)
+
+    pq = PQ.objects.create(pq=pq_short, pq_full=pq_full)
+
+    for c in contacts:
+        name = c.get('name')
+        if not name:
+            continue
+        contact = Contact.objects.create(
+            name=name,
+            post=c.get('post', ''),
+            email=c.get('email', ''),
+            phone=c.get('phone', ''),
+            address=c.get('address', ''),
+        )
+        contact.pqs.add(pq)
+
+    return JsonResponse({'id': pq.id, 'pq': pq.pq})
 
 
 @require_GET
@@ -756,60 +768,6 @@ def orders_data(request):
 
 
 @login_required
-def add_order(request, *args, **kwargs):
-    if request.method == 'POST':
-        form = OrderForm(request.POST)
-        if form.is_valid():
-            form.save()
-            order = form.save()
-
-            # Создание папки на локальном диске по заданному пути
-            folder_path = '/home/marketing/disk_otm/dogovor' + str(order.order_number)  # Адрес, где будет лежать папка
-            os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
-
-            # Параметры SSH соединения
-            # remote_host = '172.17.86.109'
-            # remote_port = 22
-            # remote_user = 'serj_wsl'
-            # private_key_path = '/home/serj/.ssh/id_rsa'
-            # drive_letter = 'O'  # Указать нужный диск
-            # folder_path = f'{drive_letter}:\\dogovor\\{order.order_number}'
-            # folder_path = f'/mnt/c/otm/{order.order_number}'
-            #
-            # Создание SSH клиента и выполнение команды для создания папки
-            # ssh_client = paramiko.SSHClient()
-            # ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-            # private_key = paramiko.RSAKey.from_private_key_file(private_key_path)
-
-            # try:
-            #     ssh_client.connect(hostname=remote_host, port=remote_port, username=remote_user, pkey=private_key)
-            #     command = f'mkdir "{folder_path}"'
-            #     stdin, stdout, stderr = ssh_client.exec_command(command)
-            #     exit_status = stdout.channel.recv_exit_status()
-            #     if exit_status != 0:
-            #         raise Exception(f'Error creating directory: {stderr.read().decode()}')
-            # except Exception as e:
-            #     errors = {'error': str(e)}
-            #     return JsonResponse({'success': False, 'errors': errors}, status=400)
-            # finally:
-            #     ssh_client.close()
-
-            # messages.success(request, "Заказ создан", extra_tags='add_order_success')
-
-            return HttpResponse(status=204, headers={'HX-Trigger': 'OrderListChanged'})
-        else:
-            errors = form.errors.as_json()
-            # messages.error(request, form.errors)
-            return JsonResponse({'success': False, 'errors': errors}, status=400)
-    else:
-        form = OrderForm()
-        context = {
-            'form': form,
-        }
-        return render(request, 'main/add_new_order.html', context)
-
-
-@login_required
 @require_POST
 def add_order_update(request):
     """
@@ -832,7 +790,16 @@ def add_order_update(request):
         return JsonResponse({'success': False, 'errors': form.errors}, status=400)
 
     # Сохраняем модель
-    order: Order = form.save()
+    with transaction.atomic():
+        # блокируем строки, чтобы избежать гонок
+        last = Order.objects.select_for_update().aggregate(max_num=Max('order_number'))['max_num'] or 0
+        new_number = last + 1
+
+        # сохраняем новый заказ с уникальным номером
+        order = form.save(commit=False)
+        order.order_number = new_number
+        order.save()
+        form.save_m2m()
 
     # Создание папки на локальном диске по заданному пути
     folder_path = '/home/marketing/disk_otm/dogovor' + str(order.order_number)  # Адрес, где будет лежать папка
@@ -2492,6 +2459,7 @@ def add_contact(request):
         post = request.POST.get('post', '').strip()
         phone = request.POST.get('phone', '').strip()
         email = request.POST.get('email', '').strip()
+        address = request.POST.get('address', '').strip()
         # company = request.POST.get('company', '').strip()
         pq_id = request.POST.get('pq_id')
 
@@ -2504,6 +2472,7 @@ def add_contact(request):
             post=post,
             phone=phone,
             email=email,
+            address=address,
             # company=company
         )
 
@@ -2520,6 +2489,7 @@ def add_contact(request):
                 'post': contact.post or '—',
                 'phone': contact.phone or '—',
                 'email': contact.email or '—',
+                'address': contact.address or '—',
                 # 'company': contact.company or '—'
             }
         })

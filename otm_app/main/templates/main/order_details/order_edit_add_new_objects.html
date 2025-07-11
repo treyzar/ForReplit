@@ -1,3 +1,27 @@
+<style>
+    /*=============================================
+          кастомные стили для карточек контактов
+        =============================================*/
+
+    .contact-card {
+        border: 1px solid #e3e3e3;
+        border-radius: .375rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        position: relative;
+        background: #fafafa;
+    }
+
+    .contact-card .remove-contact {
+        position: absolute;
+        top: .5rem;
+        right: .5rem;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #dc3545;
+    }
+</style>
+
 <!-- Модальное окно для добавления новой страны -->
 <div id="addCountryModal" class="modal fade" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
@@ -27,8 +51,13 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <label for="newCustomerInput">Сокращённое название заказчика</label>
                 <input type="text" id="newCustomerInput" class="form-control"
-                       placeholder="Введите название нового заказчика">
+                       placeholder="Введите сокращённое название заказчика">
+                <br>
+                <label for="newCustomerInputFull">Полное название заказчика</label>
+                <input type="text" id="newCustomerInputFull" class="form-control"
+                       placeholder="Введите полное название заказчика">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
@@ -47,9 +76,15 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <label for="newAffiliateInput">Сокращённое название филиала</label>
                 <input type="text" id="newAffiliateInput" class="form-control"
                        placeholder="Введите название нового филиала">
+                <br>
+                <label for="newAffiliateInputFull">Полное название филиала</label>
+                <input type="text" id="newAffiliateInputFull" class="form-control"
+                       placeholder="Введите полное название филиала">
             </div>
+
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
                 <button type="button" class="btn btn-primary" id="saveAffiliateBtn">Сохранить</button>
@@ -154,16 +189,34 @@
 
 <!-- Модальное окно для добавления нового участника запроса -->
 <div id="addPqModal" class="modal fade" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Добавление нового участника запроса</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <input type="text" id="newPqInput" class="form-control"
-                       placeholder="Введите название нового участника запроса">
-            </div>
+                    <!-- Данные PQ -->
+                    <div class="mb-3">
+                        <label for="newPqInput" class="form-label">Сокращённое название участника</label>
+                        <input type="text" id="newPqInput" class="form-control"
+                               placeholder="Введите сокращённое название">
+                        <div class="invalid-feedback" id="pqErrorMessage"></div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="newPqInputFull" class="form-label">Полное название участника</label>
+                        <input type="text" id="newPqInputFull" class="form-control"
+                               placeholder="Введите полное название">
+                    </div>
+
+                    <!-- Блок динамических контактов -->
+                    <div id="contactsContainer">
+                        <!-- здесь будут рендериться карточки контактов -->
+                    </div>
+                    <button type="button" class="btn btn-outline-primary mb-3" id="addContactBtn">
+                        <i class="bi bi-person-plus"></i> Добавить контакт
+                    </button>
+                </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
                 <button type="button" class="btn btn-primary" id="savePqBtn">Сохранить</button>
