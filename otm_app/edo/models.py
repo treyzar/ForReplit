@@ -1,12 +1,17 @@
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Max
 from users.models import User
 from django.urls import reverse
 from .validators import validate_file_type, validate_file_size
+from datetime import datetime
+from simple_history.models import HistoricalRecords
+
+import re
 
 
 class Document(models.Model):
     """Модель для хранения информации о документах"""
-    document_number = models.CharField(max_length=20, unique=True, db_index=True, verbose_name='Номер документа')
+    document_number = models.CharField(max_length=20, db_index=True, verbose_name='Номер документа')
     date = models.DateField(verbose_name='Дата')
     recipient = models.CharField(max_length=255, verbose_name='Получатель')
     theme = models.CharField(max_length=255, verbose_name='Тема')
@@ -26,7 +31,13 @@ class Document(models.Model):
         verbose_name='Создан пользователем'
     )
 
+    history = HistoricalRecords(
+        excluded_fields=['created_at', 'updated_at'],
+        verbose_name='История изменений'
+    )
+
     class Meta:
+        db_table = 'Document'
         verbose_name = 'Документ'
         verbose_name_plural = 'Документы'
         ordering = ['-date', 'document_number']
@@ -37,6 +48,49 @@ class Document(models.Model):
     def get_absolute_url(self):
         """Получение прямой ссылки на конкретный объект модели"""
         return reverse('document-detail', kwargs={'pk': self.pk})
+
+    def save(self, *args, **kwargs):
+        """Переопределяем save для автоматической генерации номера"""
+        if not self.document_number:
+            self.document_number = self.generate_document_number()
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def generate_document_number(cls):
+        """Генерация номера документа в формате М[месяц]-[номер]"""
+        with transaction.atomic():
+            # Получаем последний созданный документ
+            last_document = cls.objects.order_by('-created_at').first()
+
+            # Если документов нет, начинаем с 1
+            if not last_document:
+                new_sequence = 1
+            else:
+                # Извлекаем число из номера последнего документа
+                # Паттерн учитывает различные форматы номеров
+                pattern = re.compile(r'М\d{2}-(\d+)')
+                match = pattern.match(last_document.document_number)
+
+                if match:
+                    last_sequence = int(match.group(1))
+                    new_sequence = last_sequence + 1
+                else:
+                    # Если не удалось извлечь номер, берем максимальный из всех
+                    max_sequence = 0
+                    for doc in cls.objects.all():
+                        match = pattern.match(doc.document_number)
+                        if match:
+                            seq = int(match.group(1))
+                            max_sequence = max(max_sequence, seq)
+                    new_sequence = max_sequence + 1
+
+            # Получаем текущий месяц
+            current_month = datetime.now().strftime('%m')
+
+            # Формируем номер документа
+            document_number = f"М{current_month}-{new_sequence}"
+
+            return document_number
 
 
 class DocumentFile(models.Model):
@@ -57,7 +111,13 @@ class DocumentFile(models.Model):
     file_size = models.PositiveIntegerField(default=0, verbose_name='Размер файла')
     uploaded_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата загрузки')
 
+    history = HistoricalRecords(
+        excluded_fields=['file'],
+        verbose_name='История изменений файлов'
+    )
+
     class Meta:
+        db_table = 'DocumentFile'
         verbose_name = 'Файл документа'
         verbose_name_plural = 'Файлы документов'
 

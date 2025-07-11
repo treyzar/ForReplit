@@ -12,7 +12,7 @@ class CustomSecurityMiddleware:
         # Проверка на наличие X-Content-Type-Options заголовка
         response = self.get_response(request)
         response['X-Content-Type-Options'] = 'nosniff'
-        response['X-Frame-Options'] = 'DENY'
+        response['X-Frame-Options'] = 'SAMEORIGIN'
         response['X-XSS-Protection'] = '1; mode=block'
 
         # Добавление дополнительных заголовков безопасности

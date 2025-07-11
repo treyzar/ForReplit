@@ -28,7 +28,7 @@ class DocumentSerializer(serializers.ModelSerializer):
         fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor',
                   'executor_id',  'created_by', 'files', 'created_at', 'updated_at'
                   ]
-        read_only_fields = ['created_at', 'updated_at', 'created_by']
+        read_only_fields = ['created_at', 'updated_at', 'created_by', 'document_number']
 
 
 class DocumentCreateSerializer(serializers.ModelSerializer):
@@ -42,12 +42,16 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Document
-        fields = ['document_number', 'date', 'recipient', 'theme', 'executor', 'files']
+        fields = ['date', 'recipient', 'theme', 'executor', 'files', 'document_number']
+        read_only_fields = ['document_number']
+
 
     def create(self, validated_data):
         files_data = validated_data.pop('files', [])
         # Получаем создателя документа из контекста
         validated_data['created_by'] = self.context['request'].user
+
+        # Создаем документ - номер будет сгенерирован автоматически в модели
         document = Document.objects.create(**validated_data)
 
         # Создаем файлы документа только если они есть
@@ -72,10 +76,32 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
         return valid_files
 
 
-class DocumentListSerializer(serializers.ModelSerializer):
-    """Упрощенный сериализатор для списка документов"""
-    executor = serializers.StringRelatedField()
+class DocumentUpdateSerializer(serializers.ModelSerializer):
+    """Сериализатор для обновления документов"""
+    executor_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        source='executor',
+        write_only=True
+    )
 
     class Meta:
         model = Document
-        fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor']
+        fields = ['date', 'recipient', 'theme', 'executor_id', 'document_number']
+        read_only_fields = ['document_number']
+
+
+class DocumentListSerializer(serializers.ModelSerializer):
+    """Упрощенный сериализатор для списка документов"""
+    executor = serializers.StringRelatedField()
+    created_by = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Document
+        fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor', 'created_by']
+
+    def get_created_by(self, obj):
+        """Возвращаем только ID создателя для проверки прав"""
+        return {
+            'id': obj.created_by.id,
+            'username': obj.created_by.username
+        }

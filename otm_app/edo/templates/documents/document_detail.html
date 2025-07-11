@@ -8,81 +8,81 @@
 {% endblock %}
 
 {% block content %}
-    <div class="container mt-4">
-        <div class="enhanced-container">
-            <div class="row mb-4">
-                <div class="col">
-                    <h1 class="h3 mb-0 text-gray-800">Документ {{ document.document_number }}</h1>
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
+        <div class="row mb-4">
+            <div class="col">
+                <h1 class="h3 mb-0 text-gray-800">Документ {{ document.document_number }}</h1>
+            </div>
+            <div class="col-auto">
+                <div class="btn-group" role="group">
+                    <a href="{% url 'documents_list' %}" class="btn btn-outline-secondary edo-btn">
+                        <i class="fas fa-arrow-left me-1"></i> Назад к списку
+                    </a>
+                    {% if request.user == document.created_by %}
+                    <button type="button" class="btn btn-outline-secondary edo-btn edit-document-btn" data-id="{{ document.id }}">
+                        <i class="fas fa-edit me-1"></i> Редактировать
+                    </button>
+                    <!--
+                    <button type="button" class="btn btn-outline-danger edo-btn" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal">
+                        <i class="fas fa-trash me-1"></i> Удалить
+                    </button>
+                    -->
+                    {% endif %}
                 </div>
-                <div class="col-auto">
-                    <div class="btn-group" role="group">
-                        <a href="{% url 'documents_list' %}" class="btn btn-outline-secondary edo-btn">
-                            <i class="fas fa-arrow-left me-1"></i> Назад к списку
-                        </a>
-                        {% if request.user == document.created_by %}
-                        <button type="button" class="btn btn-outline-secondary edo-btn edit-document-btn" data-id="{{ document.id }}">
-                            <i class="fas fa-edit me-1"></i> Редактировать
-                        </button>
-                        <button type="button" class="btn btn-outline-danger edo-btn" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal">
-                            <i class="fas fa-trash me-1"></i> Удалить
-                        </button>
-                        {% endif %}
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0 text-secondary">
+                    <i class="fas fa-info-circle me-2"></i>Информация о документе
+                </h5>
+                <span class="badge bg-secondary" title="Дата создания">{{ document.created_at|date:"d.m.Y H:i" }}</span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4 text-secondary"><i class="fas fa-hashtag me-1"></i> Номер:</dt>
+                            <dd class="col-sm-8">{{ document.document_number }}</dd>
+
+                            <dt class="col-sm-4 text-secondary"><i class="fas fa-calendar-alt me-1"></i> Дата:</dt>
+                            <dd class="col-sm-8">{{ document.date|date:"d.m.Y" }}</dd>
+
+                            <dt class="col-sm-4 text-secondary"><i class="fas fa-user me-1"></i> Получатель:</dt>
+                            <dd class="col-sm-8">{{ document.recipient }}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4 text-secondary"><i class="fas fa-comment me-1"></i> Тема:</dt>
+                            <dd class="col-sm-8">{{ document.theme }}</dd>
+
+                            <dt class="col-sm-4 text-secondary"><i class="fas fa-user-tie me-1"></i> Исполнитель:</dt>
+                            <dd class="col-sm-8">{{ document.executor }}</dd>
+
+                            <dt class="col-sm-4 text-secondary"><i class="fas fa-user-edit me-1"></i> Создан:</dt>
+                            <dd class="col-sm-8">{{ document.created_by }}</dd>
+                        </dl>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div class="card shadow-sm mb-4">
-                <div class="card-header py-3 d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0 text-secondary">
-                        <i class="fas fa-info-circle me-2"></i>Информация о документе
-                    </h5>
-                    <span class="badge bg-secondary" title="Дата создания">{{ document.created_at|date:"d.m.Y H:i" }}</span>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <dl class="row mb-0">
-                                <dt class="col-sm-4 text-secondary"><i class="fas fa-hashtag me-1"></i> Номер:</dt>
-                                <dd class="col-sm-8">{{ document.document_number }}</dd>
-
-                                <dt class="col-sm-4 text-secondary"><i class="fas fa-calendar-alt me-1"></i> Дата:</dt>
-                                <dd class="col-sm-8">{{ document.date|date:"d.m.Y" }}</dd>
-
-                                <dt class="col-sm-4 text-secondary"><i class="fas fa-user me-1"></i> Получатель:</dt>
-                                <dd class="col-sm-8">{{ document.recipient }}</dd>
-                            </dl>
-                        </div>
-                        <div class="col-md-6">
-                            <dl class="row mb-0">
-                                <dt class="col-sm-4 text-secondary"><i class="fas fa-comment me-1"></i> Тема:</dt>
-                                <dd class="col-sm-8">{{ document.theme }}</dd>
-
-                                <dt class="col-sm-4 text-secondary"><i class="fas fa-user-tie me-1"></i> Исполнитель:</dt>
-                                <dd class="col-sm-8">{{ document.executor }}</dd>
-
-                                <dt class="col-sm-4 text-secondary"><i class="fas fa-user-edit me-1"></i> Создан:</dt>
-                                <dd class="col-sm-8">{{ document.created_by }}</dd>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
+        <div class="card shadow-sm">
+            <div class="card-header py-3">
+                <h5 class="card-title mb-0 text-secondary">
+                    <i class="fas fa-paperclip me-2"></i>Прикрепленные файлы
+                </h5>
             </div>
-
-            <div class="card shadow-sm">
-                <div class="card-header py-3">
-                    <h5 class="card-title mb-0 text-secondary">
-                        <i class="fas fa-paperclip me-2"></i>Прикрепленные файлы
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div id="files-container" class="list-group">
-                        <!-- JavaScript загрузит список файлов -->
-                        <div class="text-center py-4">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Загрузка...</span>
-                            </div>
-                            <p class="mt-2 text-muted">Загрузка файлов...</p>
+            <div class="card-body">
+                <div id="files-container" class="list-group">
+                    <!-- JavaScript загрузит список файлов -->
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Загрузка...</span>
                         </div>
+                        <p class="mt-2 text-muted">Загрузка файлов...</p>
                     </div>
                 </div>
             </div>
@@ -122,14 +122,6 @@
 
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label for="document_number" class="form-label edo-form-label">Номер документа</label>
-                                <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
-                                    <input type="text" class="form-control edo-input-control" id="document_number" name="document_number" required placeholder="Введите номер документа">
-                                </div>
-                                <div class="invalid-feedback" id="document_number-feedback"></div>
-                            </div>
-                            <div class="col-md-6">
                                 <label for="date" class="form-label edo-form-label">Дата</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-calendar"></i></span>
@@ -137,9 +129,6 @@
                                 </div>
                                 <div class="invalid-feedback" id="date-feedback"></div>
                             </div>
-                        </div>
-
-                        <div class="row mb-3">
                             <div class="col-md-6">
                                 <label for="recipient" class="form-label edo-form-label">Получатель</label>
                                 <div class="input-group">
@@ -148,7 +137,10 @@
                                 </div>
                                 <div class="invalid-feedback" id="recipient-feedback"></div>
                             </div>
-                            <div class="col-md-6">
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
                                 <label for="theme" class="form-label edo-form-label">Тема</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-comment"></i></span>
