@@ -52,8 +52,9 @@ class DocumentViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
     pagination_class = DocumentPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['document_number', 'date', 'theme', 'recipient', 'executor__first_name', 'executor__last_name']
-    ordering_fields = ['document_number', 'date', 'created_at']
+    search_fields = ['document_number', 'date', 'theme', 'recipient', 'executor__first_name', 'executor__last_name', 'note']
+    ordering_fields = ['id', 'document_number', 'date', 'created_at']
+    ordering = ['-id']
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_serializer_class(self):
@@ -175,14 +176,17 @@ class DocumentViewSet(viewsets.ModelViewSet):
                 models.Q(theme__icontains=search_value) |
                 models.Q(recipient__icontains=search_value) |
                 models.Q(executor__first_name__icontains=search_value) |
-                models.Q(executor__last_name__icontains=search_value)
+                models.Q(executor__last_name__icontains=search_value) |
+                models.Q(note__icontains=search_value)
             )
 
         # Обработка сортировки DataTables
         order_column_index = request.query_params.get('order[0][column]')
         order_direction = request.query_params.get('order[0][dir]', 'asc')
 
-        if order_column_index is not None:
+        # Проверяем, есть ли вообще параметры сортировки от DataTables
+        # Если их нет (первая загрузка) или order_column_index равен None - используем сортировку по -id
+        if order_column_index is not None and draw is not None:
             try:
                 column_index = int(order_column_index)
 
@@ -193,6 +197,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
                     2: 'recipient',  # Получатель
                     3: 'theme',  # Тема
                     4: 'executor__last_name',  # Исполнитель (сортировка по фамилии)
+                    5: 'note',
                 }
 
                 if column_index in column_mapping:
@@ -211,10 +216,15 @@ class DocumentViewSet(viewsets.ModelViewSet):
                             queryset = queryset.order_by('-executor__last_name', '-executor__first_name')
                         else:
                             queryset = queryset.order_by('executor__last_name', 'executor__first_name')
-
+                else:
+                    # Если индекс колонки не найден, используем сортировку по умолчанию
+                    queryset = queryset.order_by('-id')
             except (ValueError, KeyError):
-                # Если произошла ошибка, используем сортировку по умолчанию
-                pass
+                # Если произошла ошибка, используем сортировку по умолчанию (-id)
+                queryset = queryset.order_by('-id')
+        else:
+            # Если сортировка не указана или это первая загрузка, используем сортировку по умолчанию (-id)
+            queryset = queryset.order_by('-id')
 
         total = queryset.count()
         page_qs = queryset[start:start + length]
