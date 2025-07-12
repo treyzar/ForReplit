@@ -66,6 +66,23 @@
                         </dl>
                     </div>
                 </div>
+
+                <!-- Заметки, если они есть -->
+                {% if document.note %}
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <hr class="my-3">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-2 text-secondary"><i class="fas fa-sticky-note me-1"></i> Заметки:</dt>
+                            <dd class="col-sm-10">
+                                <div class="p-3 bg-light rounded border-start border-4 border-info">
+                                    {{ document.note|linebreaks }}
+                                </div>
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </div>
 
@@ -157,6 +174,17 @@
                                 <!-- JavaScript загрузит список пользователей -->
                             </select>
                             <div class="invalid-feedback" id="executor-feedback"></div>
+                        </div>
+
+                        <!-- Поле для заметок -->
+                        <div class="mb-3">
+                            <label for="note" class="form-label edo-form-label">Заметки</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-sticky-note"></i></span>
+                                <textarea class="form-control edo-input-control" id="note" name="note" rows="3" placeholder="Дополнительные заметки (необязательно)"></textarea>
+                            </div>
+                            <div class="form-text">Здесь можно добавить дополнительную информацию о документе</div>
+                            <div class="invalid-feedback" id="note-feedback"></div>
                         </div>
 
                         <div id="files-container" class="mb-3 d-none">
