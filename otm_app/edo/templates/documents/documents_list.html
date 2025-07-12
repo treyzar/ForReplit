@@ -8,7 +8,6 @@
 {% endblock %}
 
 {% block content %}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4CGR2D7kSs0v4LLanw2qksYuRlEzO+tcaEPQogQ0KaoGN26/zrn20ImR1DfuLWnOo7aBA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
         <div class="page-header d-flex align-items-center">
             <button class="btn btn-sm btn-primary mx-2" id="create-document-btn" title="Создать новый документ"
@@ -58,6 +57,7 @@
                     <th style="width: 12%; text-align: center;">Получатель</th>
                     <th style="width: 12%; text-align: center;">Тема</th>
                     <th style="width: 12%; text-align: center;">Исполнитель</th>
+                    <th style="width: 12%; text-align: center;">Заметки</th>
                     <th style="width: 10%; text-align: center;">Действия</th>
                 </tr>
                 </thead>
@@ -117,6 +117,17 @@
                                 <!-- JavaScript загрузит список пользователей -->
                             </select>
                             <div class="invalid-feedback" id="executor-feedback"></div>
+                        </div>
+
+                        <!-- Поле для заметок -->
+                        <div class="mb-3">
+                            <label for="note" class="form-label edo-form-label">Заметки</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-sticky-note"></i></span>
+                                <textarea class="form-control edo-input-control" id="note" name="note" rows="3" placeholder="Дополнительные заметки (необязательно)"></textarea>
+                            </div>
+                            <div class="form-text">Здесь можно добавить дополнительную информацию о документе</div>
+                            <div class="invalid-feedback" id="note-feedback"></div>
                         </div>
 
                         <div class="mb-3" id="files-container">

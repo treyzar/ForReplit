@@ -26,7 +26,7 @@ class DocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
         fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor',
-                  'executor_id',  'created_by', 'files', 'created_at', 'updated_at'
+                  'executor_id',  'created_by', 'files', 'created_at', 'updated_at', 'note'
                   ]
         read_only_fields = ['created_at', 'updated_at', 'created_by', 'document_number']
 
@@ -42,7 +42,7 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Document
-        fields = ['date', 'recipient', 'theme', 'executor', 'files', 'document_number']
+        fields = ['date', 'recipient', 'theme', 'executor', 'files', 'document_number', 'note']
         read_only_fields = ['document_number']
 
 
@@ -75,6 +75,16 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
 
         return valid_files
 
+    def validate_note(self, value):
+        """Валидация поля заметок"""
+        # Обрезаем лишние пробелы
+        if value:
+            value = value.strip()
+            # Если после обрезки пробелов строка пустая, возвращаем None
+            if not value:
+                return None
+        return value
+
 
 class DocumentUpdateSerializer(serializers.ModelSerializer):
     """Сериализатор для обновления документов"""
@@ -86,8 +96,18 @@ class DocumentUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Document
-        fields = ['date', 'recipient', 'theme', 'executor_id', 'document_number']
+        fields = ['date', 'recipient', 'theme', 'executor_id', 'document_number', 'note']
         read_only_fields = ['document_number']
+
+    def validate_note(self, value):
+        """Валидация поля заметок"""
+        # Обрезаем лишние пробелы
+        if value:
+            value = value.strip()
+            # Если после обрезки пробелов строка пустая, возвращаем None
+            if not value:
+                return None
+        return value
 
 
 class DocumentListSerializer(serializers.ModelSerializer):
@@ -97,7 +117,7 @@ class DocumentListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Document
-        fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor', 'created_by']
+        fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor', 'created_by', 'note']
 
     def get_created_by(self, obj):
         """Возвращаем только ID создателя для проверки прав"""

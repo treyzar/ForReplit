@@ -98,6 +98,7 @@ EDO.list = (function() {
                 { data: 'recipient', className: 'text-center' },
                 { data: 'theme', className: 'text-center' },
                 { data: 'executor', className: 'text-center' },
+                { data: 'note', className: 'text-center' },
                 {
                     data: 'id',
                     className: 'text-center',

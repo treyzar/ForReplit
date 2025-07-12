@@ -30,6 +30,7 @@ EDO.modal = (function() {
         attachedFilesContainerId: 'attached-files-container',
         modalTitleId: 'documentFormModalLabel',
         executorFieldId: 'executor',
+        noteFieldId: 'note',
         filesInputId: 'files',
         newFilesInputId: 'new-files',
         filePreviewId: 'file-preview',
@@ -158,6 +159,12 @@ EDO.modal = (function() {
             dateField.value = formattedDate;
         }
 
+        // Очищаем поле заметок
+        const noteField = document.getElementById(config.noteFieldId);
+        if (noteField) {
+            noteField.value = '';
+        }
+
         // Загружаем список пользователей
         loadUsers();
 
@@ -254,6 +261,12 @@ EDO.modal = (function() {
                         if (input && !Array.isArray(data[field]) && typeof data[field] !== 'object') {
                             input.value = data[field] || '';
                         }
+                    }
+
+                    // Специальная обработка для поля заметок (textarea)
+                    const noteField = form.querySelector(`[name="note"]`);
+                    if (noteField && data.note !== undefined) {
+                        noteField.value = data.note || '';
                     }
                 }
 
@@ -571,7 +584,7 @@ EDO.modal = (function() {
         // Собираем все поля формы, кроме файлов
         const inputs = form.querySelectorAll('input:not([type="file"]), select, textarea');
         inputs.forEach(input => {
-            if (input.name && input.value) {
+            if (input.name && (input.value || input.name === 'note')) {
                 formData.append(input.name, input.value);
             }
         });
@@ -670,7 +683,7 @@ EDO.modal = (function() {
                     if (input.name === 'executor') {
                         formData.append('executor_id', input.value);
                     } else {
-                        formData.append(input.name, input.value);
+                        formData.append(input.name, input.value || '');
                     }
                 }
             });
@@ -841,6 +854,12 @@ EDO.modal = (function() {
             $(`#${config.executorFieldId}`).val(null).trigger('change');
         } catch (e) {
             console.warn('Select2 не сброшен:', e);
+        }
+
+        // Сброс поля заметок
+        const noteField = document.getElementById(config.noteFieldId);
+        if (noteField) {
+            noteField.value = '';
         }
     }
 
