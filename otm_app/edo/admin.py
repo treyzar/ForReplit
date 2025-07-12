@@ -13,7 +13,7 @@ class DocumentFileInline(admin.TabularInline):
 @admin.register(Document)
 class DocumentAdmin(admin.ModelAdmin):
     """Административный интерфейс для документов"""
-    list_display = ['document_number', 'date', 'recipient', 'theme', 'executor', 'created_by', 'created_at']
+    list_display = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor', 'created_by', 'created_at']
     list_filter = ['date', 'executor', 'created_by']
     search_fields = ['document_number', 'recipient', 'theme']
     readonly_fields = ['created_at', 'updated_at']
