@@ -241,6 +241,123 @@ class DocumentViewSet(viewsets.ModelViewSet):
         # если это обычный DRF-list без DataTables
         return super().list(request, *args, **kwargs)
 
+    @action(detail=True, methods=['get'])
+    def history(self, request, pk=None):
+        """Получение истории изменений документа"""
+        document = self.get_object()
+
+        # Получаем историю документа
+        document_history = document.history.all().order_by('-history_date')
+
+        # Получаем историю файлов для этого документа
+        file_history = DocumentFile.history.filter(document=document.id).order_by('-history_date')
+
+        # Объединяем и сортируем историю
+        all_history = []
+
+        def get_user_name(user):
+            if not user:
+                return 'Система'
+            full = user.get_full_name().strip()
+            return full or f"{user.first_name} {user.last_name}".strip() or 'Система'
+
+        # Обрабатываем историю документа
+        for i, record in enumerate(document_history):
+            user = record.history_user
+            history_entry = {
+                'id': f'doc_{record.history_id}',
+                'type': 'document',
+                'history_type': record.history_type,
+                'history_date': record.history_date,
+                'history_user': get_user_name(user),
+                'history_user_id': user.id if user else None,
+                'changes': []
+            }
+
+            # Определяем изменения для документа
+            if record.history_type == '+':
+                history_entry['action'] = 'Документ создан'
+            elif record.history_type == '-':
+                history_entry['action'] = 'Документ удален'
+            elif record.history_type == '~':
+                history_entry['action'] = 'Документ изменен'
+
+                # Сравниваем с предыдущей версией
+                if i < len(document_history) - 1:
+                    prev_record = document_history[i + 1]
+
+                    # Отслеживаемые поля
+                    tracked_fields = {
+                        'date': 'Дата',
+                        'recipient': 'Получатель',
+                        'theme': 'Тема',
+                        'executor_id': 'Исполнитель',
+                        'note': 'Заметки'
+                    }
+
+                    for field, field_name in tracked_fields.items():
+                        old_value = getattr(prev_record, field, None)
+                        new_value = getattr(record, field, None)
+
+                        # Специальная обработка для исполнителя
+                        if field == 'executor_id':
+                            if old_value != new_value:
+                                # Получаем имена пользователей
+                                old_executor = User.objects.filter(id=old_value).first() if old_value else None
+                                new_executor = User.objects.filter(id=new_value).first() if new_value else None
+
+                                old_display = f"{old_executor.last_name} {old_executor.first_name}" if old_executor else "Не указан"
+                                new_display = f"{new_executor.last_name} {new_executor.first_name}" if new_executor else "Не указан"
+
+                                history_entry['changes'].append({
+                                    'field': field_name,
+                                    'old': old_display,
+                                    'new': new_display
+                                })
+                        elif old_value != new_value:
+                            # Обработка поля заметок
+                            if field == 'note':
+                                old_display = old_value if old_value else "Пусто"
+                                new_display = new_value if new_value else "Пусто"
+                            else:
+                                old_display = str(old_value) if old_value is not None else "Не указано"
+                                new_display = str(new_value) if new_value is not None else "Не указано"
+
+                            history_entry['changes'].append({
+                                'field': field_name,
+                                'old': old_display,
+                                'new': new_display
+                            })
+
+            all_history.append(history_entry)
+
+        # Обрабатываем историю файлов
+        for record in file_history:
+            user = record.history_user
+            history_entry = {
+                'id': f'file_{record.history_id}',
+                'type': 'file',
+                'history_type': record.history_type,
+                'history_date': record.history_date,
+                'history_user': get_user_name(user),
+                'history_user_id': user.id if user else None,
+                'file_name': record.file_name,
+                'file_size': record.file_size,
+                'changes': []
+            }
+
+            if record.history_type == '+':
+                history_entry['action'] = f'Файл "{record.file_name}" добавлен'
+            elif record.history_type == '-':
+                history_entry['action'] = f'Файл "{record.file_name}" удален'
+
+            all_history.append(history_entry)
+
+        # Сортируем всю историю по дате
+        all_history.sort(key=lambda x: x['history_date'], reverse=True)
+
+        return Response(all_history)
+
 
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet для просмотра пользователей (только для чтения)"""
