@@ -826,7 +826,7 @@ def add_order_update(request):
             OrderPQ.objects.create(order=order, pq=pq, order_index=idx)
 
     # Создание папки на локальном диске по заданному пути
-    folder_path = '/home/marketing/disk_otm/dogovor' + str(order.order_number)  # Адрес, где будет лежать папка
+    folder_path = '/home/marketing/disk_otm/dogovor/' + str(order.order_number)  # Адрес, где будет лежать папка
     os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
 
     # Успешный ответ
