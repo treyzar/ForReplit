@@ -1785,7 +1785,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             related_orders: $('#related_orders').val() || [],      // select2 множественный
             order_status: $('#order_status').val(),
-            manager: $('#manager').val(),
+            manager: $('#manager').val() || [],
             start_date: $('#start_date').val(),
             ship_date: $('#ship_date').val(),
             country: $('#country').val(),

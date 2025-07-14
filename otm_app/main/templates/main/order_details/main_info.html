@@ -221,12 +221,14 @@
                         </div>
                         <div class="d-flex align-items-center">
                             <i class="fas fa-user-tie text-secondary me-2"></i>
-                            <span id="detail_manager">
-                            {% if order.manager %}
-                                {{ order.manager.first_name }} {{ order.manager.last_name }}
-                            {% else %}
-                                <span class="text-muted">Менеджер не назначен</span>
-                            {% endif %}
+                            <span id="detail_managers">
+                              {% if order.managers.count %}
+                                  {% for m in order.managers.all %}
+                                      {{ m.first_name }} {{ m.last_name }}{% if not forloop.last %}, {% endif %}
+                                  {% endfor %}
+                              {% else %}
+                                  <span class="text-muted">Менеджер не назначен</span>
+                              {% endif %}
                             </span>
                         </div>
                     </div>
