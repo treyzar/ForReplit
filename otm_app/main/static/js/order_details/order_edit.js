@@ -1783,17 +1783,106 @@ $(document).ready(function () {
         $('#edit_tender_number').val(data.tender_number);
         $('#edit_note').val(data.note);
         
-        // Select2 поля
-        setSelect2Value('#edit_country', {id: data.country, text: data.country_text});
-        setSelect2Value('#edit_customer', {id: data.customer, text: data.customer_text});
-        setSelect2Value('#edit_intermediary', {id: data.intermediary, text: data.intermediary_text});
+        // Страна → запускаем загрузку заказчиков
+        // Добавляем опцию и выбираем страну
+        setSelect2Value('#edit_country', {
+            id: data.country,
+            text: data.country_text
+        });
         
-        // Множественные Select2
+        // AJAX для загрузки всех клиентов выбранной страны
+        $.ajax({
+            url: 'get_customers',
+            type: 'GET',
+            dataType: 'json',
+            data: {countryId: data.country},
+            success: function (customers) {
+                // 3) Заполняем селект «Заказчик» всеми опциями
+                var $cust = $('#edit_customer');
+                $cust.empty().append('<option value="">Выберите заказчика...</option>');
+                customers.forEach(function (c) {
+                    $cust.append('<option value="' + c.id + '">' + c.customer + '</option>');
+                });
+                
+                // 4) Ставим в нём выбранного
+                setSelect2Value('#edit_customer', {
+                    id: data.customer,
+                    text: data.customer_text
+                });
+                
+                // 5) Загружаем филиалы
+                $.ajax({
+                    url: 'get_affiliates',
+                    type: 'GET',
+                    dataType: 'json',
+                    data: {customerIds: data.customer},
+                    success: function (affiliates) {
+                        var $aff = $('#edit_affiliates');
+                        $aff.empty();
+                        affiliates.forEach(function (a) {
+                            $aff.append('<option value="' + a.id + '">' + a.affiliate + '</option>');
+                        });
+                        
+                        // 6) Выбираем нужные филиалы (массив)
+                        setMultiSelect2('#edit_affiliates', data.affiliates);
+                        
+                        // 7) Загружаем отделения
+                        var affiliateIds = data.affiliates.map(i => i.id);
+                        $.ajax({
+                            url: 'get_divisions',
+                            type: 'GET',
+                            dataType: 'json',
+                            data: {affiliateIds: affiliateIds},
+                            success: function (divs) {
+                                var $div = $('#edit_divisions');
+                                $div.empty();
+                                divs.forEach(function (d) {
+                                    $div.append('<option value="' + d.id + '">' + d.division + '</option>');
+                                });
+                                
+                                // 8) Выбираем нужные отделения
+                                setMultiSelect2('#edit_divisions', data.divisions);
+                                
+                                // 9) Загружаем объекты (с учётом чекбокса без привязки)
+                                var $obj = $('#edit_objects_order');
+                                $obj.empty();
+                                
+                                if (checkbox.is(':checked')) {
+                                    // без привязки: запросим всё
+                                    $.ajax({
+                                        url: 'get_all_objects',
+                                        dataType: 'json',
+                                        success: function (objs) {
+                                            objs.forEach(o => {
+                                                $obj.append('<option value="' + o.id + '">' + o.object + '</option>');
+                                            });
+                                            setMultiSelect2('#edit_objects_order', data.objects_order);
+                                        }
+                                    });
+                                } else {
+                                    // по отделениям
+                                    $.ajax({
+                                        url: 'get_objects',
+                                        dataType: 'json',
+                                        data: {divisionIds: affiliateIds}, // здесь можно передать те же IDs, что выше
+                                        success: function (objs) {
+                                            objs.forEach(o => {
+                                                $obj.append('<option value="' + o.id + '">' + o.object + '</option>');
+                                            });
+                                            setMultiSelect2('#edit_objects_order', data.objects_order);
+                                        }
+                                    });
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        
+        setSelect2Value('#edit_intermediary', {id: data.intermediary, text: data.intermediary_text});
         setMultiSelect2('#edit_related_orders', data.related_orders);
         setMultiSelect2('#edit_manager', data.managers);
-        setMultiSelect2('#edit_affiliates', data.affiliates);
-        setMultiSelect2('#edit_divisions', data.divisions);
-        setMultiSelect2('#edit_objects_order', data.objects_order);
         setMultiSelect2('#edit_equipments', data.equipments);
         setMultiSelect2('#edit_equipments_zip', data.equipments_zip);
         setMultiSelect2('#edit_works', data.works);
