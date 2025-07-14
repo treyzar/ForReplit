@@ -35,17 +35,11 @@ class OrderForm(forms.ModelForm):
         self.fields['ship_date'].required = False
 
     def save(self, commit=True):
-        # Сохраняем заказ
-        order = super().save(commit=commit)
-
-        # Очищаем текущие связи, если они существуют
-        OrderPQ.objects.filter(order=order).delete()
-
-        # Перебираем участников запроса и добавляем их в промежуточную модель с индексами
-        if self.cleaned_data.get('pqs'):
-            for index, pq in enumerate(self.cleaned_data['pqs'], start=1):
-                OrderPQ.objects.create(order=order, pq=pq, order_index=index)
-
+        # Просто записываем Order и его собственные M2M‑поля
+        order = super().save(commit=False)
+        if commit:
+            order.save()
+            self.save_m2m()
         return order
 
 

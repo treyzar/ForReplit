@@ -1828,6 +1828,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     || new bootstrap.Modal(modalEl);
                 modal.hide();
                 
+                form.reset();
+                
+                ['#related_orders', '#manager', '#affiliates', '#divisions',
+                    '#objects_order', '#equipments', '#equipments_zip',
+                    '#works', '#pqs', '#intermediary', '#country', '#customer'
+                ].forEach(selector => {
+                    // если это multiple
+                    if ($(selector).prop('multiple')) {
+                        $(selector).val([]).trigger('change');
+                    } else {
+                        // single‐select (например country/customer/intermediary)
+                        $(selector).val(null).trigger('change');
+                    }
+                });
+                
+                // 3) Очистить date/text-поля, если они не сбросились нормально
+                $('#start_date, #ship_date, #note, #tender_number').val('');
+                
                 // Генерим кастомное событие, передаём текст сообщения
                 const evt = new CustomEvent('OrderListChanged', {
                     detail: {message: 'Заказ успешно добавлен!'}
