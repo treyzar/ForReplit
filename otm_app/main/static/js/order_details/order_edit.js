@@ -1300,9 +1300,13 @@ $(document).ready(function () {
                                         value: newOrderObjectId,
                                         text: newOrderObjectName
                                     });
-                                    $('#edit_objects_order').append(newOption).val(newOrderObjectId);
-                                    $('#edit_objects_order').trigger('change');
-                                    // Optionally, you can update the customer dropdown here
+                                    $('#edit_objects_order').append(newOption);
+                                    // Получение текущих выбранных значений
+                                    var currentSelection = $('#edit_objects_order').val() || [];
+                                    // Добавление нового объекта к выбранным
+                                    currentSelection.push(newOrderObjectId);
+                                    // Установление обновленного списка выбранных объектов
+                                    $('#edit_objects_order').val(currentSelection).trigger('change');
                                     $('#addOrderObjectModal_d').modal('hide');
                                 },
                                 error: function (xhr, textStatus, errorThrown) {
