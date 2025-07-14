@@ -820,6 +820,11 @@ def add_order_update(request):
         order.save()
         form.save_m2m()
 
+        # 2) Работа с OrderPQ — теперь у order есть PK, можно безопасно писать в промежуточную модель
+        OrderPQ.objects.filter(order=order).delete()
+        for idx, pq in enumerate(form.cleaned_data.get('pqs', []), start=1):
+            OrderPQ.objects.create(order=order, pq=pq, order_index=idx)
+
     # Создание папки на локальном диске по заданному пути
     folder_path = '/home/marketing/disk_otm/dogovor' + str(order.order_number)  # Адрес, где будет лежать папка
     os.makedirs(folder_path, exist_ok=True)  # Создание папки, если она не существует
