@@ -846,9 +846,14 @@ $(document).ready(function () {
                                     value: newOrderObjectId,
                                     text: newOrderObjectName
                                 });
-                                $('#objects_order').append(newOption).val(newOrderObjectId);
-                                $('#objects_order').trigger('change');
-                                // Optionally, you can update the customer dropdown here
+                                $('#objects_order').append(newOption);
+                                // Получение текущих выбранных значений
+                                var currentSelection = $('#objects_order').val() || [];
+                                // Добавление нового объекта к выбранным
+                                currentSelection.push(newOrderObjectId);
+                                // Установление обновленного списка выбранных объектов
+                                $('#objects_order').val(currentSelection).trigger('change');
+                                // Закрытие модального окна
                                 $('#addOrderObjectModal_d').modal('hide');
                             },
                             error: function (xhr, textStatus, errorThrown) {
@@ -875,6 +880,7 @@ $(document).ready(function () {
         if (checkbox.prop('checked')) {
             
             objectsOrder.prop("disabled", false).val(null).trigger('change');
+            objectsOrder.empty();
             objectsOrder.select2({
                 theme: 'bootstrap-5',
                 width: "100%",
