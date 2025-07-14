@@ -98,9 +98,29 @@ EDO.list = (function() {
                 { data: 'recipient', className: 'text-center' },
                 { data: 'theme', className: 'text-center' },
                 { data: 'executor', className: 'text-center' },
-                { data: 'note', className: 'text-center' },
                 {
-                    data: 'id',
+                    data: 'note',
+                    className: 'text-center',
+                    render: function(data, type, row) {
+                        // Исправлена проверка на null/undefined
+                        if (!data || (typeof data === 'string' && data.trim() === '')) {
+                            return '';
+                        }
+
+                        // Преобразуем в строку на всякий случай
+                        const noteText = String(data);
+
+                        // Обрезаем длинные заметки для отображения в таблице
+                        if (noteText.length > 50) {
+                            const truncated = noteText.substring(0, 50);
+                            const escaped = noteText.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                            return `<span title="${escaped}">${truncated}...</span>`;
+                        }
+                        return noteText;
+                    }
+                },
+                {
+                    data: null,
                     className: 'text-center',
                     orderable: false,
                     searchable: false,
@@ -112,11 +132,11 @@ EDO.list = (function() {
 
                         if (isOwner) {
                             buttons = `
-                                <button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${data}" title="Редактировать">
+                                <button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${row.id}" title="Редактировать">
                                     <i class="fas fa-edit"></i>
                                 </button>
                                 <!--
-                                <button class="btn btn-sm btn-outline-secondary delete-btn" data-id="${data}" data-number="${row.document_number}" title="Удалить">
+                                <button class="btn btn-sm btn-outline-secondary delete-btn" data-id="${row.id}" data-number="${row.document_number}" title="Удалить">
                                     <i class="fas fa-trash"></i>
                                 </button>
                                 -->
@@ -132,9 +152,7 @@ EDO.list = (function() {
                     }
                 }
             ],
-            order: [
-                [0, 'desc'],
-            ],
+            order: [],
             select: true,
             autoWidth: false,
             responsive: true,
@@ -148,6 +166,20 @@ EDO.list = (function() {
                 search: "",
                 searchPlaceholder: "Поиск..."
             },
+            columnDefs: [
+                {
+                    // Делаем колонку "Действия" несортируемой
+                    targets: [6],
+                    orderable: false,
+                    searchable: false
+                },
+                {
+                    // Настройки для колонки заметок
+                    targets: [5],
+                    orderable: true,
+                    searchable: true
+                }
+            ],
             initComplete: function (settings, json) {
                 // Применяем стили к элементам управления DataTables
                 $('.dataTables_filter input').addClass('form-control-sm');

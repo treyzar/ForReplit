@@ -41,7 +41,7 @@ class Document(models.Model):
         db_table = 'Document'
         verbose_name = 'Документ'
         verbose_name_plural = 'Документы'
-        ordering = ['-date', 'document_number']
+        ordering = ['-id']
 
     def __str__(self):
         return f"{self.document_number} - {self.theme}"
@@ -61,7 +61,7 @@ class Document(models.Model):
         """Генерация номера документа в формате М[месяц]-[номер]"""
         with transaction.atomic():
             # Получаем последний созданный документ
-            last_document = cls.objects.order_by('-created_at').first()
+            last_document = cls.objects.order_by('-id').first()
 
             # Если документов нет, начинаем с 1
             if not last_document:
@@ -78,7 +78,7 @@ class Document(models.Model):
                 else:
                     # Если не удалось извлечь номер, берем максимальный из всех
                     max_sequence = 0
-                    for doc in cls.objects.all():
+                    for doc in cls.objects.order_by('-id'):
                         match = pattern.match(doc.document_number)
                         if match:
                             seq = int(match.group(1))
