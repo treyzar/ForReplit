@@ -28,6 +28,10 @@
                     </button>
                     -->
                     {% endif %}
+                    <!-- Кнопка для истории -->
+                    <button type="button" class="btn btn-outline-secondary edo-btn" id="view-history-btn" title="История изменений">
+                        <i class="fas fa-history me-1"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -234,6 +238,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Включение модального окна истории -->
+    {% include 'documents/document_history_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}

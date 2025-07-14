@@ -53,6 +53,19 @@ EDO.detail = (function() {
             });
         }
 
+        // Обработчик кнопки просмотра истории
+        const viewHistoryBtn = document.getElementById('view-history-btn');
+        if (viewHistoryBtn) {
+            viewHistoryBtn.addEventListener('click', function() {
+                // Открываем модальное окно
+                const historyModal = new bootstrap.Modal(document.getElementById('historyModal'));
+                historyModal.show();
+
+                // Загружаем историю
+                historyModule.loadHistory();
+            });
+        }
+
         // Обработчик кнопки удаления
         // const deleteBtn = document.querySelector('.btn-outline-danger[data-bs-toggle="modal"][data-bs-target="#deleteConfirmModal"]');
         // if (deleteBtn) {
@@ -206,6 +219,203 @@ EDO.detail = (function() {
     return {
         init: init,
         loadFiles: loadFiles
+    };
+})();
+
+/**
+ * Модуль для работы с историей изменений
+ */
+const historyModule = (function() {
+    /**
+     * Загрузка и отображение истории документа
+     */
+    function loadHistory() {
+        const historyModal = document.getElementById('historyModal');
+        const historyLoading = document.getElementById('history-loading');
+        const historyContent = document.getElementById('history-content');
+        const historyEmpty = document.getElementById('history-empty');
+        const historyTimeline = document.getElementById('history-timeline');
+
+        // Показываем индикатор загрузки
+        historyLoading.style.display = 'block';
+        historyContent.style.display = 'none';
+        historyEmpty.style.display = 'none';
+
+        // Загружаем историю
+        fetch(`/edo/api/documents/${documentId}/history/`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('История документа:', data);
+
+                historyLoading.style.display = 'none';
+
+                if (data.length === 0) {
+                    historyEmpty.style.display = 'block';
+                    return;
+                }
+
+                // Очищаем timeline
+                historyTimeline.innerHTML = '';
+
+                // Отображаем историю
+                data.forEach(entry => {
+                    const timelineItem = createTimelineItem(entry);
+                    historyTimeline.appendChild(timelineItem);
+                });
+
+                // Добавляем конечную точку timeline
+                const endPoint = document.createElement('div');
+                endPoint.innerHTML = '<i class="fa fa-clock bg-gray"></i>';
+                historyTimeline.appendChild(endPoint);
+
+                historyContent.style.display = 'block';
+            })
+            .catch(error => {
+                console.error('Ошибка при загрузке истории:', error);
+                historyLoading.style.display = 'none';
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Не удалось загрузить историю',
+                    showConfirmButton: false,
+                    timer: 2500,
+                    toast: true,
+                    position: 'top-end',
+                    timerProgressBar: true
+                });
+            });
+    }
+
+    /**
+     * Создание элемента timeline
+     * @param {Object} entry - запись истории
+     * @returns {HTMLElement}
+     */
+    function createTimelineItem(entry) {
+        const div = document.createElement('div');
+
+        // Определяем иконку и цвет
+        let iconClass = '';
+        let bgClass = '';
+
+        if (entry.history_type === '+') {
+            iconClass = 'fas fa-plus-circle';
+            bgClass = 'bg-success';
+        } else if (entry.history_type === '-') {
+            iconClass = 'fas fa-trash';
+            bgClass = 'bg-danger';
+        } else {
+            iconClass = 'fas fa-edit';
+            bgClass = 'bg-gray';
+        }
+
+        // Создаем иконку
+        const icon = document.createElement('i');
+        icon.className = `${iconClass} ${bgClass} text-xs`;
+        div.appendChild(icon);
+
+        // Создаем timeline-item
+        const timelineItem = document.createElement('div');
+        timelineItem.className = 'timeline-item';
+
+        // Добавляем время
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'time';
+        timeSpan.innerHTML = `<i class="fas fa-clock"></i> ${formatDate(entry.history_date)}`;
+        timelineItem.appendChild(timeSpan);
+
+        // Создаем заголовок
+        const header = document.createElement('h4');
+        header.className = 'timeline-header no-border';
+
+        if (entry.type === 'file') {
+            // Для файлов
+            header.innerHTML = `
+                <span class="mini quiet">${entry.action}</span>
+                ${entry.file_size ? `<span class="file-size">(${EDO.utils.formatFileSize(entry.file_size)})</span>` : ''}
+            `;
+        } else if (entry.changes && entry.changes.length > 0) {
+            // Для документов с изменениями
+            header.innerHTML = '<span class="mini quiet">Изменены поля:</span>';
+
+            const changesDiv = document.createElement('div');
+            changesDiv.className = 'mt-2';
+
+            entry.changes.forEach(change => {
+                const changeItem = document.createElement('div');
+                changeItem.className = 'change-item';
+                changeItem.innerHTML = `
+                    <div class="change-field">${change.field}:</div>
+                    <div class="change-values">
+                        <span class="old-value">${escapeHtml(change.old)}</span>
+                        <i class="fas fa-arrow-right mx-2"></i>
+                        <span class="new-value">${escapeHtml(change.new)}</span>
+                    </div>
+                `;
+                changesDiv.appendChild(changeItem);
+            });
+
+            header.appendChild(changesDiv);
+        } else if (entry.history_type === '+') {
+            // Для создания документа
+            header.innerHTML = `<span class="mini quiet">${entry.action}</span>`;
+        } else {
+            header.innerHTML = '<span class="mini quiet">Поля не были изменены</span>';
+        }
+
+        timelineItem.appendChild(header);
+
+        // Добавляем тело с информацией о пользователе
+        const body = document.createElement('div');
+        body.className = 'timeline-body';
+        body.innerHTML = `
+            <ul style="list-style: none; padding: 0;">
+                <li class="text-sm-end">Кем: ${entry.history_user}</li>
+            </ul>
+        `;
+        timelineItem.appendChild(body);
+
+        div.appendChild(timelineItem);
+
+        return div;
+    }
+
+    /**
+     * Форматирование даты
+     * @param {string} dateString - строка с датой
+     * @returns {string}
+     */
+    function formatDate(dateString) {
+        const date = new Date(dateString);
+        const options = {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        };
+        return date.toLocaleDateString('ru-RU', options);
+    }
+
+    /**
+     * Экранирование HTML
+     * @param {string} text - текст для экранирования
+     * @returns {string}
+     */
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Публичный API
+    return {
+        loadHistory: loadHistory
     };
 })();
 
