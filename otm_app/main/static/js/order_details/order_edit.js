@@ -1782,11 +1782,11 @@ $(document).ready(function () {
         // Select2 поля
         setSelect2Value('#edit_country', {id: data.country, text: data.country_text});
         setSelect2Value('#edit_customer', {id: data.customer, text: data.customer_text});
-        setSelect2Value('#edit_manager', {id: data.manager, text: data.manager_text});
         setSelect2Value('#edit_intermediary', {id: data.intermediary, text: data.intermediary_text});
         
         // Множественные Select2
         setMultiSelect2('#edit_related_orders', data.related_orders);
+        setMultiSelect2('#edit_manager', data.managers);
         setMultiSelect2('#edit_affiliates', data.affiliates);
         setMultiSelect2('#edit_divisions', data.divisions);
         setMultiSelect2('#edit_objects_order', data.objects_order);

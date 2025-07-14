@@ -286,7 +286,7 @@ class Order(models.Model):
     designer = models.ForeignKey(Designer, models.DO_NOTHING, blank=True, null=True, verbose_name="Проектант")
     note = models.TextField(blank=True, null=True, verbose_name="Заметки")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания заказа")
-    manager = models.ForeignKey(User, models.DO_NOTHING, blank=True, null=True, verbose_name="Менеджер по региону")
+    managers = models.ManyToManyField(User, blank=True, null=True, verbose_name="Менеджер по региону")
     start_date = models.DateField(verbose_name="Дата запуска в производство", blank=True, null=True)
     ship_date = models.DateField(verbose_name="Предполагаемая дата отгрузки", blank=True, null=True)
     file_otm = models.ManyToManyField(FileOtm, blank=True, null=True, verbose_name="Файлы от ОТМ")

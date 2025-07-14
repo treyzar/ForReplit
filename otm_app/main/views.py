@@ -144,7 +144,8 @@ def add_customer(request):
     new_customer_full = request.POST.get('customerFullName')
     new_country_id = request.POST.get('countryId')
     if new_customer:
-        customer = Customer.objects.create(customer=new_customer, customer_full=new_customer_full, country_id=new_country_id)
+        customer = Customer.objects.create(customer=new_customer, customer_full=new_customer_full,
+                                           country_id=new_country_id)
         data = {
             'id': customer.id,
             'customer': customer.customer,
@@ -195,7 +196,8 @@ def add_affiliate(request):
     new_affiliate_full = request.POST.get('affiliateFullName')
     new_customer_id = request.POST.get('customerId')
     if new_affiliate:
-        affiliate = Affiliate.objects.create(affiliate=new_affiliate, affiliate_full=new_affiliate_full, customer_id=new_customer_id)
+        affiliate = Affiliate.objects.create(affiliate=new_affiliate, affiliate_full=new_affiliate_full,
+                                             customer_id=new_customer_id)
         data = {
             'id': affiliate.id,
             'affiliate': affiliate.affiliate,
@@ -685,7 +687,7 @@ def orders_data(request):
     draw = int(request.GET.get('draw', 0))
 
     # базовый QuerySet
-    qs = Order.objects.all().select_related("country", "customer")\
+    qs = Order.objects.all().select_related("country", "customer") \
         .prefetch_related("related_orders", "affiliates", "objects_order", "works", "equipments", "pqs")
 
     # total без фильтрации
@@ -709,7 +711,8 @@ def orders_data(request):
                 Q(pqs__pq__icontains=term) |
                 Q(tender_number__icontains=term) |
                 Q(order_status__icontains=term) |
-                Q(ship_date__icontains=term)
+                Q(ship_date__icontains=term) |
+                Q(note__icontains=term)
             )
         qs = qs.distinct()
 
@@ -718,7 +721,8 @@ def orders_data(request):
 
     # сортировка
     order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer',
-                    'affiliates__affiliate', 'objects_order__object', 'equipments__equipment', 'equipments_zip__equipment',
+                    'affiliates__affiliate', 'objects_order__object', 'equipments__equipment',
+                    'equipments_zip__equipment',
                     'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date']
     order_col = request.GET.get('order[0][column]')
     order_dir = request.GET.get('order[0][dir]')
@@ -729,10 +733,10 @@ def orders_data(request):
         qs = qs.order_by(field)
 
     # пагинация
-    start  = int(request.GET.get('start', 0))
+    start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
     if length != -1:
-        page   = (start // length) + 1
+        page = (start // length) + 1
         paginator = Paginator(qs, length)
         try:
             qs_page = paginator.page(page)
@@ -760,25 +764,25 @@ def orders_data(request):
         combined_equipments = '; <br>'.join(equipment_items)
 
         data.append({
-            'order_number':  od['order_number'],
-            'related_orders':'; <br>'.join(od.get('related_orders', [])),
-            'country':       od.get('country',''),
-            'customer':      od.get('customer',''),
-            'affiliates':    '; <br>'.join(od.get('affiliates', [])),
+            'order_number': od['order_number'],
+            'related_orders': '; <br>'.join(od.get('related_orders', [])),
+            'country': od.get('country', ''),
+            'customer': od.get('customer', ''),
+            'affiliates': '; <br>'.join(od.get('affiliates', [])),
             'objects_order': '; <br>'.join(od.get('objects_order', [])),
-            'equipments':    combined_equipments,
-            'works':         '; <br>'.join(od.get('works', [])),
-            'pqs':           '; <br>'.join(od.get('pqs', [])),
+            'equipments': combined_equipments,
+            'works': '; <br>'.join(od.get('works', [])),
+            'pqs': '; <br>'.join(od.get('pqs', [])),
             'tender_number': od['tender_number'],
-            'order_status':  od['order_status'],
-            'ship_date':     od['ship_date'],
+            'order_status': od['order_status'],
+            'ship_date': od['ship_date'],
         })
 
     return JsonResponse({
-        'draw':            draw,
-        'recordsTotal':    records_total,
+        'draw': draw,
+        'recordsTotal': records_total,
         'recordsFiltered': records_filtered,
-        'data':             data,
+        'data': data,
     })
 
 
@@ -1051,9 +1055,10 @@ def order_edit(request, order_number, *args, **kwargs):
 def edit_order_update(request, order_number, *args, **kwargs):
     order = get_object_or_404(
         Order.objects
-        .select_related('country', 'customer', 'manager', 'intermediary')
+        .select_related('country', 'customer', 'intermediary')
         .prefetch_related(
             'related_orders',
+            'managers',
             'affiliates',
             'divisions__affiliate',  # чтобы сразу подтянуть affiliate у division
             'objects_order__division',  # чтобы сразу подтянуть division у object
@@ -1091,7 +1096,6 @@ def edit_order_update(request, order_number, *args, **kwargs):
     if request.method == 'GET':
         # Базовые данные
         data = model_to_dict(order)
-
 
         # Собираем ID связанных объектов
         data.update({
@@ -1140,8 +1144,20 @@ def edit_order_update(request, order_number, *args, **kwargs):
                 'id',
                 lambda pq: pq.pq or ''
             ),
-            'manager': order.manager.id if order.manager else None,
-            'manager_text': order.manager.get_full_name() if order.manager else '',
+            'pqs': safe_list(
+                order.pqs.all(),
+                'id',
+                lambda pq: pq.pq or ''
+            ),
+            'managers': safe_list(
+                order.managers.all(),
+                'id',
+                lambda u: u.get_full_name()
+            ),
+            'managers_text': safe_text_list(
+                order.managers.all(),
+                lambda u: u.get_full_name()
+            ),
             'intermediary': order.intermediary.id if order.intermediary else None,
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
         })
@@ -1182,7 +1198,17 @@ def edit_order_update(request, order_number, *args, **kwargs):
         data = {
             'country_text': order.country.country if order.country else '',
             'customer_text': order.customer.customer if order.customer else '',
-            'manager_text': order.manager.get_full_name() if order.manager else '',
+            'managers': [
+                {
+                    'id': u.id,
+                    'url': reverse("user_detail", args=[u.id]),  # если нужен линк
+                }
+                for u in order.managers.all()
+            ],
+            'managers_text': safe_text_list(
+                order.managers.all(),
+                lambda u: u.get_full_name()
+            ),
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',
             'affiliates': safe_text_list(
                 order.affiliates.all(),
@@ -2577,7 +2603,8 @@ def order_history_view(request, order_number, *args, **kwargs):
             'record': record,
             'changes': changes,
         })
-    return render(request, 'main/order_details/order_history.html', {'order': order, 'history_with_diff': history_with_diff})
+    return render(request, 'main/order_details/order_history.html',
+                  {'order': order, 'history_with_diff': history_with_diff})
 
 
 @login_required
@@ -3352,22 +3379,22 @@ def specification_data(request, order_number):
         return JsonResponse({"error": "specification_id is required"}, status=400)
 
     search_value = request.GET.get('search[value]', '').strip().lower()
-    start  = int(request.GET.get('start', 0))
+    start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
     # 1) Выбираем терминалы и шкафы без иерархии
     devices = (
         DeviceInSpecification.objects
-            .filter(specification_id=spec_id, parent__isnull=True)
-            .select_related('device_type', 'obj')
-            .prefetch_related(
-                'device_parameter_entries',
-                'device_work_entries',
-                'device_delivery_entries',
-                'children__device_parameter_entries',
-                'children__device_work_entries',
-                'children__device_delivery_entries',
-            )
+        .filter(specification_id=spec_id, parent__isnull=True)
+        .select_related('device_type', 'obj')
+        .prefetch_related(
+            'device_parameter_entries',
+            'device_work_entries',
+            'device_delivery_entries',
+            'children__device_parameter_entries',
+            'children__device_work_entries',
+            'children__device_delivery_entries',
+        )
     )
 
     # 2) Функция расчёта цены одного устройства
@@ -3403,13 +3430,14 @@ def specification_data(request, order_number):
 
     # 3) Группируем по объекту и по «ключу» (код+мод+цена)
     groups = {}
+
     def obj_key(dev):
         return dev.obj.id if dev.obj else 'none'
 
     def key_for(dev):
         if dev.device_type.device_type == 'Терминал':
             code = dev.terminal.rza_code if dev.terminal else ''
-            mod  = dev.terminal_mod.mod_code if dev.terminal_mod else ''
+            mod = dev.terminal_mod.mod_code if dev.terminal_mod else ''
             price = f"{float(dev.price_per_terminal or 0):.2f}"
             return (code, mod, price)
         else:
@@ -3419,7 +3447,8 @@ def specification_data(request, order_number):
                 c = child.terminal.rza_code or ''
                 m = child.terminal_mod.mod_code or ''
                 if c not in seen:
-                    parts.append((c, m)); seen.add(c)
+                    parts.append((c, m));
+                    seen.add(c)
                 else:
                     parts.append(('', m))
             parts.append((f"{float(dev.price_per_cabinet or 0):.2f}", ''))
@@ -3471,11 +3500,11 @@ def specification_data(request, order_number):
         data = [r for r in data
                 if not r['is_object_header']
                 and search_value in (r['full_name'] or '').lower()
-               ]
+                ]
 
     # 6) Пагинация
-    records_total  = len(data)
-    paginated = data[start:start+length]
+    records_total = len(data)
+    paginated = data[start:start + length]
 
     return JsonResponse({
         'data': paginated,
@@ -4348,9 +4377,6 @@ def api_specification_create(request):
 
     spec = Specification.objects.create(name=spec_name, vat_rate=vat_rate)
 
-
-
-
     # 2) Сохраним spec-опции
     # 2.1) Параметры
     for p in data.get('options', {}).get('parameters', []):
@@ -4589,7 +4615,8 @@ def api_specification_create(request):
                         try:
                             orig_child = DeviceInSpecification.objects.get(pk=child_id)
                         except DeviceInSpecification.DoesNotExist:
-                            return JsonResponse({"error": f"Child DeviceInSpecification {child_id} не найден"}, status=404)
+                            return JsonResponse({"error": f"Child DeviceInSpecification {child_id} не найден"},
+                                                status=404)
 
                         # Клонируем терминал под новым шкафом
                         new_child = DeviceInSpecification.objects.create(
@@ -4752,4 +4779,3 @@ def api_tco_add_spec(request, tco_id):
     # Добавляем в M2M
     tco.specification.add(spec)
     return JsonResponse({'success': True})
-
