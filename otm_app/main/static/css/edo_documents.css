@@ -533,29 +533,81 @@ body.modal-backdrop-fix .modal-backdrop {
   border-radius: 0.75rem;
 }
 
-/* Заголовки плейсхолдерных лейблов */
+/* Заголовки лейблов */
 .filter-card .form-label {
   color: #6c757d; /* текст серого оттенка */
-}
-
-/* Небольшой отступ между группами полей */
-.filter-card .gy-2 {
-  row-gap: 0.5rem !important;
+  font-weight: 500;
 }
 
 /* Кнопки */
 .filter-card .btn {
-  min-width: 100px;
+  min-width: 120px;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
 }
 
-/* Для мелких экранов: поля и кнопки в столбец */
-@media (max-width: 576px) {
-  .filter-card .d-flex {
-    flex-direction: column !important;
-    align-items: stretch !important;
+/* Адаптивные отступы для лейблов */
+.filter-card .form-label.mb-2 {
+  margin-bottom: 0.5rem !important;
+}
+
+/* Улучшенная высота и центрирование для form-select */
+.filter-card .form-select {
+  height: calc(1.5em + 0.75rem + 2px); /* увеличенная высота */
+  padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+  line-height: 1.5;
+}
+
+/* Стили для Select2 в фильтрах */
+.filter-card .select2-container {
+  width: 100% !important;
+}
+
+.filter-card .select2-container .select2-selection--single {
+  height: calc(1.5em + 0.75rem + 2px); /* соответствует обычному form-select */
+  border-color: #ced4da;
+  border-radius: 0.375rem;
+}
+
+.filter-card .select2-container .select2-selection--single .select2-selection__rendered {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  color: #495057;
+}
+
+/* Для очень маленьких экранов */
+@media (max-width: 575.98px) {
+  .filter-card .d-grid {
+    margin-top: 0.75rem;
   }
-  .filter-card .ms-auto {
-    margin-left: 0 !important;
-    margin-top: 0.5rem;
+
+  .filter-card .btn {
+    min-width: auto;
+    width: 100%;
+  }
+}
+
+/* Для средних экранов - оптимизация пространства */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .filter-card .form-label {
+    font-size: 0.875rem;
+  }
+
+  .filter-card .btn {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.75rem;
+    min-width: 100px;
+  }
+}
+
+/* Для больших экранов - дополнительные отступы */
+@media (min-width: 1200px) {
+  .filter-card .card-body {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .filter-card .btn {
+    min-width: 140px;
+    padding: 0.5rem 1.25rem;
   }
 }
