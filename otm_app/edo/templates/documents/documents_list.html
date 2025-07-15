@@ -22,24 +22,32 @@
           <div class="col-12">
             <div class="card filter-card shadow-sm">
               <div class="card-body py-3 px-4">
-                <div class="d-flex flex-wrap align-items-end gy-2">
+                <div class="row g-2 align-items-end">
                   <!-- Фильтр по Исполнителю -->
-                  <div class="me-3 flex-grow-1" style="min-width: 200px;">
-                    <label for="filter-executor" class="form-label small text-secondary">Исполнитель</label>
-                    <select id="filter-executor" class="form-select form-select-sm">
+                  <div class="col-12 col-sm-8 col-md-9 col-lg-10">
+                    <label for="filter-executor" class="form-label small text-secondary mb-2">Исполнитель</label>
+                    <select id="filter-executor" class="form-select">
                       <option value="">Все исполнители</option>
                       <!-- Опции JS -->
                     </select>
                   </div>
 
-                  <!-- Другие фильтры можно добавить по такому же шаблону -->
-
                   <!-- Кнопки действия -->
-                  <div class="ms-auto d-flex gap-2">
-                    <button id="reset-filters" class="btn btn-sm btn-outline-secondary">
-                      <i class="fas fa-eraser me-1"></i> Сбросить
-                    </button>
+                  <div class="col-12 col-sm-4 col-md-3 col-lg-2">
+                    <div class="d-grid">
+                      <button id="reset-filters" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-eraser me-1"></i> Сбросить
+                      </button>
+                    </div>
                   </div>
+
+                  <!-- Место для будущих фильтров -->
+                  <!--
+                  <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label for="filter-date" class="form-label small text-secondary mb-2">Дата</label>
+                    <input type="date" id="filter-date" class="form-control form-control-sm">
+                  </div>
+                  -->
                 </div>
               </div>
             </div>
