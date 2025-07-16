@@ -1206,7 +1206,6 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'managers': [
                 {
                     'id': u.id,
-                    'url': reverse("user_detail", args=[u.id]),  # если нужен линк
                 }
                 for u in order.managers.all()
             ],

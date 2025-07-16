@@ -245,7 +245,7 @@
                 order_number: $('#edit_order_number').val(),
                 related_orders: ($('#edit_related_orders').val() || []).filter(id => id !== ''),
                 order_status: $('#edit_order_status').val(),
-                manager: $('#edit_manager').val(),
+                managers: ($('#edit_manager').val() || []).filter(id => id !== ''),
                 start_date: $('#edit_start_date').val(),
                 ship_date: $('#edit_ship_date').val(),
                 country: $('#edit_country').val(),
@@ -304,7 +304,6 @@
                     // Обновляем одиночные поля
                     safeSetText('detail_country', d.country_text);
                     safeSetText('detail_customer', d.customer_text);
-                    safeSetText('detail_manager', d.manager_text);
                     safeSetText('detail_intermediary', d.intermediary_text);
                     safeSetText('detail_order_status', d.order_status);
                     safeSetText('detail_start_date', formatDateRU(d.start_date));
@@ -342,12 +341,13 @@
                                 container.append(el);
                             });
                         } else {
-                            container.innerHTML = '<span class="text-muted">—</span>';
+                            container.innerHTML = '<span class="text-muted">Менеджер не назначен</span>';
                         }
                     }
 
                     // Обновляем связанные списки
                     renderList('detail_related_orders', d.related_orders, true);
+                    renderList('detail_managers', d.managers_text);
                     renderList('detail_affiliates', d.affiliates);
                     renderList('detail_divisions', d.divisions);
                     renderList('detail_objects_order', d.objects_order);
