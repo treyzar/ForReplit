@@ -33,8 +33,10 @@
             <nav class="footer__nav d-none d-md-flex">
                 <ul class="nav">
                     <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link">Заказы</a></li>
+                    {% if user.is_superuser %}
                     <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link">Справочники</a></li>
-                    <li class="nav-item"><a href="#" class="nav-link">Каталоги</a></li>
+                    <li class="nav-item"><a href="{% url 'catalog' %}" class="nav-link">Каталоги</a></li>
+                    {% endif %}
                     <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link">Реестр писем</a></li>
                 </ul>
             </nav>
