@@ -6,6 +6,8 @@ EXEMPT_PATHS = [
     settings.LOGIN_URL,              # '/users/login/'
     '/users/register/',              # страница регистрации
     '/users/password_reset/',        # сброс пароля
+    '/users/password_reset/done/',   # уведомление о сбросе пароля
+    '/users/reset/',
 ]
 
 class LoginRequiredMiddleware:
