@@ -292,7 +292,7 @@ class Order(models.Model):
     file_otm = models.ManyToManyField(FileOtm, blank=True, null=True, verbose_name="Файлы от ОТМ")
     related_orders = models.ManyToManyField('self', blank=True, null=True, verbose_name="Связанные заказы")
     history = HistoricalRecords(
-        m2m_fields=[related_orders, affiliates, divisions, objects_order, equipments, pqs, works, contacts])
+        m2m_fields=[related_orders, managers, affiliates, divisions, objects_order, equipments, pqs, works, contacts])
 
     class Meta:
         db_table = 'Order'
