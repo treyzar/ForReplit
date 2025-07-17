@@ -285,9 +285,13 @@ EDO.list = (function() {
             const $sel = $('#filter-executor').empty();
             $sel.append('<option value="">Все исполнители</option>');
             users.forEach(u => {
-                const name = `${u.first_name} ${u.last_name}`.trim();
+                // Проверяем, есть ли third_name и не пустой ли он
+                let fullName = `${u.last_name} ${u.first_name}`.trim();
+                if (u.third_name) {
+                    fullName += ` ${u.third_name}`;
+                }
                 $sel.append(
-                  `<option value="${u.id}" data-count="${u.num_documents}">${name}</option>`
+                  `<option value="${u.id}" data-count="${u.num_documents}">${fullName}</option>`
                 );
             });
 
