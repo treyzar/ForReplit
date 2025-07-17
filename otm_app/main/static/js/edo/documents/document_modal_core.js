@@ -165,8 +165,19 @@ EDO.modal = (function() {
             noteField.value = '';
         }
 
+        // Получаем ID текущего пользователя для предварительного выбора
+        let currentUserId = null;
+        try {
+            const currentUserElement = document.getElementById('edoCurrentUser');
+            if (currentUserElement && currentUserElement.dataset.userId) {
+                currentUserId = parseInt(currentUserElement.dataset.userId);
+            }
+        } catch (error) {
+            console.warn('Не удалось получить ID текущего пользователя:', error);
+        }
+
         // Загружаем список пользователей
-        loadUsers();
+        loadUsers(currentUserId);
 
         // Открываем модальное окно
         if (modal) {
