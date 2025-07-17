@@ -21,4 +21,16 @@ class User(AbstractUser):
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True, verbose_name='Аватар')
 
     def __str__(self):
-        return f"{self.first_name} {self.last_name}"
+        full_name = f"{self.last_name} {self.first_name}".strip()
+        if self.third_name:
+            full_name += f" {self.third_name}"
+        return full_name.strip()
+
+    def get_full_name(self):
+        """
+        Вернет значение first_name плюс last_name и third_name, если оно присутствует
+        """
+        full_name = f"{self.last_name} {self.first_name}".strip()
+        if self.third_name:
+            full_name += f" {self.third_name}"
+        return full_name.strip()

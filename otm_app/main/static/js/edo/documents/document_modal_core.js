@@ -333,7 +333,14 @@ EDO.modal = (function() {
                 users.forEach(user => {
                     const option = document.createElement('option');
                     option.value = user.id;
-                    option.textContent = `${user.last_name} ${user.first_name} (${user.username})`;
+
+                    // Проверяем, есть ли third_name и не пустой ли он
+                    let fullName = `${user.last_name} ${user.first_name}`.trim();
+                    if (user.third_name) {
+                        fullName += ` ${user.third_name}`;
+                    }
+
+                    option.textContent = fullName;
 
                     // Если это режим редактирования и текущий пользователь совпадает с исполнителем
                     if (selectedUserId && user.id === selectedUserId) {
