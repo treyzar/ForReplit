@@ -1072,6 +1072,7 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'works',
             'pqs',
             'file_otm',
+            'contacts',
         ),
         order_number=order_number
     )
@@ -1149,11 +1150,6 @@ def edit_order_update(request, order_number, *args, **kwargs):
                 'id',
                 lambda pq: pq.pq or ''
             ),
-            'pqs': safe_list(
-                order.pqs.all(),
-                'id',
-                lambda pq: pq.pq or ''
-            ),
             'managers': safe_list(
                 order.managers.all(),
                 'id',
@@ -1162,6 +1158,11 @@ def edit_order_update(request, order_number, *args, **kwargs):
             'managers_text': safe_text_list(
                 order.managers.all(),
                 lambda u: u.get_full_name()
+            ),
+            'contacts': safe_list(
+                order.contacts.all(),
+                'id',
+                lambda c: f"{c.first_name} {c.last_name}".strip() if c.first_name or c.last_name else str(c)
             ),
             'intermediary': order.intermediary.id if order.intermediary else None,
             'intermediary_text': order.intermediary.intermediary if order.intermediary else '',

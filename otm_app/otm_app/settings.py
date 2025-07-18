@@ -130,8 +130,8 @@ LOGIN_URL = '/users/login/'
 # Application definition
 
 INSTALLED_APPS = [
-#    'silk',
-#    'debug_toolbar',
+    #    'silk',
+    #    'debug_toolbar',
     'simple_history',
     'django_select2',
     'daphne',
@@ -183,17 +183,17 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'simple_history.middleware.HistoryRequestMiddleware',
     'otm_app.middleware.LoginRequiredMiddleware',
-#    'debug_toolbar.middleware.DebugToolbarMiddleware',
-#    'silk.middleware.SilkyMiddleware',
+    #    'debug_toolbar.middleware.DebugToolbarMiddleware',
+    #    'silk.middleware.SilkyMiddleware',
     'edo.middleware.CustomSecurityMiddleware'
 ]
 
-#SILKY_PYTHON_PROFILER = True
-#SILKY_PYTHON_PROFILER_EXTENDED_FILE_NAME = True
+# SILKY_PYTHON_PROFILER = True
+# SILKY_PYTHON_PROFILER_EXTENDED_FILE_NAME = True
 
-#INTERNAL_IPS = [
+# INTERNAL_IPS = [
 #    "127.0.0.1",
-#]
+# ]
 
 # параметр django.middleware.clickjacking.XFrameOptionsMiddleware. Чтобы открывались модальные окна в админке Jazzmin
 # (и не только) когда "related_modal_active": True.
@@ -253,8 +253,6 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
-
-
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
@@ -431,7 +429,6 @@ JAZZMIN_UI_TWEAKS = {
     "dark_mode_theme": "slate",
 }
 
-
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
@@ -440,7 +437,6 @@ CHANNEL_LAYERS = {
         },
     },
 }
-
 
 # CACHES dictionary which contains caching configurations.
 CACHES = {
@@ -454,7 +450,6 @@ CACHES = {
     },
 }
 
-
 # Celery
 # URL брокера сообщений: в данном случае используем RabbitMQ
 CELERY_BROKER_URL = env('CELERY_BROKER_URL')
@@ -467,7 +462,7 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_ACCEPT_CONTENT = ['json']
 
-CELERY_ENABLE_UTC = False       # отключаем UTC внутри Celery
+CELERY_ENABLE_UTC = False  # отключаем UTC внутри Celery
 CELERY_TIMEZONE = 'Europe/Moscow'  # базовая таймзона
 
 # Настройка периодических задач через Celery Beat:
@@ -484,16 +479,15 @@ from celery.schedules import crontab
 # Настройка периодических задач с библиотекой django-celery-beat (в админке)
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
-
 SPRING_USERNAME = env('SPRING_USERNAME')
 SPRING_PASSWORD = env('SPRING_PASSWORD')
 
-EMAIL_HOST=env('EMAIL_HOST')
-EMAIL_PORT=env('EMAIL_PORT')
-EMAIL_HOST_USER=env('EMAIL_HOST_USER')
-EMAIL_HOST_PASSWORD=env('EMAIL_HOST_PASSWORD')
-EMAIL_USE_TLS=False
-EMAIL_USE_SSL=True
+EMAIL_HOST = env('EMAIL_HOST')
+EMAIL_PORT = env('EMAIL_PORT')
+EMAIL_HOST_USER = env('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD')
+EMAIL_USE_TLS = False
+EMAIL_USE_SSL = True
 
 DBBACKUP_STORAGE = 'django.core.files.storage.FileSystemStorage'
 DBBACKUP_STORAGE_OPTIONS = {'location': '/home/marketing/disk_otm/backup_marketing'}
