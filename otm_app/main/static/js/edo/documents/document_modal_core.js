@@ -329,6 +329,17 @@ EDO.modal = (function() {
                             (data.results ? data.results :
                              (typeof data === 'object' && Object.keys(data).length > 0 ? [data] : []));
 
+                // Сортировка по фамилии, имени и отчеству (если есть)
+                users.sort((a, b) => {
+                    const getFullName = user =>
+                        `${user.last_name} ${user.first_name} ${user.third_name || ''}`.trim();
+
+                    const nameA = getFullName(a);
+                    const nameB = getFullName(b);
+
+                    return nameA.localeCompare(nameB);
+                });
+
                 // Добавление пользователей
                 users.forEach(user => {
                     const option = document.createElement('option');
