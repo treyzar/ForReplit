@@ -1,4 +1,4 @@
-<div class="modal-content">
+<div class="modal-content d-flex flex-column">
     <div class="modal-header">
         <h1 class="modal-title fs-5" id="editModalLabel_update">
             {% block modal-title %}
@@ -11,197 +11,200 @@
     <div class="container mt-4">
         <form id="editOrderForm_update" method="post" data-url="{% url 'edit_order_update' order.order_number %}">
             {% csrf_token %}
-            <h5 class="pb-2 border-bottom">Общие сведения</h5>
-            <div class="row">
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_order_number" class="form-label">Номер заказа</label>
-                        <input type="text" id="edit_order_number" name="edit_order_number" class="form-control"
-                               required readonly>
+            <div class="modal-body overflow-auto" style="max-height:70vh;">
+                <h5 class="pb-2 border-bottom">Общие сведения</h5>
+                <div class="row">
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_order_number" class="form-label">Номер заказа</label>
+                            <input type="text" id="edit_order_number" name="edit_order_number" class="form-control"
+                                   required readonly>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_related_orders" class="form-label">Связанные заказы</label>
+                            <select id="edit_related_orders" name="edit_related_orders" class="form-select" multiple>
+                                <option value="">Выберите связанный заказ...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_order_status" class="form-label">Статус</label>
+                            <select id="edit_order_status" name="edit_order_status" class="form-select">
+                                <option value="N">Создан</option>
+                                <option value="P">Производство</option>
+                                <option value="C">Собран</option>
+                                <option value="T">Отгружен</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_related_orders" class="form-label">Связанные заказы</label>
-                        <select id="edit_related_orders" name="edit_related_orders" class="form-select" multiple>
-                            <option value="">Выберите связанный заказ...</option>
-                        </select>
+                <div class="row">
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_manager" class="form-label">Менеджер</label>
+                            <select id="edit_manager" name="edit_manager" class="form-select" multiple>
+                                <option value="">Выберите менеджера...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_start_date" class="form-label">Дата запуска в производство</label>
+                            <input type="date" id="edit_start_date" name="edit_start_date" class="form-control">
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_ship_date" class="form-label">Предполагаемая дата отгрузки</label>
+                            <input type="date" id="edit_ship_date" name="edit_ship_date" class="form-control">
+                        </div>
                     </div>
                 </div>
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_order_status" class="form-label">Статус</label>
-                        <select id="edit_order_status" name="edit_order_status" class="form-select">
-                            <option value="N">Создан</option>
-                            <option value="P">Производство</option>
-                            <option value="C">Собран</option>
-                            <option value="T">Отгружен</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_manager" class="form-label">Менеджер</label>
-                        <select id="edit_manager" name="edit_manager" class="form-select" multiple>
-                            <option value="">Выберите менеджера...</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_start_date" class="form-label">Дата запуска в производство</label>
-                        <input type="date" id="edit_start_date" name="edit_start_date" class="form-control">
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_ship_date" class="form-label">Предполагаемая дата отгрузки</label>
-                        <input type="date" id="edit_ship_date" name="edit_ship_date" class="form-control">
-                    </div>
-                </div>
-            </div>
 
-            <h5 class="pb-2 pt-3 border-bottom">Сведения о заказчике</h5>
-            <div class="row">
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_country" class="form-label">Страна</label>
-                        <select id="edit_country" name="edit_country" class="form-select dependent-select"
-                                data-url="get_countries" data-text-field="country">
-                            <option value="">Выберите страну...</option>
-                        </select>
+                <h5 class="pb-2 pt-3 border-bottom">Сведения о заказчике</h5>
+                <div class="row">
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_country" class="form-label">Страна</label>
+                            <select id="edit_country" name="edit_country" class="form-select dependent-select"
+                                    data-url="get_countries" data-text-field="country">
+                                <option value="">Выберите страну...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_customer" class="form-label">Заказчик</label>
+                            <select id="edit_customer" name="edit_customer" class="form-select dependent-select"
+                                    data-url="get_customers" data-parent="#edit_country" data-text-field="customer">
+                                <option value="">Выберите заказчика...</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_customer" class="form-label">Заказчик</label>
-                        <select id="edit_customer" name="edit_customer" class="form-select dependent-select"
-                                data-url="get_customers" data-parent="#edit_country" data-text-field="customer">
-                            <option value="">Выберите заказчика...</option>
-                        </select>
+                <div class="row">
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_affiliates" class="form-label">Филиал заказчика</label>
+                            <select id="edit_affiliates" name="edit_affiliates" class="form-select dependent-select"
+                                    data-url="get_affiliates"
+                                    data-parent="#edit_customer"
+                                    data-text-field="affiliate"
+                                    multiple>
+                                <option value="">Выберите филиал...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_divisions" class="form-label">Производственное отделение</label>
+                            <select id="edit_divisions" name="edit_divisions" class="form-select dependent-select"
+                                    data-url="get_divisions"
+                                    data-parent="#edit_affiliates"
+                                    data-text-field="division"
+                                    multiple>
+                                <option value="">Выберите отделение...</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="row">
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_affiliates" class="form-label">Филиал заказчика</label>
-                        <select id="edit_affiliates" name="edit_affiliates" class="form-select dependent-select"
-                                data-url="get_affiliates"
-                                data-parent="#edit_customer"
-                                data-text-field="affiliate"
-                                multiple>
-                            <option value="">Выберите филиал...</option>
-                        </select>
-                    </div>
-                </div>
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_divisions" class="form-label">Производственное отделение</label>
-                        <select id="edit_divisions" name="edit_divisions" class="form-select dependent-select"
-                                data-url="get_divisions"
-                                data-parent="#edit_affiliates"
-                                data-text-field="division"
-                                multiple>
-                            <option value="">Выберите отделение...</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
 
-            <h5 class="pb-2 pt-3 border-bottom">Сведения об объекте</h5>
-            <div class="row">
-                <div style="width: 50%;">
-                    <div class="mb-3">
-                        <label for="edit_objects_order" class="form-label">Объект</label>
-                        <select id="edit_objects_order" name="edit_objects_order" class="form-select" multiple>
-                            <option value="">Выберите объект...</option>
-                        </select>
+                <h5 class="pb-2 pt-3 border-bottom">Сведения об объекте</h5>
+                <div class="row">
+                    <div style="width: 50%;">
+                        <div class="mb-3">
+                            <label for="edit_objects_order" class="form-label">Объект</label>
+                            <select id="edit_objects_order" name="edit_objects_order" class="form-select" multiple>
+                                <option value="">Выберите объект...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <input class="form-check-input" type="checkbox" value="" id="check_objects_order"
+                                   style="margin-top: 2.5rem;">
+                            <label class="form-check-label" for="flexCheckDefault" style="margin-top: 2.2rem;">
+                                Объект без привязки к заказчику
+                            </label>
+                        </div>
                     </div>
                 </div>
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <input class="form-check-input" type="checkbox" value="" id="check_objects_order"
-                               style="margin-top: 2.5rem;">
-                        <label class="form-check-label" for="flexCheckDefault" style="margin-top: 2.2rem;">
-                            Объект без привязки к заказчику
-                        </label>
-                    </div>
-                </div>
-            </div>
 
-            <h5 class="pb-2 pt-3 border-bottom">Сведения об оборудовании и работах</h5>
-            <div class="row">
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_equipments" class="form-label">Оборудование</label>
-                        <select id="edit_equipments" name="edit_equipments" class="form-select" multiple>
-                            <option value="">Выберите оборудование...</option>
-                        </select>
+                <h5 class="pb-2 pt-3 border-bottom">Сведения об оборудовании и работах</h5>
+                <div class="row">
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_equipments" class="form-label">Оборудование</label>
+                            <select id="edit_equipments" name="edit_equipments" class="form-select" multiple>
+                                <option value="">Выберите оборудование...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_equipments_zip" class="form-label">Оборудование ЗИП</label>
+                            <select id="edit_equipments_zip" name="edit_equipments_zip" class="form-select" multiple>
+                                <option value="">Выберите оборудование ЗИП...</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_equipments_zip" class="form-label">Оборудование ЗИП</label>
-                        <select id="edit_equipments_zip" name="edit_equipments_zip" class="form-select" multiple>
-                            <option value="">Выберите оборудование ЗИП...</option>
-                        </select>
+                <div class="row">
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_works" class="form-label">Работы</label>
+                            <select id="edit_works" name="edit_works" class="form-select" multiple>
+                                <option value="">Выберите тип работ...</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="row">
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_works" class="form-label">Работы</label>
-                        <select id="edit_works" name="edit_works" class="form-select" multiple>
-                            <option value="">Выберите тип работ...</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
 
-            <h5 class="pb-2 pt-3 border-bottom">Сведения о закупке</h5>
-            <div class="row">
-                <div class="col">
-                    <div class="mb-3">
-                        <label for="edit_tender_number" class="form-label">Номер тендера</label>
-                        <input type="text" id="edit_tender_number" name="edit_tender_number" class="form-control">
+                <h5 class="pb-2 pt-3 border-bottom">Сведения о закупке</h5>
+                <div class="row">
+                    <div class="col">
+                        <div class="mb-3">
+                            <label for="edit_tender_number" class="form-label">Номер тендера</label>
+                            <input type="text" id="edit_tender_number" name="edit_tender_number" class="form-control">
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="row">
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_pqs" class="form-label">Участник запроса</label>
-                        <select id="edit_pqs" name="edit_pqs" class="form-select" multiple>
-                            <option value="">Выберите участника запроса...</option>
-                        </select>
+                <div class="row">
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_pqs" class="form-label">Участник запроса</label>
+                            <select id="edit_pqs" name="edit_pqs" class="form-select" multiple>
+                                <option value="">Выберите участника запроса...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="width: 50%">
+                        <div class="mb-3">
+                            <label for="edit_intermediary" class="form-label">Фирма-контрагент</label>
+                            <select id="edit_intermediary" name="edit_intermediary" class="form-select">
+                                <option value="">Выберите контрагента...</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
-                <div style="width: 50%">
-                    <div class="mb-3">
-                        <label for="edit_intermediary" class="form-label">Фирма-контрагент</label>
-                        <select id="edit_intermediary" name="edit_intermediary" class="form-select">
-                            <option value="">Выберите контрагента...</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
 
-            <h5 class="pb-2 pt-3 border-bottom">Дополнительные сведения</h5>
-            <div>
-                <div class="mb-3">
-                    <label for="edit_note" class="form-label">Примечание</label>
-                    <input type="text" id="edit_note" name="edit_note" class="form-control">
+                <h5 class="pb-2 pt-3 border-bottom">Дополнительные сведения</h5>
+                <div>
+                    <div class="mb-3">
+                        <label for="edit_note" class="form-label">Примечание</label>
+                        <input type="text" id="edit_note" name="edit_note" class="form-control">
+                    </div>
                 </div>
             </div>
-
-            <div class="mt-4" style="width: 100%">
-                <button type="submit" id="saveEditOrder_update" class="btn btn-primary mb-3">Сохранить
-                </button>
-                <button type="button" class="btn btn-secondary mb-3" data-bs-dismiss="modal">Отмена</button>
+            <div class="modal-footer">
+                <div class="mt-4" style="width: 100%">
+                    <button type="submit" id="saveEditOrder_update" class="btn btn-primary mb-3">Сохранить
+                    </button>
+                    <button type="button" class="btn btn-secondary mb-3" data-bs-dismiss="modal">Отмена</button>
+                </div>
             </div>
         </form>
     </div>

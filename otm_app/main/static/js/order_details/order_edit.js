@@ -1926,19 +1926,13 @@ $(document).ready(function () {
         const hasDivisions = checkValidIds(data.divisions); // Проверяем массив отделов
         console.log('hasDivisions:', hasDivisions);
         const hasObjects = checkValidIds(data.objects_order); // Проверяем массив объектов
-        
+
         // Активируем/блокируем поля
         $('#edit_country').prop('disabled', false); // Страна всегда активна
         $('#edit_customer').prop('disabled', !hasCountry);
         $('#edit_affiliates').prop('disabled', !hasCustomer);
         $('#edit_divisions').prop('disabled', !hasAffiliates);
-        $('#edit_objects_order').prop('disabled', !hasDivisions);
-        
-        if (hasObjects) {
-            $('#check_objects_order').prop('checked', true);
-            $('#edit_objects_order').prop('disabled', false);
-        }
-        
+
         // Вспомогательная функция для проверки массива
         function checkValidIds(items) {
             if (!items) return false;
