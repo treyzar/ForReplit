@@ -242,7 +242,7 @@
     <div id="modalAddOrder_update" class="modal fade" tabindex="-1" aria-labelledby="modalAddOrderLabel_update"
          aria-hidden="true">
         <div id="dialogAddOrder_update" class="modal-dialog modal-xl">
-            <div class="modal-content">
+            <div class="modal-content d-flex flex-column">
                 <div class="modal-header">
                     <h1 class="modal-title fs-5" id="addModalLabel_update">
                         {% block modal-title %} <i class="fas fa-plus"></i>&nbsp;&nbsp; Новый
@@ -253,193 +253,194 @@
                 <div class="container mt-4">
                     <form id="addOrderForm_update" method="post" data-url="{% url 'add_order_update' %}">
                         {% csrf_token %}
-                        <h5 class="pb-2 border-bottom">Общие сведения</h5>
-                        <div class="row">
-                            <!-- <div class="col">
-                                <div class="mb-3">
-                                    <label for="order_number" class="form-label">Номер заказа</label>
-                                    <input type="text" id="order_number" name="order_number" class="form-control"
-                                           required readonly>
+                        <div class="modal-body overflow-auto" style="max-height:70vh;">
+                            <h5 class="pb-2 border-bottom">Общие сведения</h5>
+                            <div class="row">
+                                <!-- <div class="col">
+                                    <div class="mb-3">
+                                        <label for="order_number" class="form-label">Номер заказа</label>
+                                        <input type="text" id="order_number" name="order_number" class="form-control"
+                                               required readonly>
+                                    </div>
+                                </div> -->
+                                <div class="col">
+                                    <div class="mb-3">
+                                        <label for="related_orders" class="form-label">Связанные заказы</label>
+                                        <select id="related_orders" name="related_orders" class="form-select" multiple>
+                                            <option value="">Выберите связанный заказ...</option>
+                                        </select>
+                                    </div>
                                 </div>
-                            </div> -->
-                            <div class="col">
-                                <div class="mb-3">
-                                    <label for="related_orders" class="form-label">Связанные заказы</label>
-                                    <select id="related_orders" name="related_orders" class="form-select" multiple>
-                                        <option value="">Выберите связанный заказ...</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col">
-                                <div class="mb-3">
-                                    <label for="order_status" class="form-label">Статус</label>
-                                    <select id="order_status" name="order_status" class="form-select">
-                                        <option value="N">Создан</option>
-                                        <option value="P">Производство</option>
-                                        <option value="C">Собран</option>
-                                        <option value="T">Отгружен</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col">
-                                <div class="mb-3">
-                                    <label for="manager" class="form-label">Менеджер</label>
-                                    <select id="manager" name="manager" class="form-select" multiple>
-                                        <option value="">Выберите менеджера...</option>
-                                    </select>
+                                <div class="col">
+                                    <div class="mb-3">
+                                        <label for="order_status" class="form-label">Статус</label>
+                                        <select id="order_status" name="order_status" class="form-select">
+                                            <option value="N">Создан</option>
+                                            <option value="P">Производство</option>
+                                            <option value="C">Собран</option>
+                                            <option value="T">Отгружен</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="col">
-                                <div class="mb-3">
-                                    <label for="start_date" class="form-label">Дата запуска в производство</label>
-                                    <input type="date" id="start_date" name="start_date" class="form-control">
+                            <div class="row">
+                                <div class="col">
+                                    <div class="mb-3">
+                                        <label for="manager" class="form-label">Менеджер</label>
+                                        <select id="manager" name="manager" class="form-select" multiple>
+                                            <option value="">Выберите менеджера...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="mb-3">
+                                        <label for="start_date" class="form-label">Дата запуска в производство</label>
+                                        <input type="date" id="start_date" name="start_date" class="form-control">
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="mb-3">
+                                        <label for="ship_date" class="form-label">Предполагаемая дата отгрузки</label>
+                                        <input type="date" id="ship_date" name="ship_date" class="form-control">
+                                    </div>
                                 </div>
                             </div>
-                            <div class="col">
-                                <div class="mb-3">
-                                    <label for="ship_date" class="form-label">Предполагаемая дата отгрузки</label>
-                                    <input type="date" id="ship_date" name="ship_date" class="form-control">
-                                </div>
-                            </div>
-                        </div>
 
-                        <h5 class="pb-2 pt-3 border-bottom">Сведения о заказчике</h5>
-                        <div class="row">
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="country" class="form-label">Страна</label>
-                                    <select id="country" name="country" class="form-select">
-                                        <option value="">Выберите страну...</option>
-                                    </select>
+                            <h5 class="pb-2 pt-3 border-bottom">Сведения о заказчике</h5>
+                            <div class="row">
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="country" class="form-label">Страна</label>
+                                        <select id="country" name="country" class="form-select">
+                                            <option value="">Выберите страну...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="customer" class="form-label">Заказчик</label>
+                                        <select id="customer" name="customer" class="form-select">
+                                            <option value="">Выберите заказчика...</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="customer" class="form-label">Заказчик</label>
-                                    <select id="customer" name="customer" class="form-select">
-                                        <option value="">Выберите заказчика...</option>
-                                    </select>
+                            <div class="row">
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="affiliates" class="form-label">Филиал заказчика</label>
+                                        <select id="affiliates" name="affiliates" class="form-select" multiple>
+                                            <option value="">Выберите филиал...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="divisions" class="form-label">Производственное отделение</label>
+                                        <select id="divisions" name="divisions" class="form-select" multiple>
+                                            <option value="">Выберите отделение...</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="row">
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="affiliates" class="form-label">Филиал заказчика</label>
-                                    <select id="affiliates" name="affiliates" class="form-select" multiple>
-                                        <option value="">Выберите филиал...</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="divisions" class="form-label">Производственное отделение</label>
-                                    <select id="divisions" name="divisions" class="form-select" multiple>
-                                        <option value="">Выберите отделение...</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
 
-                        <h5 class="pb-2 pt-3 border-bottom">Сведения об объекте</h5>
-                        <div class="row">
-                            <div style="width: 50%;">
-                                <div class="mb-3">
-                                    <label for="objects_order" class="form-label">Объект</label>
-                                    <select id="objects_order" name="objects_order" class="form-select" multiple>
-                                        <option value="">Выберите объект...</option>
-                                    </select>
+                            <h5 class="pb-2 pt-3 border-bottom">Сведения об объекте</h5>
+                            <div class="row">
+                                <div style="width: 50%;">
+                                    <div class="mb-3">
+                                        <label for="objects_order" class="form-label">Объект</label>
+                                        <select id="objects_order" name="objects_order" class="form-select" multiple>
+                                            <option value="">Выберите объект...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <input class="form-check-input" type="checkbox" value="" id="check_objects_order"
+                                               style="margin-top: 2.5rem;">
+                                        <label class="form-check-label" for="flexCheckDefault" style="margin-top: 2.2rem;">
+                                            Объект без привязки к заказчику
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <input class="form-check-input" type="checkbox" value="" id="check_objects_order"
-                                           style="margin-top: 2.5rem;">
-                                    <label class="form-check-label" for="flexCheckDefault" style="margin-top: 2.2rem;">
-                                        Объект без привязки к заказчику
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
 
-                        <h5 class="pb-2 pt-3 border-bottom">Сведения об оборудовании и работах</h5>
-                        <div class="row">
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="equipments" class="form-label">Оборудование</label>
-                                    <select id="equipments" name="equipments" class="form-select" multiple>
-                                        <option value="">Выберите оборудование...</option>
-                                    </select>
+                            <h5 class="pb-2 pt-3 border-bottom">Сведения об оборудовании и работах</h5>
+                            <div class="row">
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="equipments" class="form-label">Оборудование</label>
+                                        <select id="equipments" name="equipments" class="form-select" multiple>
+                                            <option value="">Выберите оборудование...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="equipments_zip" class="form-label">ЗИП</label>
+                                        <select id="equipments_zip" name="equipments_zip" class="form-select" multiple>
+                                            <option value="">Выберите оборудование ЗИП...</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="equipments_zip" class="form-label">ЗИП</label>
-                                    <select id="equipments_zip" name="equipments_zip" class="form-select" multiple>
-                                        <option value="">Выберите оборудование ЗИП...</option>
-                                    </select>
+                            <div class="row">
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="works" class="form-label">Работы</label>
+                                        <select id="works" name="works" class="form-select" multiple>
+                                            <option value="">Выберите тип работ...</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="row">
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="works" class="form-label">Работы</label>
-                                    <select id="works" name="works" class="form-select" multiple>
-                                        <option value="">Выберите тип работ...</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
 
-                        <h5 class="pb-2 pt-3 border-bottom">Сведения о закупке</h5>
-                        <div class="row">
-                            <div class="col">
-                                <div class="mb-3">
-                                    <label for="tender_number" class="form-label">Номер тендера</label>
-                                    <input type="text" id="tender_number" name="tender_number" class="form-control">
+                            <h5 class="pb-2 pt-3 border-bottom">Сведения о закупке</h5>
+                            <div class="row">
+                                <div class="col">
+                                    <div class="mb-3">
+                                        <label for="tender_number" class="form-label">Номер тендера</label>
+                                        <input type="text" id="tender_number" name="tender_number" class="form-control">
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="row">
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="pqs" class="form-label">Участник запроса</label>
-                                    <select id="pqs" name="pqs" class="form-select" multiple>
-                                        <option value="">Выберите участника запроса...</option>
-                                    </select>
+                            <div class="row">
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="pqs" class="form-label">Участник запроса</label>
+                                        <select id="pqs" name="pqs" class="form-select" multiple>
+                                            <option value="">Выберите участника запроса...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="width: 50%">
+                                    <div class="mb-3">
+                                        <label for="intermediary" class="form-label">Фирма-контрагент</label>
+                                        <select id="intermediary" name="intermediary" class="form-select">
+                                            <option value="">Выберите контрагента...</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
-                            <div style="width: 50%">
-                                <div class="mb-3">
-                                    <label for="intermediary" class="form-label">Фирма-контрагент</label>
-                                    <select id="intermediary" name="intermediary" class="form-select">
-                                        <option value="">Выберите контрагента...</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
 
-                        <h5 class="pb-2 pt-3 border-bottom">Дополнительные сведения</h5>
-                        <div>
-                            <div class="mb-3">
-                                <label for="note" class="form-label">Примечание</label>
-                                <input type="text" id="note" name="note" class="form-control">
+                            <h5 class="pb-2 pt-3 border-bottom">Дополнительные сведения</h5>
+                            <div>
+                                <div class="mb-3">
+                                    <label for="note" class="form-label">Примечание</label>
+                                    <input type="text" id="note" name="note" class="form-control">
+                                </div>
                             </div>
                         </div>
-
-                        <div class="mt-4" style="width: 100%">
-                            <button type="submit" id="saveNewOrder_update" class="btn btn-primary mb-3">Сохранить
-                            </button>
-                            <button type="button" class="btn btn-secondary mb-3" data-bs-dismiss="modal">Отмена</button>
+                        <div class="modal-footer">
+                            <div class="mt-4" style="width: 100%">
+                                <button type="submit" id="saveNewOrder_update" class="btn btn-primary mb-3">Сохранить
+                                </button>
+                                <button type="button" class="btn btn-secondary mb-3" data-bs-dismiss="modal">Отмена</button>
+                            </div>
                         </div>
                     </form>
                 </div>
             </div>
-
-
         </div>
     </div>
 

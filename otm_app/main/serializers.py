@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from users.serializers import UserSerializer
 from .models import *
 
 
@@ -111,19 +113,28 @@ class ContactSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class FileOtmSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FileOtm
+        fields = ['id', 'file_otm']
+
+
 class OrderSerializer(serializers.ModelSerializer):
     related_orders = serializers.StringRelatedField(many=True)
     country = serializers.CharField(source='country.country', read_only=True)
     customer = serializers.CharField(source='customer.customer', read_only=True)
     affiliates = serializers.StringRelatedField(many=True)
-    #divisions = serializers.StringRelatedField(many=True)
+    divisions = serializers.StringRelatedField(many=True)
     objects_order = serializers.StringRelatedField(many=True)
     equipments = serializers.StringRelatedField(many=True)
     equipments_zip = serializers.StringRelatedField(many=True)
     pqs = serializers.StringRelatedField(many=True)
+    intermediary  = serializers.CharField(source='intermediary .intermediary ', read_only=True)
     works = serializers.StringRelatedField(many=True)
-    #contacts = serializers.StringRelatedField(many=True)
+    contacts = serializers.StringRelatedField(many=True)
     order_status = serializers.SerializerMethodField()
+    managers = UserSerializer(many=True)
+    file_otm = FileOtmSerializer(many=True)
 
     def get_order_status(self, obj):
         if obj.order_status:
@@ -132,9 +143,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        #fields = '__all__'
-        fields = ['order_number', 'related_orders', 'country', 'customer', 'affiliates', 'objects_order', 'equipments',
-                  'equipments_zip', 'works', 'pqs', 'tender_number', 'order_status', 'ship_date']
+        fields = '__all__'
 
 
 class TCOSerializer(serializers.ModelSerializer):
