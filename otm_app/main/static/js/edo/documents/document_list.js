@@ -8,6 +8,7 @@
 EDO.list = (function() {
     // Приватные переменные
     let table;
+    let currentPage = 0; // переменная для отслеживания текущей страницы
     const csrfToken = EDO.utils.getCsrfToken();
 
     /**
@@ -159,7 +160,7 @@ EDO.list = (function() {
             dom: "<'row mb-3'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'f>>" +
                  "<'row'<'col-sm-12'tr>>" +
                  "<'row mt-3'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
-            "aLengthMenu": [[20, 50, 100, -1], [20, 50, 100, "Все"]],
+            "aLengthMenu": [[20, 50, 100], [20, 50, 100]],
             "iDisplayLength": 20,
             language: {
                 url: langUrl,
@@ -184,9 +185,24 @@ EDO.list = (function() {
                 // Применяем стили к элементам управления DataTables
                 $('.dataTables_filter input').addClass('form-control-sm');
                 $('.dataTables_length select').addClass('form-select-sm');
+
+                // Инициализируем текущую страницу
+                currentPage = this.api().page.info().page;
             },
             drawCallback: function(settings) {
                 const api = this.api();
+                const newPage = api.page.info().page;
+
+                // Проверяем, изменилась ли страница
+                if (newPage !== currentPage) {
+                    // Плавная прокрутка к началу страницы
+                    window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    });
+                    currentPage = newPage;
+                }
+
                 // Для плагина searchHighlight (если установлен jquery.highlight.js)
                 if (api.search() && typeof $.fn.highlight === 'function') {
                     $(api.table().body()).unhighlight();
@@ -282,6 +298,18 @@ EDO.list = (function() {
         .then(data => {
             // если DRF вернул пагинацию — берем data.results, иначе сам data
             const users = Array.isArray(data) ? data : data.results || [];
+
+            // Сортировка по фамилии, имени и отчеству (если есть)
+            users.sort((a, b) => {
+                const getFullName = user =>
+                    `${user.last_name} ${user.first_name} ${user.third_name || ''}`.trim();
+
+                const nameA = getFullName(a);
+                const nameB = getFullName(b);
+
+                return nameA.localeCompare(nameB);
+            });
+
             const $sel = $('#filter-executor').empty();
             $sel.append('<option value="">Все исполнители</option>');
             users.forEach(u => {
