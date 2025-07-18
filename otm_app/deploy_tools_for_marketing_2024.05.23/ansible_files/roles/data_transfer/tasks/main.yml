@@ -102,20 +102,30 @@
 #  become: yes
 #  command: python3 /home/{{ user }}/restart_db.py
 
-- name: copy script 5.1 (перенос реестра писем, копирование файла Excel)
-  become: yes
-  copy:
-    src: templates/reestr_pisem.xlsx
-    dest: /home/{{ user }}/reestr_pisem.xlsx
-    mode: '0644'
+#- name: copy script 5.1 (перенос реестра писем, копирование файла Excel)
+#  become: yes
+#  copy:
+#    src: templates/reestr_pisem.xlsx
+#    dest: /home/{{ user }}/reestr_pisem.xlsx
+#    mode: '0644'
+#
+#- name: copy script 5.2 (перенос реестра писем, копирование скрипта)
+#  become: yes
+#  template:
+#    src: templates/reestr_pisem.py.j2
+#    dest: /home/{{ user }}/reestr_pisem.py
+#
+#- name: Run reestr_pisem.py script
+#  become: yes
+#  command: python3 /home/{{ user }}/reestr_pisem.py
 
-- name: copy script 5.2 (перенос реестра писем, копирование скрипта)
+- name: copy script 6.1 (добавление страны к заказам, где не указана страна)
   become: yes
   template:
-    src: templates/reestr_pisem.py.j2
-    dest: /home/{{ user }}/reestr_pisem.py
+    src: templates/country_to_order_update.py.j2
+    dest: /home/{{ user }}/country_to_order_update.py
 
-- name: Run reestr_pisem.py script
+- name: Run country_to_order_update.py script
   become: yes
-  command: python3 /home/{{ user }}/reestr_pisem.py
+  command: python3 /home/{{ user }}/country_to_order_update.py
 
