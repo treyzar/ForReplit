@@ -1,0 +1,46 @@
+import warnings
+from sqlalchemy.exc import SAWarning
+
+# Игнорируем предупреждения SAWarning
+warnings.filterwarnings("ignore", category=SAWarning)
+
+import os
+import pandas as pd
+from sqlalchemy import create_engine, MetaData, Table
+from sqlalchemy.orm import sessionmaker, registry
+
+# ———————————————————————————————————————————————————————————————
+
+# 2) Настройка подключения
+engine = create_engine("postgresql+psycopg2://django:{{ django_db_password }}@localhost:5432/django_otm", echo=True)
+
+# ----------------------------------------------
+# Автозагрузка схемы из базы (reflection)
+metadata = MetaData()
+order_table = Table("Order", metadata, autoload_with=engine)
+country_table = Table("Country", metadata, autoload_with=engine)
+
+mapper_registry = registry()
+
+class Order: pass
+class Country: pass
+
+mapper_registry.map_imperatively(Order, order_table)
+mapper_registry.map_imperatively(Country, country_table)
+
+# ----------------------------------------------
+Session = sessionmaker(bind=engine)
+session = Session()
+
+orders_to_update = session.query(Order).filter(order_table.c.country_id == None).all()
+
+print(f"Найдено заказов без страны: {len(orders_to_update)}")
+
+for order in orders_to_update:
+    setattr(order, 'country_id', 29)
+
+# 7) Сохраняем все изменения
+session.commit()
+session.close()
+
+print("Обновление оборудования завершено.")

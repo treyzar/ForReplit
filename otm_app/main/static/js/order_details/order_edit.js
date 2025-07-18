@@ -1934,6 +1934,11 @@ $(document).ready(function () {
         $('#edit_divisions').prop('disabled', !hasAffiliates);
         $('#edit_objects_order').prop('disabled', !hasDivisions);
         
+        if (hasObjects) {
+            $('#check_objects_order').prop('checked', true);
+            $('#edit_objects_order').prop('disabled', false);
+        }
+        
         // Вспомогательная функция для проверки массива
         function checkValidIds(items) {
             if (!items) return false;
