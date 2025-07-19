@@ -15,18 +15,20 @@
         font-size: 1.25rem;
     }
 
-    .modal-body {
+    .modal-body-add-order {
         padding: 1.5rem;
         overflow: visible;
     }
 
-    .modal-footer {
+    .modal-footer-add-order {
         padding: 1rem 1.5rem;
         background-color: #f8f9fa;
         border-top: 1px solid #dee2e6;
+        border-bottom-left-radius: var(--bs-modal-inner-border-radius);
+        border-bottom-right-radius: var(--bs-modal-inner-border-radius);
     }
 
-    .scrollable-content-edit-modal {
+    .scrollable-content-edit-order {
         max-height: 70vh;
         overflow-y: auto; /* только по вертикали */
         overflow-x: hidden; /* запрещаем горизонтальную прокрутку */
@@ -45,11 +47,11 @@
         </h1>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
-    <div class="container mt-4">
+    <div class="container mt-4" style="--bs-gutter-x: 0rem; !important;">
         <form id="editOrderForm_update" method="post" data-url="{% url 'edit_order_update' order.order_number %}">
             {% csrf_token %}
-            <div class="modal-body">
-                <div class="scrollable-content-edit-modal overflow-auto" style="max-height:70vh">
+            <div class="modal-body-add-order">
+                <div class="scrollable-content-edit-order overflow-auto" style="max-height:70vh">
                     <h5 class="pb-2 border-bottom">Общие сведения</h5>
                     <div class="row">
                         <div class="col">
@@ -233,7 +235,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer-add-order">
                 <div class="mt-4" style="width: 100%">
                     <button type="submit" id="saveEditOrder_update" class="btn btn-primary mb-3">Сохранить
                     </button>
