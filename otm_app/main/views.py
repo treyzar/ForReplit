@@ -285,28 +285,36 @@ def get_objects(request, order_number=None):
 @require_GET
 @login_required
 def get_all_objects(request, order_number=None):
-    """
-    Возвращает список всех объектов.
-    Если в GET-параметрах передан 'q', фильтрует объекты по этому запросу.
-    """
-    # Аргумент order_number в вашей логике не используется, поэтому его можно игнорировать или убрать.
+    # Берём term из Select2 и переименовываем в search, как в api_tcos
+    search = request.GET.get('search', '').strip()
+    page   = int(request.GET.get('page',   1))
+    per_page = 20
 
-    # Начинаем с полного списка всех объектов
-    queryset = Object.objects.all()
+    qs = Object.objects.all()
+    if order_number is not None:
+        qs = qs.filter(object__icontains=search)
 
-    # Получаем поисковый запрос 'q', если он есть
-    search_query = request.GET.get('q', None)
+    # Фильтрация по строке поиска
+    if search:
+        qs = qs.filter(object__icontains=search)
 
-    # Если 'q' передан и он не пустой, фильтруем queryset
-    if search_query:
-        queryset = queryset.filter(object__icontains=search_query)
+    # Пагинация
+    paginator = Paginator(qs, per_page)
+    try:
+        page_obj = paginator.page(page)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
 
-    # Для производительности можно ограничить количество возвращаемых записей,
-    # особенно если объектов очень много.
-    # queryset = queryset[:50]
-
-    # Преобразуем данные в нужный формат и возвращаем как JSON
-    data = list(queryset.values('id', 'object'))
+    # Формируем ответ в том же виде, что и api_tcos
+    data = {
+        "results": [
+            {"id": obj.id, "text": obj.object}
+            for obj in page_obj
+        ],
+        "pagination": {
+            "more": page_obj.has_next()
+        }
+    }
     return JsonResponse(data, safe=False)
 
 
