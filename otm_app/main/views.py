@@ -696,7 +696,7 @@ def orders_data(request):
 
     # базовый QuerySet
     qs = Order.objects.all().select_related("country", "customer") \
-        .prefetch_related("related_orders", "affiliates", "objects_order", "works", "equipments", "pqs")
+        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order", "works", "equipments", "pqs")
 
     # total без фильтрации
     records_total = qs.count()
@@ -712,6 +712,7 @@ def orders_data(request):
                 Q(country__country__icontains=term) |
                 Q(customer__customer__icontains=term) |
                 Q(affiliates__affiliate__icontains=term) |
+                Q(divisions__division__icontains=term) |
                 Q(objects_order__object__icontains=term) |
                 Q(equipments__equipment__icontains=term) |
                 Q(equipments_zip__equipment__icontains=term) |
@@ -729,7 +730,7 @@ def orders_data(request):
 
     # сортировка
     order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer',
-                    'affiliates__affiliate', 'objects_order__object', 'equipments__equipment',
+                    'affiliates__affiliate', 'divisions__division', 'objects_order__object', 'equipments__equipment',
                     'equipments_zip__equipment',
                     'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date']
     order_col = request.GET.get('order[0][column]')
@@ -777,6 +778,7 @@ def orders_data(request):
             'country': od.get('country', ''),
             'customer': od.get('customer', ''),
             'affiliates': '; <br>'.join(od.get('affiliates', [])),
+            'divisions': '; <br>'.join(od.get('divisions', [])),
             'objects_order': '; <br>'.join(od.get('objects_order', [])),
             'equipments': combined_equipments,
             'works': '; <br>'.join(od.get('works', [])),
