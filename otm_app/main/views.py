@@ -21,6 +21,7 @@ from rest_framework.request import Request
 from django.contrib import messages
 from simple_history.models import DeletedObject
 
+from otm_app.settings import RUSSIAN_STOP_WORDS
 from .forms import *
 from devices.forms import *
 # from django.views.generic import View
@@ -691,85 +692,87 @@ logging.basicConfig(level=logging.DEBUG)
 
 @login_required
 def orders_data(request):
-    # вытаскиваем draw
     draw = int(request.GET.get('draw', 0))
 
-    # базовый QuerySet
     qs = Order.objects.all().select_related("country", "customer") \
-        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order", "works", "equipments", "pqs")
+        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order", "works", "equipments", "pqs", "equipments_zip")
 
-    # total без фильтрации
     records_total = qs.count()
 
-    # фильтрация
-    search_value = request.GET.get('search[value]', '')
+    search_value = request.GET.get('search[value]', '').strip().lower()
     if search_value:
-        terms = search_value.split()
-        for term in terms:
-            qs = qs.filter(
-                Q(order_number__icontains=term) |
-                Q(related_orders__order_number__icontains=term) |
-                Q(country__country__icontains=term) |
-                Q(customer__customer__icontains=term) |
-                Q(affiliates__affiliate__icontains=term) |
-                Q(divisions__division__icontains=term) |
-                Q(objects_order__object__icontains=term) |
-                Q(equipments__equipment__icontains=term) |
-                Q(equipments_zip__equipment__icontains=term) |
-                Q(works__TypeOfWork__icontains=term) |
-                Q(pqs__pq__icontains=term) |
-                Q(tender_number__icontains=term) |
-                Q(order_status__icontains=term) |
-                Q(ship_date__icontains=term) |
-                Q(note__icontains=term)
-            )
-        qs = qs.distinct()
+        search_query = Q()
+        terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
+        if not terms:  # Если после фильтрации остались только стоп-слова, не выполняем поиск
+            qs = qs.none()  # Или оставляем qs без изменений, если это приемлемо
+        else:
+            for term in terms:
+                # Для каждого термина объединяем OR-запросы по всем полям
+                # Использование f-строк для более читаемого кода
+                search_query |= (
+                    Q(order_number__icontains=term) |
+                    Q(related_orders__order_number__icontains=term) |
+                    Q(country__country__icontains=term) |
+                    Q(customer__customer__icontains=term) |
+                    Q(affiliates__affiliate__icontains=term) |
+                    Q(divisions__division__icontains=term) |
+                    Q(objects_order__object__icontains=term) |
+                    Q(equipments__equipment__icontains=term) |
+                    Q(equipments_zip__equipment__icontains=term) |
+                    Q(works__TypeOfWork__icontains=term) |
+                    Q(pqs__pq__icontains=term) |
+                    Q(tender_number__icontains=term) |
+                    Q(order_status__icontains=term) |
+                    Q(ship_date__icontains=term) |
+                    Q(note__icontains=term)
+                )
+            qs = qs.filter(search_query).distinct()
 
-    # records после фильтрации
     records_filtered = qs.count()
 
-    # сортировка
-    order_fields = ['order_number', 'related_orders__order_number', 'country__country', 'customer__customer',
-                    'affiliates__affiliate', 'divisions__division', 'objects_order__object', 'equipments__equipment',
-                    'equipments_zip__equipment',
-                    'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date']
+    order_fields = [
+        'order_number', 'related_orders__order_number', 'country__country',
+        'customer__customer', 'affiliates__affiliate', 'divisions__division',
+        'objects_order__object', 'equipments__equipment', 'equipments_zip__equipment', # Добавьте, если это поле для сортировки
+        'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date'
+    ]
+
     order_col = request.GET.get('order[0][column]')
     order_dir = request.GET.get('order[0][dir]')
-    if order_col is not None and order_dir:
-        field = order_fields[int(order_col)]
-        if order_dir == 'desc':
-            field = '-' + field
-        qs = qs.order_by(field)
 
-    # пагинация
+    if order_col is not None and order_dir:
+        try:
+            field = order_fields[int(order_col)]
+            if order_dir == 'desc':
+                field = f'-{field}'
+            qs = qs.order_by(field)
+        except (ValueError, IndexError):
+            # Обработка некорректного значения order_col,
+            # например, оставить сортировку по умолчанию или отсортировать по order_number
+            qs = qs.order_by('order_number') # сортировка по умолчанию
+
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
-    if length != -1:
-        page = (start // length) + 1
-        paginator = Paginator(qs, length)
-        try:
-            qs_page = paginator.page(page)
-        except EmptyPage:
-            qs_page = []
-    else:
-        qs_page = qs
 
-    # сериализуем и форматируем
+    if length != -1:
+        # Для корректной пагинации DataTables, вам нужно передать total_records,
+        # а затем взять slice из отфильтрованного и отсортированного QuerySet.
+        # Не используйте Paginator, если вы просто берете slice.
+        # DataTables ожидает, что вы передадите ему правильный срез данных.
+        # Paginator здесь излишен, так как вы уже знаете start и length.
+        qs_page = qs[start : start + length]
+    else:
+        qs_page = qs # Если length == -1, показать все
+
     serializer = OrderSerializer(qs_page, many=True)
     data = []
     for od in serializer.data:
-        # Формируем список оборудования с пометками для ЗИП
         equipment_items = []
-
-        # Основное оборудование
         for item in od.get('equipments', []):
             equipment_items.append(item)
-
-        # Оборудование ЗИП с пометкой
-        for item in od.get('equipments_zip', []):
+        for item in od.get('equipments_zip', []): # Убедитесь, что 'equipments_zip' корректно обрабатывается в сериализаторе
             equipment_items.append(f"{item} [ЗИП]")
 
-        # Объединяем элементы через переносы строк
         combined_equipments = '; <br>'.join(equipment_items)
 
         data.append({
