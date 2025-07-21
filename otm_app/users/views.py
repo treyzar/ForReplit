@@ -71,19 +71,19 @@ def account(request):
     orders = []
     if order_type == 'current':
         orders_with_status = Order.objects.filter(
-            manager=request.user,
+            managers=request.user,
             order_status__in=['N', 'P', 'C'],
             order_number__icontains=search_query
         )
         orders_with_none_status = Order.objects.filter(
-            manager=request.user,
+            managers=request.user,
             order_status__isnull=True,
             order_number__icontains=search_query
         )
         orders = orders_with_status.union(orders_with_none_status).order_by('-created_at')
     elif order_type == 'shipped':
         orders = Order.objects.filter(
-            manager=request.user,
+            managers=request.user,
             order_status__in=['T', 'A'],
             order_number__icontains=search_query
         ).order_by('-created_at')
@@ -107,18 +107,18 @@ def account(request):
         return JsonResponse(data=data_dict, safe=False)
 
     current_orders_with_status = Order.objects.filter(
-        manager=request.user,
+        managers=request.user,
         order_status__in=['N', 'P', 'C'],
         order_number__icontains=search_query
     )
     current_orders_with_none_status = Order.objects.filter(
-        manager=request.user,
+        managers=request.user,
         order_status__isnull=True,
         order_number__icontains=search_query
     )
     current_orders = current_orders_with_status.union(current_orders_with_none_status).order_by('-created_at')
     shipped_orders = Order.objects.filter(
-        manager=request.user,
+        managers=request.user,
         order_status__in=['T', 'A', None],
         order_number__icontains=search_query
     ).order_by('-created_at')
