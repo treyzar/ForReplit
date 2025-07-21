@@ -491,3 +491,8 @@ EMAIL_USE_SSL = True
 
 DBBACKUP_STORAGE = 'django.core.files.storage.FileSystemStorage'
 DBBACKUP_STORAGE_OPTIONS = {'location': '/home/marketing/disk_otm/backup_marketing'}
+
+RUSSIAN_STOP_WORDS = {
+    'и', 'в', 'на', 'с', 'по', 'для', 'из', 'от', 'до', 'к', 'у', 'за', 'под', 'над',
+    'о', 'об', 'или', 'но', 'а', 'что', 'как', 'то', 'же', 'бы', 'не', 'ли', 'ни',
+}
