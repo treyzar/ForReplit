@@ -695,45 +695,53 @@ def orders_data(request):
     draw = int(request.GET.get('draw', 0))
 
     qs = Order.objects.all().select_related("country", "customer") \
-        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order", "works", "equipments", "pqs", "equipments_zip")
+        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order", "works", "equipments", "pqs",
+                          "equipments_zip")
 
     records_total = qs.count()
 
     search_value = request.GET.get('search[value]', '').strip().lower()
     if search_value:
-        search_query = Q()
         terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
-        if not terms:  # Если после фильтрации остались только стоп-слова, не выполняем поиск
-            qs = qs.none()  # Или оставляем qs без изменений, если это приемлемо
+
+        if not terms:
+            qs = qs.none()  # Если после фильтрации остались только стоп-слова, не возвращаем ничего
         else:
+            # Создаем список Q-объектов для каждого термина
+            # Каждое условие (Q(...)) внутри term_query - это OR по полям для одного термина
+            # Затем эти term_query будут объединены через AND
+
+            total_search_query = Q()  # Итоговый Q-объект, объединяющий все термины через AND
+
             for term in terms:
-                # Для каждого термина объединяем OR-запросы по всем полям
-                # Использование f-строк для более читаемого кода
-                search_query |= (
-                    Q(order_number__icontains=term) |
-                    Q(related_orders__order_number__icontains=term) |
-                    Q(country__country__icontains=term) |
-                    Q(customer__customer__icontains=term) |
-                    Q(affiliates__affiliate__icontains=term) |
-                    Q(divisions__division__icontains=term) |
-                    Q(objects_order__object__icontains=term) |
-                    Q(equipments__equipment__icontains=term) |
-                    Q(equipments_zip__equipment__icontains=term) |
-                    Q(works__TypeOfWork__icontains=term) |
-                    Q(pqs__pq__icontains=term) |
-                    Q(tender_number__icontains=term) |
-                    Q(order_status__icontains=term) |
-                    Q(ship_date__icontains=term) |
-                    Q(note__icontains=term)
-                )
-            qs = qs.filter(search_query).distinct()
+                term_query = Q()  # Q-объект для текущего термина, объединяющий поля через OR
+                term_query |= Q(order_number__icontains=term)
+                term_query |= Q(related_orders__order_number__icontains=term)
+                term_query |= Q(country__country__icontains=term)
+                term_query |= Q(customer__customer__icontains=term)
+                term_query |= Q(affiliates__affiliate__icontains=term)
+                term_query |= Q(divisions__division__icontains=term)
+                term_query |= Q(objects_order__object__icontains=term)
+                term_query |= Q(equipments__equipment__icontains=term)
+                term_query |= Q(equipments_zip__equipment__icontains=term)
+                term_query |= Q(works__TypeOfWork__icontains=term)
+                term_query |= Q(pqs__pq__icontains=term)
+                term_query |= Q(tender_number__icontains=term)
+                term_query |= Q(order_status__icontains=term)
+                term_query |= Q(ship_date__icontains=term)
+                term_query |= Q(note__icontains=term)
+
+                # Объединяем Q-объект текущего термина с общим Q-объектом через AND
+                total_search_query &= term_query  # Вот здесь меняется логика с |= на &=
+
+            qs = qs.filter(total_search_query).distinct()
 
     records_filtered = qs.count()
 
     order_fields = [
         'order_number', 'related_orders__order_number', 'country__country',
         'customer__customer', 'affiliates__affiliate', 'divisions__division',
-        'objects_order__object', 'equipments__equipment', 'equipments_zip__equipment', # Добавьте, если это поле для сортировки
+        'objects_order__object', 'equipments__equipment', 'equipments_zip__equipment',
         'works__TypeOfWork', 'tender_number', 'pqs__pq', 'order_status', 'ship_date'
     ]
 
@@ -747,30 +755,30 @@ def orders_data(request):
                 field = f'-{field}'
             qs = qs.order_by(field)
         except (ValueError, IndexError):
-            # Обработка некорректного значения order_col,
-            # например, оставить сортировку по умолчанию или отсортировать по order_number
-            qs = qs.order_by('order_number') # сортировка по умолчанию
+            qs = qs.order_by('order_number')
 
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
     if length != -1:
-        # Для корректной пагинации DataTables, вам нужно передать total_records,
-        # а затем взять slice из отфильтрованного и отсортированного QuerySet.
-        # Не используйте Paginator, если вы просто берете slice.
-        # DataTables ожидает, что вы передадите ему правильный срез данных.
-        # Paginator здесь излишен, так как вы уже знаете start и length.
-        qs_page = qs[start : start + length]
+        qs_page = qs[start: start + length]
     else:
-        qs_page = qs # Если length == -1, показать все
+        qs_page = qs
 
     serializer = OrderSerializer(qs_page, many=True)
     data = []
     for od in serializer.data:
+        # cust_id = od.get('customer_id')
+        # cust_name = od.get('customer') or ''
+        # if cust_id is not None:
+        #     customer_display = f"[{cust_id}] {cust_name}"
+        # else:
+        #     customer_display = cust_name
+
         equipment_items = []
         for item in od.get('equipments', []):
             equipment_items.append(item)
-        for item in od.get('equipments_zip', []): # Убедитесь, что 'equipments_zip' корректно обрабатывается в сериализаторе
+        for item in od.get('equipments_zip', []):
             equipment_items.append(f"{item} [ЗИП]")
 
         combined_equipments = '; <br>'.join(equipment_items)
@@ -779,6 +787,7 @@ def orders_data(request):
             'order_number': od['order_number'],
             'related_orders': '; <br>'.join(od.get('related_orders', [])),
             'country': od.get('country', ''),
+            # 'customer': customer_display,
             'customer': od.get('customer', ''),
             'affiliates': '; <br>'.join(od.get('affiliates', [])),
             'divisions': '; <br>'.join(od.get('divisions', [])),
