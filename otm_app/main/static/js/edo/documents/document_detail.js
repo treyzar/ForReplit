@@ -14,6 +14,24 @@ EDO.detail = (function() {
      * Инициализация страницы детального просмотра
      */
     function init() {
+        // Стили для кнопки копирования
+        const style = document.createElement('style');
+        style.textContent = `
+            .copy-doc-number {
+                opacity: 0.6;
+                transition: all 0.2s;
+            }
+            .copy-doc-number:hover {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+            .copy-doc-number:active {
+                transform: scale(0.95);
+            }
+        `;
+        document.head.appendChild(style);
+
+
         // Проверка, находимся ли мы на странице детального просмотра
         if (!isDetailPage()) return;
 
@@ -63,6 +81,16 @@ EDO.detail = (function() {
 
                 // Загружаем историю
                 historyModule.loadHistory();
+            });
+        }
+
+        // Обработчик кнопки копирования номера документа
+        const copyNumberBtn = document.querySelector('.copy-doc-number');
+        if (copyNumberBtn) {
+            copyNumberBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const docNumber = this.dataset.number;
+                EDO.utils.copyToClipboard(docNumber, 'Номер документа');
             });
         }
 

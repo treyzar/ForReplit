@@ -88,6 +88,26 @@ EDO.list = (function() {
                 {
                     data: 'document_number',
                     className: 'text-center',
+                    render: function(data, type, row) {
+                        // Для сортировки и фильтрации возвращаем чистые данные
+                        if (type !== 'display') {
+                            return data;
+                        }
+
+                        // Для отображения добавляем кнопку копирования
+                        return `
+                            <div class="d-flex align-items-center justify-content-center gap-1">
+                                <span>${data}</span>
+                                <button type="button" 
+                                        class="btn btn-sm btn-link p-0 ms-1 copy-doc-number" 
+                                        data-number="${data}"
+                                        title="Копировать номер"
+                                        style="line-height: 1;">
+                                    <i class="fas fa-copy text-secondary" style="font-size: 0.75rem;"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
                 },
                 {
                     data: 'date',
@@ -211,6 +231,22 @@ EDO.list = (function() {
             }
         });
 
+        // Стили для кнопки копирования (чтобы она была менее заметной)
+        const style = document.createElement('style');
+        style.textContent = `
+            .copy-doc-number {
+                opacity: 0.5;
+                transition: opacity 0.2s;
+            }
+            .copy-doc-number:hover {
+                opacity: 1;
+            }
+            tr:hover .copy-doc-number {
+                opacity: 0.8;
+            }
+        `;
+        document.head.appendChild(style);
+
         // Изменение курсора при наведении на строку таблицы
         $('#documents_table tbody').on('mouseenter', 'tr', function() {
             $(this).css('cursor', 'pointer');
@@ -236,7 +272,7 @@ EDO.list = (function() {
     function bindRowClick() {
         $('#documents_table tbody')
             .on('click', 'tr', e => {
-                if (!$(e.target).closest('.btn-group').length) {
+                if (!$(e.target).closest('.btn-group, .copy-doc-number').length) {
                     const data = table.row(e.currentTarget).data();
                     if (data) window.location.href = `/edo/documents/${data.id}/`;
                 }
@@ -280,6 +316,15 @@ EDO.list = (function() {
             const documentId = $(this).data('id');
             const modal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmModal'));
             deleteDocument(documentId, modal);
+        });
+
+        // Обработчик клика по кнопке копирования номера документа
+        $('#documents_table').on('click', '.copy-doc-number', function(e) {
+            e.preventDefault();
+            e.stopPropagation(); // Предотвращаем переход на страницу документа
+
+            const docNumber = $(this).data('number');
+            EDO.utils.copyToClipboard(docNumber, 'Номер документа');
         });
     }
 
