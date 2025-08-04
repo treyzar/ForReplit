@@ -111,6 +111,40 @@ const EDO = {
 
             // Возвращаем обрезанное имя с расширением
             return name.substring(0, nameLength) + '...' + extension;
+        },
+
+        /**
+         * Копирование текста в буфер обмена с уведомлением
+         * @param {string} text - текст для копирования
+         * @param {string} label - подпись для уведомления (например, "Номер документа")
+         */
+        copyToClipboard: function(text, label = 'Текст') {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        // Показываем компактное уведомление
+                        Swal.fire({
+                            icon: 'success',
+                            title: `${label} скопирован`,
+                            text: text,
+                            showConfirmButton: false,
+                            timer: 1500,
+                            toast: true,
+                            position: 'top-end',
+                            timerProgressBar: true
+                        });
+                    })
+                    .catch(err => {
+                        console.error('Не удалось скопировать:', err);
+                        // Показываем альтернативное уведомление
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Не удалось скопировать',
+                            text: `Выделите и скопируйте: ${text}`,
+                            confirmButtonText: 'OK'
+                        });
+                    });
+            }
         }
     }
 };

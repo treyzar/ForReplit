@@ -48,7 +48,18 @@
                     <div class="col-md-6">
                         <dl class="row mb-0">
                             <dt class="col-sm-4 text-secondary"><i class="fas fa-hashtag me-1"></i> Номер:</dt>
-                            <dd class="col-sm-8">{{ document.document_number }}</dd>
+                            <dd class="col-sm-8">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span>{{ document.document_number }}</span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-link p-0 copy-doc-number"
+                                            data-number="{{ document.document_number }}"
+                                            title="Копировать номер"
+                                            style="line-height: 1;">
+                                        <i class="fas fa-copy text-secondary"></i>
+                                    </button>
+                                </div>
+                            </dd>
 
                             <dt class="col-sm-4 text-secondary"><i class="fas fa-calendar-alt me-1"></i> Дата:</dt>
                             <dd class="col-sm-8">{{ document.date|date:"d.m.Y" }}</dd>
