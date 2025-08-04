@@ -122,6 +122,41 @@ EDO.modal = (function() {
             });
         }
 
+        // Обработчик нажатия Enter для сохранения формы
+        const form = document.getElementById(config.modalId);
+        if (form) {
+            form.addEventListener('keydown', function(event) {
+                // Проверяем, что нажат Enter
+                if (event.key === 'Enter' || event.keyCode === 13) {
+                    // Получаем активный элемент
+                    const activeElement = document.activeElement;
+
+                    // Проверяем, находится ли фокус внутри Select2
+                    const isInSelect2 = activeElement.closest('.select2-container') !== null ||
+                                       activeElement.classList.contains('select2-search__field') ||
+                                       activeElement.classList.contains('select2-selection') ||
+                                       activeElement.classList.contains('select2-selection__rendered');
+
+                    // Проверяем, что фокус НЕ на textarea и НЕ в Select2
+                    if (activeElement.tagName !== 'TEXTAREA' && !isInSelect2) {
+
+                        // Предотвращаем стандартное поведение
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        // Проверяем, что модальное окно открыто
+                        if (this.classList.contains('show')) {
+                            // Проверяем, что не нажимаем на кнопку закрытия
+                            if (!activeElement.hasAttribute('data-bs-dismiss')) {
+                                // Вызываем сохранение документа
+                                saveDocument();
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         // Инициализация загрузки файлов
         initFileUploads();
 
@@ -658,16 +693,51 @@ EDO.modal = (function() {
             // Подгружаем исполнителей в <select> (в фильтр)
             EDO.list.loadAllExecutors()
 
-            // Показываем номер созданного документа
-            Swal.fire({
-                icon: 'success',
-                title: `Документ ${data.document_number} успешно создан`,
-                showConfirmButton: false,
-                timer: 3000,
-                toast: true,
-                position: 'top-end',
-                timerProgressBar: true
-            });
+            // Копируем номер документа в буфер обмена
+            const documentNumber = data.document_number;
+
+            // Проверяем поддержку Clipboard API
+            if (navigator.clipboard && window.isSecureContext) {
+                // Копируем номер в буфер обмена
+                navigator.clipboard.writeText(documentNumber)
+                    .then(() => {
+                        // Показываем одно уведомление с информацией о создании и копировании
+                        Swal.fire({
+                            icon: 'success',
+                            title: `Документ ${documentNumber} создан`,
+                            text: 'Номер документа скопирован в буфер обмена',
+                            showConfirmButton: false,
+                            timer: 4000,
+                            toast: true,
+                            position: 'top-end',
+                            timerProgressBar: true
+                        });
+                    })
+                    .catch(err => {
+                        console.error('Не удалось скопировать номер:', err);
+                        // Показываем уведомление только о создании
+                        Swal.fire({
+                            icon: 'success',
+                            title: `Документ ${documentNumber} успешно создан`,
+                            showConfirmButton: false,
+                            timer: 3000,
+                            toast: true,
+                            position: 'top-end',
+                            timerProgressBar: true
+                        });
+                    });
+            } else {
+                // Если Clipboard API не поддерживается
+                Swal.fire({
+                    icon: 'success',
+                    title: `Документ ${documentNumber} успешно создан`,
+                    showConfirmButton: false,
+                    timer: 3000,
+                    toast: true,
+                    position: 'top-end',
+                    timerProgressBar: true
+                });
+            }
         })
         .catch(errors => {
             console.error('Ошибки:', errors);
