@@ -94,19 +94,17 @@ EDO.list = (function() {
                             return data;
                         }
 
-                        // Для отображения добавляем кнопку копирования
-                        return `
-                            <div class="d-flex align-items-center justify-content-center gap-1">
-                                <span>${data}</span>
-                                <button type="button" 
-                                        class="btn btn-sm btn-link p-0 ms-1 copy-doc-number" 
-                                        data-number="${data}"
-                                        title="Копировать номер"
-                                        style="line-height: 1;">
-                                    <i class="fas fa-copy text-secondary" style="font-size: 0.75rem;"></i>
-                                </button>
-                            </div>
-                        `;
+                        // Для отображения добавляем кнопку копирования (без template literals)
+                        return '<div class="d-flex align-items-center justify-content-center gap-1">' +
+                               '<span>' + data + '</span>' +
+                               '<button type="button" ' +
+                               'class="btn btn-sm btn-link p-0 ms-1 copy-doc-number" ' +
+                               'data-number="' + data + '" ' +
+                               'title="Копировать номер" ' +
+                               'style="line-height: 1;">' +
+                               '<i class="fas fa-copy text-secondary" style="font-size: 0.75rem;"></i>' +
+                               '</button>' +
+                               '</div>';
                     }
                 },
                 {
@@ -230,22 +228,6 @@ EDO.list = (function() {
                 }
             }
         });
-
-        // Стили для кнопки копирования (чтобы она была менее заметной)
-        const style = document.createElement('style');
-        style.textContent = `
-            .copy-doc-number {
-                opacity: 0.5;
-                transition: opacity 0.2s;
-            }
-            .copy-doc-number:hover {
-                opacity: 1;
-            }
-            tr:hover .copy-doc-number {
-                opacity: 0.8;
-            }
-        `;
-        document.head.appendChild(style);
 
         // Изменение курсора при наведении на строку таблицы
         $('#documents_table tbody').on('mouseenter', 'tr', function() {
