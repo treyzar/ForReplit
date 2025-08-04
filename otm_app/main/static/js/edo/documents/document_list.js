@@ -302,11 +302,28 @@ EDO.list = (function() {
 
         // Обработчик клика по кнопке копирования номера документа
         $('#documents_table').on('click', '.copy-doc-number', function(e) {
+            console.log('Клик по кнопке копирования'); // Отладка
             e.preventDefault();
-            e.stopPropagation(); // Предотвращаем переход на страницу документа
+            e.stopPropagation();
 
             const docNumber = $(this).data('number');
-            EDO.utils.copyToClipboard(docNumber, 'Номер документа');
+            console.log('Номер документа:', docNumber); // Отладка
+
+            // Проверяем доступность функции
+            if (window.EDO && window.EDO.utils && window.EDO.utils.copyToClipboard) {
+                console.log('Функция copyToClipboard доступна'); // Отладка
+                EDO.utils.copyToClipboard(docNumber, 'Номер документа');
+            } else {
+                console.error('EDO.utils.copyToClipboard не найден'); // Отладка
+                // Fallback - простое копирование
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(docNumber).then(function() {
+                        alert('Номер ' + docNumber + ' скопирован');
+                    }).catch(function(err) {
+                        console.error('Ошибка копирования:', err);
+                    });
+                }
+            }
         });
     }
 
