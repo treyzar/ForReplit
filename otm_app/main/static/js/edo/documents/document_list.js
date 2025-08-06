@@ -94,17 +94,19 @@ EDO.list = (function() {
                             return data;
                         }
 
-                        // Для отображения добавляем кнопку копирования (без template literals)
-                        return '<div class="d-flex align-items-center justify-content-center gap-1">' +
-                               '<span>' + data + '</span>' +
-                               '<button type="button" ' +
-                               'class="btn btn-sm btn-link p-0 ms-1 copy-doc-number" ' +
-                               'data-number="' + data + '" ' +
-                               'title="Копировать номер" ' +
-                               'style="line-height: 1;">' +
-                               '<i class="fas fa-copy text-secondary" style="font-size: 0.75rem;"></i>' +
-                               '</button>' +
-                               '</div>';
+                        // Для отображения добавляем кнопку копирования
+                        return `
+                            <div class="d-flex align-items-center justify-content-center gap-1">
+                                <span>${data}</span>
+                                <button type="button" 
+                                        class="btn btn-sm btn-link p-0 ms-1 copy-doc-number" 
+                                        data-number="${data}"
+                                        title="Копировать номер"
+                                        style="line-height: 1;">
+                                    <i class="fas fa-copy text-secondary" style="font-size: 0.75rem;"></i>
+                                </button>
+                            </div>
+                        `;
                     }
                 },
                 {
@@ -302,28 +304,11 @@ EDO.list = (function() {
 
         // Обработчик клика по кнопке копирования номера документа
         $('#documents_table').on('click', '.copy-doc-number', function(e) {
-            console.log('Клик по кнопке копирования'); // Отладка
             e.preventDefault();
-            e.stopPropagation();
+            e.stopPropagation(); // Предотвращаем переход на страницу документа
 
             const docNumber = $(this).data('number');
-            console.log('Номер документа:', docNumber); // Отладка
-
-            // Проверяем доступность функции
-            if (window.EDO && window.EDO.utils && window.EDO.utils.copyToClipboard) {
-                console.log('Функция copyToClipboard доступна'); // Отладка
-                EDO.utils.copyToClipboard(docNumber, 'Номер документа');
-            } else {
-                console.error('EDO.utils.copyToClipboard не найден'); // Отладка
-                // Fallback - простое копирование
-                if (navigator.clipboard) {
-                    navigator.clipboard.writeText(docNumber).then(function() {
-                        alert('Номер ' + docNumber + ' скопирован');
-                    }).catch(function(err) {
-                        console.error('Ошибка копирования:', err);
-                    });
-                }
-            }
+            EDO.utils.copyToClipboard(docNumber, 'Номер документа');
         });
     }
 

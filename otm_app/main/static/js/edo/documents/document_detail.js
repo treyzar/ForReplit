@@ -14,23 +14,6 @@ EDO.detail = (function() {
      * Инициализация страницы детального просмотра
      */
     function init() {
-        // Стили для кнопки копирования
-        const style = document.createElement('style');
-        style.textContent = `
-            .copy-doc-number {
-                opacity: 0.6;
-                transition: all 0.2s;
-            }
-            .copy-doc-number:hover {
-                opacity: 1;
-                transform: scale(1.1);
-            }
-            .copy-doc-number:active {
-                transform: scale(0.95);
-            }
-        `;
-        document.head.appendChild(style);
-
 
         // Проверка, находимся ли мы на странице детального просмотра
         if (!isDetailPage()) return;
