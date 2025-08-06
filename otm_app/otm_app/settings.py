@@ -121,6 +121,26 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 
 CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS').split()
 
+# Чтобы Django знал, что HTTPS обеспечивается Nginx
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Автоматический редирект всех HTTP-запросов в Django на HTTPS
+SECURE_SSL_REDIRECT = True
+
+# Безопасные флаги для куки
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
+# Указывает Django использовать безопасные куки
+
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# HSTS — заставить браузеры всегда заходить по HTTPS
+SECURE_HSTS_SECONDS = 31536000           # 1 год
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
+
 AUTH_USER_MODEL = 'users.User'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
