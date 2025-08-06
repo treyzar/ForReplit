@@ -1,0 +1,10 @@
+---
+- hosts: all
+  remote_user: vsa
+  become: yes
+  vars:
+    user: marketing
+    host: "{{ ansible_host }}"
+    hostname: "{{ inventory_hostname }}"
+  roles:
+    - nginx_https_config

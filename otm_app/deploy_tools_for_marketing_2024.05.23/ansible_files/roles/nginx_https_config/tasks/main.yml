@@ -1,0 +1,52 @@
+---
+# tasks file for nginx_https_config
+
+- name: Ensure Nginx is installed
+  become: yes
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: Ensure directories for SSL exist
+  become: yes
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "{{ item == '/etc/ssl/private' | ternary('0700','0755') }}"
+  loop:
+    - /etc/ssl/certs
+    - /etc/ssl/private
+
+- name: Copy SSL certificate (public chain)
+  become: yes
+  copy:
+    src: templates/bresler_ru.pem
+    dest: /etc/ssl/certs/bresler_ru.pem
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Copy SSL private key
+  become: yes
+  copy:
+    src: templates/bresler_private.pem
+    dest: /etc/ssl/private/bresler_private.pem
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: apply nginx template
+  become: yes
+  template:
+    src: templates/sites-available.j2
+    dest: /etc/nginx/sites-available/default
+  notify: restart nginx
+
+- name: enable new site
+  become: yes
+  file:
+    src: /etc/nginx/sites-available/default
+    dest: /etc/nginx/sites-enabled/default
+    state: link
+  notify: restart nginx
