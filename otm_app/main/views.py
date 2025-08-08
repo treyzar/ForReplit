@@ -5,7 +5,7 @@ import logging
 # from django.core import serializers
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.db.models.functions import Concat
+from django.db.models.functions import Concat, Cast
 from django.db import transaction, IntegrityError
 from django.forms.models import model_to_dict
 from django.shortcuts import render, reverse, redirect
@@ -35,7 +35,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
     IntermediarySerializer, PQSerializer, EquipmentSerializer
 from django.core.cache import cache
-from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum
+from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum, IntegerField
 
 
 # from silk.profiling.profiler import silk_profile
@@ -705,36 +705,31 @@ def orders_data(request):
         terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
 
         if not terms:
-            qs = qs.none()  # Если после фильтрации остались только стоп-слова, не возвращаем ничего
+            qs = qs.none()
         else:
-            # Создаем список Q-объектов для каждого термина
-            # Каждое условие (Q(...)) внутри term_query - это OR по полям для одного термина
-            # Затем эти term_query будут объединены через AND
-
-            total_search_query = Q()  # Итоговый Q-объект, объединяющий все термины через AND
-
+            # Применяем фильтр для каждого термина последовательно
             for term in terms:
-                term_query = Q()  # Q-объект для текущего термина, объединяющий поля через OR
-                term_query |= Q(order_number__icontains=term)
-                term_query |= Q(related_orders__order_number__icontains=term)
-                term_query |= Q(country__country__icontains=term)
-                term_query |= Q(customer__customer__icontains=term)
-                term_query |= Q(affiliates__affiliate__icontains=term)
-                term_query |= Q(divisions__division__icontains=term)
-                term_query |= Q(objects_order__object__icontains=term)
-                term_query |= Q(equipments__equipment__icontains=term)
-                term_query |= Q(equipments_zip__equipment__icontains=term)
-                term_query |= Q(works__TypeOfWork__icontains=term)
-                term_query |= Q(pqs__pq__icontains=term)
-                term_query |= Q(tender_number__icontains=term)
-                term_query |= Q(order_status__icontains=term)
-                term_query |= Q(ship_date__icontains=term)
-                term_query |= Q(note__icontains=term)
-
-                # Объединяем Q-объект текущего термина с общим Q-объектом через AND
-                total_search_query &= term_query  # Вот здесь меняется логика с |= на &=
-
-            qs = qs.filter(total_search_query).distinct()
+                term_query = (
+                        Q(order_number__icontains=term) |
+                        Q(related_orders__order_number__icontains=term) |
+                        Q(country__country__icontains=term) |
+                        Q(customer__customer__icontains=term) |
+                        Q(affiliates__affiliate__icontains=term) |
+                        Q(divisions__division__icontains=term) |
+                        Q(objects_order__object__icontains=term) |
+                        Q(equipments__equipment__icontains=term) |
+                        Q(equipments_zip__equipment__icontains=term) |
+                        Q(works__TypeOfWork__icontains=term) |
+                        Q(pqs__pq__icontains=term) |
+                        Q(tender_number__icontains=term) |
+                        Q(order_status__icontains=term) |
+                        Q(ship_date__icontains=term) |
+                        Q(note__icontains=term)
+                )
+                # Последовательно применяем filter() для каждого термина
+                qs = qs.filter(term_query)
+            # distinct() все еще нужен, чтобы избежать дубликатов из-за JOIN'ов
+            qs = qs.distinct()
 
     records_filtered = qs.count()
 
@@ -806,6 +801,59 @@ def orders_data(request):
         'recordsFiltered': records_filtered,
         'data': data,
     })
+
+
+def find_missing_order_numbers(request):
+    """
+    Находит пропущенные номера заказов и возвращает их в виде списка
+    и сгруппированных диапазонов.
+    """
+    # Получаем все номера заказов как QuerySet
+    order_numbers_qs = Order.objects.annotate(
+        order_number_int=Cast('order_number', IntegerField())
+    ).values_list('order_number_int', flat=True).order_by('order_number_int')
+
+    # Используем .first() и .last() для получения первого и последнего элементов
+    min_num = order_numbers_qs.first()
+    max_num = order_numbers_qs.last()
+
+    # Проверяем, есть ли вообще номера в базе
+    if min_num is None:
+        return JsonResponse({'missing_formatted': []})
+
+    # Преобразуем QuerySet в set для сверхбыстрой проверки наличия
+    existing_numbers_set = set(order_numbers_qs)
+
+    missing = []
+
+    # Итерируемся по полному диапазону от min до max
+    for num in range(min_num, max_num + 1):
+        if num not in existing_numbers_set:
+            missing.append(num)
+
+    # Группируем последовательные номера в диапазоны для удобного отображения
+    if not missing:
+        return JsonResponse({'missing_formatted': []})
+
+    ranges = []
+    start = missing[0]
+    for i in range(1, len(missing)):
+        if missing[i] != missing[i - 1] + 1:
+            end = missing[i - 1]
+            if start == end:
+                ranges.append(str(start))
+            else:
+                ranges.append(f"{start}-{end}")
+            start = missing[i]
+
+    # Добавляем последний диапазон или число
+    end = missing[-1]
+    if start == end:
+        ranges.append(str(start))
+    else:
+        ranges.append(f"{start}-{end}")
+
+    return JsonResponse({'missing_formatted': ranges})
 
 
 @login_required
