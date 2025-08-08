@@ -208,11 +208,16 @@
             </ol>
         </nav> -->
 
-        <div class="page-header d-flex align-items-center">
-            <button class="btn btn-sm btn-primary mx-2" id="dialogAddOrder_update" style="font-size: 12px;">
-                <i class="fas fa-plus"></i>
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <button class="btn btn-sm btn-primary me-2" id="dialogAddOrder_update" style="font-size: 12px;">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <h5 class="mb-0">Список Заказов</h5>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" id="showMissingNumbersBtn">
+                <i class="fas fa-search"></i> Пропущенные номера
             </button>
-            <h5 class="mb-0">Список Заказов</h5>
         </div>
 
         <div class="table-responsive" style="overflow-x: hidden">
@@ -238,6 +243,32 @@
 
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Модальное окно поиска пропущенных номеров заказов -->
+    <div class="modal fade" id="missingNumbersModal" tabindex="-1" aria-labelledby="missingNumbersModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="missingNumbersModalLabel">Пропущенные номера заказов</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Ниже перечислены диапазоны и отдельные номера заказов, которые отсутствуют в базе данных.</p>
+                    <div id="missingNumbersContent" class="list-group">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Загрузка...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -835,11 +866,19 @@
                         '-1': 'Все'
                     }
                 },
-                lengthMenu: [20, 50, 100, -1],
+                lengthMenu: [20, 50, 100], // можно вернуть -1 для отображения всех записей
                 initComplete: function (settings, json) {
                     $('.dataTables_filter input').addClass('form-control-sm');
                     $('.dataTables_length select').addClass('form-select-sm');
                 },
+            });
+
+            orderTable.on('page.dt length.dt', function () {
+                setTimeout(function () {
+                    $('html, body').animate({
+                        scrollTop: $('#order_table_wrapper').offset().top
+                    }, 300);
+                }, 300); // Небольшая задержка в 50мс
             });
 
             // window.isSuperuser = {{ request.user.is_superuser|yesno:"true,false" }};
@@ -955,6 +994,61 @@
                     alert(msg);
                 }
             });
+        });
+    </script>
+
+    <!-- Логика поиска пропущенных заказов -->
+    <script>
+        $(document).ready(function () {
+            const missingModal = new bootstrap.Modal(document.getElementById('missingNumbersModal'));
+            const missingContent = $('#missingNumbersContent');
+            const spinnerHtml = `<div class="text-center"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div></div>`;
+
+            // 1. Открытие модального окна по клику на кнопку
+            $('#showMissingNumbersBtn').on('click', function () {
+                missingModal.show();
+            });
+
+            // 2. Загрузка данных при открытии модального окна
+            $('#missingNumbersModal').on('show.bs.modal', function () {
+                // Показываем спиннер перед загрузкой
+                missingContent.html(spinnerHtml);
+
+                fetch("{% url 'orders_missing_numbers' %}")
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Ошибка сети при получении данных.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        // Очищаем контейнер
+                        missingContent.empty();
+
+                        if (data.missing_formatted && data.missing_formatted.length > 0) {
+                            data.missing_formatted.forEach(item => {
+                                // Создаем красивый элемент списка для каждого пропуска/диапазона
+                                const listItem = $(`<a href="#" class="list-group-item list-group-item-action"></a>`);
+                                if (item.includes('-')) {
+                                    // Это диапазон
+                                    listItem.html(`<i class="fas fa-arrows-alt-h me-2 text-muted"></i> Диапазон: <strong>${item}</strong>`);
+                                } else {
+                                    // Это отдельный номер
+                                    listItem.html(`<i class="fas fa-ticket-alt me-2 text-muted"></i> Номер: <strong>${item}</strong>`);
+                                }
+                                missingContent.append(listItem);
+                            });
+                        } else {
+                            // Если пропусков нет
+                            missingContent.html('<div class="alert alert-success" role="alert"><i class="fas fa-check-circle me-2"></i>Отлично! Пропущенные номера не найдены.</div>');
+                        }
+                    })
+                    .catch(error => {
+                        console.error("Ошибка:", error);
+                        missingContent.html('<div class="alert alert-danger" role="alert">Не удалось загрузить данные. Пожалуйста, попробуйте позже.</div>');
+                    });
+            });
+
         });
     </script>
 
