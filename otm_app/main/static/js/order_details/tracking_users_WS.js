@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const authenticatedUsername = document.getElementById('orderDetailAuthenticatedUsername').getAttribute('data-key');
     
     // Подключаемся к WebSocket серверу
-    const socket = new WebSocket('ws://' + window.location.host + '/ws/order/' + orderNumber + '/');
+    const socket = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws/order/' + orderNumber + '/');
     console.log('Connecting to WebSocket server...');
     
     // Обработчик события при открытии соединения
