@@ -4,8 +4,8 @@
   become: yes
   apt:
     pkg: [
-      'git', 'python3', 'python3-venv', 'python3-virtualenv',
-      'gettext', 'python3-pip']
+      'git', 'python3', 'python3-venv', 'python3-virtualenv', 'gettext', 'python3-pip', 'build-essential',
+      'python3-dev', 'libldap2-dev', 'libsasl2-dev', 'libssl-dev', 'pkg-config']
     state: present
     update_cache: yes
 

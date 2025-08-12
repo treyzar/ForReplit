@@ -4854,3 +4854,57 @@ def api_tco_add_spec(request, tco_id):
     # Добавляем в M2M
     tco.specification.add(spec)
     return JsonResponse({'success': True})
+
+
+class ParseTcoFromExcelView(View):
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Доступ запрещен'}, status=403)
+
+        excel_file = request.FILES.get('file')
+        participant_id = request.POST.get('participant_id')
+
+        if not excel_file or not participant_id:
+            return JsonResponse({'error': 'Файл или ID участника не предоставлены'}, status=400)
+
+        try:
+            # Здесь будет ваша функция, которая:
+            # 1. Конвертирует excel_file в текст
+            # 2. Формирует промпт
+            # 3. Отправляет запрос к AI (Gemini, GPT и т.д.)
+            # 4. Получает и парсит JSON ответ от AI
+            # Для примера вернем "заглушку"
+
+            # parsed_data = parse_excel_with_ai(excel_file) # <-- Ваша реальная функция
+            parsed_data = {
+                "customer_name": "ООО 'РН Уватнефтегаз' (из файла)",
+                "project_name": "Пример проекта из Excel",
+                "proposal_number": "ТКП-AI-123",
+                "total_price": 543210.99
+            }
+
+            return JsonResponse(parsed_data)
+
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+
+
+# Также понадобится View для сохранения данных
+class SaveTcoFromPreview(View):
+    def post(self, request, *args, **kwargs):
+        data = json.loads(request.body)
+
+        # Здесь можно добавить валидацию данных через Django Forms
+
+        try:
+            proposal = TechnicalCommercialOffer.objects.create(
+                participant_id=data.get('participant_id'),  # Убедитесь, что модель это поддерживает
+                customer_name=data.get('customer_name'),
+                project_name=data.get('project_name'),
+                proposal_number=data.get('proposal_number'),
+                total_price=data.get('total_price'),
+                # ... другие поля
+            )
+            return JsonResponse({'status': 'success', 'proposal_id': proposal.id})
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)

@@ -1,4 +1,5 @@
 __pycache__/
+/venv/
 /.idea
 /otm_app/C
 /otm_app/docker
@@ -20,3 +21,4 @@ __pycache__/
 /otm_app/celerybeat-schedule.dir
 /otm_app/devices/log
 /otm_app/backups/
+
