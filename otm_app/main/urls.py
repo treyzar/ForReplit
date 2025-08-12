@@ -6,6 +6,7 @@ from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 from django.conf.urls.static import static
 
+from .views import ParseTcoFromExcelView, SaveTcoFromPreview
 
 urlpatterns = [
     path('', views.main_page, name='home'),
@@ -193,6 +194,9 @@ urlpatterns = [
     path('api/get_mod_rza/', views.get_mod_rza, name='get_mod_rza'),
 
     path('api/get_parameter_to_spec/', views.get_parameter_to_spec, name='get_parameter_to_spec'),
+
+    path('api/parse-tco-from-excel/', ParseTcoFromExcelView.as_view(), name='api_parse_tco'),
+    path('api/save-tco-from-preview/', SaveTcoFromPreview.as_view(), name='api_save_tco'),
 
 
 

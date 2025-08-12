@@ -95,6 +95,10 @@
                                 <p class="text-muted mb-3">Для данного участника запроса ещё не
                                     создано ТКП в рамках данного заказа</p>
                                 <button class="btn btn-primary" id="create-tco">Создать ТКП</button>
+                                <button id="upload-tco-btn" class="btn btn-success" disabled>
+                                    <i class="fas fa-file-excel me-1"></i> Загрузить из Excel
+                                </button>
+                                <input type="file" id="tco-file-input" accept=".xlsx, .xls" style="display: none;">
                             </div>
                         </div>
                         
@@ -115,6 +119,50 @@
     </div>
 </div>
 
+<div class="modal fade" id="previewTcoModal" tabindex="-1" aria-labelledby="previewTcoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="previewTcoModalLabel">Предпросмотр данных из Excel</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Проверьте и при необходимости скорректируйте данные, извлеченные из файла.</p>
+                <form id="preview-tco-form">
+                    <input type="hidden" id="form-participant-id" name="participant_id">
+
+                    <div class="mb-3">
+                        <label for="form-customer-name" class="form-label">Наименование заказчика</label>
+                        <input type="text" class="form-control" id="form-customer-name" name="customer_name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="form-project-name" class="form-label">Наименование проекта</label>
+                        <input type="text" class="form-control" id="form-project-name" name="project_name">
+                    </div>
+                    <div class="mb-3">
+                        <label for="form-proposal-number" class="form-label">Номер ТКП</label>
+                        <input type="text" class="form-control" id="form-proposal-number" name="proposal_number">
+                    </div>
+                    <div class="mb-3">
+                        <label for="form-total-price" class="form-label">Общая стоимость</label>
+                        <input type="number" step="0.01" class="form-control" id="form-total-price" name="total_price">
+                    </div>
+                </form>
+                <div id="parser-spinner" class="text-center" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Анализ файла...</span>
+                    </div>
+                    <p>Идёт анализ файла с помощью ИИ...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="save-tco-btn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.info-btn').forEach(btn => {
@@ -127,6 +175,125 @@
         const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
         const popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
             return new bootstrap.Popover(popoverTriggerEl);
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // === СУЩЕСТВУЮЩИЙ КОД ===
+        document.querySelectorAll('.info-btn').forEach(btn => { /* ... */
+        });
+        const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+        const popoverList = popoverTriggerList.map(function (popoverTriggerEl) { /* ... */
+        });
+        // ========================
+
+        // === НАШ НОВЫЙ КОД ===
+        const uploadBtn = document.getElementById('upload-tco-btn');
+        const fileInput = document.getElementById('tco-file-input');
+        const previewModal = new bootstrap.Modal(document.getElementById('previewTcoModal'));
+        const previewForm = document.getElementById('preview-tco-form');
+        const saveBtn = document.getElementById('save-tco-btn');
+        const spinner = document.getElementById('parser-spinner');
+
+        let currentParticipantId = null;
+
+        // Активируем кнопку загрузки, только когда выбран участник
+        document.querySelectorAll('.tco-participant').forEach(button => {
+            button.addEventListener('click', function () {
+                currentParticipantId = this.dataset.pqId;
+                uploadBtn.disabled = false;
+            });
+        });
+
+        // 1. При клике на кнопку "Загрузить" открываем диалог выбора файла
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 2. Когда пользователь выбрал файл
+        fileInput.addEventListener('change', async (event) => {
+            const file = event.target.files[0];
+            if (!file || !currentParticipantId) return;
+
+            // Показываем модальное окно и спиннер
+            previewModal.show();
+            previewForm.style.display = 'none';
+            spinner.style.display = 'block';
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('participant_id', currentParticipantId);
+
+            try {
+                // 3. Отправляем файл на сервер для парсинга
+                const response = await fetch("{% url 'api_parse_tco' %}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}', // Важно для Django
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Ошибка на сервере при анализе файла.');
+                }
+
+                const data = await response.json();
+
+                // 4. Заполняем форму в модальном окне полученными данными
+                document.getElementById('form-participant-id').value = currentParticipantId;
+                document.getElementById('form-customer-name').value = data.customer_name || '';
+                document.getElementById('form-project-name').value = data.project_name || '';
+                document.getElementById('form-proposal-number').value = data.proposal_number || '';
+                document.getElementById('form-total-price').value = data.total_price || '';
+                // ... заполнение других полей
+
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Не удалось обработать файл. Попробуйте снова.');
+                previewModal.hide();
+            } finally {
+                // Скрываем спиннер и показываем форму
+                spinner.style.display = 'none';
+                previewForm.style.display = 'block';
+                fileInput.value = ''; // Сбрасываем input, чтобы можно было выбрать тот же файл снова
+            }
+        });
+
+        // 5. При клике на "Сохранить" в модальном окне
+        saveBtn.addEventListener('click', async () => {
+            const formData = new FormData(previewForm);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const response = await fetch("{% url 'api_save_tco' %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Ошибка при сохранении данных.');
+
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert('ТКП успешно сохранено!');
+                    previewModal.hide();
+                    // Здесь нужно обновить интерфейс, например, перезагрузить
+                    // список ТКП для текущего участника.
+                    // location.reload(); // Самый простой способ
+                } else {
+                    throw new Error(result.error || 'Неизвестная ошибка сохранения');
+                }
+
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert(error.message);
+            }
         });
     });
 </script>

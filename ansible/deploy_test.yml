@@ -4,37 +4,71 @@
   tasks:
     - name: Download or update code from GitLab
       ansible.builtin.git:
-        repo: git@gitlab.artintech.ru:marketing_develop/marketing.git
-        dest: /home/serj/sites/web1
+        repo: ssh://git@gitlab.dev.artintech.ru:2222/marketing_develop/marketing.git
+        dest: /home/marketing/sites/marketing
         accept_hostkey: yes
         force: yes
-        key_file: /home/serj/.ssh/id_rsa
+        key_file: /home/vsa/.ssh/id_rsa
+
+    - name: Ensure apt cache is up to date
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install system packages required to build python-ldap
+      apt:
+        name:
+          - build-essential
+          - python3-dev
+          - libldap2-dev
+          - libsasl2-dev
+          - libssl-dev
+          - pkg-config
+        state: present
+        install_recommends: no
 
     - name: Install dependencies
+      become: yes
+      become_user: marketing
       pip:
-        requirements: /home/serj/sites/web1/otm_app/requirements.txt
-        virtualenv: /home/serj/sites/web1/venv/
+        requirements: /home/marketing/sites/marketing/otm_app/requirements.txt
+        virtualenv: /home/marketing/sites/marketing/venv/
         virtualenv_command: /usr/bin/python3 -m venv
 
     - name: Change permissions for manage.py
       ansible.builtin.shell:
-        cmd: chmod +x /home/serj/sites/web1/otm_app/manage.py
+        cmd: chmod +x /home/marketing/sites/marketing/otm_app/manage.py
 
     - name: Run migrations
+      become: yes
+      become_user: marketing
       community.general.django_manage:
         command: migrate
-        project_path: "/home/serj/sites/web1/otm_app"
-        virtualenv: "/home/serj/sites/web1/venv"
+        project_path: "/home/marketing/sites/marketing/otm_app"
+        virtualenv: "/home/marketing/sites/marketing/venv"
 
     - name: Collect Static Files
+      become: yes
+      become_user: marketing
       community.general.django_manage:
         command: collectstatic --noinput
-        project_path: "/home/serj/sites/web1/otm_app"
-        virtualenv: "/home/serj/sites/web1/venv"
+        project_path: "/home/marketing/sites/marketing/otm_app"
+        virtualenv: "/home/marketing/sites/marketing/venv"
 
     - name: restart gunicorn
       systemd:
-        name: gunicorn-web1.service
+        name: gunicorn-marketing.service
         daemon_reload: yes
         enabled: yes
         state: restarted
+
+    - name: restart celery
+      systemd:
+        name: celery.service
+        daemon_reload: yes
+        enabled: yes
+        state: restarted
+
+    - name: Change ownership of files to marketing
+      ansible.builtin.shell:
+        cmd: chown -R marketing:marketing /home/marketing/sites/marketing/otm_app

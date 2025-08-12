@@ -16,6 +16,9 @@ from django.conf.global_settings import LANGUAGES as DJANGO_LANGUAGES
 import environ
 from simple_history.middleware import HistoryRequestMiddleware
 
+import ldap
+from django_auth_ldap.config import LDAPSearch
+
 env = environ.Env()
 
 environ.Env.read_env(env_file=Path('./.env'))
@@ -516,3 +519,40 @@ RUSSIAN_STOP_WORDS = {
     'и', 'в', 'на', 'с', 'по', 'для', 'из', 'от', 'до', 'к', 'у', 'за', 'под', 'над',
     'о', 'об', 'или', 'но', 'а', 'что', 'как', 'то', 'же', 'бы', 'не', 'ли', 'ни',
 }
+
+# Бэкенды аутентификации
+AUTHENTICATION_BACKENDS = [
+    'django_auth_ldap.backend.LDAPBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# 2. Настройки подключения к LDAP-серверу
+# Адрес сервера взят из вашего файла ldap.conf
+AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
+
+# Данные служебной учетной записи из примера команды ldapsearch
+AUTH_LDAP_BIND_DN = "CN=marketing,CN=Users,DC=local,DC=bresler,DC=ru"
+# !!! ВАЖНО: Вынесите пароль в переменные окружения или секреты Django !!!
+# НЕ ХРАНИТЕ ЕГО В КОДЕ В ОТКРЫТОМ ВИДЕ
+AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
+
+# Настройки поиска пользователя
+# Используем точную базу для поиска из ldap.conf
+AUTH_LDAP_USER_SEARCH = LDAPSearch(
+    "OU=Users,OU=Building1,OU=Bresler,DC=local,DC=bresler,DC=ru",
+    ldap.SCOPE_SUBTREE,
+    "(sAMAccountName=%(user)s)"  # Фильтр для поиска по логину в Active Directory
+)
+
+# Сопоставление атрибутов пользователя LDAP с моделью User в Django
+AUTH_LDAP_USER_ATTR_MAP = {
+    "first_name": "givenName",
+    "last_name": "sn",
+    "email": "mail"
+}
+
+# Логирование для отладки в случае проблем
+import logging
+logger = logging.getLogger('django_auth_ldap')
+logger.addHandler(logging.StreamHandler())
+logger.setLevel(logging.DEBUG)
