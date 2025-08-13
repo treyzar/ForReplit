@@ -530,12 +530,12 @@ AUTH_LDAP_BIND_DN = "CN=marketing,CN=Users,DC=local,DC=bresler,DC=ru"
 
 AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 
-# Настройки поиска пользователя.
-# Используем точную базу для поиска из ldap.conf
+# Оптимизированный поиск пользователя
+# Теперь мы ищем пользователя сразу с проверкой на членство в группе.
 AUTH_LDAP_USER_SEARCH = LDAPSearch(
-    "OU=Bresler,DC=local,DC=bresler,DC=ru",
+    "DC=local,DC=bresler,DC=ru",  # <-- Теперь можно безопасно искать по всему домену
     ldap.SCOPE_SUBTREE,
-    "(sAMAccountName=%(user)s)"  # Фильтр для поиска по логину в Active Directory
+    "(&(sAMAccountName=%(user)s)(memberOf=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru))"
 )
 
 # Сопоставление атрибутов пользователя LDAP с моделью User в Django
@@ -558,8 +558,6 @@ AUTH_LDAP_GROUP_SEARCH = LDAPSearch(
 
 # Если у вас Active Directory — используйте ActiveDirectoryGroupType()
 AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
-
-AUTH_LDAP_REQUIRE_GROUP = "CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru"
 
 # зеркалирование групп в Django и флаги
 AUTH_LDAP_MIRROR_GROUPS = True  # создаёт/обновляет Django groups по LDAP
