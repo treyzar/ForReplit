@@ -539,7 +539,7 @@ AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 # Оптимизированный поиск пользователя
 # Теперь мы ищем пользователя сразу с проверкой на членство в группе.
 AUTH_LDAP_USER_SEARCH = LDAPSearch(
-    "CN=Users,DC=local,DC=bresler,DC=ru",  # <-- Теперь можно безопасно искать по всему домену
+    "OU=Bresler,DC=local,DC=bresler,DC=ru",
     ldap.SCOPE_SUBTREE,
     "(&(sAMAccountName=%(user)s)(memberOf:1.2.840.113556.1.4.1941:=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru))"
 )
