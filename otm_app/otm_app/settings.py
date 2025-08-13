@@ -531,7 +531,7 @@ AUTHENTICATION_BACKENDS = [
 AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
 
 # Данные служебной учетной записи из примера команды ldapsearch
-AUTH_LDAP_BIND_DN = "CN=marketing,CN=marketing_app_users,OU=Groups,DC=local,DC=bresler,DC=ru"
+AUTH_LDAP_BIND_DN = "CN=marketing,OU=marketing_app_users,OU=Groups,DC=local,DC=bresler,DC=ru"
 
 AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 
