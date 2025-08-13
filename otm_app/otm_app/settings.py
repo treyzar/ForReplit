@@ -533,7 +533,7 @@ AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 # Настройки поиска пользователя.
 # Используем точную базу для поиска из ldap.conf
 AUTH_LDAP_USER_SEARCH = LDAPSearch(
-    "OU=Users,OU=Building1,OU=Bresler,DC=local,DC=bresler,DC=ru",
+    "DC=local,DC=bresler,DC=ru",
     ldap.SCOPE_SUBTREE,
     "(sAMAccountName=%(user)s)"  # Фильтр для поиска по логину в Active Directory
 )
