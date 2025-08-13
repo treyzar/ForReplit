@@ -535,12 +535,14 @@ AUTH_LDAP_BIND_DN = "CN=marketing,CN=Users,DC=local,DC=bresler,DC=ru"
 
 AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 
-# Настройки поиска пользователя
+# Настройки поиска пользователя.
 # Используем точную базу для поиска из ldap.conf
 AUTH_LDAP_USER_SEARCH = LDAPSearch(
-    "CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+    "DC=local,DC=bresler,DC=ru",                # base — весь домен (или OU, где реально лежат пользователи)
     ldap.SCOPE_SUBTREE,
-    "(sAMAccountName=%(user)s)"  # Фильтр для поиска по логину в Active Directory
+    "(&(objectClass=user)(objectCategory=person)"
+    "(sAMAccountName=%(user)s)"                         # Фильтр для поиска по логину в Active Directory
+    "(memberOf=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru))"
 )
 
 # Сопоставление атрибутов пользователя LDAP с моделью User в Django
