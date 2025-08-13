@@ -529,12 +529,10 @@ AUTHENTICATION_BACKENDS = [
 # 2. Настройки подключения к LDAP-серверу
 # Адрес сервера взят из вашего файла ldap.conf
 AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
-AUTH_LDAP_START_TLS = True
 
 # Данные служебной учетной записи из примера команды ldapsearch
 AUTH_LDAP_BIND_DN = "CN=marketing,CN=marketing_app_users,OU=Groups,DC=local,DC=bresler,DC=ru"
-# !!! ВАЖНО: Вынесите пароль в переменные окружения или секреты Django !!!
-# НЕ ХРАНИТЕ ЕГО В КОДЕ В ОТКРЫТОМ ВИДЕ
+
 AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 
 # Настройки поиска пользователя
