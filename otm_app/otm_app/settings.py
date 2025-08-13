@@ -525,11 +525,6 @@ RUSSIAN_STOP_WORDS = {
 # Адрес сервера взят из вашего файла ldap.conf
 AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
 
-AUTH_LDAP_CONNECTION_OPTIONS = {
-    ldap.OPT_NETWORK_TIMEOUT: 60.0,
-    ldap.OPT_TIMEOUT: 60,
-}
-
 # Данные служебной учетной записи из примера команды ldapsearch
 AUTH_LDAP_BIND_DN = "CN=marketing,CN=Users,DC=local,DC=bresler,DC=ru"
 
@@ -538,7 +533,7 @@ AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 # Оптимизированный поиск пользователя
 # Теперь мы ищем пользователя сразу с проверкой на членство в группе.
 AUTH_LDAP_USER_SEARCH = LDAPSearch(
-    "DC=local,DC=bresler,DC=ru",  # <-- Теперь можно безопасно искать по всему домену
+    "OU=Bresler,DC=local,DC=bresler,DC=ru",  # <-- Теперь можно безопасно искать по всему домену
     ldap.SCOPE_SUBTREE,
     "(&(sAMAccountName=%(user)s)(memberOf:1.2.840.113556.1.4.1941:=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru))"
 )
