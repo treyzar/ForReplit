@@ -17,7 +17,7 @@ import environ
 from simple_history.middleware import HistoryRequestMiddleware
 
 import ldap
-from django_auth_ldap.config import LDAPSearch
+from django_auth_ldap.config import LDAPSearch, ActiveDirectoryGroupType
 
 env = environ.Env()
 
@@ -520,13 +520,8 @@ RUSSIAN_STOP_WORDS = {
     'о', 'об', 'или', 'но', 'а', 'что', 'как', 'то', 'же', 'бы', 'не', 'ли', 'ни',
 }
 
-# Бэкенды аутентификации
-AUTHENTICATION_BACKENDS = [
-    'django_auth_ldap.backend.LDAPBackend',
-    'django.contrib.auth.backends.ModelBackend',
-]
 
-# 2. Настройки подключения к LDAP-серверу
+# Настройки подключения к LDAP-серверу
 # Адрес сервера взят из вашего файла ldap.conf
 AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
 
@@ -543,14 +538,43 @@ AUTH_LDAP_USER_SEARCH = LDAPSearch(
     "(sAMAccountName=%(user)s)"  # Фильтр для поиска по логину в Active Directory
 )
 
-AUTH_LDAP_REQUIRE_GROUP = "CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru"
-
 # Сопоставление атрибутов пользователя LDAP с моделью User в Django
 AUTH_LDAP_USER_ATTR_MAP = {
     "first_name": "givenName",
     "last_name": "sn",
     "email": "mail"
 }
+
+# Обновлять локального User при каждом логине (опционально)
+AUTH_LDAP_ALWAYS_UPDATE_USER = True
+
+# Поиск групп и тип групп
+# База для поиска групп
+AUTH_LDAP_GROUP_SEARCH = LDAPSearch(
+    "OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+    ldap.SCOPE_SUBTREE,
+    "(objectClass=group)"
+)
+
+# Если у вас Active Directory — используйте ActiveDirectoryGroupType()
+AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
+
+AUTH_LDAP_REQUIRE_GROUP = "CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru"
+
+# зеркалирование групп в Django и флаги
+AUTH_LDAP_MIRROR_GROUPS = True  # создаёт/обновляет Django groups по LDAP
+AUTH_LDAP_FIND_GROUP_PERMS = True
+
+AUTH_LDAP_USER_FLAGS_BY_GROUP = {
+    "is_staff": "CN=app-admins,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+    "is_superuser": "CN=app-super,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+}
+
+# Бэкенды аутентификации
+AUTHENTICATION_BACKENDS = [
+    'django_auth_ldap.backend.LDAPBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
 
 # Логирование для отладки в случае проблем
 import logging
