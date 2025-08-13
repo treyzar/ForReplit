@@ -525,6 +525,11 @@ RUSSIAN_STOP_WORDS = {
 # Адрес сервера взят из вашего файла ldap.conf
 AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
 
+AUTH_LDAP_CONNECTION_OPTIONS = {
+    ldap.OPT_NETWORK_TIMEOUT: 60.0,
+    ldap.OPT_TIMEOUT: 60,
+}
+
 # Данные служебной учетной записи из примера команды ldapsearch
 AUTH_LDAP_BIND_DN = "CN=marketing,CN=Users,DC=local,DC=bresler,DC=ru"
 
