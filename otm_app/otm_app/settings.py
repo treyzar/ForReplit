@@ -545,7 +545,6 @@ AUTH_LDAP_USER_SEARCH = LDAPSearch(
     "DC=local,DC=bresler,DC=ru",
     ldap.SCOPE_SUBTREE,
     "(&"
-      "(objectClass=user)"
       "(sAMAccountName=%(user)s)"
       "(memberOf=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru)"
     ")"
