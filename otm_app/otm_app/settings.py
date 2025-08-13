@@ -558,25 +558,25 @@ AUTH_LDAP_USER_ATTR_MAP = {
 # Обновлять локального User при каждом логине (опционально)
 AUTH_LDAP_ALWAYS_UPDATE_USER = True
 
-# Поиск групп и тип групп
-# База для поиска групп
-AUTH_LDAP_GROUP_SEARCH = LDAPSearch(
-    "OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
-    ldap.SCOPE_SUBTREE,
-    "(objectClass=group)"
-)
-
-# Если у вас Active Directory — используйте ActiveDirectoryGroupType()
-AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
-
-# зеркалирование групп в Django и флаги
-AUTH_LDAP_MIRROR_GROUPS = True  # создаёт/обновляет Django groups по LDAP
-AUTH_LDAP_FIND_GROUP_PERMS = True
-
-AUTH_LDAP_USER_FLAGS_BY_GROUP = {
-    "is_staff": "CN=app-admins,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
-    "is_superuser": "CN=app-super,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
-}
+# # Поиск групп и тип групп
+# # База для поиска групп
+# AUTH_LDAP_GROUP_SEARCH = LDAPSearch(
+#     "OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+#     ldap.SCOPE_SUBTREE,
+#     "(objectClass=group)"
+# )
+#
+# # Если у вас Active Directory — используйте ActiveDirectoryGroupType()
+# AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
+#
+# # зеркалирование групп в Django и флаги
+# AUTH_LDAP_MIRROR_GROUPS = True  # создаёт/обновляет Django groups по LDAP
+# AUTH_LDAP_FIND_GROUP_PERMS = True  # добавляет права группам из LDAP
+#
+# AUTH_LDAP_USER_FLAGS_BY_GROUP = {
+#     "is_staff": "CN=app-admins,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+#     "is_superuser": "CN=app-super,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+# }
 
 
 # Логирование для отладки в случае проблем
