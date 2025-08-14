@@ -2,7 +2,7 @@
   hosts: localhost
   become: yes
   vars:
-    # значение по умолчанию, если переменная не передана
+    # Р·РЅР°С‡РµРЅРёРµ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ, РµСЃР»Рё РїРµСЂРµРјРµРЅРЅР°СЏ РЅРµ РїРµСЂРµРґР°РЅР°
     gitlab_branch: main
   tasks:
     - name: Download or update code from GitLab

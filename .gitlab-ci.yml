@@ -1,7 +1,7 @@
 stages:
   - deploy
 
-# Задание для деплоя на тестовый сервер
+# Р—Р°РґР°РЅРёРµ РґР»СЏ РґРµРїР»РѕСЏ РЅР° С‚РµСЃС‚РѕРІС‹Р№ СЃРµСЂРІРµСЂ
 deploy-test:
   stage: deploy
   tags:
@@ -13,11 +13,11 @@ deploy-test:
     - echo "Starting test deployment"
     - sudo ansible-playbook -i localhost, -c local ansible/deploy_test.yml -e "gitlab_branch=$CI_COMMIT_BRANCH"
   rules:
-    # Этот блок будет запущен, если изменения были внесены в ветку 'develop-VSA'
+    # Р­С‚РѕС‚ Р±Р»РѕРє Р±СѓРґРµС‚ Р·Р°РїСѓС‰РµРЅ, РµСЃР»Рё РёР·РјРµРЅРµРЅРёСЏ Р±С‹Р»Рё РІРЅРµСЃРµРЅС‹ РІ РІРµС‚РєСѓ 'develop-VSA'
     - if: '$CI_COMMIT_BRANCH == "develop-VSA" || $CI_COMMIT_BRANCH == "developVadim"'
       when: on_success
 
-# Задание для деплоя на продакшн-сервер
+# Р—Р°РґР°РЅРёРµ РґР»СЏ РґРµРїР»РѕСЏ РЅР° РїСЂРѕРґР°РєС€РЅ-СЃРµСЂРІРµСЂ
 deploy-prod:
   stage: deploy
   tags:
@@ -29,6 +29,6 @@ deploy-prod:
     - echo "Starting production deployment"
     - sudo ansible-playbook -i localhost, -c local ansible/deploy_prod.yml
   rules:
-    # Этот блок будет запущен, если изменения были внесены в ветку 'main'
+    # Р­С‚РѕС‚ Р±Р»РѕРє Р±СѓРґРµС‚ Р·Р°РїСѓС‰РµРЅ, РµСЃР»Рё РёР·РјРµРЅРµРЅРёСЏ Р±С‹Р»Рё РІРЅРµСЃРµРЅС‹ РІ РІРµС‚РєСѓ 'main'
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: on_success
