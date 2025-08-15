@@ -1,6 +1,9 @@
 - name: Update code from GitLab
   hosts: localhost
   become: yes
+  vars:
+    # значение по умолчанию, если переменная не передана
+    gitlab_branch: main
   tasks:
     - name: Download or update code from GitLab
       ansible.builtin.git:
@@ -9,6 +12,7 @@
         accept_hostkey: yes
         force: yes
         key_file: /home/vsa/.ssh/id_rsa
+        version: "{{ gitlab_branch }}"
 
 #    - name: Ensure apt cache is up to date
 #      apt:

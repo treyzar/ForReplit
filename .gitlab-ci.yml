@@ -1,34 +1,7 @@
-# This file is a template, and might need editing before it works on your project.
-# To contribute improvements to CI/CD templates, please follow the Development guide at:
-# https://docs.gitlab.com/ee/development/cicd/templates.html
-# This specific template is located at:
-# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
-
-# This is a sample GitLab CI/CD configuration file that should run without any modifications.
-# It demonstrates a basic 3 stage CI/CD pipeline. Instead of real tests or scripts,
-# it uses echo commands to simulate the pipeline execution.
-#
-# A pipeline is composed of independent jobs that run scripts, grouped into stages.
-# Stages run in sequential order, but jobs within stages run in parallel.
-#
-# For more information, see: https://docs.gitlab.com/ee/ci/yaml/index.html#stages
-
 stages:
   - deploy
 
-#deploy-prod:
-#  stage: deploy
-#  tags:
-#    - prod
-#  before_script:
-#    - 'which ssh-agent || ( sudo apt-get update -y && sudo apt-get install openssh-client -y )'
-#    - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
-#  script:
-#    - echo "Starting production deployment"
-#    - sudo ansible-playbook -i localhost, -c local ansible/deploy_prod.yml
-#  only:
-#    - main
-  
+# Задание для деплоя на тестовый сервер
 deploy-test:
   stage: deploy
   tags:
@@ -37,7 +10,25 @@ deploy-test:
     - 'which ssh-agent || ( sudo apt-get update -y && sudo apt-get install openssh-client -y )'
     - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
   script:
+    - echo "Starting test deployment"
+    - sudo ansible-playbook -i localhost, -c local ansible/deploy_test.yml -e "gitlab_branch=$CI_COMMIT_BRANCH"
+  rules:
+    # Этот блок будет запущен, если изменения были внесены в ветку 'develop-VSA'
+    - if: '$CI_COMMIT_BRANCH == "develop-VSA" || $CI_COMMIT_BRANCH == "developVadim"'
+      when: on_success
+
+# Задание для деплоя на продакшн-сервер
+deploy-prod:
+  stage: deploy
+  tags:
+    - prod
+  before_script:
+    - 'which ssh-agent || ( sudo apt-get update -y && sudo apt-get install openssh-client -y )'
+    - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
+  script:
     - echo "Starting production deployment"
-    - sudo ansible-playbook -i localhost, -c local ansible/deploy_test.yml
-  only:
-    - main
+    - sudo ansible-playbook -i localhost, -c local ansible/deploy_prod.yml
+  rules:
+    # Этот блок будет запущен, если изменения были внесены в ветку 'main'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
