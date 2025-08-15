@@ -1071,6 +1071,8 @@
                     var textToCopy = currentRowData[fieldName];
 
                     if (textToCopy) {
+                        // Преобразуем значение в строку, чтобы избежать ошибки
+                        textToCopy = String(textToCopy);
                         var cleanedText = textToCopy.replace(/<br\s*[\/]?>/gi, '\n');
                         copyToClipboard(cleanedText);
                     }
