@@ -575,10 +575,10 @@ AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
 AUTH_LDAP_MIRROR_GROUPS = True  # создаёт/обновляет Django groups по LDAP
 AUTH_LDAP_FIND_GROUP_PERMS = True  # добавляет права группам из LDAP
 
-AUTH_LDAP_USER_FLAGS_BY_GROUP = {
-    "is_staff": "CN=app-admins,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
-    "is_superuser": "CN=app-super,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
-}
+# AUTH_LDAP_USER_FLAGS_BY_GROUP = {
+#     "is_staff": "CN=app-admins,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+#     "is_superuser": "CN=app-super,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",
+# }
 
 
 # Логирование для отладки в случае проблем
