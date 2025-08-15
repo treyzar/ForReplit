@@ -35,7 +35,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 from .serializers import OrderSerializer, CustomerSerializer, AffiliateSerializer, DivisionSerializer, ObjectSerializer, \
     IntermediarySerializer, PQSerializer, EquipmentSerializer
 from django.core.cache import cache
-from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum, IntegerField
+from django.db.models import Q, F, Value, ManyToManyField, When, CharField, Case, Count, Sum, IntegerField, Subquery
 
 
 # from silk.profiling.profiler import silk_profile
@@ -288,7 +288,7 @@ def get_objects(request, order_number=None):
 def get_all_objects(request, order_number=None):
     # Берём term из Select2 и переименовываем в search, как в api_tcos
     search = request.GET.get('search', '').strip()
-    page   = int(request.GET.get('page',   1))
+    page = int(request.GET.get('page', 1))
     per_page = 20
 
     qs = Object.objects.all()
@@ -694,20 +694,24 @@ logging.basicConfig(level=logging.DEBUG)
 def orders_data(request):
     draw = int(request.GET.get('draw', 0))
 
-    qs = Order.objects.all().select_related("country", "customer") \
-        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order", "works", "equipments", "pqs",
-                          "equipments_zip")
+    # НЕ используем select_related/prefetch для общего qs, чтобы count был лёгким
+    base_qs = Order.objects.all()
 
-    records_total = qs.count()
+    # быстрое общее количество (без join'ов)
+    records_total = base_qs.count()
 
     search_value = request.GET.get('search[value]', '').strip().lower()
+
+    # --- Поиск: вместо последовательных filter() используем Subquery по PK ---
     if search_value:
         terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
 
         if not terms:
-            qs = qs.none()
+            # пустой результат
+            filtered_qs = base_qs.none()
         else:
-            # Применяем фильтр для каждого термина последовательно
+            # Начинаем с полного набора PK (base_qs), и для каждого терма оставляем только PK, которые совпадают
+            filtered_qs = base_qs
             for term in terms:
                 term_query = (
                         Q(order_number__icontains=term) |
@@ -726,13 +730,24 @@ def orders_data(request):
                         Q(ship_date__icontains=term) |
                         Q(note__icontains=term)
                 )
-                # Последовательно применяем filter() для каждого термина
-                qs = qs.filter(term_query)
-            # distinct() все еще нужен, чтобы избежать дубликатов из-за JOIN'ов
-            qs = qs.distinct()
+                # подзапрос, возвращающий PK для текущего терма
+                subq = Order.objects.filter(term_query).values_list('pk', flat=True).distinct()
+                # пересекаем наборы по PK — это эквивалент логического AND по термам
+                filtered_qs = filtered_qs.filter(pk__in=Subquery(subq))
 
-    records_filtered = qs.count()
+    else:
+        # если поиска нет — используем весь набор
+        filtered_qs = base_qs
 
+    # Теперь применяем select_related/prefetch к уже отфильтрованному queryset
+    qs = filtered_qs.select_related("country", "customer") \
+        .prefetch_related("related_orders", "affiliates", "divisions", "objects_order",
+                          "works", "equipments", "pqs", "equipments_zip")
+
+    # records_filtered: считаем по PK (distinct) — обычно дешевле, чем полный distinct() с JOIN'ами
+    records_filtered = qs.values_list('pk', flat=True).distinct().count()
+
+    # --- Ordering (как у вас) ---
     order_fields = [
         'order_number', 'related_orders__order_number', 'country__country',
         'customer__customer', 'affiliates__affiliate', 'divisions__division',
@@ -750,8 +765,11 @@ def orders_data(request):
                 field = f'-{field}'
             qs = qs.order_by(field)
         except (ValueError, IndexError):
-            qs = qs.order_by('order_number')
+            qs = qs.order_by('-order_number')
+    else:
+        qs = qs.order_by('-order_number')
 
+    # --- Pagination ---
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
