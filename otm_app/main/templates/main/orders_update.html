@@ -166,6 +166,7 @@
         =============================================*/
 
         #rowContextMenu ul {
+            list-style: none;
             margin: 0;
             padding: 0;
         }
@@ -196,6 +197,21 @@
             color: #dc3545;
         }
 
+        /*=============================================
+        Стили для еле заметной кнопки
+        =============================================*/
+        .faded-btn {
+            color: #ced4da; /* Делаем цвет текста светлее */
+            border-color: #f7f7f7; /* Делаем рамку светлее */
+        }
+
+        /* Изменяем цвет при наведении курсора */
+        .faded-btn:hover {
+            color: #6c757d;
+            background-color: transparent;
+            border-color: #6c757d;
+        }
+
 
     </style>
 
@@ -215,7 +231,7 @@
                 </button>
                 <h5 class="mb-0">Список Заказов</h5>
             </div>
-            <button class="btn btn-outline-secondary btn-sm" id="showMissingNumbersBtn">
+            <button class="btn btn-outline-secondary btn-sm faded-btn" id="showMissingNumbersBtn">
                 <i class="fas fa-search"></i> Пропущенные номера
             </button>
         </div>
@@ -737,6 +753,49 @@
                 Открыть в новой
                 вкладке
             </li>
+            <li class="context-item has-submenu"
+                style="padding:6px 12px; cursor:pointer; font-size: 14px; position:relative;">
+                Копировать <i class="fas fa-caret-right" style="position:absolute; right:10px;"></i>
+                <ul class="submenu"
+                    style="display:none; position:absolute; left:100%; top:0; z-index:10000; background:#fff; border:1px solid #ccc; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2);">
+                    <li class="context-item copy-item" data-field="order_number"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Номер заказа
+                    </li>
+                    <li class="context-item copy-item" data-field="customer"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Заказчик
+                    </li>
+                    <li class="context-item copy-item" data-field="affiliates"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Филиал
+                    </li>
+                    <li class="context-item copy-item" data-field="divisions"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Отделы
+                    </li>
+                    <li class="context-item copy-item" data-field="objects_order"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Объекты
+                    </li>
+                    <li class="context-item copy-item" data-field="equipments"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Оборудование
+                    </li>
+                    <li class="context-item copy-item" data-field="works"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Работы
+                    </li>
+                    <li class="context-item copy-item" data-field="pqs"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Участника запроса
+                    </li>
+                    <li class="context-item copy-item" data-field="tender_number"
+                        style="padding:6px 12px; cursor:pointer; font-size: 14px; white-space: nowrap;">
+                        Номер тендера
+                    </li>
+                </ul>
+            </li>
         </ul>
     </div>
 
@@ -883,8 +942,23 @@
 
             // window.isSuperuser = {{ request.user.is_superuser|yesno:"true,false" }};
 
+            // Переменная для отслеживания выделения текста
+            var isTextSelected = false;
+
+            // Слушатель событий, который проверяет, был ли выделен текст
+            $(document).on('mouseup', function () {
+                var selection = window.getSelection();
+                isTextSelected = selection.toString().length > 0;
+            });
+
             // Обработчик клика по строке таблицы для перехода на страницу продукта
             $('#order_table tbody').on('click', 'tr', function (event) {
+                // Игнорируем клики, если был выделен текст
+                if (isTextSelected) {
+                    isTextSelected = false; // Сброс флага
+                    return;
+                }
+
                 // Игнорируем клики по кнопкам, иконкам и другим интерактивным элементам
                 if ($(event.target).closest('button, a, input, .dropdown, .bi-three-dots-vertical').length) {
                     return;
@@ -919,6 +993,27 @@
                 var $menu = $('#rowContextMenu');
                 var currentRowData = null;
 
+                // Функция для получения и копирования текста в буфер обмена
+                function copyToClipboard(text) {
+                    // Создаем временный элемент, чтобы скопировать текст
+                    var tempInput = $('<input>');
+                    $('body').append(tempInput);
+                    tempInput.val(text).select();
+                    document.execCommand('copy');
+                    tempInput.remove();
+
+                    // Оповещение об успешном копировании (используем SweetAlert2)
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Скопировано!',
+                        text: `«${text}» скопировано в буфер обмена.`,
+                        toast: true,
+                        position: 'center',
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+                }
+
                 // 1) Захват правого клика по строке
                 $('#order_table tbody').on('contextmenu', 'tr', function (event) {
                     event.preventDefault();  // отменяем стандартное меню браузера
@@ -928,8 +1023,10 @@
                         return;
                     }
 
-                    // Получаем данные этой строки
+                    // Получаем данные этой строки из DataTables
+                    var orderTable = $('#order_table').DataTable();
                     currentRowData = orderTable.row(this).data();
+
                     if (!currentRowData || !currentRowData.order_number) {
                         return;
                     }
@@ -947,16 +1044,45 @@
                     if (!currentRowData) {
                         return;
                     }
-                    var url = '/order/' + encodeURIComponent(currentRowData.order_number) + '/';
+
                     var action = $(this).data('action');
 
+                    // Обработка стандартных действий (открыть здесь / открыть в новой вкладке)
                     if (action === 'here') {
+                        var url = '/order/' + encodeURIComponent(currentRowData.order_number) + '/';
                         window.location.href = url;
+                        hideMenu();
                     } else if (action === 'newtab') {
+                        var url = '/order/' + encodeURIComponent(currentRowData.order_number) + '/';
                         window.open(url, '_blank', 'noopener,noreferrer');
+                        hideMenu();
+                    }
+                    // Обработка клика по пункту копирования
+                    // Этот код не будет срабатывать на пункте 'Копировать' с подменю,
+                    // так как он не имеет атрибута data-action
+                });
+
+                // НОВЫЙ код для обработки кликов в подменю "Копировать"
+                $menu.on('click', '.copy-item', function () {
+                    if (!currentRowData) {
+                        return;
+                    }
+                    var fieldName = $(this).data('field');
+                    var textToCopy = currentRowData[fieldName];
+
+                    if (textToCopy) {
+                        var cleanedText = textToCopy.replace(/<br\s*[\/]?>/gi, '\n');
+                        copyToClipboard(cleanedText);
                     }
 
                     hideMenu();
+                });
+
+                // НОВЫЙ код для показа/скрытия подменю
+                $menu.on('mouseenter', '.has-submenu', function () {
+                    $(this).find('.submenu').css('display', 'block');
+                }).on('mouseleave', '.has-submenu', function () {
+                    $(this).find('.submenu').css('display', 'none');
                 });
 
                 // 3) Скрыть меню при клике куда‑угодно
@@ -972,6 +1098,8 @@
                 function hideMenu() {
                     currentRowData = null;
                     $menu.hide();
+                    // Убедимся, что подменю тоже скрыто
+                    $menu.find('.submenu').css('display', 'none');
                 }
             });
 
