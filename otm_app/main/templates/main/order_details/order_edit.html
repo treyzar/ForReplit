@@ -233,6 +233,11 @@
                             <input type="text" id="edit_note" name="edit_note" class="form-control">
                         </div>
                     </div>
+                    <select id="edit_contacts" name="edit_contacts" class="form-select dependent-select"
+                                                               data-url="get_contacts"
+                                                               data-text-field="contact"
+                                                               multiple style="display: none;">
+                    </select>
                 </div>
             </div>
             <div class="modal-footer-add-order">
@@ -298,7 +303,8 @@
                 tender_number: $('#edit_tender_number').val(),
                 pqs: ($('#edit_pqs').val() || []).filter(id => id !== ''),
                 intermediary: $('#edit_intermediary').val(),
-                note: $('#edit_note').val()
+                note: $('#edit_note').val(),
+                contacts: ($('#edit_contacts').val() || []).filter(id => id !== ''),
             };
 
             console.log('Edit payload:', payload);

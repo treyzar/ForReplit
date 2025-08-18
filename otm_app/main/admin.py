@@ -136,6 +136,7 @@ class OrderPQAdmin(admin.ModelAdmin):
 
 
 class OrderAdmin(SimpleHistoryAdmin):
+    search_fields = ('order_number',)
     list_display = ['id', 'order_number', 'tender_number', 'order_status', 'country', 'customer', 'get_affiliates',
                     'get_divisions', 'get_objects_order', 'get_equipments', 'get_pqs', 'get_works', 'get_contacts',
                     'intermediary', 'designer', 'note', 'created_at', ]

@@ -436,7 +436,6 @@ $(document).ready(function () {
         if (affiliateIds.length > 0) {
             console.log('длина филиалов больше 0')
             $('#divisions').prop("disabled", false);
-            $('#divisions').val(null);
             // Assuming you have an endpoint or function to retrieve districts based on cityIds
             $.ajax({
                 url: 'get_divisions',
@@ -446,9 +445,18 @@ $(document).ready(function () {
                     affiliateIds: affiliateIds
                 },
                 success: function (data) {
+                    // Сохранить текущие выбранные значения (строки)
+                    var prevSelected = $('#divisions').val() || [];
+                    
+                    // Очистить и заполнить новыми опциями
                     $('#divisions').html('');
                     $.each(data, function (index, item) {
-                        $('#divisions').append('<option value="' + item.id + '">' + item.division + '</option>');
+                        var idStr = String(item.id);
+                        // отмечаем option selected, если он был выбран до этого
+                        var isSelected = prevSelected.indexOf(idStr) !== -1;
+                        $('#divisions').append(
+                            $('<option>', {value: idStr, text: item.division, selected: isSelected})
+                        );
                     });
                     
                     // Populate the modalAffiliateSelect field with selected affiliates
@@ -584,17 +592,17 @@ $(document).ready(function () {
     });
     
     function initSelect2WithAjax(selector, url, placeholder, createNewButtonClass) {
-            return $(selector).select2({
-                placeholder: placeholder,
-                allowClear: true,
-                theme: 'bootstrap-5',
-                width: "100%",
-                language: {
-                    noResults: function () {
-                        // Берём текущее значение из строки поиска Select2
-                        const term = $('.select2-container--open .select2-search__field').val() || '';
-                        // Формируем HTML разметку
-                        return $(`
+        return $(selector).select2({
+            placeholder: placeholder,
+            allowClear: true,
+            theme: 'bootstrap-5',
+            width: "100%",
+            language: {
+                noResults: function () {
+                    // Берём текущее значение из строки поиска Select2
+                    const term = $('.select2-container--open .select2-search__field').val() || '';
+                    // Формируем HTML разметку
+                    return $(`
                         <div class="text-center py-2">
                           <div>Совпадений не найдено</div>
                           <button type="button"
@@ -603,43 +611,43 @@ $(document).ready(function () {
                           </button>
                         </div>
                       `);
-                    }
-                },
-                dropdownParent: $(selector).parent(),
-                ajax: {
-                    url: url,
-                    dataType: 'json',
-                    delay: 250,
-                    data: function (params) {
-                        return {
-                            search: params.term,
-                            page: params.page || 1
-                        };
-                    },
-                    processResults: function (data, params) {
-                        params.page = params.page || 1;
-                        return {
-                            results: data.results,
-                            pagination: {
-                                more: data.pagination.more
-                            }
-                        };
-                    },
-                    cache: true
-                },
-                dropdownCssClass: "bigdrop",
-                escapeMarkup: function (m) {
-                    return m;
                 }
-            });
-        }
-        
-        const objectSelect2 = initSelect2WithAjax(
-            '#objects_order',
-            'get_all_objects',
-            'Все объекты',
-            'create-new-order-object'
-        );
+            },
+            dropdownParent: $(selector).parent(),
+            ajax: {
+                url: url,
+                dataType: 'json',
+                delay: 250,
+                data: function (params) {
+                    return {
+                        search: params.term,
+                        page: params.page || 1
+                    };
+                },
+                processResults: function (data, params) {
+                    params.page = params.page || 1;
+                    return {
+                        results: data.results,
+                        pagination: {
+                            more: data.pagination.more
+                        }
+                    };
+                },
+                cache: true
+            },
+            dropdownCssClass: "bigdrop",
+            escapeMarkup: function (m) {
+                return m;
+            }
+        });
+    }
+    
+    const objectSelect2 = initSelect2WithAjax(
+        '#objects_order',
+        'get_all_objects',
+        'Все объекты',
+        'create-new-order-object'
+    );
     
     // кнопка добавления нового объекта
     $(document).on('click', '.create-new-order-object', function () {

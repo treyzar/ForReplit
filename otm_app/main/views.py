@@ -1331,6 +1331,10 @@ def edit_order_update(request, order_number, *args, **kwargs):
                 order.pqs.all(),
                 lambda pq: pq.pq or ''
             ),
+            'contacts': safe_text_list(
+                order.contacts.all(),
+                lambda contact: contact.Contact or ''
+            ),
             'related_orders': [
                 {
                     'order_number': ro.order_number,

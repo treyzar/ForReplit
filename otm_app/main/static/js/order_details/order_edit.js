@@ -202,16 +202,28 @@ $(document).ready(function () {
                         affiliateIds: affiliateIds
                     },
                     success: function (data) {
+                        // Сохранить текущие выбранные значения (строки)
+                        var prevSelected = $('#edit_divisions').val() || [];
+                        
+                        // Очистить и заполнить новыми опциями
                         $('#edit_divisions').html('');
                         $.each(data, function (index, item) {
-                            $('#edit_divisions').append('<option value="' + item.id + '">' + item.division + '</option>');
+                            var idStr = String(item.id);
+                            // отмечаем option selected, если он был выбран до этого
+                            var isSelected = prevSelected.indexOf(idStr) !== -1;
+                            $('#edit_divisions').append(
+                                $('<option>', {value: idStr, text: item.division, selected: isSelected})
+                            );
                         });
                         
-                        // Populate the modalAffiliateSelect field with selected affiliates
-                        var selectedAffiliateIds = $('#edit_affiliates').val();
+                        // Важно: если вы используете select2, триггерим change / обновление
+                        $('#edit_divisions').trigger('change');
+                        
+                        // Заполнить modalAffiliateSelect как раньше
+                        var selectedAffiliateIds = $('#edit_affiliates').val() || [];
                         $('#modalAffiliateSelect').html('');
-                        $.each(selectedAffiliateIds, function (index, affiliateId) {
-                            var affiliateName = $('#edit_affiliates option[value="' + affiliateId + '"]').text();
+                        selectedAffiliateIds.forEach(function (affiliateId) {
+                            var affiliateName = $('#edit_affiliates option[value="' + affiliateId + '"]').text() || '';
                             $('#modalAffiliateSelect').append('<option value="' + affiliateId + '">' + affiliateName + '</option>');
                         });
                     },
@@ -1563,6 +1575,12 @@ $(document).ready(function () {
                         
                         // 6) Выбираем нужные филиалы (массив)
                         setMultiSelect2('#edit_affiliates', data.affiliates);
+                        var selectedAffiliateIds = $('#edit_affiliates').val() || [];
+                        $('#modalAffiliateSelect').html('');
+                        selectedAffiliateIds.forEach(function (affiliateId) {
+                            var affiliateName = $('#edit_affiliates option[value="' + affiliateId + '"]').text() || '';
+                            $('#modalAffiliateSelect').append('<option value="' + affiliateId + '">' + affiliateName + '</option>');
+                        });
                         
                         // 7) Загружаем отделения
                         var affiliateIds = data.affiliates.map(i => i.id);
@@ -1597,6 +1615,8 @@ $(document).ready(function () {
         setMultiSelect2('#edit_equipments_zip', data.equipments_zip);
         setMultiSelect2('#edit_works', data.works);
         setMultiSelect2('#edit_pqs', data.pqs);
+        setMultiSelect2('#edit_contacts', data.contacts);
+        
         
         setTimeout(() => {
             isDataLoading = false; // Разблокируем после завершения
