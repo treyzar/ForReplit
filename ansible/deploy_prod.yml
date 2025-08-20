@@ -15,17 +15,17 @@
 #        update_cache: yes
 #        cache_valid_time: 3600
 
-    - name: Install system packages required to build python-ldap
-      apt:
-        name:
-          - build-essential
-          - python3-dev
-          - libldap2-dev
-          - libsasl2-dev
-          - libssl-dev
-          - pkg-config
-        state: present
-        install_recommends: no
+#    - name: Install system packages required to build python-ldap
+#      apt:
+#        name:
+#          - build-essential
+#          - python3-dev
+#          - libldap2-dev
+#          - libsasl2-dev
+#          - libssl-dev
+#          - pkg-config
+#        state: present
+#        install_recommends: no
         
     - name: Install dependencies
       become: yes
