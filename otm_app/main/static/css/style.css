@@ -1069,9 +1069,9 @@ section {
 }
 
 /* Курсор для кликабельных строк */
-.dataTable tbody tr {
-    cursor: pointer;
-}
+/*.dataTable tbody tr {*/
+/*    cursor: pointer;*/
+/*}*/
 
 /* FixedColumns: фон и тень зафиксированного столбца =*/
 .dtfc-fixed-start,

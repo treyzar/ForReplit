@@ -74,6 +74,11 @@
             margin-right: 0.5em;
         }
 
+        /* Курсор для кликабельных строк */
+        .dataTable tbody tr {
+            cursor: pointer;
+        }
+
         #order_table thead {
             background-color: #e9ecef;
             color: #212529;
@@ -936,8 +941,8 @@
                 setTimeout(function () {
                     $('html, body').animate({
                         scrollTop: $('#order_table_wrapper').offset().top
-                    }, 300);
-                }, 300); // Небольшая задержка в 50мс
+                    }, 500);
+                }, 500); // Небольшая задержка в 50мс
             });
 
             // window.isSuperuser = {{ request.user.is_superuser|yesno:"true,false" }};
