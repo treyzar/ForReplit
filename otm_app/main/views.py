@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 
 import logging
+from html import escape
 
 # from django.core import serializers
 from django.contrib.auth.decorators import login_required
@@ -10,6 +11,8 @@ from django.db import transaction, IntegrityError
 from django.forms.models import model_to_dict
 from django.shortcuts import render, reverse, redirect
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse, HttpResponseBadRequest
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views import generic, View
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from docxtpl import DocxTemplate
@@ -1641,8 +1644,18 @@ def customers_data(request):
     return JsonResponse({
         'data': serializer.data,
         'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(serializer.data)
+        'recordsFiltered': records_total if not search_value else len(serializer.data),
     })
+
+@login_required
+def customer_previous_names_fragment(request, pk):
+    """
+    Возвращает HTML-фрагмент с предыдущими названиями для customer.pk == pk.
+    Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
+    """
+    cust = get_object_or_404(Customer, pk=pk)
+    html = render(request, 'main/directories/customer_prev_fragment.html', {'customer': cust}).content.decode('utf-8')
+    return JsonResponse({'html': html})
 
 
 @require_POST
@@ -1792,6 +1805,17 @@ def affiliates_data(request):
     })
 
 
+@login_required
+def affiliate_previous_names_fragment(request, pk):
+    """
+    Возвращает HTML-фрагмент с предыдущими названиями для affiliate.pk == pk.
+    Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
+    """
+    cust = get_object_or_404(Affiliate, pk=pk)
+    html = render(request, 'main/directories/affiliate_prev_fragment.html', {'affiliate': cust}).content.decode('utf-8')
+    return JsonResponse({'html': html})
+
+
 @require_POST
 @login_required
 def delete_affiliate(request, affiliate_id):
@@ -1939,6 +1963,17 @@ def divisions_data(request):
         'recordsTotal': records_total,
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
+
+
+@login_required
+def division_previous_names_fragment(request, pk):
+    """
+    Возвращает HTML-фрагмент с предыдущими названиями для division.pk == pk.
+    Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
+    """
+    cust = get_object_or_404(Division, pk=pk)
+    html = render(request, 'main/directories/division_prev_fragment.html', {'division': cust}).content.decode('utf-8')
+    return JsonResponse({'html': html})
 
 
 @require_POST

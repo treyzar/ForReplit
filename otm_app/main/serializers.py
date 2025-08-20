@@ -12,39 +12,63 @@ class CountrySerializer(serializers.ModelSerializer):
 
 
 class CustomerSerializer(serializers.ModelSerializer):
+    has_previous_names = serializers.SerializerMethodField()
+    previous_names_count = serializers.SerializerMethodField()
     country = serializers.SerializerMethodField()
 
     class Meta:
         model = Customer
-        fields = ['id', 'customer', 'country']
+        fields = ['id', 'customer', 'country', 'has_previous_names', 'previous_names_count',]
 
     def get_country(self, obj):
         # Возвращаем название страны или пустую строку, если страна не указана
         return obj.country.country if obj.country else ''
 
+    def get_has_previous_names(self, obj):
+        return bool(obj.previous_names)  # True если список не пуст
+
+    def get_previous_names_count(self, obj):
+        return len(obj.previous_names or [])
+
 
 class AffiliateSerializer(serializers.ModelSerializer):
     customer = serializers.SerializerMethodField()
+    has_previous_names = serializers.SerializerMethodField()
+    previous_names_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Affiliate
-        fields = ['id','affiliate', 'customer']
+        fields = ['id','affiliate', 'customer', 'has_previous_names', 'previous_names_count',]
 
     def get_customer(self, obj):
         # Возвращаем название заказчика или пустую строку, если заказчик не указан
         return obj.customer.customer if obj.customer else ''
 
+    def get_has_previous_names(self, obj):
+        return bool(obj.previous_names)  # True если список не пуст
+
+    def get_previous_names_count(self, obj):
+        return len(obj.previous_names or [])
+
 
 class DivisionSerializer(serializers.ModelSerializer):
     affiliate = serializers.SerializerMethodField()
+    has_previous_names = serializers.SerializerMethodField()
+    previous_names_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Division
-        fields = ['id','division', 'affiliate']
+        fields = ['id','division', 'affiliate', 'has_previous_names', 'previous_names_count',]
 
     def get_affiliate(self, obj):
         # Возвращаем название филиала или пустую строку, если филиал не указан
         return obj.affiliate.affiliate if obj.affiliate else ''
+
+    def get_has_previous_names(self, obj):
+        return bool(obj.previous_names)  # True если список не пуст
+
+    def get_previous_names_count(self, obj):
+        return len(obj.previous_names or [])
 
 
 class ObjectSerializer(serializers.ModelSerializer):

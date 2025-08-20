@@ -97,6 +97,7 @@ urlpatterns = [
 
     path('directories/customer_directory', views.directory_customers, name='directory_customers'),
     path('directories/directory_customers/customers_data', views.customers_data, name='customers_data'),
+    path('customer-prev-fragment/<int:pk>/', views.customer_previous_names_fragment, name='customer_prev_fragment'),
     path('delete-customer/<int:customer_id>/', views.delete_customer, name='delete_customer'),
     path('delete-multiple-customers/', views.delete_multiple_customers, name='delete_multiple_customers'),
     path('get-customer/<int:customer_id>/', views.get_customer, name='get_customer'),
@@ -105,6 +106,7 @@ urlpatterns = [
 
     path('directories/directory_affiliates', views.directory_affiliates, name='directory_affiliates'),
     path('directories/directory_affiliates/affiliates_data', views.affiliates_data, name='affiliates_data'),
+    path('affiliate-prev-fragment/<int:pk>/', views.affiliate_previous_names_fragment, name='affiliate_prev_fragment'),
     path('delete-affiliate/<int:affiliate_id>/', views.delete_affiliate, name='delete_affiliate'),
     path('delete-multiple-affiliates/', views.delete_multiple_affiliates, name='delete_multiple_affiliates'),
     path('get-affiliate/<int:affiliate_id>/', views.get_affiliate, name='get_affiliate'),
@@ -113,6 +115,7 @@ urlpatterns = [
 
     path('directories/directory_divisions', views.directory_divisions, name='directory_divisions'),
     path('directories/directory_divisions/divisions_data', views.divisions_data, name='divisions_data'),
+    path('division-prev-fragment/<int:pk>/', views.division_previous_names_fragment, name='division_prev_fragment'),
     path('delete-division/<int:division_id>/', views.delete_division, name='delete_division'),
     path('delete-multiple-divisions/', views.delete_multiple_divisions, name='delete_multiple_divisions'),
     path('get-division/<int:division_id>/', views.get_division, name='get_division'),

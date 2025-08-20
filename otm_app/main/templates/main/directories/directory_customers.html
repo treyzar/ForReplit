@@ -268,7 +268,24 @@
                         orderable: false
                     },
                     {data: 'id'},
-                    {data: 'customer'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            // row.id, row.customer — предполагаем, что сервер отдаёт эти поля
+                            var name = row.customer || '';
+                            // кнопка всегда есть, но если нет previous_names можно поставить disabled icon или data-has-prev=false
+                            // предположим, что сервер отправляет row.has_previous_names (опционально).
+                            var hasPrev = row.has_previous_names ? true : false;
+                            var btn = '';
+                            if (hasPrev) {
+                                btn = ' <button class="btn btn-sm btn-link p-0 ms-2 prev-btn" data-id="' + row.id + '" title="Предыдущие названия" aria-label="История"><i class="fa-solid fa-circle-info"></i></button>';
+                            } else {
+                                // если хочешь, показываем тусклую иконку без обработчика
+                                btn = ' <span class="text-muted ms-2" title="Нет предыдущих названий"><i class="fa-solid fa-circle-info"></i></span>';
+                            }
+                            return '<div class="d-flex align-items-center">' + $('<div>').text(name).html() + btn + '</div>';
+                        }
+                    },
                     {data: 'country'},
                     {
                         data: null,
@@ -280,7 +297,6 @@
                 ],
                 order: [],
                 select: true,
-                autoWidth: false,
                 dom: "<'row mb-1 mt-2'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'fB>>" +
                     "<'row'<'col-sm-12'tr>>" +
                     "<'row mt-3'<'col-sm-12 col-md-5 mt-2'i><'col-sm-12 col-md-7'p>>",
@@ -295,8 +311,8 @@
                         }
                     }
                 ],
-                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                "iDisplayLength": 10,
+                "aLengthMenu": [[20, 50, 100], [20, 50, 100]],
+                "iDisplayLength": 20,
                 language: {
                     url: '{% static "json/datatables_ru.json" %}', // Ensure this file exists
                     search: "", // Clear default search label, use placeholder instead
@@ -306,6 +322,117 @@
                     $('.dataTables_filter input').addClass('form-control-sm');
                     $('.dataTables_length select').addClass('form-select-sm');
                 },
+            });
+
+            $('#customer_table tbody').on('click', '.prev-btn', function (e) {
+                e.stopPropagation(); // важно: не дать клику всплыть и закрыть поповер
+                e.preventDefault();
+
+                var btn = this;
+                var id = $(btn).data('id');
+
+                // если поповер уже показан для этой кнопки — закроем и выходим
+                var existing = bootstrap.Popover.getInstance(btn);
+                if (existing) {
+                    existing.dispose();
+                    $(document).off('click.popoverHide keydown.popoverHide'); // снимаем глобальные обработчики
+                    return;
+                }
+
+                // создаём временный popover со "Загрузка..." и показываем его (trigger manual)
+                var loader = new bootstrap.Popover(btn, {
+                    container: 'body',
+                    html: true,
+                    sanitize: false,
+                    content: '<div class="text-muted">Загрузка...</div>',
+                    trigger: 'manual',
+                    placement: 'auto'
+                });
+                loader.show();
+
+                // запросим HTML фрагмент
+                fetch('/customer-prev-fragment/' + id + '/')
+                    .then(function (resp) {
+                        if (!resp.ok) throw new Error('Network response was not ok');
+                        return resp.json();
+                    })
+                    .then(function (data) {
+                        // удаляем loader и создаём реальный popover с полученным HTML (manual)
+                        var inst = bootstrap.Popover.getInstance(btn);
+                        if (inst) {
+                            try {
+                                inst.dispose();
+                            } catch (err) { /* ignore */
+                            }
+                        }
+
+                        var real = new bootstrap.Popover(btn, {
+                            container: 'body',
+                            html: true,
+                            sanitize: false,
+                            content: data.html,
+                            trigger: 'manual',
+                            placement: 'auto'
+                        });
+                        real.show();
+
+                        // Вешаем глобальные обработчики для закрытия popover при клике вне или при ESC
+                        // пространство имён событий .popoverHide чтобы можно было снять их
+                        $(document).on('click.popoverHide keydown.popoverHide', function (ev) {
+                            // ESC
+                            if (ev.type === 'keydown' && ev.key && ev.key === 'Escape') {
+                                var i = bootstrap.Popover.getInstance(btn);
+                                if (i) i.dispose();
+                                $(document).off('click.popoverHide keydown.popoverHide');
+                                return;
+                            }
+
+                            // клик: проверяем, кликнули ли вне поповера и вне кнопки
+                            var $target = $(ev.target);
+                            var inPopover = $target.closest('.popover').length > 0;
+                            var onBtn = $target.closest(btn).length > 0 || $target.is(btn);
+
+                            if (!inPopover && !onBtn) {
+                                var i = bootstrap.Popover.getInstance(btn);
+                                if (i) i.dispose();
+                                $(document).off('click.popoverHide keydown.popoverHide');
+                            }
+                        });
+
+                        // Предотвращаем немедленное срабатывание document click, если оно ещё всплывает
+                        // (в большинстве случаев stopPropagation выше достаточен)
+                        setTimeout(function () {
+                        }, 0);
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        var inst = bootstrap.Popover.getInstance(btn);
+                        if (inst) {
+                            try {
+                                // постараемся показать сообщение об ошибке внутри поповера
+                                var tip = inst.getTipElement && inst.getTipElement();
+                                if (tip && tip.querySelector) {
+                                    var body = tip.querySelector('.popover-body');
+                                    if (body) body.innerHTML = '<div class="text-danger">Ошибка загрузки</div>';
+                                } else {
+                                    inst.dispose();
+                                    new bootstrap.Popover(btn, {
+                                        container: 'body',
+                                        html: true,
+                                        sanitize: false,
+                                        content: '<div class="text-danger">Ошибка загрузки</div>',
+                                        trigger: 'manual',
+                                        placement: 'auto'
+                                    }).show();
+                                }
+                            } catch (e) {
+                                try {
+                                    inst.dispose();
+                                } catch (_) {
+                                }
+                            }
+                        }
+                    });
             });
 
             // Обработчик для кнопки "Добавить"

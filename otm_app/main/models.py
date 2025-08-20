@@ -56,6 +56,8 @@ class Customer(models.Model):
     country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name='Страна',
                                 related_name='customers')
     customer_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование заказчика')
+    previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'Customer'
@@ -72,6 +74,8 @@ class Affiliate(models.Model):
     affiliate_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование филиала заказчика')
     customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name='Заказчик',
                                  related_name='affiliates')
+    previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'Affiliate'
@@ -87,6 +91,8 @@ class Division(models.Model):
     division = models.CharField(blank=True, null=True, verbose_name='Производственное отделение')
     affiliate = models.ForeignKey(Affiliate, models.DO_NOTHING, blank=True, null=True, verbose_name='Филиал заказчика',
                                   related_name='divisions')
+    previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'Division'

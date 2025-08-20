@@ -59,7 +59,7 @@
                                           data-bs-title="Контактная информация"
                                           data-bs-content="{% for contact in item.pq.contact_set.all %}<strong>ФИО:</strong> {{ contact.name|default:'-' }}<br><strong>Должность:</strong> {{ contact.post|default:'-' }}<br><strong>Номер телефона:</strong> {{ contact.phone|default:'-' }}<br><strong>Эл. почта:</strong> {{ contact.email|default:'-' }}<br><br>{% empty %}Нет контактов.{% endfor %}">
                                     <i class="fa-solid fa-circle-info"></i>
-                                </span>
+                                    </span>
                                 </button>
                             {% endfor %}
                         </div>

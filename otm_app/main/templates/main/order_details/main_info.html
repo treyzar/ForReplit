@@ -1,5 +1,6 @@
 {% load crispy_forms_filters %}
 {% load crispy_forms_tags %}
+{% load custom_filters %}
 
 <style>
     /* Компактный прогресс-бар на полстраницы */
@@ -192,6 +193,24 @@
         color: #212529;
         font-size: .875rem;
     }
+
+    .info-popover-btn {
+        right: 10px; /* Расстояние от правого края кнопки */
+        top: 50%;
+        z-index: 1; /* Чтобы иконка была поверх остального содержимого */
+        cursor: pointer;
+        /* Дополнительное оформление по желанию */
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+        color: inherit; /* Наследовать цвет текста родительской кнопки */
+    }
+
+    .info-popover-btn:hover {
+        color: #e7450e; /* Например, менять цвет при наведении */
+    }
+
 </style>
 
 <div class="row">
@@ -327,7 +346,49 @@
                                 <div class="info-row">
                                     <div class="info-label">Заказчик:</div>
                                     <div class="info-value" id="detail_customer">
-                                        {{ order.customer | default_if_none:"—" }}
+                                        <div class="d-flex align-items-start mb-1">
+                                            <div class="flex-grow-1">
+                                                {{ order.customer | default_if_none:"—" }}
+                                            </div>
+                                            {% if order.customer %}
+                                                <div id="customer-prev-html-{{ order.id }}" style="display:none;">
+                                                    {% if order.customer.previous_names %}
+                                                        <ul class="customer-history-list mb-0">
+                                                            {% for e in order.customer.previous_names reversed %}
+                                                                <li>
+                                                                    <div>
+                                                                        <strong>{{ e.name|escape }}</strong>
+                                                                        {% if e.changed_at %}
+                                                                            <div class="text-muted small">
+                                                                                {% with changed_at=e.changed_at|parse_iso_date %}
+                                                                                    {% if changed_at %}
+                                                                                        {{ changed_at|date:"d.m.Y" }}
+                                                                                        {{ changed_at|time:"H:i" }}
+                                                                                    {% else %}
+                                                                                        {{ e.changed_at }}
+                                                                                    {% endif %}
+                                                                                {% endwith %}
+                                                                            </div>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </li>
+                                                            {% endfor %}
+                                                        </ul>
+                                                    {% else %}
+                                                        <div class="text-muted">Нет предыдущих названий.</div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <button type="button"
+                                                        class="btn btn-sm btn-link p-0 ms-2 mb-1 info-popover-btn"
+                                                        tabindex="0"
+                                                        data-bs-title="Предыдущие названия"
+                                                        data-prev-id="customer-prev-html-{{ order.id }}"
+                                                        aria-label="Показать предыдущие названия заказчика">
+                                                    <i class="fa-solid fa-circle-info"></i>
+                                                </button>
+                                            {% endif %}
+                                        </div>
                                     </div>
                                 </div>
                                 <div class="info-row">
@@ -335,7 +396,49 @@
                                     <div class="info-value" id="detail_affiliates">
                                         {% if order.affiliates.all %}
                                             {% for affiliate in order.affiliates.all %}
-                                                <div>{{ affiliate | default_if_none:"" }}</div>
+                                                <div class="d-flex align-items-start mb-1">
+                                                    <div class="flex-grow-1">
+                                                        {{ affiliate.affiliate|default_if_none:"—" }}
+                                                    </div>
+
+                                                    {% if affiliate.previous_names %}
+                                                        <div class="ms-2">
+                                                            <div id="affiliate-prev-html-{{ affiliate.id }}"
+                                                                 style="display:none;">
+                                                                <ul class="customer-history-list mb-0">
+                                                                    {% for e in affiliate.previous_names reversed %}
+                                                                        <li>
+                                                                            <div>
+                                                                                <strong>{{ e.name|escape }}</strong>
+                                                                                {% if e.changed_at %}
+                                                                                    <div class="text-muted small">
+                                                                                        {% with changed_at=e.changed_at|parse_iso_date %}
+                                                                                            {% if changed_at %}
+                                                                                                {{ changed_at|date:"d.m.Y" }}
+                                                                                                {{ changed_at|time:"H:i" }}
+                                                                                            {% else %}
+                                                                                                {{ e.changed_at }}
+                                                                                            {% endif %}
+                                                                                        {% endwith %}
+                                                                                    </div>
+                                                                                {% endif %}
+                                                                            </div>
+                                                                        </li>
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            </div>
+
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-link p-0 info-popover-btn"
+                                                                    tabindex="0"
+                                                                    data-bs-title="Предыдущие названия"
+                                                                    data-prev-id="affiliate-prev-html-{{ affiliate.id }}"
+                                                                    aria-label="Показать предыдущие названия филиала">
+                                                                <i class="fa-solid fa-circle-info"></i>
+                                                            </button>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
                                             {% endfor %}
                                         {% else %}
                                             <span class="text-muted">—</span>
@@ -347,10 +450,51 @@
                                     <div class="info-value" id="detail_divisions">
                                         {% if order.divisions.all %}
                                             {% for division in order.divisions.all %}
-                                                <div>
-                                                    {{ division.division }}
-                                                    {% if division.affiliate %}
-                                                        [{{ division.affiliate.affiliate }}]
+                                                <div class="d-flex align-items-start mb-1">
+                                                    <div class="flex-grow-1">
+                                                        {{ division.division|default_if_none:"—" }}
+                                                        {% if division.affiliate %}
+                                                            <br>
+                                                            <small class="text-muted">[{{ division.affiliate.affiliate|default_if_none:"—" }}]</small>
+                                                        {% endif %}
+                                                    </div>
+
+                                                    {% if division.previous_names %}
+                                                        <div class="ms-2">
+                                                            <div id="division-prev-html-{{ division.id }}"
+                                                                 style="display:none;">
+                                                                <ul class="customer-history-list mb-0">
+                                                                    {% for e in division.previous_names reversed %}
+                                                                        <li>
+                                                                            <div>
+                                                                                <strong>{{ e.name|escape }}</strong>
+                                                                                {% if e.changed_at %}
+                                                                                    <div class="text-muted small">
+                                                                                        {% with changed_at=e.changed_at|parse_iso_date %}
+                                                                                            {% if changed_at %}
+                                                                                                {{ changed_at|date:"d.m.Y" }}
+                                                                                                {{ changed_at|time:"H:i" }}
+                                                                                            {% else %}
+                                                                                                {{ e.changed_at }}
+                                                                                            {% endif %}
+                                                                                        {% endwith %}
+                                                                                    </div>
+                                                                                {% endif %}
+                                                                            </div>
+                                                                        </li>
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            </div>
+
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-link p-0 info-popover-btn"
+                                                                    tabindex="0"
+                                                                    data-bs-title="Предыдущие названия"
+                                                                    data-prev-id="division-prev-html-{{ division.id }}"
+                                                                    aria-label="Показать предыдущие названия отделения">
+                                                                <i class="fa-solid fa-circle-info"></i>
+                                                            </button>
+                                                        </div>
                                                     {% endif %}
                                                 </div>
                                             {% endfor %}
@@ -495,3 +639,22 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.info-popover-btn').forEach(function (btn) {
+            new bootstrap.Popover(btn, {
+                container: 'body',
+                html: true,
+                sanitize: false, // или true, если хотите, чтобы Bootstrap чистил HTML
+                content: function () {
+                    // используем btn из замыкания
+                    var hidId = btn.getAttribute('data-prev-id');
+                    var el = document.getElementById(hidId);
+                    return el ? el.innerHTML : '<div class="text-muted">Нет предыдущих названий.</div>';
+                },
+                trigger: 'focus'
+            });
+        });
+    });
+</script>
