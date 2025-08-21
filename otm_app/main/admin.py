@@ -3,6 +3,7 @@ import json
 
 from django.contrib import admin
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from simple_history.admin import SimpleHistoryAdmin
 
@@ -172,20 +173,35 @@ class CustomerAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
 class AffiliateAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
     history_field_name = 'affiliate'
     search_fields = ('affiliate', 'customer__customer')
-    list_display = ('id', 'affiliate', 'get_last_previous_name', 'customer')
+    list_display = ('id', 'affiliate', 'get_last_previous_name', 'get_customer_name_with_id')
     list_per_page = 500
     fields = ('affiliate', 'affiliate_full', 'customer', 'previous_names_pretty')
     actions = ['backfill_previous_names_from_history']
+
+    def get_customer_name_with_id(self, obj):
+        if not obj.customer:
+            return '-'
+        return format_html('{} <small class="text-muted">({})</small>', obj.customer, obj.customer.pk)
+    get_customer_name_with_id.short_description = 'Заказчик (id)'
+    get_customer_name_with_id.admin_order_field = 'customer__customer'
 
 
 @admin.register(Division)
 class DivisionAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
     history_field_name = 'division'
     search_fields = ('division', 'affiliate__affiliate')
-    list_display = ('id', 'division', 'get_last_previous_name', 'affiliate')
+    list_display = ('id', 'division', 'get_last_previous_name', 'get_affiliate_name_with_id')
     list_per_page = 500
     fields = ('division', 'affiliate', 'previous_names_pretty')
     actions = ['backfill_previous_names_from_history']
+
+    def get_affiliate_name_with_id(self, obj):
+        if not obj.affiliate:
+            return '-'
+        return format_html('{} <small class="text-muted">({})</small>', obj.affiliate, obj.affiliate.pk)
+    get_affiliate_name_with_id.short_description = 'Филиал (id)'
+    get_affiliate_name_with_id.admin_order_field = 'affiliate__affiliate'
+
 
 class ObjectAdmin(admin.ModelAdmin):
     search_fields = ('object', 'division__division')
