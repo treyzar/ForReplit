@@ -346,49 +346,50 @@
                                 <div class="info-row">
                                     <div class="info-label">Заказчик:</div>
                                     <div class="info-value" id="detail_customer">
-                                        <div class="d-flex align-items-start mb-1">
-                                            <div class="flex-grow-1">
-                                                {{ order.customer | default_if_none:"—" }}
-                                            </div>
-                                            {% if order.customer %}
-                                                <div id="customer-prev-html-{{ order.id }}" style="display:none;">
-                                                    {% if order.customer.previous_names %}
-                                                        <ul class="customer-history-list mb-0">
-                                                            {% for e in order.customer.previous_names reversed %}
-                                                                <li>
-                                                                    <div>
-                                                                        <strong>{{ e.name|escape }}</strong>
-                                                                        {% if e.changed_at %}
-                                                                            <div class="text-muted small">
-                                                                                {% with changed_at=e.changed_at|parse_iso_date %}
-                                                                                    {% if changed_at %}
-                                                                                        {{ changed_at|date:"d.m.Y" }}
-                                                                                        {{ changed_at|time:"H:i" }}
-                                                                                    {% else %}
-                                                                                        {{ e.changed_at }}
-                                                                                    {% endif %}
-                                                                                {% endwith %}
-                                                                            </div>
-                                                                        {% endif %}
-                                                                    </div>
-                                                                </li>
-                                                            {% endfor %}
-                                                        </ul>
-                                                    {% else %}
-                                                        <div class="text-muted">Нет предыдущих названий.</div>
-                                                    {% endif %}
+                                        {% if order.customer %}
+                                            <div class="d-flex align-items-start mb-1">
+                                                <div class="flex-grow-1">
+                                                    {{ order.customer | default_if_none:"—" }}
                                                 </div>
+                                                {% if order.customer.previous_names %}
+                                                    <div class="ms-2">
+                                                        <div id="customer-prev-html-{{ order.id }}"
+                                                             style="display:none;">
+                                                            <ul class="customer-history-list mb-0">
+                                                                {% for e in order.customer.previous_names reversed %}
+                                                                    <li>
+                                                                        <div>
+                                                                            <strong>{{ e.name|escape }}</strong>
+                                                                            {% if e.changed_at %}
+                                                                                <div class="text-muted small">
+                                                                                    {% with changed_at=e.changed_at|parse_iso_date %}
+                                                                                        {% if changed_at %}
+                                                                                            {{ changed_at|date:"d.m.Y" }}
+                                                                                            {{ changed_at|time:"H:i" }}
+                                                                                        {% else %}
+                                                                                            {{ e.changed_at }}
+                                                                                        {% endif %}
+                                                                                    {% endwith %}
+                                                                                </div>
+                                                                            {% endif %}
+                                                                        </div>
+                                                                    </li>
+                                                                {% endfor %}
+                                                            </ul>
+                                                        </div>
 
-                                                <button type="button"
-                                                        class="btn btn-sm btn-link p-0 ms-2 mb-1 info-popover-btn"
-                                                        tabindex="0"
-                                                        data-bs-title="Предыдущие названия"
-                                                        data-prev-id="customer-prev-html-{{ order.id }}"
-                                                        aria-label="Показать предыдущие названия заказчика">
-                                                    <i class="fa-solid fa-circle-info"></i>
-                                                </button>
-                                            {% endif %}
-                                        </div>
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-link p-0 ms-2 mb-1 info-popover-btn"
+                                                                tabindex="0"
+                                                                data-bs-title="Предыдущие названия"
+                                                                data-prev-id="customer-prev-html-{{ order.id }}"
+                                                                aria-label="Показать предыдущие названия заказчика">
+                                                            <i class="fa-solid fa-circle-info"></i>
+                                                        </button>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
                                     </div>
                                 </div>
                                 <div class="info-row">
