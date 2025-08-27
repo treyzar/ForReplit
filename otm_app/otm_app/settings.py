@@ -572,8 +572,8 @@ AUTH_LDAP_GROUP_SEARCH = LDAPSearch(
 AUTH_LDAP_GROUP_TYPE = ActiveDirectoryGroupType()
 
 # зеркалирование групп в Django и флаги
-AUTH_LDAP_MIRROR_GROUPS = True  # создаёт/обновляет Django groups по LDAP
-AUTH_LDAP_FIND_GROUP_PERMS = True  # добавляет права группам из LDAP
+AUTH_LDAP_MIRROR_GROUPS = False  # создаёт/обновляет Django groups по LDAP (false - не создаёт)
+AUTH_LDAP_FIND_GROUP_PERMS = False  # добавляет права группам из LDAP (false - не добавляет)
 
 # AUTH_LDAP_USER_FLAGS_BY_GROUP = {
 #     "is_staff": "CN=app-admins,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru",

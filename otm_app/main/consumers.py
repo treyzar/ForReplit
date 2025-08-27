@@ -3,6 +3,8 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.layers import get_channel_layer
 import json
 import redis
+import logging
+logger = logging.getLogger("otm.ws")
 
 from users.models import User
 
@@ -11,6 +13,11 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         # Принять соединение WebSocket
         await self.accept()
+        logger.info("WS connect path=%s user=%s headers=%s cookies=%s",
+                    self.scope.get('path'),
+                    getattr(self.scope.get('user'), 'username', None),
+                    [(h[0].decode(), h[1].decode()) for h in self.scope.get('headers', [])],
+                    self.scope.get('cookies'))
 
         # Получить имя пользователя из запроса
         self.authenticated_username = self.scope["user"].username
