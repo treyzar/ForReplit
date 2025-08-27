@@ -94,7 +94,14 @@ LOGGING = {
             'filename': os.path.join(BASE_DIR, 'django_info.log'),
             'formatter': 'components_import',
             'encoding': 'utf-8',
-        }
+        },
+        'ws_file': {
+            'level': 'INFO',
+            'class': 'logging.FileHandler',
+            'filename': os.path.join(BASE_DIR, 'django_ws.log'),
+            'formatter': 'components_import',
+            'encoding': 'utf-8',
+        },
     },
     'loggers': {
         'django': {
@@ -116,7 +123,12 @@ LOGGING = {
             'handlers': ['import_file', 'console'],
             'level': 'DEBUG',
             'propagate': True,
-        }
+        },
+        'otm.ws': {
+            'handlers': ['ws_file'],
+            'level': 'INFO',
+            'propagate': False,  # не дублировать в других логгерах
+        },
     },
 }
 
@@ -140,7 +152,7 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # HSTS — заставить браузеры всегда заходить по HTTPS
-SECURE_HSTS_SECONDS = 31536000           # 1 год
+SECURE_HSTS_SECONDS = 31536000  # 1 год
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
@@ -521,7 +533,7 @@ RUSSIAN_STOP_WORDS = {
 }
 
 ldap.set_option(ldap.OPT_PROTOCOL_VERSION, 3)
-ldap.set_option(ldap.OPT_REFERRALS, 0)         # запретить следовать referrals (частая причина "подвисания")
+ldap.set_option(ldap.OPT_REFERRALS, 0)  # запретить следовать referrals (частая причина "подвисания")
 ldap.set_option(ldap.OPT_NETWORK_TIMEOUT, 10)
 
 # Бэкенды аутентификации
@@ -545,8 +557,8 @@ AUTH_LDAP_USER_SEARCH = LDAPSearch(
     "DC=local,DC=bresler,DC=ru",
     ldap.SCOPE_SUBTREE,
     "(&"
-      "(sAMAccountName=%(user)s)"
-      "(memberOf=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru)"
+    "(sAMAccountName=%(user)s)"
+    "(memberOf=CN=marketing_app_users,OU=Groups,OU=Bresler,DC=local,DC=bresler,DC=ru)"
     ")"
 )
 
@@ -583,6 +595,7 @@ AUTH_LDAP_FIND_GROUP_PERMS = False  # добавляет права группа
 
 # Логирование для отладки в случае проблем
 import logging
+
 logger = logging.getLogger('django_auth_ldap')
 logger.addHandler(logging.StreamHandler())
 logger.setLevel(logging.DEBUG)
