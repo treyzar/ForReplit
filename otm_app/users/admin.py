@@ -194,3 +194,46 @@ class UserAdmin(DjangoUserAdmin):
         else:
             return mark_safe(f'<img src="/static/images/owl-svgrepo-com.svg" alt="" height="50px">')
     get_avatar.short_description = 'Аватар'
+
+
+from django import forms
+from django.contrib.admin.widgets import FilteredSelectMultiple
+from django.contrib.auth.models import Group
+from django.contrib.auth.admin import GroupAdmin as DefaultGroupAdmin
+
+class GroupForm(forms.ModelForm):
+    # НЕ вызывать .objects на уровне модуля — выставим queryset в __init__
+    users = forms.ModelMultipleChoiceField(
+        queryset=None,
+        required=False,
+        widget=FilteredSelectMultiple('Пользователи', is_stacked=False)
+    )
+
+    class Meta:
+        model = Group
+        fields = ('name', 'permissions', 'users')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Устанавливаем queryset здесь — уже после того как Django загрузил модели
+        self.fields['users'].queryset = User.objects.all()
+        if self.instance.pk:
+            # user_set будет работать если модель пользователя поддерживает groups M2M
+            self.fields['users'].initial = self.instance.user_set.all()
+
+    def save(self, commit=True):
+        group = super().save(commit=commit)
+        # Обновляем состав группы
+        group.user_set.set(self.cleaned_data['users'])
+        return group
+
+class GroupAdmin(DefaultGroupAdmin):
+    form = GroupForm
+    filter_horizontal = ('permissions',)
+
+# перерегистрируем Group (если уже зарегистрирован)
+try:
+    admin.site.unregister(Group)
+except Exception:
+    pass
+admin.site.register(Group, GroupAdmin)

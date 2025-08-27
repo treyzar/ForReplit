@@ -3,7 +3,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from otm_app import settings
-from .models import Order, UserAction, Customer, Affiliate, Division
+from .models import Order, UserAction, Customer, Affiliate, Division, Object, PQ
 
 
 # @receiver(post_save, sender=Order)
@@ -82,3 +82,5 @@ def append_previous_name(field_name, note=None):
 pre_save.connect(append_previous_name('customer', note='Изменение названия заказчика'), sender=Customer)
 pre_save.connect(append_previous_name('affiliate', note='Изменение названия филиала'), sender=Affiliate)
 pre_save.connect(append_previous_name('division', note='Изменение названия отделения'), sender=Division)
+pre_save.connect(append_previous_name('object', note='Изменение названия объекта'), sender=Object)
+pre_save.connect(append_previous_name('pq', note='Изменение названия участника запроса'), sender=PQ)

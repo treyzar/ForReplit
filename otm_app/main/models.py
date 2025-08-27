@@ -109,6 +109,8 @@ class Object(models.Model):
     division = models.ForeignKey(Division, models.DO_NOTHING, blank=True, null=True,
                                  verbose_name='Производственное отделение',
                                  related_name='objects_order')
+    previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'Object'
@@ -162,6 +164,8 @@ class Designer(models.Model):
 class PQ(models.Model):
     pq = models.CharField(blank=True, null=True, verbose_name='Участник запроса')
     pq_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование участника запроса')
+    previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
+    history = HistoricalRecords()
 
     class Meta:
         db_table = 'PQ'

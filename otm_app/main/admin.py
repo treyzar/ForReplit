@@ -203,21 +203,36 @@ class DivisionAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
     get_affiliate_name_with_id.admin_order_field = 'affiliate__affiliate'
 
 
-class ObjectAdmin(admin.ModelAdmin):
+@admin.register(Object)
+class ObjectAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
+    history_field_name = 'object'
     search_fields = ('object', 'division__division')
-    list_display = ('id', 'object', 'division')
-    raw_id_fields = ('division',)
+    list_display = ('id', 'object', 'get_last_previous_name', 'get_division_name_with_id')
     list_per_page = 500
+    fields = ('object', 'division', 'previous_names_pretty')
+    actions = ['backfill_previous_names_from_history']
+
+    def get_division_name_with_id(self, obj):
+        if not obj.division:
+            return '-'
+        return format_html('{} <small class="text-muted">({})</small>', obj.division, obj.division.pk)
+    get_division_name_with_id.short_description = 'Отдел (id)'
+    get_division_name_with_id.admin_order_field = 'division__division'
 
 class EquipmentAdmin(admin.ModelAdmin):
     search_fields = ('equipment',)
     list_display = ('id', 'equipment')
     list_per_page = 500
 
-class PQAdmin(admin.ModelAdmin):
+@admin.register(PQ)
+class PQAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
+    history_field_name = 'pq'
     search_fields = ('pq',)
-    list_display = ('id', 'pq')
+    list_display = ('id', 'pq', 'get_last_previous_name',)
     list_per_page = 500
+    fields = ('pq', 'pq_full', 'previous_names_pretty')
+    actions = ['backfill_previous_names_from_history']
+
 
 class TypeOfWorkAdmin(admin.ModelAdmin):
     search_fields = ('TypeOfWork',)
@@ -576,9 +591,7 @@ class DeviceDeliveryAdmin(admin.ModelAdmin):
 
 admin.site.register(Order, OrderAdmin)
 admin.site.register(Country, CountryAdmin)
-admin.site.register(Object, ObjectAdmin)
 admin.site.register(Equipment, EquipmentAdmin)
-admin.site.register(PQ, PQAdmin)
 admin.site.register(TypeOfWork, TypeOfWorkAdmin)
 admin.site.register(Intermediary, IntermediaryAdmin)
 admin.site.register(Designer, DesignerAdmin)

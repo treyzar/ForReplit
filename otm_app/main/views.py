@@ -2124,6 +2124,17 @@ def objects_data(request):
     })
 
 
+@login_required
+def object_previous_names_fragment(request, pk):
+    """
+    Возвращает HTML-фрагмент с предыдущими названиями для object.pk == pk.
+    Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
+    """
+    cust = get_object_or_404(Object, pk=pk)
+    html = render(request, 'main/directories/object_prev_fragment.html', {'object': cust}).content.decode('utf-8')
+    return JsonResponse({'html': html})
+
+
 @require_POST
 @login_required
 def delete_object(request, object_id):
@@ -2409,6 +2420,17 @@ def pqs_data(request):
         'recordsTotal': records_total,
         'recordsFiltered': records_total if not search_value else len(serializer.data)
     })
+
+
+@login_required
+def pq_previous_names_fragment(request, pk):
+    """
+    Возвращает HTML-фрагмент с предыдущими названиями для pq.pk == pk.
+    Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
+    """
+    cust = get_object_or_404(PQ, pk=pk)
+    html = render(request, 'main/directories/pq_prev_fragment.html', {'pq': cust}).content.decode('utf-8')
+    return JsonResponse({'html': html})
 
 
 @require_POST

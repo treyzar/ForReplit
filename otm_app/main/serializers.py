@@ -73,14 +73,22 @@ class DivisionSerializer(serializers.ModelSerializer):
 
 class ObjectSerializer(serializers.ModelSerializer):
     division = serializers.SerializerMethodField()
+    has_previous_names = serializers.SerializerMethodField()
+    previous_names_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Object
-        fields = ['id','object', 'division']
+        fields = ['id','object', 'division', 'has_previous_names', 'previous_names_count',]
 
     def get_division(self, obj):
         # Возвращаем название отдела или пустую строку, если отдел не указан
         return obj.division.division if obj.division else ''
+
+    def get_has_previous_names(self, obj):
+        return bool(obj.previous_names)  # True если список не пуст
+
+    def get_previous_names_count(self, obj):
+        return len(obj.previous_names or [])
 
 
 class EquipmentSerializer(serializers.ModelSerializer):
@@ -103,10 +111,12 @@ class DesignerSerializer(serializers.ModelSerializer):
 
 class PQSerializer(serializers.ModelSerializer):
     contacts = serializers.SerializerMethodField()
+    has_previous_names = serializers.SerializerMethodField()
+    previous_names_count = serializers.SerializerMethodField()
 
     class Meta:
         model = PQ
-        fields = ['id', 'pq', 'contacts']
+        fields = ['id', 'pq', 'contacts', 'has_previous_names', 'previous_names_count',]
 
     def get_contacts(self, obj):
         contacts = obj.contact_set.all()
@@ -123,6 +133,12 @@ class PQSerializer(serializers.ModelSerializer):
             result.append(formatted)
         # Объединяем блоки для всех контактов
         return " ".join(result)
+
+    def get_has_previous_names(self, obj):
+        return bool(obj.previous_names)  # True если список не пуст
+
+    def get_previous_names_count(self, obj):
+        return len(obj.previous_names or [])
 
 
 class TypeOfWorkSerializer(serializers.ModelSerializer):

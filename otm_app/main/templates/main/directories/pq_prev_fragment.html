@@ -1,0 +1,25 @@
+{% load custom_filters %}
+{% if pq.previous_names %}
+    <ul class="object-history-list mb-0" style="max-width:360px;">
+        {% for e in pq.previous_names reversed %}
+            <li>
+                <div>
+                    <strong>{{ e.name|escape }}</strong>
+                    {% if e.changed_at %}
+                        <div class="text-muted small">
+                            {% with changed_at=e.changed_at|parse_iso_date %}
+                                {% if changed_at %}
+                                    {{ changed_at|date:"d.m.Y" }} {{ changed_at|time:"H:i" }}
+                                {% else %}
+                                    {{ e.changed_at }}
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="text-muted">Нет предыдущих названий.</div>
+{% endif %}
