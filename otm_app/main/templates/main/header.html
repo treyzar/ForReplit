@@ -1,4 +1,6 @@
 {% load static %}
+{% load group_tags %}
+
 <style>
     /* --- шапка --- */
     /* Корневой блок .app-header */
@@ -94,10 +96,12 @@
                     <li class="nav-item">
                         <a href="{% url 'orders' %}" class="nav-link">Заказы</a>
                     </li>
-                    {% if user.is_superuser %}
+                    {% if user|in_group:"access_to_directories" %}
                         <li class="nav-item">
                             <a href="{% url 'directories' %}" class="nav-link">Справочники</a>
                         </li>
+                    {% endif %}
+                    {% if user.is_superuser %}
                         <li class="nav-item">
                             <a href="{% url 'catalog' %}" class="nav-link">Каталоги</a>
                         </li>

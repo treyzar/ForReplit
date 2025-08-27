@@ -202,7 +202,6 @@ from django.contrib.auth.models import Group
 from django.contrib.auth.admin import GroupAdmin as DefaultGroupAdmin
 
 class GroupForm(forms.ModelForm):
-    # НЕ вызывать .objects на уровне модуля — выставим queryset в __init__
     users = forms.ModelMultipleChoiceField(
         queryset=None,
         required=False,
@@ -215,23 +214,48 @@ class GroupForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Устанавливаем queryset здесь — уже после того как Django загрузил модели
+        # устанавливаем queryset здесь, чтобы не вызывать менеджер на уровне модуля
         self.fields['users'].queryset = User.objects.all()
         if self.instance.pk:
-            # user_set будет работать если модель пользователя поддерживает groups M2M
             self.fields['users'].initial = self.instance.user_set.all()
 
     def save(self, commit=True):
+        # стандартное поведение — сохраняет instance (если commit=True)
         group = super().save(commit=commit)
-        # Обновляем состав группы
-        group.user_set.set(self.cleaned_data['users'])
+        # Если commit=True, можно сразу установить users — но мы всё равно делаем установку
+        # в save_related для надёжности, поэтому здесь больше ничего не нужно
+        if not commit:
+            # запомним для save_m2m
+            self._users_to_set = self.cleaned_data.get('users')
         return group
+
+    def save_m2m(self):
+        # сначала стандартные m2m (permissions и т.д.)
+        super().save_m2m()
+        # применяем отложенные users, если были
+        users = getattr(self, '_users_to_set', None)
+        if users is not None and self.instance.pk:
+            self.instance.user_set.set(users)
+
 
 class GroupAdmin(DefaultGroupAdmin):
     form = GroupForm
     filter_horizontal = ('permissions',)
+    # Явно добавляем users в fieldsets — чтобы поле отображалось и на add, и на change страницах
+    fieldsets = (
+        (None, {'fields': ('name', 'permissions', 'users')}),
+    )
 
-# перерегистрируем Group (если уже зарегистрирован)
+    def save_related(self, request, form, formsets, change):
+        # Сначала стандартные связанные объекты (супер сохранит permissions и пр.)
+        super().save_related(request, form, formsets, change)
+        # Затем устанавливаем users — здесь уже гарантированно есть pk у instance
+        users = form.cleaned_data.get('users')
+        if users is not None:
+            form.instance.user_set.set(users)
+
+
+# перерегистрируем Group
 try:
     admin.site.unregister(Group)
 except Exception:
