@@ -13,24 +13,37 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         # Принять соединение WebSocket
         await self.accept()
-        logger.info("WS connect path=%s user=%s headers=%s cookies=%s",
-                    self.scope.get('path'),
-                    getattr(self.scope.get('user'), 'username', None),
-                    [(h[0].decode(), h[1].decode()) for h in self.scope.get('headers', [])],
-                    self.scope.get('cookies'))
+        # Декодируем заголовки для более читабельного лога
+        headers = [(h[0].decode(), h[1].decode()) for h in self.scope.get('headers', [])]
+
+        logger.info(
+            "WS connect path=%s user=%s headers=%s cookies=%s",
+            self.scope.get('path'),
+            getattr(self.scope.get('user'), 'username', None),
+            headers,
+            self.scope.get('cookies'),
+        )
 
         # Получить имя пользователя из запроса
         self.authenticated_username = self.scope["user"].username
         self.order_number = self.scope['url_route']['kwargs']['order_number']
-        print('я:', self.authenticated_username)
+
 
         # Сохранить имя пользователя в Redis
-        r = redis.Redis(host='localhost', port=6379, db=0)
-        r.sadd(f"active_users:order_{self.order_number}", self.authenticated_username)
+        try:
+            r = redis.Redis(host='localhost', port=6379, db=0)
+            if self.authenticated_username:
+                added = r.sadd(f"active_users:order_{self.order_number}", self.authenticated_username)
+                logger.info("Redis SADD order=%s user=%s result=%s", self.order_number, self.authenticated_username,
+                            added)
+            else:
+                logger.info("Anonymous user connected to order=%s; skipping Redis SADD", self.order_number)
+        except Exception as e:
+            logger.exception("Redis SADD failed: %s", e)
 
         # Получаем других пользователей
         other_users = await self.get_other_users(self.order_number)
-        print('другие:', other_users)
+        logger.info("Other users after connect (order=%s): %s", self.order_number, other_users)
 
         # Отправляем список других пользователей себе
         await self.send_other_users(other_users)
@@ -40,9 +53,16 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         await channel_layer.group_add(f"order_{self.order_number}", self.channel_name)
 
     async def disconnect(self, close_code):
+        logger.info("WS disconnect: user=%s order=%s close_code=%s", self.authenticated_username, self.order_number,
+                    close_code)
         # Удалить имя пользователя из Redis
-        r = redis.Redis(host='localhost', port=6379, db=0)
-        r.srem(f"active_users:order_{self.order_number}", self.authenticated_username)
+        try:
+            r = redis.Redis(host='localhost', port=6379, db=0)
+            if self.authenticated_username:
+                r.srem(f"active_users:order_{self.order_number}", self.authenticated_username)
+                logger.info("Redis SREM order=%s user=%s", self.order_number, self.authenticated_username)
+        except Exception as e:
+            logger.exception("Redis SREM failed: %s", e)
 
         # Отправить пустое имя пользователя самому себе
         await self.send_username("", self.order_number)
@@ -58,13 +78,25 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         await channel_layer.group_discard(f"order_{self.order_number}", self.channel_name)
 
     async def receive(self, text_data):
+        logger.info("WS receive: user=%s text=%s", getattr(self.scope.get('user'), 'username', None), text_data)
+
         # Обработка входящих сообщений WebSocket
         data = json.loads(text_data)
         message_type = data.get("type")
 
         if message_type == "username":
             username = data.get("username")
-            await self.send_username(username, self.order_number)  # Отправить имя пользователя всем клиентам в группе
+            # временно принимаем имя от клиента, если пользователь анонимен (см. дискуссию)
+            if not getattr(self.scope.get('user'), 'is_authenticated', False):
+                logger.warning("Anonymous socket sent username=%s — accepting as fallback", username)
+                self.authenticated_username = username
+                try:
+                    r = redis.Redis(host='localhost', port=6379, db=0)
+                    r.sadd(f"active_users:order_{self.order_number}", self.authenticated_username)
+                except Exception as e:
+                    logger.exception("Redis SADD fallback failed: %s", e)
+
+            await self.send_username(username, self.order_number)
 
         elif message_type == "get_initial_usernames":
             other_users = await self.get_other_users(self.order_number)
@@ -111,11 +143,17 @@ class TrackModalOpenConsumer(AsyncWebsocketConsumer):
         }))
 
     async def get_other_users(self, order_number):
-        r = redis.Redis(host='localhost', port=6379, db=0)
-        active_users = r.smembers(f"active_users:order_{order_number}")
-        usernames = [u.decode() for u in active_users]
+        try:
+            r = redis.Redis(host='localhost', port=6379, db=0)
+            active_users = r.smembers(f"active_users:order_{order_number}")
+            logger.info("Redis SMEMBERS order=%s raw=%s", order_number, active_users)
+            usernames = [u.decode() for u in active_users if u]
+        except Exception as e:
+            logger.exception("Redis SMEMBERS failed: %s", e)
+            usernames = []
 
         users = await self.get_users_data(usernames)
+        logger.info("Resolved users for order=%s -> %s", order_number, users)
         return users
 
     @database_sync_to_async
