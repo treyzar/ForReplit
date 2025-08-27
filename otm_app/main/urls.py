@@ -124,6 +124,7 @@ urlpatterns = [
 
     path('directories/directory_objects', views.directory_objects, name='directory_objects'),
     path('directories/directory_objects/objects_data', views.objects_data, name='objects_data'),
+    path('object-prev-fragment/<int:pk>/', views.object_previous_names_fragment, name='object_prev_fragment'),
     path('delete-object/<int:object_id>/', views.delete_object, name='delete_object'),
     path('delete-multiple-objects/', views.delete_multiple_objects, name='delete_multiple_objects'),
     path('get-object/<int:object_id>/', views.get_object_dir, name='get_object'),
@@ -140,6 +141,7 @@ urlpatterns = [
 
     path('directories/directory_pqs', views.directory_pqs, name='directory_pqs'),
     path('directories/directory_pqs/pqs_data', views.pqs_data, name='pqs_data'),
+    path('pq-prev-fragment/<int:pk>/', views.pq_previous_names_fragment, name='pq_prev_fragment'),
     path('delete-pq/<int:pq_id>/', views.delete_pq, name='delete_pq'),
     path('delete-multiple-pqs/', views.delete_multiple_pqs, name='delete_multiple_pqs'),
     path('get-pq/<int:pq_id>/', views.get_pq_dir, name='get_pq'),

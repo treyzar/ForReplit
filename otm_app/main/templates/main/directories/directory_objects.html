@@ -4,20 +4,158 @@
 {% endblock %}
 {% block content %}
     {% load static %}
-    <div class="container-field ms-5 me-5 ps-5 pe-5 py-3">
-        <div class="d-flex justify-content-between align-items-center border-bottom">
-            <h2 class="pb-2">Объекты</h2>
-            <div>
-                <button id="addObjectBtn" class="btn btn-primary btn-sm">Добавить
-                </button>
-                <button id="deleteSelectedObjectBtn" class="btn btn-danger btn-sm" style="display: none;">Удалить выбранные
-                </button>
-            </div>
+    <style>
+        /* Custom Styles for Enhanced UI/UX */
+        body {
+            background-color: #f8f9fa; /* Более светлый фон страницы */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; /* Стандартный стек шрифтов Bootstrap */
+        }
+
+        .enhanced-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 2rem !important; /* Контролируемое пространство */
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb-item a {
+            color: #0056b3;
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            color: #003d80;
+            text-decoration: underline;
+        }
+
+        .breadcrumb-item.active {
+            color: #495057;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem; /* Отступ под заголовком и кнопкой */
+        }
+
+        .page-header h2 {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .btn-custom-primary {
+            background-color: #e43900;
+            border-color: #e83c00;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.95rem;
+            border-radius: 0.3rem;
+            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .btn-custom-primary:hover {
+            background-color: #bd3000;
+            border-color: #ae2a00;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-custom-primary i {
+            margin-right: 0.5em;
+        }
+
+        #division_table thead {
+            background-color: #e9ecef;
+            color: #212529;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        #division_table thead th {
+            font-weight: 600;
+            border-bottom-width: 1px;
+            padding: 0.75rem 0.5rem;
+            vertical-align: middle;
+        }
+
+
+        #division_table tbody tr:hover {
+            background-color: #f1f3f5; /* Более мягкий hover эффект */
+        }
+
+
+        #division_table td {
+            vertical-align: middle;
+            font-size: 0.875rem;
+            padding: 0.65rem 0.5rem;
+            line-height: 1.5;
+        }
+
+
+        .badge {
+            padding: 0.45em 0.7em;
+            font-size: 0.8em;
+            font-weight: 600;
+            border-radius: 0.25rem;
+            text-transform: capitalize;
+        }
+
+        .modal-content {
+            border-radius: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, .3);
+            border: none;
+        }
+
+        .modal-header {
+            background-color: #f0f2f5;
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+
+        .modal-header .btn-close {
+            filter: invert(40%) grayscale(100%) brightness(150%);
+        }
+
+        .modal-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.25rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+
+        /*=============================================
+          Сбросим стили у оригинального #division_table
+        =============================================*/
+        #division_table {
+            border: 0 solid #dee2e6 !important;
+            border-radius: 0 !important;
+        }
+
+    </style>
+    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
+        <div class="page-header d-flex align-items-center">
+            <button class="btn btn-sm btn-primary mx-2" id="addObjectBtn" style="font-size: 12px;">
+                <i class="fas fa-plus"></i>
+            </button>
+            <button id="deleteSelectedObjectBtn" class="btn btn-danger btn-sm mx-2" style="display: none;">Удалить
+                выбранные
+            </button>
+            <h5 class="mb-0">Объекты</h5>
         </div>
-        <div class="table-responsive{-sm|-md|-lg|-xl|-xxl} py-3">
-            <table id="object_table" class="table table-striped table-hover"
-                   style="width:100%; table-layout: fixed; word-wrap: break-word; font-size: small">
-                <thead class="table-dark table-primary">
+        <div class="table-responsive" style="overflow-x: hidden">
+            <table id="object_table" class="table table-hover"
+                   style="width:100%; table-layout: fixed; word-wrap: normal;">
+                <thead>
                 <tr>
                     <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallObject"/></th>
                     <th style="width: 5%">id</th>
@@ -102,8 +240,17 @@
     <script>
         $(document).ready(function () {
             var objectTable = $('#object_table').DataTable({
+                scrollX: true,
+                scrollCollapse: true,      // чтобы тело таблицы «сжималось» по высоте
+                fixedColumns: {
+                    leftColumns: 1         // зафиксировать первый столбец
+                },
+                // отключаем авто-адаптацию (чтобы на мобилках был горизонтальный скролл, а не «съёживание»)
+                responsive: false,
+                autoWidth: false,
                 serverSide: true,
                 processing: true,
+                searchHighlight: true,
                 ajax: {
                     url: 'directory_objects/objects_data',
                     type: 'GET',
@@ -121,7 +268,24 @@
                         orderable: false
                     },
                     {data: 'id'},
-                    {data: 'object'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            // row.id, row.object — предполагаем, что сервер отдаёт эти поля
+                            var name = row.object || '';
+                            // кнопка всегда есть, но если нет previous_names можно поставить disabled icon или data-has-prev=false
+                            // предположим, что сервер отправляет row.has_previous_names (опционально).
+                            var hasPrev = row.has_previous_names ? true : false;
+                            var btn = '';
+                            if (hasPrev) {
+                                btn = ' <button class="btn btn-sm btn-link p-0 ms-2 prev-btn" data-id="' + row.id + '" title="Предыдущие названия" aria-label="История"><i class="fa-solid fa-circle-info"></i></button>';
+                            } else {
+                                // если хочешь, показываем тусклую иконку без обработчика
+                                btn = ' <span class="text-muted ms-2" title="Нет предыдущих названий"><i class="fa-solid fa-circle-info"></i></span>';
+                            }
+                            return '<div class="d-flex align-items-center">' + $('<div>').text(name).html() + btn + '</div>';
+                        }
+                    },
                     {data: 'division'},
                     {
                         data: null,
@@ -133,8 +297,9 @@
                 ],
                 order: [],
                 select: true,
-                autoWidth: false,
-                dom: 'lBfrtip',
+                dom: "<'row mb-1 mt-2'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6 d-flex justify-content-md-end'fB>>" +
+                    "<'row'<'col-sm-12'tr>>" +
+                    "<'row mt-3'<'col-sm-12 col-md-5 mt-2'i><'col-sm-12 col-md-7'p>>",
                 buttons: [
                     {
                         extend: 'excel',
@@ -146,11 +311,128 @@
                         }
                     }
                 ],
-                "aLengthMenu": [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                "iDisplayLength": 10,
+                "aLengthMenu": [[20, 50, 100], [20, 50, 100]],
+                "iDisplayLength": 20,
                 language: {
-                    url: '{% static "json/datatables_ru.json" %}',
+                    url: '{% static "json/datatables_ru.json" %}', // Ensure this file exists
+                    search: "", // Clear default search label, use placeholder instead
+                    searchPlaceholder: "Поиск..."
                 },
+                initComplete: function (settings, json) {
+                    $('.dataTables_filter input').addClass('form-control-sm');
+                    $('.dataTables_length select').addClass('form-select-sm');
+                },
+            });
+
+            $('#object_table tbody').on('click', '.prev-btn', function (e) {
+                e.stopPropagation(); // важно: не дать клику всплыть и закрыть поповер
+                e.preventDefault();
+
+                var btn = this;
+                var id = $(btn).data('id');
+
+                // если поповер уже показан для этой кнопки — закроем и выходим
+                var existing = bootstrap.Popover.getInstance(btn);
+                if (existing) {
+                    existing.dispose();
+                    $(document).off('click.popoverHide keydown.popoverHide'); // снимаем глобальные обработчики
+                    return;
+                }
+
+                // создаём временный popover со "Загрузка..." и показываем его (trigger manual)
+                var loader = new bootstrap.Popover(btn, {
+                    container: 'body',
+                    html: true,
+                    sanitize: false,
+                    content: '<div class="text-muted">Загрузка...</div>',
+                    trigger: 'manual',
+                    placement: 'auto'
+                });
+                loader.show();
+
+                // запросим HTML фрагмент
+                fetch('/object-prev-fragment/' + id + '/')
+                    .then(function (resp) {
+                        if (!resp.ok) throw new Error('Network response was not ok');
+                        return resp.json();
+                    })
+                    .then(function (data) {
+                        // удаляем loader и создаём реальный popover с полученным HTML (manual)
+                        var inst = bootstrap.Popover.getInstance(btn);
+                        if (inst) {
+                            try {
+                                inst.dispose();
+                            } catch (err) { /* ignore */
+                            }
+                        }
+
+                        var real = new bootstrap.Popover(btn, {
+                            container: 'body',
+                            html: true,
+                            sanitize: false,
+                            content: data.html,
+                            trigger: 'manual',
+                            placement: 'auto'
+                        });
+                        real.show();
+
+                        // Вешаем глобальные обработчики для закрытия popover при клике вне или при ESC
+                        // пространство имён событий .popoverHide чтобы можно было снять их
+                        $(document).on('click.popoverHide keydown.popoverHide', function (ev) {
+                            // ESC
+                            if (ev.type === 'keydown' && ev.key && ev.key === 'Escape') {
+                                var i = bootstrap.Popover.getInstance(btn);
+                                if (i) i.dispose();
+                                $(document).off('click.popoverHide keydown.popoverHide');
+                                return;
+                            }
+
+                            // клик: проверяем, кликнули ли вне поповера и вне кнопки
+                            var $target = $(ev.target);
+                            var inPopover = $target.closest('.popover').length > 0;
+                            var onBtn = $target.closest(btn).length > 0 || $target.is(btn);
+
+                            if (!inPopover && !onBtn) {
+                                var i = bootstrap.Popover.getInstance(btn);
+                                if (i) i.dispose();
+                                $(document).off('click.popoverHide keydown.popoverHide');
+                            }
+                        });
+
+                        // Предотвращаем немедленное срабатывание document click, если оно ещё всплывает
+                        // (в большинстве случаев stopPropagation выше достаточен)
+                        setTimeout(function () {
+                        }, 0);
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        var inst = bootstrap.Popover.getInstance(btn);
+                        if (inst) {
+                            try {
+                                // постараемся показать сообщение об ошибке внутри поповера
+                                var tip = inst.getTipElement && inst.getTipElement();
+                                if (tip && tip.querySelector) {
+                                    var body = tip.querySelector('.popover-body');
+                                    if (body) body.innerHTML = '<div class="text-danger">Ошибка загрузки</div>';
+                                } else {
+                                    inst.dispose();
+                                    new bootstrap.Popover(btn, {
+                                        container: 'body',
+                                        html: true,
+                                        sanitize: false,
+                                        content: '<div class="text-danger">Ошибка загрузки</div>',
+                                        trigger: 'manual',
+                                        placement: 'auto'
+                                    }).show();
+                                }
+                            } catch (e) {
+                                try {
+                                    inst.dispose();
+                                } catch (_) {
+                                }
+                            }
+                        }
+                    });
             });
 
             // Обработчик для кнопки "Добавить"
