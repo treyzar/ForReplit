@@ -209,7 +209,7 @@ class ObjectAdmin(PreviousNamesAdminMixin, SimpleHistoryAdmin):
     search_fields = ('object', 'division__division')
     list_display = ('id', 'object', 'get_last_previous_name', 'get_division_name_with_id')
     list_per_page = 500
-    fields = ('object', 'division', 'previous_names_pretty')
+    fields = ('object', 'division', 'affiliate', 'customer', 'previous_names_pretty')
     actions = ['backfill_previous_names_from_history']
 
     def get_division_name_with_id(self, obj):
