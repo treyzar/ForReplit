@@ -73,12 +73,14 @@ class DivisionSerializer(serializers.ModelSerializer):
 
 class ObjectSerializer(serializers.ModelSerializer):
     division = serializers.SerializerMethodField()
+    affiliate = serializers.SerializerMethodField()
+    customer = serializers.SerializerMethodField()
     has_previous_names = serializers.SerializerMethodField()
     previous_names_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Object
-        fields = ['id','object', 'division', 'has_previous_names', 'previous_names_count',]
+        fields = ['id','object', 'division', 'affiliate', 'customer', 'has_previous_names', 'previous_names_count',]
 
     def get_division(self, obj):
         # Возвращаем название отдела или пустую строку, если отдел не указан
