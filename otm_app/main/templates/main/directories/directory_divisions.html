@@ -1,6 +1,6 @@
 {% extends 'main/base.html' %}
 {% block title %}
-    Подразделения филиалов
+    Производственные отделения
 {% endblock %}
 {% block content %}
     {% load static %}
@@ -150,7 +150,7 @@
             <button id="deleteSelectedDivisionBtn" class="btn btn-danger btn-sm mx-2" style="display: none;">Удалить
                 выбранные
             </button>
-            <h5 class="mb-0">Подразделения филиалов</h5>
+            <h5 class="mb-0">Производственные отделения</h5>
         </div>
         <div class="table-responsive" style="overflow-x: hidden">
             <table id="division_table" class="table table-hover"
@@ -159,7 +159,7 @@
                 <tr>
                     <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallDivision"/></th>
                     <th style="width: 5%">id</th>
-                    <th style="width: 63%">Подразделение</th>
+                    <th style="width: 63%">Отдел</th>
                     <th style="width: 20%">Филиал</th>
                     <th style="width: 10%; text-align: center;"></th>
                 </tr>
@@ -171,19 +171,19 @@
         </div>
     </div>
 
-    <!-- Новое модальное окно для добавления подразделения -->
+    <!-- Новое модальное окно для добавления отделения -->
     <div class="modal fade" id="addDivisionModal" tabindex="-1" aria-labelledby="addDivisionModalLabel"
          aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addDivisionModalLabel">Добавить новое подразделение</h5>
+                    <h5 class="modal-title" id="addDivisionModalLabel">Добавить новый отдел</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <form id="addForm">
                         <div class="mb-3">
-                            <label for="newDivisionName" class="form-label">Название подразделения</label>
+                            <label for="newDivisionName" class="form-label">Название отдела</label>
                             <input type="text" class="form-control" id="newDivisionName" name="division" required>
                         </div>
                         <div class="mb-3">
@@ -209,14 +209,14 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editDivisionLabel">Редактировать подразделение</h5>
+                    <h5 class="modal-title" id="editDivisionLabel">Редактировать отдел</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <form id="editDivisionForm">
                         <input type="hidden" id="editDivisionId" name="id">
                         <div class="mb-3">
-                            <label for="editDivisionName" class="form-label">Название подразделения</label>
+                            <label for="editDivisionName" class="form-label">Название отдела</label>
                             <input type="text" class="form-control" id="editDivisionName" name="division" required>
                         </div>
                         <div class="mb-3">
@@ -458,7 +458,7 @@
                             divisionTable.ajax.reload(null, false);
                             Swal.fire(
                                 'Сохранено!',
-                                'Новое подразделение успешно добавлено.',
+                                'Новый отдел успешно добавлено.',
                                 'success'
                             );
                         } else {
@@ -499,7 +499,7 @@
                 if (selectedIds.length > 0) {
                     Swal.fire({
                         title: 'Вы уверены?',
-                        text: "Вы собираетесь удалить " + selectedIds.length + " подразделения(ий). Это действие нельзя отменить!",
+                        text: "Вы собираетесь удалить " + selectedIds.length + " отдел(ов). Это действие нельзя отменить!",
                         icon: 'warning',
                         showCancelButton: true,
                         confirmButtonColor: '#3085d6',
@@ -520,7 +520,7 @@
                                     if (response.success) {
                                         Swal.fire(
                                             'Удалено!',
-                                            'Выбранные подразделения были успешно удалены.',
+                                            'Выбранные потделы были успешно удалены.',
                                             'success'
                                         );
                                         divisionTable.ajax.reload();
@@ -528,7 +528,7 @@
                                     } else {
                                         Swal.fire(
                                             'Ошибка!',
-                                            response.error || 'Не удалось удалить выбранные подразделения, возможно они используются в заказах.',
+                                            response.error || 'Не удалось удалить выбранные отделы, возможно они используются в заказах.',
                                             'error'
                                         );
                                     }
@@ -598,7 +598,7 @@
                 var divisionId = $(this).data('id');
                 Swal.fire({
                     title: 'Вы уверены?',
-                    text: "Удаление этого подразделения может повлиять на другие объекты!",
+                    text: "Удаление этого отдела может повлиять на другие объекты!",
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#3085d6',
@@ -619,7 +619,7 @@
                                     divisionTable.ajax.reload(null, false);
                                     Swal.fire(
                                         'Удалено!',
-                                        'Подразделение было успешно удалено.',
+                                        'Отдел был успешно удален.',
                                         'success'
                                     );
                                 } else {

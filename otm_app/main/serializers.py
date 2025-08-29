@@ -86,6 +86,14 @@ class ObjectSerializer(serializers.ModelSerializer):
         # Возвращаем название отдела или пустую строку, если отдел не указан
         return obj.division.division if obj.division else ''
 
+    def get_affiliate(self, obj):
+        # Возвращаем название отдела или пустую строку, если отдел не указан
+        return obj.affiliate.affiliate if obj.affiliate else ''
+
+    def get_customer(self, obj):
+        # Возвращаем название отдела или пустую строку, если отдел не указан
+        return obj.customer.customer if obj.customer else ''
+
     def get_has_previous_names(self, obj):
         return bool(obj.previous_names)  # True если список не пуст
 
