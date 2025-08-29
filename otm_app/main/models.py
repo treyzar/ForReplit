@@ -39,7 +39,7 @@ class Country(models.Model):
 class City(models.Model):
     city = models.CharField(max_length=250, blank=True, null=True, verbose_name='Город')
     country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name='Страна',
-                                related_name='cities')
+                                related_name='country_cities')
 
     class Meta:
         db_table = 'City'
@@ -54,7 +54,7 @@ class City(models.Model):
 class Customer(models.Model):
     customer = models.CharField(blank=True, null=True, verbose_name='Заказчик')
     country = models.ForeignKey(Country, models.DO_NOTHING, blank=True, null=True, verbose_name='Страна',
-                                related_name='customers')
+                                related_name='country_customers')
     customer_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование заказчика')
     previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
     history = HistoricalRecords()
@@ -73,7 +73,7 @@ class Affiliate(models.Model):
     affiliate = models.CharField(blank=True, null=True, verbose_name='Филиал заказчика')
     affiliate_full = models.CharField(blank=True, null=True, verbose_name='Полное наименование филиала заказчика')
     customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name='Заказчик',
-                                 related_name='affiliates')
+                                 related_name='customer_affiliates')
     previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
     history = HistoricalRecords()
 
@@ -90,7 +90,7 @@ class Affiliate(models.Model):
 class Division(models.Model):
     division = models.CharField(blank=True, null=True, verbose_name='Производственное отделение')
     affiliate = models.ForeignKey(Affiliate, models.DO_NOTHING, blank=True, null=True, verbose_name='Филиал заказчика',
-                                  related_name='divisions')
+                                  related_name='affiliate_divisions')
     previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
     history = HistoricalRecords()
 
@@ -108,7 +108,11 @@ class Object(models.Model):
     object = models.CharField(blank=True, null=True, verbose_name='Объект')
     division = models.ForeignKey(Division, models.DO_NOTHING, blank=True, null=True,
                                  verbose_name='Производственное отделение',
-                                 related_name='objects_order')
+                                 related_name='division_objects')
+    affiliate = models.ForeignKey(Affiliate, models.DO_NOTHING, blank=True, null=True, verbose_name='Филиал заказчика',
+                                  related_name='affiliate_objects')
+    customer = models.ForeignKey(Customer, models.DO_NOTHING, blank=True, null=True, verbose_name='Заказчик',
+                                 related_name='customer_objects')
     previous_names = models.JSONField(default=list, blank=True, verbose_name='Предыдущие названия')
     history = HistoricalRecords()
 
