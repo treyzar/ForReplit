@@ -1590,62 +1590,88 @@ def directory_customers(request):
 
 @login_required
 def customers_data(request):
-    search_value = request.GET.get('search[value]', '')
-    order_column_index = request.GET.get('order[0][column]', '')
-    order_dir = request.GET.get('order[0][dir]', 'asc')
+    draw = int(request.GET.get('draw', 0))
 
-    customers = Customer.objects.all().select_related('country')
+    # НЕ используем select_related/prefetch для общего qs, чтобы count был лёгким
+    base_qs = Customer.objects.all()
 
-    # Добавляем смещение для индекса столбца
-    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    # быстрое общее количество (без join'ов)
+    records_total = base_qs.count()
+
+    search_value = request.GET.get('search[value]', '').strip().lower()
+
+    # --- Поиск: вместо последовательных filter() используем Subquery по PK ---
+    if search_value:
+        terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
+
+        if not terms:
+            # пустой результат
+            filtered_qs = base_qs.none()
+        else:
+            # Начинаем с полного набора PK (base_qs), и для каждого терма оставляем только PK, которые совпадают
+            filtered_qs = base_qs
+            for term in terms:
+                term_query = (
+                        Q(customer__icontains=term) |
+                        Q(country__country__icontains=term)
+                )
+                # подзапрос, возвращающий PK для текущего терма
+                subq = Customer.objects.filter(term_query).values_list('pk', flat=True).distinct()
+                # пересекаем наборы по PK — это эквивалент логического AND по термам
+                filtered_qs = filtered_qs.filter(pk__in=Subquery(subq))
+
+    else:
+        # если поиска нет — используем весь набор
+        filtered_qs = base_qs
+
+    # Теперь применяем select_related/prefetch к уже отфильтрованному queryset
+    qs = filtered_qs.select_related('country')
+
+    # records_filtered: считаем по PK (distinct) — обычно дешевле, чем полный distinct() с JOIN'ами
+    records_filtered = qs.values_list('pk', flat=True).distinct().count()
+
+    # --- Ordering (как у вас) ---
     order_fields = ['id', 'customer', 'country__country']
 
-    # Пропускаем первый столбец с чекбоксом
-    if order_column_index and order_dir:
-        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
-        order_column_index = int(order_column_index) - 1
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]')
 
-        if 0 <= order_column_index < len(order_fields):
-            order_field = order_fields[order_column_index]
+    if order_col is not None and order_dir:
+        try:
+            field = order_fields[int(order_col)]
             if order_dir == 'desc':
-                order_field = '-' + order_field
-            customers = Customer.objects.all().select_related("country").order_by(order_field)
-        else:
-            customers = Customer.objects.all().select_related("country")
+                field = f'-{field}'
+            qs = qs.order_by(field)
+        except (ValueError, IndexError):
+            qs = qs.order_by('id')
     else:
-        customers = Customer.objects.all().select_related("country").order_by('id')
+        qs = qs.order_by('id')
 
-    # Фильтрация поиска
-    if search_value:
-        customers = customers.filter(
-            Q(customer__icontains=search_value) |
-            Q(country__country__icontains=search_value)
-        )
-
-    # Пагинация
+    # --- Pagination ---
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
-    if length == -1:
-        page_customers = customers
-        records_total = customers.count()
+    if length != -1:
+        qs_page = qs[start: start + length]
     else:
-        page_number = (start // length) + 1
-        page_size = length
-        paginator = Paginator(customers, page_size)
-        try:
-            page_customers = paginator.page(page_number)
-        except EmptyPage:
-            page_customers = []
-        records_total = paginator.count
+        qs_page = qs
 
-    serializer = CustomerSerializer(page_customers, many=True)
+    serializer = CustomerSerializer(qs_page, many=True)
+    data = []
+    for od in serializer.data:
+        data.append({
+            'id': od['id'],
+            'customer': od['customer'],
+            'country': od.get('country', ''),
+        })
 
     return JsonResponse({
-        'data': serializer.data,
+        'draw': draw,
         'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(serializer.data),
+        'recordsFiltered': records_filtered,
+        'data': data,
     })
+
 
 @login_required
 def customer_previous_names_fragment(request, pk):
@@ -1747,61 +1773,86 @@ def directory_affiliates(request):
 
 @login_required
 def affiliates_data(request):
-    search_value = request.GET.get('search[value]', '')
-    order_column_index = request.GET.get('order[0][column]', '')
-    order_dir = request.GET.get('order[0][dir]', 'asc')
+    draw = int(request.GET.get('draw', 0))
 
-    affiliates = Affiliate.objects.all().select_related('customer')
+    # НЕ используем select_related/prefetch для общего qs, чтобы count был лёгким
+    base_qs = Affiliate.objects.all()
 
-    # Добавляем смещение для индекса столбца
-    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    # быстрое общее количество (без join'ов)
+    records_total = base_qs.count()
+
+    search_value = request.GET.get('search[value]', '').strip().lower()
+
+    # --- Поиск: вместо последовательных filter() используем Subquery по PK ---
+    if search_value:
+        terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
+
+        if not terms:
+            # пустой результат
+            filtered_qs = base_qs.none()
+        else:
+            # Начинаем с полного набора PK (base_qs), и для каждого терма оставляем только PK, которые совпадают
+            filtered_qs = base_qs
+            for term in terms:
+                term_query = (
+                        Q(affiliate__icontains=term) |
+                        Q(customer__customer__icontains=term)
+                )
+                # подзапрос, возвращающий PK для текущего терма
+                subq = Affiliate.objects.filter(term_query).values_list('pk', flat=True).distinct()
+                # пересекаем наборы по PK — это эквивалент логического AND по термам
+                filtered_qs = filtered_qs.filter(pk__in=Subquery(subq))
+
+    else:
+        # если поиска нет — используем весь набор
+        filtered_qs = base_qs
+
+    # Теперь применяем select_related/prefetch к уже отфильтрованному queryset
+    qs = filtered_qs.select_related('customer')
+
+    # records_filtered: считаем по PK (distinct) — обычно дешевле, чем полный distinct() с JOIN'ами
+    records_filtered = qs.values_list('pk', flat=True).distinct().count()
+
+    # --- Ordering (как у вас) ---
     order_fields = ['id', 'affiliate', 'customer__customer']
 
-    # Пропускаем первый столбец с чекбоксом
-    if order_column_index and order_dir:
-        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
-        order_column_index = int(order_column_index) - 1
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]')
 
-        if 0 <= order_column_index < len(order_fields):
-            order_field = order_fields[order_column_index]
+    if order_col is not None and order_dir:
+        try:
+            field = order_fields[int(order_col)]
             if order_dir == 'desc':
-                order_field = '-' + order_field
-            affiliates = Affiliate.objects.all().select_related('customer').order_by(order_field)
-        else:
-            affiliates = Affiliate.objects.all().select_related('customer')
+                field = f'-{field}'
+            qs = qs.order_by(field)
+        except (ValueError, IndexError):
+            qs = qs.order_by('id')
     else:
-        affiliates = Affiliate.objects.all().select_related('customer').order_by('id')
+        qs = qs.order_by('id')
 
-    # Фильтрация поиска
-    if search_value:
-        affiliates = affiliates.filter(
-            Q(affiliate__icontains=search_value) |
-            Q(customer__customer__icontains=search_value)
-        )
-
-    # Пагинация
+    # --- Pagination ---
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
-    if length == -1:
-        page_affiliates = affiliates
-        records_total = affiliates.count()
+    if length != -1:
+        qs_page = qs[start: start + length]
     else:
-        page_number = (start // length) + 1
-        page_size = length
-        paginator = Paginator(affiliates, page_size)
-        try:
-            page_affiliates = paginator.page(page_number)
-        except EmptyPage:
-            page_affiliates = []
-        records_total = paginator.count
+        qs_page = qs
 
-    serializer = AffiliateSerializer(page_affiliates, many=True)
+    serializer = AffiliateSerializer(qs_page, many=True)
+    data = []
+    for od in serializer.data:
+        data.append({
+            'id': od['id'],
+            'affiliate': od['affiliate'],
+            'country': od.get('customer', ''),
+        })
 
     return JsonResponse({
-        'data': serializer.data,
+        'draw': draw,
         'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(serializer.data)
+        'recordsFiltered': records_filtered,
+        'data': data,
     })
 
 
@@ -1907,61 +1958,86 @@ def directory_divisions(request):
 
 @login_required
 def divisions_data(request):
-    search_value = request.GET.get('search[value]', '')
-    order_column_index = request.GET.get('order[0][column]', '')
-    order_dir = request.GET.get('order[0][dir]', 'asc')
+    draw = int(request.GET.get('draw', 0))
 
-    divisions = Division.objects.all().select_related('affiliate')
+    # НЕ используем select_related/prefetch для общего qs, чтобы count был лёгким
+    base_qs = Division.objects.all()
 
-    # Добавляем смещение для индекса столбца
-    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    # быстрое общее количество (без join'ов)
+    records_total = base_qs.count()
+
+    search_value = request.GET.get('search[value]', '').strip().lower()
+
+    # --- Поиск: вместо последовательных filter() используем Subquery по PK ---
+    if search_value:
+        terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
+
+        if not terms:
+            # пустой результат
+            filtered_qs = base_qs.none()
+        else:
+            # Начинаем с полного набора PK (base_qs), и для каждого терма оставляем только PK, которые совпадают
+            filtered_qs = base_qs
+            for term in terms:
+                term_query = (
+                        Q(division__icontains=term) |
+                        Q(affiliate__affiliate__icontains=term)
+                )
+                # подзапрос, возвращающий PK для текущего терма
+                subq = Division.objects.filter(term_query).values_list('pk', flat=True).distinct()
+                # пересекаем наборы по PK — это эквивалент логического AND по термам
+                filtered_qs = filtered_qs.filter(pk__in=Subquery(subq))
+
+    else:
+        # если поиска нет — используем весь набор
+        filtered_qs = base_qs
+
+    # Теперь применяем select_related/prefetch к уже отфильтрованному queryset
+    qs = filtered_qs.select_related('affiliate')
+
+    # records_filtered: считаем по PK (distinct) — обычно дешевле, чем полный distinct() с JOIN'ами
+    records_filtered = qs.values_list('pk', flat=True).distinct().count()
+
+    # --- Ordering (как у вас) ---
     order_fields = ['id', 'division', 'affiliate__affiliate']
 
-    # Пропускаем первый столбец с чекбоксом
-    if order_column_index and order_dir:
-        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
-        order_column_index = int(order_column_index) - 1
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]')
 
-        if 0 <= order_column_index < len(order_fields):
-            order_field = order_fields[order_column_index]
+    if order_col is not None and order_dir:
+        try:
+            field = order_fields[int(order_col)]
             if order_dir == 'desc':
-                order_field = '-' + order_field
-            divisions = Division.objects.all().select_related('affiliate').order_by(order_field)
-        else:
-            divisions = Division.objects.all().select_related('affiliate')
+                field = f'-{field}'
+            qs = qs.order_by(field)
+        except (ValueError, IndexError):
+            qs = qs.order_by('id')
     else:
-        divisions = Division.objects.all().select_related('affiliate').order_by('id')
+        qs = qs.order_by('id')
 
-    # Фильтрация поиска
-    if search_value:
-        divisions = divisions.filter(
-            Q(division__icontains=search_value) |
-            Q(affiliate__affiliate__icontains=search_value)
-        )
-
-    # Пагинация
+    # --- Pagination ---
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
-    if length == -1:
-        page_divisions = divisions
-        records_total = divisions.count()
+    if length != -1:
+        qs_page = qs[start: start + length]
     else:
-        page_number = (start // length) + 1
-        page_size = length
-        paginator = Paginator(divisions, page_size)
-        try:
-            page_divisions = paginator.page(page_number)
-        except EmptyPage:
-            page_divisions = []
-        records_total = paginator.count
+        qs_page = qs
 
-    serializer = DivisionSerializer(page_divisions, many=True)
+    serializer = DivisionSerializer(qs_page, many=True)
+    data = []
+    for od in serializer.data:
+        data.append({
+            'id': od['id'],
+            'division': od['division'],
+            'affiliate': od.get('affiliate', ''),
+        })
 
     return JsonResponse({
-        'data': serializer.data,
+        'draw': draw,
         'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(serializer.data)
+        'recordsFiltered': records_filtered,
+        'data': data,
     })
 
 
@@ -2066,61 +2142,86 @@ def directory_objects(request):
 
 @login_required
 def objects_data(request):
-    search_value = request.GET.get('search[value]', '')
-    order_column_index = request.GET.get('order[0][column]', '')
-    order_dir = request.GET.get('order[0][dir]', 'asc')
+    draw = int(request.GET.get('draw', 0))
 
-    objects = Object.objects.all().select_related('division')
+    # НЕ используем select_related/prefetch для общего qs, чтобы count был лёгким
+    base_qs = Object.objects.all()
 
-    # Добавляем смещение для индекса столбца
-    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    # быстрое общее количество (без join'ов)
+    records_total = base_qs.count()
+
+    search_value = request.GET.get('search[value]', '').strip().lower()
+
+    # --- Поиск: вместо последовательных filter() используем Subquery по PK ---
+    if search_value:
+        terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
+
+        if not terms:
+            # пустой результат
+            filtered_qs = base_qs.none()
+        else:
+            # Начинаем с полного набора PK (base_qs), и для каждого терма оставляем только PK, которые совпадают
+            filtered_qs = base_qs
+            for term in terms:
+                term_query = (
+                        Q(object__icontains=term) |
+                        Q(division__division__icontains=term)
+                )
+                # подзапрос, возвращающий PK для текущего терма
+                subq = Object.objects.filter(term_query).values_list('pk', flat=True).distinct()
+                # пересекаем наборы по PK — это эквивалент логического AND по термам
+                filtered_qs = filtered_qs.filter(pk__in=Subquery(subq))
+
+    else:
+        # если поиска нет — используем весь набор
+        filtered_qs = base_qs
+
+    # Теперь применяем select_related/prefetch к уже отфильтрованному queryset
+    qs = filtered_qs.select_related('division')
+
+    # records_filtered: считаем по PK (distinct) — обычно дешевле, чем полный distinct() с JOIN'ами
+    records_filtered = qs.values_list('pk', flat=True).distinct().count()
+
+    # --- Ordering (как у вас) ---
     order_fields = ['id', 'object', 'division__division']
 
-    # Пропускаем первый столбец с чекбоксом
-    if order_column_index and order_dir:
-        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
-        order_column_index = int(order_column_index) - 1
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]')
 
-        if 0 <= order_column_index < len(order_fields):
-            order_field = order_fields[order_column_index]
+    if order_col is not None and order_dir:
+        try:
+            field = order_fields[int(order_col)]
             if order_dir == 'desc':
-                order_field = '-' + order_field
-            objects = Object.objects.all().select_related('division').order_by(order_field)
-        else:
-            objects = Object.objects.all().select_related('division')
+                field = f'-{field}'
+            qs = qs.order_by(field)
+        except (ValueError, IndexError):
+            qs = qs.order_by('id')
     else:
-        objects = Object.objects.all().select_related('division').order_by('id')
+        qs = qs.order_by('id')
 
-    # Фильтрация поиска
-    if search_value:
-        objects = objects.filter(
-            Q(object__icontains=search_value) |
-            Q(division__division__icontains=search_value)
-        )
-
-    # Пагинация
+    # --- Pagination ---
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
-    if length == -1:
-        page_objects = objects
-        records_total = objects.count()
+    if length != -1:
+        qs_page = qs[start: start + length]
     else:
-        page_number = (start // length) + 1
-        page_size = length
-        paginator = Paginator(objects, page_size)
-        try:
-            page_objects = paginator.page(page_number)
-        except EmptyPage:
-            page_objects = []
-        records_total = paginator.count
+        qs_page = qs
 
-    serializer = ObjectSerializer(page_objects, many=True)
+    serializer = ObjectSerializer(qs_page, many=True)
+    data = []
+    for od in serializer.data:
+        data.append({
+            'id': od['id'],
+            'object': od['object'],
+            'division': od.get('division', ''),
+        })
 
     return JsonResponse({
-        'data': serializer.data,
+        'draw': draw,
         'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(serializer.data)
+        'recordsFiltered': records_filtered,
+        'data': data,
     })
 
 
@@ -2365,60 +2466,85 @@ def directory_pqs(request):
 
 @login_required
 def pqs_data(request):
-    search_value = request.GET.get('search[value]', '')
-    order_column_index = request.GET.get('order[0][column]', '')
-    order_dir = request.GET.get('order[0][dir]', 'asc')
+    draw = int(request.GET.get('draw', 0))
 
-    pqs = PQ.objects.all()
+    # НЕ используем select_related/prefetch для общего qs, чтобы count был лёгким
+    base_qs = PQ.objects.all()
 
-    # Добавляем смещение для индекса столбца
-    # Сортировка начинается со 2 столбца (индекс 1 в таблице DataTables)
+    # быстрое общее количество (без join'ов)
+    records_total = base_qs.count()
+
+    search_value = request.GET.get('search[value]', '').strip().lower()
+
+    # --- Поиск: вместо последовательных filter() используем Subquery по PK ---
+    if search_value:
+        terms = [term for term in search_value.split() if term not in RUSSIAN_STOP_WORDS]
+
+        if not terms:
+            # пустой результат
+            filtered_qs = base_qs.none()
+        else:
+            # Начинаем с полного набора PK (base_qs), и для каждого терма оставляем только PK, которые совпадают
+            filtered_qs = base_qs
+            for term in terms:
+                term_query = (
+                        Q(pq__icontains=term)
+                )
+                # подзапрос, возвращающий PK для текущего терма
+                subq = PQ.objects.filter(term_query).values_list('pk', flat=True).distinct()
+                # пересекаем наборы по PK — это эквивалент логического AND по термам
+                filtered_qs = filtered_qs.filter(pk__in=Subquery(subq))
+
+    else:
+        # если поиска нет — используем весь набор
+        filtered_qs = base_qs
+
+    # Теперь применяем select_related/prefetch к уже отфильтрованному queryset
+    qs = filtered_qs
+
+    # records_filtered: считаем по PK (distinct) — обычно дешевле, чем полный distinct() с JOIN'ами
+    records_filtered = qs.values_list('pk', flat=True).distinct().count()
+
+    # --- Ordering (как у вас) ---
     order_fields = ['id', 'pq']
 
-    # Пропускаем первый столбец с чекбоксом
-    if order_column_index and order_dir:
-        # Смещаем индекс, чтобы пропустить первый не сортируемый столбец
-        order_column_index = int(order_column_index) - 1
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]')
 
-        if 0 <= order_column_index < len(order_fields):
-            order_field = order_fields[order_column_index]
+    if order_col is not None and order_dir:
+        try:
+            field = order_fields[int(order_col)]
             if order_dir == 'desc':
-                order_field = '-' + order_field
-            pqs = PQ.objects.all().order_by(order_field)
-        else:
-            pqs = PQ.objects.all()
+                field = f'-{field}'
+            qs = qs.order_by(field)
+        except (ValueError, IndexError):
+            qs = qs.order_by('id')
     else:
-        pqs = PQ.objects.all().order_by('id')
+        qs = qs.order_by('id')
 
-    # Фильтрация поиска
-    if search_value:
-        pqs = pqs.filter(
-            Q(pq__icontains=search_value)
-        )
-
-    # Пагинация
+    # --- Pagination ---
     start = int(request.GET.get('start', 0))
     length = int(request.GET.get('length', 10))
 
-    if length == -1:
-        page_pqs = pqs
-        records_total = pqs.count()
+    if length != -1:
+        qs_page = qs[start: start + length]
     else:
-        page_number = (start // length) + 1
-        page_size = length
-        paginator = Paginator(pqs, page_size)
-        try:
-            page_pqs = paginator.page(page_number)
-        except EmptyPage:
-            page_pqs = []
-        records_total = paginator.count
+        qs_page = qs
 
-    serializer = PQSerializer(page_pqs, many=True)
+    serializer = PQSerializer(qs_page, many=True)
+    data = []
+    for od in serializer.data:
+        data.append({
+            'id': od['id'],
+            'pq': od['pq'],
+            'contacts': od.get('contacts', ''),
+        })
 
     return JsonResponse({
-        'data': serializer.data,
+        'draw': draw,
         'recordsTotal': records_total,
-        'recordsFiltered': records_total if not search_value else len(serializer.data)
+        'recordsFiltered': records_filtered,
+        'data': data,
     })
 
 
