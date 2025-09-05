@@ -1845,7 +1845,7 @@ def affiliates_data(request):
         data.append({
             'id': od['id'],
             'affiliate': od['affiliate'],
-            'country': od.get('customer', ''),
+            'customer': od.get('customer', ''),
         })
 
     return JsonResponse({
