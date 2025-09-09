@@ -141,6 +141,36 @@
             border-radius: 0 !important;
         }
 
+        /*=============================================
+         Drawer CSS
+         =============================================*/
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 780px;
+            max-width: 100%;
+            height: 100%;
+            background: #fff;
+            box-shadow: -8px 0 24px rgba(0, 0, 0, .12);
+            transition: right .25s ease;
+            z-index: 2000;
+            overflow-y: auto;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer .drawer-close-btn {
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .drawer {
+                width: 100%;
+            }
+        }
     </style>
     <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
         <div class="page-header d-flex align-items-center">
@@ -159,6 +189,7 @@
                 <tr>
                     <th style="width: 3%; text-align: center;"><input type="checkbox" id="checkallCustomer"/></th>
                     <th style="width: 5%">id</th>
+                    <th style="width: 5%">Список заказов</th>
                     <th style="width: 63%">Заказчик</th>
                     <th style="width: 20%">Страна</th>
                     <th style="width: 10%; text-align: center;"></th>
@@ -170,6 +201,9 @@
             </table>
         </div>
     </div>
+
+    <!-- drawer container -->
+    <div id="customerDrawer" class="drawer" aria-hidden="true"></div>
 
     <!-- Новое модальное окно для добавления заказчика -->
     <div class="modal fade" id="addCustomerModal" tabindex="-1" aria-labelledby="addCustomerModalLabel"
@@ -267,7 +301,15 @@
                         },
                         orderable: false
                     },
-                    {data: 'id'},
+                    {data: 'id', className: 'text-center'},
+                    {
+                        data: null,
+                        render: function (data, type, row) {
+                            // кнопка "Заказы" — показываем, даже если 0 (можно задизейблить)
+                            var ordersBtn = '<button class="btn btn-sm p-0 ms-2 prev-orders-btn" data-id="' + row.id + '" title="Показать заказы" aria-label="Заказы"><i class="fa-solid fa-list"></i></button>';
+                            return '<div class="d-flex align-items-center">' + ordersBtn + '</div>';
+                        }
+                    },
                     {
                         data: null,
                         render: function (data, type, row) {
@@ -276,14 +318,14 @@
                             // кнопка всегда есть, но если нет previous_names можно поставить disabled icon или data-has-prev=false
                             // предположим, что сервер отправляет row.has_previous_names (опционально).
                             var hasPrev = row.has_previous_names ? true : false;
-                            var btn = '';
+                            var historyBtn = '';
                             if (hasPrev) {
-                                btn = ' <button class="btn btn-sm btn-link p-0 ms-2 prev-btn" data-id="' + row.id + '" title="Предыдущие названия" aria-label="История"><i class="fa-solid fa-circle-info"></i></button>';
+                                historyBtn = ' <button class="btn btn-sm btn-link p-0 ms-2 prev-btn" data-id="' + row.id + '" title="Предыдущие названия" aria-label="История"><i class="fa-solid fa-circle-info"></i></button>';
                             } else {
                                 // если хочешь, показываем тусклую иконку без обработчика
-                                btn = ' <span class="text-muted ms-2" title="Нет предыдущих названий"><i class="fa-solid fa-circle-info"></i></span>';
+                                historyBtn = ' <span class="text-muted ms-2" title="Нет предыдущих названий"><i class="fa-solid fa-circle-info"></i></span>';
                             }
-                            return '<div class="d-flex align-items-center">' + $('<div>').text(name).html() + btn + '</div>';
+                            return '<div class="d-flex align-items-center">' + $('<div>').text(name).html() + historyBtn + '</div>';
                         }
                     },
                     {data: 'country'},
@@ -432,6 +474,102 @@
                                 }
                             }
                         }
+                    });
+            });
+
+            $('#customer_table tbody').on('click', '.prev-orders-btn', function (e) {
+                e.stopPropagation();
+                e.preventDefault();
+
+                var btn = this;
+                var id = $(btn).data('id');
+                var $drawer = $('#customerDrawer');
+
+                // Вспомогательные функции
+                function destroyDrawerTable() {
+                    try {
+                        if ($.fn.DataTable && $.fn.DataTable.isDataTable('#customerOrdersTable')) {
+                            $('#customerOrdersTable').DataTable().destroy();
+                        }
+                    } catch (err) {
+                        // ignore
+                    }
+                }
+
+                function closeDrawer() {
+                    // уничтожаем таблицу внутри, снимаем active-классы и очищаем drawer
+                    destroyDrawerTable();
+                    $drawer.removeClass('open').attr('aria-hidden', 'true').data('customer-id', null).empty();
+                    $('.prev-orders-btn.active').removeClass('active');
+                    $(document).off('click.drawerClose keydown.drawerClose');
+                }
+
+                // Если drawer открыт и уже показывает тот же customer -> закрыть
+                var currentId = $drawer.data('customer-id') || null;
+                if ($drawer.hasClass('open') && String(currentId) === String(id)) {
+                    closeDrawer();
+                    return;
+                }
+
+                // Иначе: если открыт для другого клиента — просто обновим содержимое,
+                // но для простоты мы всегда будем загружать новый фрагмент и заменить содержимое.
+                // Помечаем активную кнопку (удаляем у других)
+                $('.prev-orders-btn.active').removeClass('active');
+                $(btn).addClass('active');
+
+                // Показываем временный loader (если уже есть открытый drawer — заменим контент)
+                // Если drawer уже открыт, пусть будет плавное обновление: сначала очистим таблицу
+                destroyDrawerTable();
+                $drawer.html('<div class="p-3 text-center text-muted">Загрузка...</div>');
+                $drawer.addClass('open').attr('aria-hidden', 'false').data('customer-id', id);
+
+                // Загружаем фрагмент
+                fetch('/customer-orders-fragment/' + id + '/')
+                    .then(function (resp) {
+                        if (!resp.ok) throw new Error('Network response was not ok');
+                        return resp.text();
+                    })
+                    .then(function (html) {
+                        // Вставляем html (фрагмент сам инициализирует DataTable внутри)
+                        $drawer.html(html);
+                        $drawer.data('customer-id', id);
+                        // Повесим обработчик кнопки закрытия внутри фрагмента
+                        $drawer.find('.drawer-close-btn').on('click', function () {
+                            closeDrawer();
+                        });
+
+                        // Устанавливаем глобальные обработчики для закрытия по клику вне и ESC
+                        // используем пространство имён .drawerClose чтобы можно было снять обработчики
+                        $(document).off('click.drawerClose keydown.drawerClose').on('click.drawerClose keydown.drawerClose', function (ev) {
+                            // ESC
+                            if (ev.type === 'keydown' && ev.key === 'Escape') {
+                                closeDrawer();
+                                return;
+                            }
+                            // Клик: если кликнули вне drawer и вне кнопки - закрыть
+                            if (ev.type === 'click') {
+                                var $t = $(ev.target);
+                                var inDrawer = $t.closest('#customerDrawer').length > 0;
+                                var onBtn = $t.closest('.prev-orders-btn').length > 0 || $t.is('.prev-orders-btn');
+                                if (!inDrawer && !onBtn) {
+                                    closeDrawer();
+                                }
+                            }
+                        });
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        // На ошибке очистим и покажем сообщение
+                        $drawer.html('<div class="p-3 text-danger">Ошибка загрузки списка заказов.</div>');
+                        // Снимаем active-класс
+                        $(btn).removeClass('active');
+                        // Дополнительно через 3 секунды автоматически закроем drawer
+                        setTimeout(function () {
+                            try {
+                                closeDrawer();
+                            } catch (e) {
+                            }
+                        }, 3000);
                     });
             });
 

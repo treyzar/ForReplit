@@ -1663,6 +1663,8 @@ def customers_data(request):
             'id': od['id'],
             'customer': od['customer'],
             'country': od.get('country', ''),
+            'has_previous_names': od.get('has_previous_names', False),
+            'previous_names_count': od.get('previous_names_count', 0),
         })
 
     return JsonResponse({
@@ -1680,8 +1682,79 @@ def customer_previous_names_fragment(request, pk):
     Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
     """
     cust = get_object_or_404(Customer, pk=pk)
-    html = render(request, 'main/directories/customer_prev_fragment.html', {'customer': cust}).content.decode('utf-8')
+    html = render(request, 'main/directories/fragments/customer_prev_fragment.html', {'customer': cust}).content.decode('utf-8')
     return JsonResponse({'html': html})
+
+
+@login_required
+def customer_orders_fragment(request, pk):
+    """
+    Возвращает HTML-фрагмент с заголовком и skeleton'ом таблицы (полная табличка инициализируется JS/DataTables).
+    """
+    cust = get_object_or_404(Customer, pk=pk)
+    return render(request, 'main/directories/fragments/customer_orders_fragment.html', {'customer': cust})
+
+
+@login_required
+def customer_orders_data(request, pk):
+    """
+    JSON для DataTables (server-side). Возвращает списки заказов для customer=pk.
+    Поля: order_number, order_status_display, start_date, ship_date, managers, link (url to order details).
+    """
+    # базовый qs
+    qs = Order.objects.filter(customer_id=pk).select_related('country').prefetch_related('managers')
+
+    # Параметры DataTables
+    start = int(request.GET.get('start', 0))
+    length = int(request.GET.get('length', 10))
+    draw = int(request.GET.get('draw', 0))
+
+    # Поиск по номеру/статусу
+    search = request.GET.get('search[value]', '').strip()
+    if search:
+        qs = qs.filter(order_number__icontains=search)  # можно расширить
+
+    records_total = qs.count()
+
+    # Сортировка (упростим — можно расширить)
+    order_col = request.GET.get('order[0][column]')
+    order_dir = request.GET.get('order[0][dir]', 'asc')
+    order_map = {
+        '0': 'order_number',
+        '1': 'order_status',
+        '2': 'start_date',
+        '3': 'ship_date',
+    }
+    if order_col in order_map:
+        field = order_map[order_col]
+        if order_dir == 'desc':
+            field = '-' + field
+        qs = qs.order_by(field)
+
+    # Пагинация
+    if length != -1:
+        page_qs = qs[start:start + length]
+    else:
+        page_qs = qs
+
+    data = []
+    for o in page_qs:
+        managers = ', '.join([f"{m.first_name} {m.last_name}" for m in o.managers.all()])
+        data.append({
+            'order_number': o.order_number,
+            'order_status': o.get_order_status_display() if hasattr(o, 'get_order_status_display') else o.order_status,
+            'start_date': o.start_date.isoformat() if o.start_date else '',
+            'ship_date': o.ship_date.isoformat() if o.ship_date else '',
+            'managers': managers,
+            'url': f"/order/{o.order_number}/",  # подправьте URL под ваш routing
+        })
+
+    return JsonResponse({
+        'draw': draw,
+        'recordsTotal': records_total,
+        'recordsFiltered': records_total,
+        'data': data,
+    })
 
 
 @require_POST
@@ -1846,6 +1919,8 @@ def affiliates_data(request):
             'id': od['id'],
             'affiliate': od['affiliate'],
             'customer': od.get('customer', ''),
+            'has_previous_names': od.get('has_previous_names', False),
+            'previous_names_count': od.get('previous_names_count', 0),
         })
 
     return JsonResponse({
@@ -1863,7 +1938,7 @@ def affiliate_previous_names_fragment(request, pk):
     Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
     """
     cust = get_object_or_404(Affiliate, pk=pk)
-    html = render(request, 'main/directories/affiliate_prev_fragment.html', {'affiliate': cust}).content.decode('utf-8')
+    html = render(request, 'main/directories/fragments/affiliate_prev_fragment.html', {'affiliate': cust}).content.decode('utf-8')
     return JsonResponse({'html': html})
 
 
@@ -2031,6 +2106,8 @@ def divisions_data(request):
             'id': od['id'],
             'division': od['division'],
             'affiliate': od.get('affiliate', ''),
+            'has_previous_names': od.get('has_previous_names', False),
+            'previous_names_count': od.get('previous_names_count', 0),
         })
 
     return JsonResponse({
@@ -2048,7 +2125,7 @@ def division_previous_names_fragment(request, pk):
     Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
     """
     cust = get_object_or_404(Division, pk=pk)
-    html = render(request, 'main/directories/division_prev_fragment.html', {'division': cust}).content.decode('utf-8')
+    html = render(request, 'main/directories/fragments/division_prev_fragment.html', {'division': cust}).content.decode('utf-8')
     return JsonResponse({'html': html})
 
 
@@ -2215,6 +2292,8 @@ def objects_data(request):
             'id': od['id'],
             'object': od['object'],
             'division': od.get('division', ''),
+            'has_previous_names': od.get('has_previous_names', False),
+            'previous_names_count': od.get('previous_names_count', 0),
         })
 
     return JsonResponse({
@@ -2232,7 +2311,7 @@ def object_previous_names_fragment(request, pk):
     Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
     """
     cust = get_object_or_404(Object, pk=pk)
-    html = render(request, 'main/directories/object_prev_fragment.html', {'object': cust}).content.decode('utf-8')
+    html = render(request, 'main/directories/fragments/object_prev_fragment.html', {'object': cust}).content.decode('utf-8')
     return JsonResponse({'html': html})
 
 
@@ -2555,7 +2634,7 @@ def pq_previous_names_fragment(request, pk):
     Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
     """
     cust = get_object_or_404(PQ, pk=pk)
-    html = render(request, 'main/directories/pq_prev_fragment.html', {'pq': cust}).content.decode('utf-8')
+    html = render(request, 'main/directories/fragments/pq_prev_fragment.html', {'pq': cust}).content.decode('utf-8')
     return JsonResponse({'html': html})
 
 
