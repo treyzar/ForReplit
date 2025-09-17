@@ -720,11 +720,17 @@
                         if (data.success) {
                             $('#editCustomer').modal('hide');
                             customerTable.ajax.reload(null, false);
-                            Swal.fire(
-                                'Сохранено!',
-                                'Изменения были успешно сохранены.',
-                                'success'
-                            );
+                            Swal.fire({
+                                icon: 'success',
+                                title: `Сохранено!`,
+                                text: 'Изменения были успешно сохранены.',
+                                showConfirmButton: false,
+                                timer: 2000,
+                                toast: true,
+                                position: 'top-end',
+                                timerProgressBar: true
+                            });
+
                         } else {
                             Swal.fire(
                                 'Ошибка!',

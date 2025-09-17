@@ -234,9 +234,9 @@
                         </div>
                     </div>
                     <select id="edit_contacts" name="edit_contacts" class="form-select dependent-select"
-                                                               data-url="get_contacts"
-                                                               data-text-field="contact"
-                                                               multiple style="display: none;">
+                            data-url="get_contacts"
+                            data-text-field="contact"
+                            multiple style="display: none;">
                     </select>
                 </div>
             </div>
@@ -281,31 +281,108 @@
         const url = form.dataset.url;
         const csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
 
+        // ---- Добавленный блок: обработка Enter в модалке ----
+        (function attachEnterSave() {
+            const modalEl = document.getElementById('editOrderForm_update');
+
+            // вспомогательная проверка на Select2-элемент
+            function isInSelect2(active) {
+                if (!active) return false;
+                try {
+                    return (active.closest && active.closest('.select2-container') !== null) ||
+                        active.classList.contains('select2-search__field') ||
+                        active.classList.contains('select2-selection') ||
+                        active.classList.contains('select2-selection__rendered');
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            // где вешаем — на модалку (предпочтительно) или на сам form
+            const target = modalEl || form || document;
+            target.addEventListener('keydown', function (event) {
+                // Проверяем Enter
+                if (event.key !== 'Enter' && event.keyCode !== 13) return;
+
+                const activeElement = document.activeElement;
+
+                // Не сабмитим, если фокус в textarea или внутри Select2
+                if (activeElement && activeElement.tagName === 'TEXTAREA') return;
+                if (isInSelect2(activeElement)) return;
+
+                // Не хотим срабатывать при нажатии Enter на кнопках/линках/элементах, закрывающих модалку
+                const tag = activeElement && activeElement.tagName;
+                const type = activeElement && activeElement.type;
+                if (activeElement && (activeElement.hasAttribute && activeElement.hasAttribute('data-bs-dismiss'))) return;
+                if (type === 'button' || type === 'submit' || tag === 'A' || tag === 'BUTTON') return;
+
+                // Если модалка закрыта — не реагируем
+                if (modalEl && !modalEl.classList.contains('show')) return;
+
+                // Предотвратить дефолт и инициировать submit формы
+                event.preventDefault();
+                event.stopPropagation();
+
+                // Надежно инициируем submit так, чтобы ваш обработчик form.addEventListener('submit', ...) сработал
+                if (typeof form.requestSubmit === 'function') {
+                    form.requestSubmit();
+                } else {
+                    // fallback: найдём кнопку submit и кликнем, либо диспатчим событие submit
+                    const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.click();
+                    } else {
+                        form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+                    }
+                }
+            }, true); // use capture to catch Enter earlier (опционально)
+        })();
+        // ---- Конец добавленного блока ----
+
+        const multiClean = selector => {
+            const v = $(selector).val();
+            if (!v) return [];
+            // если single value, превратить в массив и отфильтровать
+            const arr = Array.isArray(v) ? v : [v];
+            return arr.filter(x => x !== '' && x != null);
+        };
+        const singleClean = selector => {
+            const v = $(selector).val();
+            return (v === '' || v == null) ? null : v;
+        };
+
         form.addEventListener('submit', async e => {
             e.preventDefault();
 
             // Собираем данные точно так же, как при создании
             const payload = {
                 order_number: $('#edit_order_number').val(),
-                related_orders: ($('#edit_related_orders').val() || []).filter(id => id !== ''),
-                order_status: $('#edit_order_status').val(),
-                managers: ($('#edit_manager').val() || []).filter(id => id !== ''),
-                start_date: $('#edit_start_date').val(),
-                ship_date: $('#edit_ship_date').val(),
-                country: $('#edit_country').val(),
-                customer: $('#edit_customer').val(),
-                affiliates: ($('#edit_affiliates').val() || []).filter(id => id !== ''),
-                divisions: ($('#edit_divisions').val() || []).filter(id => id !== ''),
-                objects_order: ($('#edit_objects_order').val() || []).filter(id => id !== ''),
-                equipments: ($('#edit_equipments').val() || []).filter(id => id !== ''),
-                equipments_zip: ($('#edit_equipments_zip').val() || []).filter(id => id !== ''),
-                works: ($('#edit_works').val() || []).filter(id => id !== ''),
-                tender_number: $('#edit_tender_number').val(),
-                pqs: ($('#edit_pqs').val() || []).filter(id => id !== ''),
-                intermediary: $('#edit_intermediary').val(),
-                note: $('#edit_note').val(),
-                contacts: ($('#edit_contacts').val() || []).filter(id => id !== ''),
+                related_orders: multiClean('#edit_related_orders'),
+                order_status: singleClean('#edit_order_status') || 'N',
+                managers: multiClean('#edit_manager'),
+                start_date: $('#edit_start_date').val() || '',
+                ship_date: $('#edit_ship_date').val() || '',
+                country: singleClean('#edit_country'),
+                customer: singleClean('#edit_customer'),
+                affiliates: multiClean('#edit_affiliates'),
+                divisions: multiClean('#edit_divisions'),
+                objects_order: multiClean('#edit_objects_order'),
+                equipments: multiClean('#edit_equipments'),
+                equipments_zip: multiClean('#edit_equipments_zip'),
+                works: multiClean('#edit_works'),
+                tender_number: $('#edit_tender_number').val() || '',
+                pqs: multiClean('#edit_pqs'),
+                intermediary: singleClean('#edit_intermediary'),
+                note: $('#edit_note').val() || '',
+                contacts: multiClean('#edit_contacts'),
             };
+
+            // Ещё дополнительная страховка: удаляем пустые строки из массивов
+            Object.keys(payload).forEach(k => {
+                if (Array.isArray(payload[k])) {
+                    payload[k] = payload[k].filter(x => x !== '' && x != null);
+                }
+            });
 
             console.log('Edit payload:', payload);
 
