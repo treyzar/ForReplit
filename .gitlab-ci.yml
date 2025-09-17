@@ -11,7 +11,7 @@ deploy-test:
     - 'which ansible || ( sudo apt-get update -y && sudo apt-get install ansible -y )'
   script:
     - echo "Starting test deployment"
-    - sudo ansible-playbook -i localhost, -c local ansible/deploy_test.yml -e "gitlab_branch=$CI_COMMIT_BRANCH"
+    - sudo ansible-playbook -i localhost, -c local ansible/deploy_test.yml -e "gitlab_branch=$CI_COMMIT_BRANCH" -e "ci_job_token=$CI_JOB_TOKEN"
   rules:
     # Этот блок будет запущен, если изменения были внесены в ветку 'develop-VSA'
     - if: '$CI_COMMIT_BRANCH == "develop-VSA" || $CI_COMMIT_BRANCH == "developVadim"'
