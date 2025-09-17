@@ -7,11 +7,12 @@
   tasks:
     - name: Download or update code from GitLab
       ansible.builtin.git:
-        repo: ssh://git@gitlab.dev.artintech.ru:2222/marketing_develop/marketing.git
+#        repo: ssh://git@gitlab.dev.artintech.ru:2222/marketing_develop/marketing.git
+        repo: https://oauth2:{{ CI_TOKEN }}@gitlab.dev.artintech.ru/marketing_develop/marketing.git
         dest: /home/marketing/sites/marketing
         accept_hostkey: yes
         force: yes
-        key_file: /home/vsa/.ssh/id_rsa
+#        key_file: /home/vsa/.ssh/id_rsa
         version: "{{ gitlab_branch }}"
 
 #    - name: Ensure apt cache is up to date
