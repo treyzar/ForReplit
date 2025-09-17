@@ -8,7 +8,7 @@
     - name: Download or update code from GitLab
       ansible.builtin.git:
 #        repo: ssh://git@gitlab.dev.artintech.ru:2222/marketing_develop/marketing.git
-        repo: https://oauth2:{{ ci_job_token }}@gitlab.dev.artintech.ru/marketing_develop/marketing.git
+        repo: https://oauth2:{{ ci_token }}@gitlab.dev.artintech.ru/marketing_develop/marketing.git
         dest: /home/marketing/sites/marketing
         accept_hostkey: yes
         force: yes
