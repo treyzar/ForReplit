@@ -1676,23 +1676,25 @@ def customers_data(request):
 
 
 @login_required
-def customer_previous_names_fragment(request, pk):
+def customer_drawer_fragment(request, pk):
     """
-    Возвращает HTML-фрагмент с предыдущими названиями для customer.pk == pk.
-    Возвращаем JSON {'html': '<ul>...</ul>'} чтобы удобно использовать в JS.
+    Возвращает HTML-фрагмент drawer с табами: Данные / Заказы / Предыдущие названия.
     """
-    cust = get_object_or_404(Customer, pk=pk)
-    html = render(request, 'main/directories/fragments/customer_prev_fragment.html', {'customer': cust}).content.decode('utf-8')
-    return JsonResponse({'html': html})
+    from django.shortcuts import get_object_or_404
+    from django.db.models import Prefetch
 
-
-@login_required
-def customer_orders_fragment(request, pk):
-    """
-    Возвращает HTML-фрагмент с заголовком и skeleton'ом таблицы (полная табличка инициализируется JS/DataTables).
-    """
-    cust = get_object_or_404(Customer, pk=pk)
-    return render(request, 'main/directories/fragments/customer_orders_fragment.html', {'customer': cust})
+    cust = get_object_or_404(
+        Customer.objects.prefetch_related(
+            Prefetch('customer_affiliates', queryset=Affiliate.objects.all().order_by('affiliate')
+                     .prefetch_related('affiliate_divisions'))
+        ),
+        pk=pk
+    )
+    orders_count = Order.objects.filter(customer=cust).count()
+    return render(request, 'main/directories/fragments/customer_drawer_fragment.html', {
+        'customer': cust,
+        'orders_count': orders_count,
+    })
 
 
 @login_required

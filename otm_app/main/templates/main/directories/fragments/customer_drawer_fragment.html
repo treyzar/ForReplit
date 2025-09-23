@@ -1,0 +1,199 @@
+{% load static %}
+{% load custom_filters %}
+<div class="drawer-inner p-0" role="dialog" aria-modal="true" aria-label="Customer drawer">
+    <div class="d-flex" style="min-height:100vh;">
+        <div class="drawer-tabs bg-light border-end">
+            <div class="nav flex-column nav-pills py-3" id="drawerTab-{{ customer.id }}" role="tablist"
+                 aria-orientation="vertical">
+                <button class="nav-link nav-vertical-btn active" id="tab-data-{{ customer.id }}" data-bs-toggle="pill"
+                        data-bs-target="#pane-data-{{ customer.id }}" type="button" role="tab"
+                        aria-controls="pane-data-{{ customer.id }}" aria-selected="true">
+                    <i class="fa-solid fa-info"></i>
+                    <small>Данные</small>
+                </button>
+
+                <button class="nav-link nav-vertical-btn" id="tab-orders-{{ customer.id }}" data-bs-toggle="pill"
+                        data-bs-target="#pane-orders-{{ customer.id }}" type="button" role="tab"
+                        aria-controls="pane-orders-{{ customer.id }}" aria-selected="false">
+                    <i class="fa-solid fa-box"></i>
+                    <small>Заказы</small>
+                    {% if orders_count %}
+                        <span class="btn-badge">{{ orders_count }}</span>
+                    {% endif %}
+                </button>
+
+                <button class="nav-link nav-vertical-btn" id="tab-prevnames-{{ customer.id }}" data-bs-toggle="pill"
+                        data-bs-target="#pane-prevnames-{{ customer.id }}" type="button" role="tab"
+                        aria-controls="pane-prevnames-{{ customer.id }}" aria-selected="false">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <small>Названия</small>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                <div>
+                    <h5 class="mb-0">Карточка: {{ customer.customer }}</h5>
+                    <div class="text-muted small">ID: {{ customer.pk }}</div>
+                </div>
+                <div>
+                    <button type="button" class="btn-close drawer-close-btn" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <div class="p-3 tab-content" id="drawerTabContent-{{ customer.id }}">
+                <div class="tab-pane fade show active" id="pane-data-{{ customer.id }}" role="tabpanel"
+                     aria-labelledby="tab-data-{{ customer.id }}">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <div class="mb-2"><strong>Название</strong></div>
+                            <div class="mb-3">{{ customer.customer|default_if_none:"—" }}</div>
+                            <div class="mb-2"><strong>Полное наименование</strong></div>
+                            <div class="mb-3">{{ customer.customer_full|default_if_none:"—" }}</div>
+                            <div class="mb-2"><strong>Страна</strong></div>
+                            <div class="mb-3">{% if customer.country %}
+                                {{ customer.country.country }}
+                            {% else %}
+                                —
+                            {% endif %}</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="mb-2"><strong>Филиалы</strong></div>
+                            {% if customer.customer_affiliates.all %}
+                                <ul class="mb-3">
+                                    {% for a in customer.customer_affiliates.all %}
+                                        <li>{{ a.affiliate|default_if_none:"—" }} {% if a.previous_names %}
+                                            <small class="text-muted">({{ a.previous_names|length }})</small>{% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <div class="text-muted mb-3">—</div>
+                            {% endif %}
+                            <div class="mb-2"><strong>Примечание</strong></div>
+                            <div class="text-muted">{{ customer.customer_full|default_if_none:"Нет данных" }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="pane-orders-{{ customer.id }}" role="tabpanel"
+                     aria-labelledby="tab-orders-{{ customer.id }}">
+                    <div class="py-2">
+                        <table id="customerOrdersTable-{{ customer.id }}" class="table table-sm table-hover"
+                               style="width:100%;">
+                            <thead>
+                            <tr>
+                                <th class="text-center">Номер</th>
+                                <th class="text-center">Статус</th>
+                                <th class="text-center">Дата запуска</th>
+                                <th class="text-center">Дата отгрузки</th>
+                                <th class="text-center">Менеджеры</th>
+                                <th class="text-center"></th>
+                            </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="pane-prevnames-{{ customer.id }}" role="tabpanel"
+                     aria-labelledby="tab-prevnames-{{ customer.id }}">
+                    <div class="py-2">
+                        {% if customer.previous_names %}
+                            <ol class="customer-history-list mb-0">
+                                {% for e in customer.previous_names reversed %}
+                                    <li>
+                                        <div><strong>{{ e.name|escape }}</strong>
+                                            {% if e.changed_at %}
+                                                <div class="text-muted small">
+                                                    {% with changed_at=e.changed_at|parse_iso_date %}
+                                                        {% if changed_at %}{{ changed_at|date:"d.m.Y" }}
+                                                            {{ changed_at|time:"H:i" }}{% else %}
+                                                            {{ e.changed_at }}{% endif %}
+                                                    {% endwith %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        {% else %}
+                            <div class="text-muted">Нет предыдущих названий.</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var custId = '{{ customer.id }}';
+        var ordersTableSelector = '#customerOrdersTable-' + custId;
+        var ordersInit = false;
+
+        function initOrdersTable() {
+            if (ordersInit) return;
+            ordersInit = true;
+            $(ordersTableSelector).DataTable({
+                serverSide: true,
+                processing: true,
+                ajax: {url: "{% url 'customer_orders_data' customer.pk %}", dataSrc: 'data'},
+                language: {url: '{% static "json/datatables_ru.json" %}', search: "", searchPlaceholder: "Поиск..."},
+                columns: [
+                    {data: 'order_number', className: 'text-center'},
+                    {data: 'order_status', className: 'text-center'},
+                    {
+                        data: 'start_date', className: 'text-center', render: function (d) {
+                            return d ? new Date(d).toLocaleString() : '—';
+                        }
+                    },
+                    {
+                        data: 'ship_date', className: 'text-center', render: function (d) {
+                            return d ? new Date(d).toLocaleString() : '—';
+                        }
+                    },
+                    {data: 'managers', className: 'text-center'},
+                    {
+                        data: 'url',
+                        orderable: false,
+                        searchable: false,
+                        className: 'text-center',
+                        render: function (u) {
+                            return '<a class="btn btn-sm btn-outline-primary" href="' + u + '">Открыть</a>';
+                        }
+                    }
+                ],
+                order: [[0, 'desc']],
+                lengthMenu: [10, 25, 50],
+                responsive: true,
+                destroy: true
+            });
+        }
+
+        var tabOrders = document.getElementById('tab-orders-{{ customer.id }}');
+        if (tabOrders) {
+            tabOrders.addEventListener('shown.bs.tab', function () {
+                initOrdersTable();
+            });
+        }
+        if (document.querySelector('#pane-orders-{{ customer.id }}.show')) {
+            initOrdersTable();
+        }
+
+        var closeBtn = document.querySelector('#drawerTab-{{ customer.id }} .drawer-close-btn') || document.querySelector('.drawer-close-btn');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+                try {
+                    if ($.fn.DataTable && $.fn.DataTable.isDataTable(ordersTableSelector)) {
+                        $(ordersTableSelector).DataTable().destroy();
+                    }
+                } catch (e) {
+                }
+            });
+        }
+    })();
+</script>
