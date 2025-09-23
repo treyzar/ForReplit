@@ -97,8 +97,7 @@ urlpatterns = [
 
     path('directories/customer_directory', views.directory_customers, name='directory_customers'),
     path('directories/directory_customers/customers_data', views.customers_data, name='customers_data'),
-    path('customer-prev-fragment/<int:pk>/', views.customer_previous_names_fragment, name='customer_prev_fragment'),
-    path('customer-orders-fragment/<int:pk>/', views.customer_orders_fragment, name='customer_orders_fragment'),
+    path('customer-drawer-fragment/<int:pk>/', views.customer_drawer_fragment, name='customer_drawer_fragment'),
     path('customer-orders-data/<int:pk>/', views.customer_orders_data, name='customer_orders_data'),
     path('delete-customer/<int:customer_id>/', views.delete_customer, name='delete_customer'),
     path('delete-multiple-customers/', views.delete_multiple_customers, name='delete_multiple_customers'),
