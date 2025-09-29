@@ -13,13 +13,18 @@ from django.urls import reverse_lazy
 from django.contrib.auth.models import Group
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from main.models import Order, Contract
+from django.middleware.csrf import get_token
+from rest_framework.views import APIView
+from rest_framework import status
 from .forms import CustomUserCreationForm, RegisterForm
 from .serializers import UserSerializer
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 
 @api_view(['GET'])
@@ -32,6 +37,19 @@ def user(request):
             return Response({'error': 'User is not logged in'}, status=401)
     except Exception as e:
         return Response({'error': str(e)}, status=500)
+
+
+class RegisterAPIView(APIView):
+    def post(self, request):
+        form = RegisterForm(request.data)
+        if form.is_valid():
+            user = form.save()
+            # Добавь в нужную группу, если нужно
+            # group = Group.objects.get(name='менеджер по региону')
+            # user.groups.add(group)
+            login(request, user)
+            return Response({'message': 'User registered and logged in'}, status=status.HTTP_201_CREATED)
+        return Response(form.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class Register(View):
@@ -47,13 +65,13 @@ class Register(View):
     def post(self, request):
         form = self.form_class(request.POST)
         if form.is_valid():
-            user = form.save()              # сохраняем нового пользователя
+            user = form.save()  # сохраняем нового пользователя
             user = authenticate(
                 username=form.cleaned_data['username'],
                 password=form.cleaned_data['password1']
             )
             if user:
-                login(request, user)        # сразу логиним
+                login(request, user)  # сразу логиним
             return redirect(self.success_url)
         # при ошибках валидации — рендерим форму с ошибками
         return render(request, self.template_name, {'form': form})
@@ -162,6 +180,7 @@ def profile_info(request):
 def default_profile_info(request):
     return render(request, 'default_profile_info.html')
 
+
 @login_required
 def sales_statistics(request):
     # Группируем заказы по месяцам на основе ship_date и считаем количество заказов в каждом месяце
@@ -221,3 +240,9 @@ def get_orders_for_date(request):
 
     data = {'orders': list(orders)}
     return JsonResponse(data)
+
+@require_GET
+@ensure_csrf_cookie
+def get_csrf_token(request):
+    token = get_token(request)
+    return JsonResponse({'csrftoken': token})

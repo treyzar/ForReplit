@@ -12,9 +12,12 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 import os
 from pathlib import Path
 from typing import Any, Dict
+
+import corsheaders.middleware
 from django.conf.global_settings import LANGUAGES as DJANGO_LANGUAGES
 import environ
 from simple_history.middleware import HistoryRequestMiddleware
+from django.core.management.utils import get_random_secret_key
 
 import ldap
 from django_auth_ldap.config import LDAPSearch, ActiveDirectoryGroupType
@@ -29,10 +32,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
-
+key = get_random_secret_key()
 if 'IS_DJANGO_DEBUG_FALSE' in os.environ:
     DEBUG = bool(env('DEBUG', default=True))
-    SECRET_KEY = env('SECRET_KEY')
+    SECRET_KEY = key
     ALLOWED_HOSTS = env('ALLOWED_HOSTS').split()
 else:
     SECRET_KEY = 'django-insecure-9(i192r&#)fzr)7-n_g@)*q-auq-_)s#u#u_*(^c@tt7p$rs0h'
@@ -124,25 +127,27 @@ LOGGING = {
             'level': 'DEBUG',
             'propagate': True,
         },
-        'otm.ws': {
-            'handlers': ['ws_file'],
-            'level': 'INFO',
-            'propagate': False,  # не дублировать в других логгерах
-        },
     },
 }
+#         'otm.ws': {
+#             'handlers': ['ws_file'],
+#             'level': 'INFO',
+#             'propagate': False,  # не дублировать в других логгерах
+#         },
+#     },
+# }
 
-SECURE_CROSS_ORIGIN_OPENER_POLICY = None
+# SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 
-CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS').split()
+# CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS').split()
 
-# Чтобы Django знал, что HTTPS обеспечивается Nginx
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# # Чтобы Django знал, что HTTPS обеспечивается Nginx
+# SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Автоматический редирект всех HTTP-запросов в Django на HTTPS
-SECURE_SSL_REDIRECT = True
+# # Автоматический редирект всех HTTP-запросов в Django на HTTPS
+# SECURE_SSL_REDIRECT = True
 
-# Безопасные флаги для куки
+# # Безопасные флаги для куки
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
@@ -175,6 +180,7 @@ INSTALLED_APPS = [
     'crispy_forms',
     'crispy_bootstrap5',
     'rest_framework',
+    'rest_framework.authtoken',
     'django_celery_beat',
     'treebeard',
 
@@ -183,6 +189,7 @@ INSTALLED_APPS = [
     'users',
     'otm_app',
     'main',
+    'drf_spectacular',
 
     'rest_framework_datatables',
     'django.contrib.admin',
@@ -200,6 +207,10 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.BrowsableAPIRenderer',
         'rest_framework_datatables.renderers.DatatablesRenderer',
     ),
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+      'rest_framework.authentication.TokenAuthentication'
+    ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_FILTER_BACKENDS': (
         'rest_framework_datatables.filters.DatatablesFilterBackend',
     ),
@@ -208,9 +219,9 @@ REST_FRAMEWORK = {
 }
 
 MIDDLEWARE = [
-
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -301,7 +312,9 @@ USE_I18N = True
 USE_TZ = True
 
 LANGUAGES = DJANGO_LANGUAGES
-
+CSRF_COOKIE_HTTPONLY = False
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_ALL_ORIGINS = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 

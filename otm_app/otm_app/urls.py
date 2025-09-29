@@ -3,6 +3,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 from django.conf.urls.static import static
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -10,6 +11,8 @@ urlpatterns = [
     path('users/', include('users.urls')),
     path('devices/', include('devices.urls')),
     path('edo/', include('edo.urls')),
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui')
 
 ]
 
