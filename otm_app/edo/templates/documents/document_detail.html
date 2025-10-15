@@ -4,245 +4,386 @@
 {% block title %}Документ {{ document.document_number }}{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href={% static 'css/edo_documents.css' %}>
+    <link rel="stylesheet" href="{% static 'css/edo_documents.css' %}">
 {% endblock %}
 
 {% block content %}
-    <div class="container-fluid enhanced-container mt-4 mb-4 ms-lg-auto me-lg-auto" style="max-width: 1600px;">
-        <div class="row mb-4">
-            <div class="col">
-                <h1 class="h3 mb-0 text-gray-800">Документ {{ document.document_number }}</h1>
-            </div>
-            <div class="col-auto">
-                <div class="btn-group" role="group">
-                    <a href="{% url 'documents_list' %}" class="btn btn-outline-secondary edo-btn">
-                        <i class="fas fa-arrow-left me-1"></i> Назад к списку
+    <style>
+        /* ===== Page-local glue to the design system ===== */
+
+        /* Шапка */
+        .doc-hero.hero-bs {
+            padding: var(--sp-6);
+            margin-bottom: var(--sp-4);
+        }
+
+        .doc-hero h1 {
+            margin: 0 0 4px;
+            color: var(--c-ink-800);
+        }
+
+        .doc-hero p {
+            margin: 0;
+            color: #6c757d;
+        }
+
+        .doc-hero .cta {
+            gap: .5rem;
+        }
+
+        /* Кнопки действий */
+        .doc-actions .btn {
+            --bs-btn-padding-y: .4rem;
+            --bs-btn-padding-x: .7rem;
+        }
+
+        /* Инфо-карточки */
+        .info-card {
+            background: var(--c-bg-100);
+            border: var(--border);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            padding: var(--sp-4);
+            margin-bottom: var(--sp-4);
+            transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .info-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: .75rem;
+            padding-bottom: .5rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .info-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--c-ink-800);
+            display: flex;
+            gap: .5rem;
+            align-items: center;
+        }
+
+        .dl-grid {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: .5rem 1rem;
+        }
+
+        @media (max-width: 767.98px) {
+            .dl-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .dl-label {
+            color: #6c757d;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+        }
+
+        .dl-value {
+            color: var(--c-ink-900);
+        }
+
+        .copy-doc-number {
+            opacity: .6;
+            transition: opacity .2s;
+        }
+
+        .copy-doc-number:hover {
+            opacity: 1;
+        }
+
+        /* Поверхность для файлов / таблиц */
+        .surface {
+            background: var(--c-bg-100);
+            border: var(--border);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            padding: var(--sp-4);
+        }
+
+        /* Список файлов */
+        .file-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            border: 1px solid #dee2e6;
+            border-radius: var(--radius-sm);
+            padding: .65rem .75rem;
+            background: #f8f9fa;
+            margin-bottom: .5rem;
+            transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+        }
+
+        .file-item:hover {
+            background: #eef1f3;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .file-name {
+            font-weight: 500;
+        }
+
+        .file-meta {
+            font-size: .85rem;
+            color: #6c757d;
+        }
+
+        .file-actions {
+            margin-left: auto;
+            display: flex;
+            gap: .5rem;
+        }
+
+        /* Модалки под токены */
+        .modal-content {
+            border: none;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+        }
+
+        .modal-header {
+            background: #f0f2f5;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .modal-footer {
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+
+    <div class="container-1600">
+
+        <!-- HERO -->
+        <section class="doc-hero hero-bs">
+            <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between">
+                <div>
+                    <h1 class="h4 mb-1">Документ {{ document.document_number }}</h1>
+                    <p class="text-muted-ink">Подробная информация и вложения</p>
+                </div>
+                <div class="d-flex cta doc-actions">
+                    <a href="{% url 'documents_list' %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> К списку
                     </a>
                     {% if request.user == document.created_by %}
-                    <button type="button" class="btn btn-outline-secondary edo-btn edit-document-btn" data-id="{{ document.id }}">
-                        <i class="fas fa-edit me-1"></i> Редактировать
-                    </button>
-                    <!--
-                    <button type="button" class="btn btn-outline-danger edo-btn" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal">
-                        <i class="fas fa-trash me-1"></i> Удалить
-                    </button>
-                    -->
+                        <button type="button" class="btn btn-sm btn-outline-secondary edit-document-btn"
+                                data-id="{{ document.id }}">
+                            <i class="fas fa-edit me-1"></i> Редактировать
+                        </button>
                     {% endif %}
-                    <!-- Кнопка для истории -->
-                    <button type="button" class="btn btn-outline-secondary edo-btn" id="view-history-btn" title="История изменений">
-                        <i class="fas fa-history me-1"></i>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="view-history-btn"
+                            title="История изменений">
+                        <i class="fas fa-history"></i>
                     </button>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-header py-3 d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0 text-secondary">
-                    <i class="fas fa-info-circle me-2"></i>Информация о документе
-                </h5>
+        <!-- Информация о документе -->
+        <section class="info-card">
+            <div class="info-head">
+                <div class="info-title"><i class="fas fa-info-circle"></i>Информация о документе</div>
                 <span class="badge bg-secondary" title="Дата создания">{{ document.created_at|date:"d.m.Y H:i" }}</span>
             </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <dl class="row mb-0">
-                            <dt class="col-sm-4 text-secondary"><i class="fas fa-hashtag me-1"></i> Номер:</dt>
-                            <dd class="col-sm-8">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span>{{ document.document_number }}</span>
-                                    <button type="button"
-                                            class="btn btn-sm btn-link p-0 copy-doc-number"
-                                            data-number="{{ document.document_number }}"
-                                            title="Копировать номер"
-                                            style="line-height: 1;">
-                                        <i class="fas fa-copy text-secondary"></i>
-                                    </button>
-                                </div>
-                            </dd>
 
-                            <dt class="col-sm-4 text-secondary"><i class="fas fa-calendar-alt me-1"></i> Дата:</dt>
-                            <dd class="col-sm-8">{{ document.date|date:"d.m.Y" }}</dd>
-
-                            <dt class="col-sm-4 text-secondary"><i class="fas fa-user me-1"></i> Получатель:</dt>
-                            <dd class="col-sm-8">{{ document.recipient }}</dd>
-                        </dl>
-                    </div>
-                    <div class="col-md-6">
-                        <dl class="row mb-0">
-                            <dt class="col-sm-4 text-secondary"><i class="fas fa-comment me-1"></i> Тема:</dt>
-                            <dd class="col-sm-8">{{ document.theme }}</dd>
-
-                            <dt class="col-sm-4 text-secondary"><i class="fas fa-user-tie me-1"></i> Исполнитель:</dt>
-                            <dd class="col-sm-8">{{ document.executor }}</dd>
-
-                            <dt class="col-sm-4 text-secondary"><i class="fas fa-user-edit me-1"></i> Создан:</dt>
-                            <dd class="col-sm-8">{{ document.created_by }}</dd>
-                        </dl>
-                    </div>
+            <div class="dl-grid">
+                <div class="dl-label"><i class="fas fa-hashtag"></i>Номер</div>
+                <div class="dl-value">
+                    <span class="me-2">{{ document.document_number }}</span>
+                    <button type="button" class="btn btn-sm btn-link p-0 align-text-top copy-doc-number"
+                            data-number="{{ document.document_number }}" title="Копировать номер">
+                        <i class="fas fa-copy text-secondary"></i>
+                    </button>
                 </div>
 
-                <!-- Заметки, если они есть -->
-                {% if document.note %}
-                <div class="row mt-3">
-                    <div class="col-12">
-                        <hr class="my-3">
-                        <dl class="row mb-0">
-                            <dt class="col-sm-2 text-secondary"><i class="fas fa-sticky-note me-1"></i> Заметки:</dt>
-                            <dd class="col-sm-10">
-                                <div class="p-3 bg-light rounded border-start border-4 border-info">
-                                    {{ document.note|linebreaks }}
-                                </div>
-                            </dd>
-                        </dl>
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-        </div>
+                <div class="dl-label"><i class="fas fa-calendar-alt"></i>Дата</div>
+                <div class="dl-value">{{ document.date|date:"d.m.Y" }}</div>
 
-        <div class="card shadow-sm">
-            <div class="card-header py-3">
-                <h5 class="card-title mb-0 text-secondary">
-                    <i class="fas fa-paperclip me-2"></i>Прикрепленные файлы
-                </h5>
+                <div class="dl-label"><i class="fas fa-user"></i>Получатель</div>
+                <div class="dl-value">{{ document.recipient }}</div>
+
+                <div class="dl-label"><i class="fas fa-comment"></i>Тема</div>
+                <div class="dl-value">{{ document.theme }}</div>
+
+                <div class="dl-label"><i class="fas fa-user-tie"></i>Исполнитель</div>
+                <div class="dl-value">{{ document.executor }}</div>
+
+                <div class="dl-label"><i class="fas fa-user-edit"></i>Создан</div>
+                <div class="dl-value">{{ document.created_by }}</div>
             </div>
-            <div class="card-body">
-                <div id="files-container" class="list-group">
-                    <!-- JavaScript загрузит список файлов -->
-                    <div class="text-center py-4">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Загрузка...</span>
+
+            {% if document.note %}
+                <hr class="my-3">
+                <div class="dl-grid">
+                    <div class="dl-label"><i class="fas fa-sticky-note"></i>Заметки</div>
+                    <div class="dl-value">
+                        <div class="p-3 bg-light rounded border-start border-4" style="border-color:#0dcaf0;">
+                            {{ document.note|linebreaks }}
                         </div>
-                        <p class="mt-2 text-muted">Загрузка файлов...</p>
                     </div>
                 </div>
+            {% endif %}
+        </section>
+
+        <!-- Вложенные файлы -->
+        <section class="surface">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="info-title"><i class="fas fa-paperclip"></i>Прикрепленные файлы</div>
             </div>
-        </div>
+
+            <div id="files-container">
+                <!-- JS подменит контент; показываем скелет при загрузке -->
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"><span
+                            class="visually-hidden">Загрузка…</span></div>
+                    <p class="mt-2 text-muted">Загрузка файлов…</p>
+                </div>
+            </div>
+        </section>
+
     </div>
 
-    <!-- Модальное окно для подтверждения удаления -->
-    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <!-- Модалка удаления -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel"
+         aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deleteConfirmModalLabel">Подтверждение удаления</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="modal-header"><h5 class="modal-title" id="deleteConfirmModalLabel">Подтверждение
+                    удаления</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
                 <div class="modal-body">
                     Вы действительно хотите удалить документ <span id="document-number"></span>?
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
                     <button type="button" class="btn btn-danger" id="confirm-delete">Удалить</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Модальное окно для создания/редактирования документа -->
-    <div class="modal fade edo-modal" id="documentFormModal" tabindex="-1" aria-labelledby="documentFormModalLabel" aria-hidden="true">
+    <!-- Модалка создания/редактирования (ядро — как в реестре) -->
+    <div class="modal fade" id="documentFormModal" tabindex="-1" aria-labelledby="documentFormModalLabel"
+         aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
-                <div class="modal-header edo-modal-header">
+                <div class="modal-header">
                     <h5 class="modal-title" id="documentFormModalLabel">Редактирование документа</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
-                <div class="modal-body edo-modal-body">
+                <div class="modal-body">
                     <form id="document-form" enctype="multipart/form-data" class="needs-validation" novalidate>
                         {% csrf_token %}
 
-                        <div class="row mb-3">
+                        <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="date" class="form-label edo-form-label">Дата</label>
+                                <label for="date" class="form-label">Дата</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-calendar"></i></span>
-                                    <input type="date" class="form-control edo-input-control" id="date" name="date" required>
+                                    <input type="date" class="form-control" id="date" name="date" required>
                                 </div>
                                 <div class="invalid-feedback" id="date-feedback"></div>
                             </div>
+
                             <div class="col-md-6">
-                                <label for="recipient" class="form-label edo-form-label">Получатель</label>
+                                <label for="recipient" class="form-label">Получатель</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                    <input type="text" class="form-control edo-input-control" id="recipient" name="recipient" required placeholder="Укажите получателя">
+                                    <input type="text" class="form-control" id="recipient" name="recipient" required
+                                           placeholder="Укажите получателя">
                                 </div>
                                 <div class="invalid-feedback" id="recipient-feedback"></div>
                             </div>
-                        </div>
 
-                        <div class="row mb-3">
-                            <div class="col-md-12">
-                                <label for="theme" class="form-label edo-form-label">Тема</label>
+                            <div class="col-12">
+                                <label for="theme" class="form-label">Тема</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-comment"></i></span>
-                                    <input type="text" class="form-control edo-input-control" id="theme" name="theme" required placeholder="Укажите тему документа">
+                                    <input type="text" class="form-control" id="theme" name="theme" required
+                                           placeholder="Укажите тему документа">
                                 </div>
                                 <div class="invalid-feedback" id="theme-feedback"></div>
                             </div>
-                        </div>
 
-                        <div class="mb-3">
-                            <label for="executor" class="form-label edo-form-label">Исполнитель</label>
-                            <select class="form-select edo-input-control" id="executor" name="executor" required data-placeholder="Выберите исполнителя">
-                                <option value="">Выберите исполнителя</option>
-                                <!-- JavaScript загрузит список пользователей -->
-                            </select>
-                            <div class="invalid-feedback" id="executor-feedback"></div>
-                        </div>
-
-                        <!-- Поле для заметок -->
-                        <div class="mb-3">
-                            <label for="note" class="form-label edo-form-label">Заметки</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-sticky-note"></i></span>
-                                <textarea class="form-control edo-input-control" id="note" name="note" rows="3" placeholder="Дополнительные заметки (необязательно)"></textarea>
+                            <div class="col-12">
+                                <label for="executor" class="form-label">Исполнитель</label>
+                                <select class="form-select" id="executor" name="executor" required
+                                        data-placeholder="Выберите исполнителя">
+                                    <option value="">Выберите исполнителя</option>
+                                </select>
+                                <div class="invalid-feedback" id="executor-feedback"></div>
                             </div>
-                            <div class="form-text">Здесь можно добавить дополнительную информацию о документе</div>
-                            <div class="invalid-feedback" id="note-feedback"></div>
-                        </div>
 
-                        <div id="files-container" class="mb-3 d-none">
-                            <label class="form-label edo-form-label">Файлы</label>
-                            <div class="edo-file-drop-area">
-                                <i class="fas fa-cloud-upload-alt edo-file-icon"></i>
-                                <p class="edo-file-text">Перетащите файлы сюда или кликните для выбора</p>
-                                <input type="file" class="form-control" id="files" name="files" multiple>
-                            </div>
-                            <div class="form-text">Поддерживаются форматы: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG и другие. Максимальный размер файла: 10 МБ.</div>
-                            <div id="file-preview" class="mt-2"></div>
-                        </div>
-
-                        <div id="attached-files-container" class="mb-3 d-none">
-                            <label class="form-label edo-form-label">Прикрепленные файлы</label>
-                            <div id="attached-files-list" class="list-group mb-3">
-                                <!-- JavaScript загрузит список файлов -->
-                                <div class="text-center py-3">
-                                    <div class="spinner-border text-primary spinner-border-sm" role="status">
-                                        <span class="visually-hidden">Загрузка...</span>
-                                    </div>
-                                    <span class="ms-2">Загрузка файлов...</span>
+                            <div class="col-12">
+                                <label for="note" class="form-label">Заметки</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-sticky-note"></i></span>
+                                    <textarea class="form-control" id="note" name="note" rows="3"
+                                              placeholder="Дополнительные заметки (необязательно)"></textarea>
                                 </div>
+                                <div class="form-text">Можно добавить дополнительную информацию</div>
+                                <div class="invalid-feedback" id="note-feedback"></div>
                             </div>
 
-                            <label class="form-label edo-form-label">Добавить файлы</label>
-                            <div class="edo-file-drop-area">
-                                <i class="fas fa-cloud-upload-alt edo-file-icon"></i>
-                                <p class="edo-file-text">Перетащите файлы сюда или кликните для выбора</p>
-                                <input type="file" class="form-control" id="new-files" name="new-files" multiple>
+                            <div class="col-12 d-none" id="files-container-edit">
+                                <label class="form-label">Файлы</label>
+                                <div class="edo-file-drop-area">
+                                    <i class="fas fa-cloud-upload-alt fs-4 text-secondary d-block mb-2"></i>
+                                    <p class="text-secondary fw-medium mb-1">Перетащите файлы сюда или кликните для
+                                        выбора</p>
+                                    <input type="file" id="files" name="files" multiple>
+                                </div>
+                                <div class="form-text">PDF, DOC(X), XLS(X), JPG, PNG и др. До 10 МБ.</div>
+                                <div id="file-preview" class="mt-2"></div>
                             </div>
-                            <div class="form-text">Поддерживаются форматы: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG и другие. Максимальный размер файла: 10 МБ.</div>
-                            <div id="new-file-preview" class="mt-2"></div>
+
+                            <div class="col-12 d-none" id="attached-files-container">
+                                <label class="form-label">Прикрепленные файлы</label>
+                                <div id="attached-files-list" class="list-group mb-3">
+                                    <div class="text-center py-3">
+                                        <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                                        <span class="ms-2">Загрузка файлов…</span>
+                                    </div>
+                                </div>
+
+                                <label class="form-label">Добавить файлы</label>
+                                <div class="edo-file-drop-area">
+                                    <i class="fas fa-cloud-upload-alt fs-4 text-secondary d-block mb-2"></i>
+                                    <p class="text-secondary fw-medium mb-1">Перетащите файлы сюда или кликните для
+                                        выбора</p>
+                                    <input type="file" id="new-files" name="new-files" multiple>
+                                </div>
+                                <div class="form-text">PDF, DOC(X), XLS(X), JPG, PNG и др. До 10 МБ.</div>
+                                <div id="new-file-preview" class="mt-2"></div>
+                            </div>
                         </div>
 
                         <input type="hidden" id="document-id" value="">
                     </form>
                 </div>
-                <div class="modal-footer edo-modal-footer">
-                    <button type="button" class="btn btn-secondary edo-btn" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-1"></i>Отмена
-                    </button>
-                    <button type="button" class="btn btn-primary edo-btn" id="save-document">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" id="save-document">
                         <i class="fas fa-save me-1"></i>Сохранить
                     </button>
                 </div>
@@ -250,14 +391,12 @@
         </div>
     </div>
 
-    <!-- Включение модального окна истории -->
+    <!-- История изменений -->
     {% include 'documents/document_history_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
-    <script>
-        const documentId = {{ document.id }};
-    </script>
+    <script>const documentId = {{ document.id }};</script>
     <script src="{% static 'js/edo/documents/document_utils.js' %}"></script>
     <script src="{% static 'js/edo/documents/document_modal_core.js' %}"></script>
     <script src="{% static 'js/edo/documents/document_detail.js' %}"></script>

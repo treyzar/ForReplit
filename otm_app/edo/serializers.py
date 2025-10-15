@@ -20,15 +20,15 @@ class DocumentSerializer(serializers.ModelSerializer):
         source='executor',
         write_only=True
     )
-    created_by = UserSerializer(read_only=True)
+    # created_by = UserSerializer(read_only=True)
     files = DocumentFileSerializer(many=True, read_only=True)
 
     class Meta:
         model = Document
         fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor',
-                  'executor_id',  'created_by', 'files', 'created_at', 'updated_at', 'note'
+                  'executor_id',   'files',  'updated_at', 'note'
                   ]
-        read_only_fields = ['created_at', 'updated_at', 'created_by', 'document_number']
+        read_only_fields = [ 'updated_at', 'created_by', 'document_number']
 
 
 class DocumentCreateSerializer(serializers.ModelSerializer):
@@ -47,9 +47,10 @@ class DocumentCreateSerializer(serializers.ModelSerializer):
 
 
     def create(self, validated_data):
+        print(f"VALIDATED_DATA: {validated_data}") 
         files_data = validated_data.pop('files', [])
         # Получаем создателя документа из контекста
-        validated_data['created_by'] = self.context['request'].user
+        # validated_data['created_by'] = self.context['request'].user
 
         # Создаем документ - номер будет сгенерирован автоматически в модели
         document = Document.objects.create(**validated_data)
@@ -113,11 +114,11 @@ class DocumentUpdateSerializer(serializers.ModelSerializer):
 class DocumentListSerializer(serializers.ModelSerializer):
     """Упрощенный сериализатор для списка документов"""
     executor = serializers.StringRelatedField()
-    created_by = serializers.SerializerMethodField()
+    # created_by = serializers.SerializerMethodField()
 
     class Meta:
         model = Document
-        fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor', 'created_by', 'note']
+        fields = ['id', 'document_number', 'date', 'recipient', 'theme', 'executor', 'note']
 
     def get_created_by(self, obj):
         """Возвращаем только ID создателя для проверки прав"""

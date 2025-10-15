@@ -1,10 +1,11 @@
+# views.py
 import os
 import mimetypes
 from urllib.parse import quote
-
-from django.shortcuts import render, redirect, get_object_or_404
+from django.db import models  # Импорт для Q-объектов
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -15,13 +16,12 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-
+from rest_framework.permissions import IsAuthenticated
 from .models import *
 from .serializers import *
 from users.serializers import UserSerializer
 
 User = get_user_model()
-
 
 # Разрешения
 class IsOwnerOrReadOnly(permissions.BasePermission):
@@ -37,25 +37,14 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
         return obj.created_by == request.user
 
 
-# Пагинатор
-class DocumentPagination(PageNumberPagination):
-    """Пагинатор для документов"""
-    page_size = 10
-    page_size_query_param = 'page_size'
-    max_page_size = 100
-
-
 # API ViewSets
 class DocumentViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с документами через API"""
-    queryset = Document.objects.all().select_related('executor', 'created_by')
-    permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
-    pagination_class = DocumentPagination
-    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ['document_number', 'date', 'theme', 'recipient', 'executor__first_name', 'executor__last_name', 'note']
-    ordering_fields = ['id', 'document_number', 'date', 'created_at']
-    ordering = ['-id']
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    # Убираем filter_backends и ordering_fields для ручного управления в list()
+    queryset = Document.objects.all().select_related('executor')
+    permission_classes = [permissions.AllowAny]
+    # Убираем pagination_class
+    # parser_classes = [MultiPartParser, FormParser, JSONParser] # parser_classes нужны для upload_files
 
     def get_serializer_class(self):
         """Выбор сериализатора в зависимости от действия"""
@@ -70,7 +59,8 @@ class DocumentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         """При создании документа автоматически устанавливаем создателя"""
-        serializer.save(created_by=self.request.user)
+        # serializer.save(created_by=self.request.user)
+        serializer.save()
 
     def perform_update(self, serializer):
         """При обновлении документа запрещаем изменение номера"""
@@ -124,6 +114,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
 
         for file in files:
             try:
+                # ПРАВИЛЬНО: Связываем файл с документом через поле document
                 instance = DocumentFile.objects.create(document=document, file=file)
                 file_instances.append(instance)
             except ValidationError as e:
@@ -240,6 +231,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
 
         # если это обычный DRF-list без DataTables
         return super().list(request, *args, **kwargs)
+
 
     @action(detail=True, methods=['get'])
     def history(self, request, pk=None):
@@ -363,7 +355,7 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet для просмотра пользователей (только для чтения)"""
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
     pagination_class = None
     filter_backends = [filters.SearchFilter]
     search_fields = ['username', 'first_name', 'last_name', 'email']

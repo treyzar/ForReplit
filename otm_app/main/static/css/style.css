@@ -977,7 +977,8 @@ section {
 }
 
 /*=============================================
-   [start] Кастомные стили DataTables
+   [start] Кастомные стили DataTables (global, под ТЗ)
+   Положить в static/css/style.css после официальных css DataTables
 =============================================*/
 
 /*  Общий контейнер ScrollX (обёртка)        */
@@ -985,6 +986,7 @@ section {
     border: 1px solid #dee2e6;
     border-radius: 8px;
     overflow: hidden;
+    background: #fff;
 }
 
 /*  Обёртки шапки и тела таблицы        */
@@ -1003,16 +1005,14 @@ section {
     overflow-wrap: break-word;
 }
 
-/*  Стили для THEAD */
-/* Фон и рамка шапки */
+/*  THEAD: фон, рамка, шрифты */
 .dt-scroll-head table thead,
 .dataTable thead {
-    background-color: #e9ecef;
+    background-color: var(--c-bg-200); /* серый из ТЗ */
     color: #212529;
     border-bottom: 2px solid #dee2e6;
 }
 
-/* Паддинг и шрифты в заголовочных ячейках */
 .dt-scroll-head table thead th,
 .dataTable thead th {
     font-weight: 600;
@@ -1026,13 +1026,13 @@ section {
 .dt-scroll-head table thead th:focus,
 .dataTable thead th:hover,
 .dataTable thead th:focus {
-    background-color: #e9ecef !important;
+    background-color: #e3e5e8 !important;
     outline: none !important;
     box-shadow: none !important;
     border-color: #dee2e6 !important;
 }
 
-/* Скругляем только верхние углы шапки */
+/* Скругления у шапки/тела при скролле */
 .dt-scroll-head {
     border-radius: 8px 8px 0 0;
 }
@@ -1042,23 +1042,6 @@ section {
     border-bottom-right-radius: 0;
 }
 
-/*  Стили для TBODY */
-/* Hover эффект */
-.dt-scroll-body table tbody tr:hover,
-.dataTable tbody tr:hover {
-    background-color: #f1f3f5;
-}
-
-/* Паддинг и шрифты в ячейках */
-.dt-scroll-body table td,
-.dataTable td {
-    vertical-align: middle;
-    font-size: 0.875rem;
-    padding: 0.65rem 0.5rem;
-    line-height: 1.5;
-}
-
-/* Скругляем только нижние углы тела */
 .dt-scroll-body {
     border-radius: 0 0 8px 8px;
 }
@@ -1068,32 +1051,40 @@ section {
     border-top-right-radius: 0;
 }
 
-/* Курсор для кликабельных строк */
-/*.dataTable tbody tr {*/
-/*    cursor: pointer;*/
-/*}*/
+/*  TBODY: hover, ячейки */
+.dt-scroll-body table tbody tr:hover,
+.dataTable tbody tr:hover {
+    background-color: #f1f3f5; /* мягкий hover */
+}
 
-/* FixedColumns: фон и тень зафиксированного столбца =*/
+.dt-scroll-body table td,
+.dataTable td {
+    vertical-align: middle;
+    font-size: 0.875rem;
+    padding: 0.65rem 0.5rem;
+    line-height: 1.5;
+}
+
+/* Курсор для кликабельных строк (включай по необходимости) */
+/*.dataTable tbody tr{ cursor:pointer; }*/
+
+/* FixedColumns: тень и фон */
 .dtfc-fixed-start,
 .dtfc-fixed-left {
-    box-shadow: 2px 0 5px -2px rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 2px 0 6px -2px rgba(38, 41, 42, 0.12) !important;
     z-index: 3 !important;
+    background: #fff; /* чтобы не «просвечивал» фон контейнера */
 }
 
-/* Меняем размеры шрифтов в DataTables для "Показать записей" и "записей на странице" */
-
-.dt-length label {
-    font-size: 0.875rem;
-}
-
+/* Info/Length — размер шрифта */
+.dt-length label,
 .dt-info {
     font-size: 0.875rem;
 }
 
+/* ===== Пагинация (Bootstrap внутри .dt-paging) ===== */
 
-/* Pagination (Bootstrap markup внутри .dt-paging) */
-
-/* В колонке col-sm-12 col-md-7 — правая сторона */
+/* Правая колонка для пагинации — как у тебя было */
 .row.mt-3 .col-md-7 > .dt-paging {
     display: flex !important;
     justify-content: flex-end !important;
@@ -1107,28 +1098,30 @@ section {
     box-shadow: none !important;
     text-shadow: none !important;
     font-size: 0.875rem !important;
+    border-radius: 8px;
+    padding: .35rem .55rem;
 }
 
-/* Hover на неактивных кнопках */
+/* Hover */
 .dt-paging .pagination .page-link:hover {
-    background-color: #e9ecef !important;
-    color: #6e6e6e !important;
+    background-color: rgba(222, 225, 226, .45) !important; /* #DEE1E2 с прозрачностью */
+    color: #26292A !important;
 }
 
-/* Состояние “disabled” — слегка затемняем */
+/* Disabled */
 .dt-paging .pagination .page-item.disabled .page-link {
     color: #adb5bd !important;
     cursor: not-allowed;
 }
 
-/* Активная страница */
+/* Active — нейтральный серый, без оранжевого */
 .dt-paging .pagination .page-item.active .page-link {
-    background-color: #6e6e6e !important;
-    color: #fff !important;
-    border-radius: 0.25rem; /* по вкусу, как у bootstrap */
+    background: linear-gradient(180deg, #F4F4F4, #DEE1E2) !important;
+    color: #26292A !important;
+    border-radius: 8px;
 }
 
-/* Убираем любые outline/box-shadow у кнопок при фокусе */
+/* Фокус у ссылок пагинации — без «оранжевого кольца» */
 .dt-paging .pagination .page-link:focus {
     outline: none !important;
     box-shadow: none !important;
@@ -1139,10 +1132,9 @@ section {
     padding-top: 0.5em !important;
 }
 
-/* Мобильная версия */
+/* ===== Мобильная версия ===== */
 @media (max-width: 768px) {
-
-    /* Ширины первых двух столбцов */
+    /* Если используешь скролл-обёртку — подправим ширины первых столбцов */
     .dt-scroll-head table th:nth-child(1),
     .dt-scroll-body table td:nth-child(1) {
         width: 40% !important;
@@ -1153,7 +1145,6 @@ section {
         width: 60% !important;
     }
 
-    /* Плавный свайп на iOS */
     .dt-scroll-body {
         -webkit-overflow-scrolling: touch;
     }

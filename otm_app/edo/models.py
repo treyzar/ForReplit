@@ -28,7 +28,9 @@ class Document(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name='created_documents',
-        verbose_name='Создан пользователем'
+        verbose_name='Создан пользователем',
+        null = True, 
+        blank = True,
     )
 
     history = HistoricalRecords(

@@ -1,49 +1,164 @@
 {% load group_tags %}
+
 <style>
-    /* -------------- Футер (.app-footer) -------------- */
-    .app-footer {
+    /* ---- WIDTH WRAP: единственный ограничитель ширины 1600px ---- */
+    .footer-wrap {
+        width: 100%;
         max-width: 1600px;
-        margin: 0 auto; /* по центру */
+        margin: 0 auto;
+    }
+
+    /* ---- Footer по ТЗ (те же токены, что у header) ---- */
+    .app-footer {
+        background: radial-gradient(900px 300px at 8% 120%, rgba(222, 225, 226, .55), transparent 60%),
+        radial-gradient(700px 260px at 110% 110%, rgba(47, 50, 53, .10), transparent 60%),
+        linear-gradient(180deg, var(--c-bg-100), var(--c-bg-200));
+        border: var(--border);
+        border-top-left-radius: var(--radius-md);
+        border-top-right-radius: var(--radius-md);
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        box-shadow: 0 -4px 12px rgba(38, 41, 42, .10);
         padding: 15px 25px;
-        border-radius: 8px 8px 0 0; /* скругляем только верхние углы */
-        background: #fff;
-        box-shadow: 0 -4px 12px rgba(28, 57, 69, 0.1);
-        /* Если нужно, чтобы текст был “приглушённым” */
         color: #6c757d;
-        /* Убедитесь, что футер не “нависает” над шапкой: z-index ниже */
         z-index: 0;
     }
 
-    /* Центрируем меню футера аналогично шапке */
-    .app-footer .footer__nav .nav-link {
-        color: #495057;
-        margin: 0 0.5rem;
-        font-weight: 500;
-        transition: color .2s;
+    .app-footer .footer__inner {
+        padding: .75rem 1.25rem;
     }
 
-    .app-footer .footer__nav .nav-link:hover,
+    /* ===== Навигация в футере — те же pill/полоски, что и в header ===== */
+    .app-footer .footer__nav .nav {
+        gap: .25rem .5rem;
+    }
+
+    .app-footer .footer__nav .nav-link {
+        position: relative;
+        padding: .40rem .70rem;
+        border-radius: 8px;
+        color: #495057;
+        font-weight: 500;
+        transition: color .15s ease,
+        background-color .15s ease,
+        box-shadow .15s ease,
+        transform .08s ease;
+    }
+
+    .app-footer .footer__nav .nav-link::after {
+        content: "";
+        position: absolute;
+        left: .55rem;
+        right: .55rem;
+        bottom: .25rem;
+        height: 2px;
+        background: var(--c-accent);
+        border-radius: 2px;
+        transform: scaleX(0);
+        transform-origin: center;
+        opacity: 0;
+        transition: transform .18s ease, opacity .18s ease;
+    }
+
+    .app-footer .footer__nav .nav-link:hover {
+        background: rgba(222, 225, 226, .45);
+        color: var(--c-ink-900);
+        box-shadow: 0 2px 8px rgba(38, 41, 42, .08);
+        transform: translateY(-1px);
+    }
+
+    .app-footer .footer__nav .nav-link:hover::after {
+        transform: scaleX(1);
+        opacity: .9;
+    }
+
     .app-footer .footer__nav .nav-link.active {
-        color: #e43900;
+        background: linear-gradient(180deg, var(--c-bg-100), var(--c-bg-200));
+        color: var(--c-ink-900);
+        font-weight: 600;
+        box-shadow: 0 2px 10px rgba(38, 41, 42, .10);
+    }
+
+    .app-footer .footer__nav .nav-link.active::after {
+        transform: scaleX(1);
+        opacity: 1;
+    }
+
+    .app-footer .footer__nav .nav-link:focus-visible {
+        background: rgba(222, 225, 226, .45);
+        color: var(--c-ink-900);
+        box-shadow: 0 2px 8px rgba(38, 41, 42, .08);
+    }
+
+    .app-footer .footer__nav .nav-link:focus-visible::after {
+        transform: scaleX(1);
+        opacity: .9;
+    }
+
+    /* Мобильный вид: навигация не скрывается, просто переносится и центрируется */
+    @media (max-width: 767.98px) {
+        .app-footer .footer__inner {
+            gap: .5rem 0;
+        }
+
+        .app-footer .footer__nav .nav {
+            justify-content: center;
+        }
+
+        .app-footer .copyright {
+            text-align: center;
+            width: 100%;
+            margin-top: .25rem;
+        }
+    }
+
+    /* Тёмная схема (как в header) */
+    @media (prefers-color-scheme: dark) {
+        .app-footer {
+            background: radial-gradient(900px 300px at 8% 120%, rgba(47, 50, 53, .35), transparent 60%),
+            radial-gradient(700px 260px at 110% 110%, rgba(38, 41, 42, .30), transparent 60%),
+            linear-gradient(180deg, var(--c-bg-100), var(--c-bg-200));
+        }
     }
 </style>
 
-<div style="width: 100%; max-width: 1600px; margin: 0 auto;">
-    <footer class="app-footer">
-        <div class="footer__inner d-flex align-items-center justify-content-between">
-            <nav class="footer__nav d-none d-md-flex">
-                <ul class="nav">
-                    <li class="nav-item"><a href="{% url 'orders' %}" class="nav-link">Заказы</a></li>
-                    {% if user|in_group:"access_to_directories" %}
-                    <li class="nav-item"><a href="{% url 'directories' %}" class="nav-link">Справочники</a></li>
-                    {% endif %}
-                    {% if user.is_superuser %}
-                    <li class="nav-item"><a href="{% url 'catalog' %}" class="nav-link">Каталоги</a></li>
-                    {% endif %}
-                    <li class="nav-item"><a href="{% url 'documents_list' %}" class="nav-link">Реестр писем</a></li>
+<div class="footer-wrap">
+    <footer class="app-footer" role="contentinfo">
+        <div class="footer__inner d-flex flex-column flex-md-row align-items-center justify-content-between">
+            <nav class="footer__nav" aria-label="Навигация в футере">
+                <ul class="nav flex-wrap">
+                    {% with current=request.resolver_match.url_name %}
+                        <li class="nav-item">
+                            <a href="{% url 'orders' %}"
+                               class="nav-link {% if current == 'orders' %}active{% endif %}"
+                               {% if current == 'orders' %}aria-current="page"{% endif %}>Заказы</a>
+                        </li>
+                        {% if user|in_group:"access_to_directories" %}
+                            <li class="nav-item">
+                                <a href="{% url 'directories' %}"
+                                   class="nav-link {% if current == 'directories' %}active{% endif %}"
+                                   {% if current == 'directories' %}aria-current="page"{% endif %}>Справочники</a>
+                            </li>
+                        {% endif %}
+                        {% if user.is_superuser %}
+                            <li class="nav-item">
+                                <a href="{% url 'catalog' %}"
+                                   class="nav-link {% if current == 'catalog' %}active{% endif %}"
+                                   {% if current == 'catalog' %}aria-current="page"{% endif %}>Каталоги</a>
+                            </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a href="{% url 'documents_list' %}"
+                               class="nav-link {% if current == 'documents_list' %}active{% endif %}"
+                               {% if current == 'documents_list' %}aria-current="page"{% endif %}>Реестр писем</a>
+                        </li>
+                    {% endwith %}
                 </ul>
             </nav>
-            <p class="mb-0" style="font-size: 12px;">&copy; {% now "Y" %} ООО "НПП Бреслер". Все права защищены</p>
+
+            <p class="copyright mb-0" style="font-size:12px;">
+                &copy; {% now "Y" %} ООО «НПП Бреслер». Все права защищены
+            </p>
         </div>
     </footer>
 </div>
