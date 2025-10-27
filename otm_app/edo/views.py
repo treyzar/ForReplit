@@ -23,11 +23,13 @@ from users.serializers import UserSerializer
 
 User = get_user_model()
 
+
 # Разрешения
 class IsOwnerOrReadOnly(permissions.BasePermission):
     """
     Пользовательское решение, которое позволяет только владельцам объекта редактировать его.
     """
+
     def has_object_permission(self, request, view, obj):
         # Разрешения на чтение разрешены для любого запроса
         if request.method in permissions.SAFE_METHODS:
@@ -39,23 +41,22 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
 
 # API ViewSets
 class DocumentViewSet(viewsets.ModelViewSet):
-    """ViewSet для работы с документами через API"""
-    # Убираем filter_backends и ordering_fields для ручного управления в list()
-    queryset = Document.objects.all().select_related('executor')
+    queryset = (
+        Document.objects.all()
+        .select_related('executor')
+        .prefetch_related('files')  # чтобы деталька и список файлов грузились без N+1
+    )
     permission_classes = [permissions.AllowAny]
-    # Убираем pagination_class
-    # parser_classes = [MultiPartParser, FormParser, JSONParser] # parser_classes нужны для upload_files
 
     def get_serializer_class(self):
-        """Выбор сериализатора в зависимости от действия"""
         if self.action == 'list':
             return DocumentListSerializer
+        elif self.action == 'retrieve':  # <-- детальный просмотр
+            return DocumentDetailSerializer
         elif self.action == 'create':
             return DocumentCreateSerializer
         elif self.action in ['update', 'partial_update']:
-            # Для обновления используем специальный сериализатор
             return DocumentUpdateSerializer
-        return DocumentSerializer
 
     def perform_create(self, serializer):
         """При создании документа автоматически устанавливаем создателя"""
@@ -231,7 +232,6 @@ class DocumentViewSet(viewsets.ModelViewSet):
 
         # если это обычный DRF-list без DataTables
         return super().list(request, *args, **kwargs)
-
 
     @action(detail=True, methods=['get'])
     def history(self, request, pk=None):

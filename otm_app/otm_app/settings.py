@@ -24,7 +24,6 @@ import ldap
 from django_auth_ldap.config import LDAPSearch, ActiveDirectoryGroupType
 
 env = environ.Env()
-
 environ.Env.read_env(env_file=Path('./.env'))
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -222,9 +221,8 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': True,
 
@@ -593,7 +591,7 @@ AUTH_LDAP_SERVER_URI = "ldap://dc-srv-a.local.bresler.ru"
 # Данные служебной учетной записи из примера команды ldapsearch
 AUTH_LDAP_BIND_DN = "CN=marketing,CN=Users,DC=local,DC=bresler,DC=ru"
 
-AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
+# AUTH_LDAP_BIND_PASSWORD = env('AUTH_LDAP_BIND_PASSWORD')
 
 # Оптимизированный поиск пользователя
 # Теперь мы ищем пользователя сразу с проверкой на членство в группе.
