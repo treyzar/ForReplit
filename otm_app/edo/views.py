@@ -1,5 +1,8 @@
 # views.py
 import os
+from django.db.models import Q
+from rest_framework import viewsets, permissions
+from rest_framework.exceptions import PermissionDenied
 import mimetypes
 from urllib.parse import quote
 from django.db import models  # Импорт для Q-объектов
@@ -10,33 +13,24 @@ from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.contrib.auth import get_user_model
-
+from .permissions import IsAuthenticatedOrReadPublic, IsOwnerOrReadOnly, IsOwnerOrStaffOrReadOnly
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.permissions import IsAuthenticated
+from django.http import FileResponse
 from .models import *
 from .serializers import *
 from users.serializers import UserSerializer
+from rest_framework.filters import SearchFilter, OrderingFilter
 
 User = get_user_model()
 
 
 # Разрешения
-class IsOwnerOrReadOnly(permissions.BasePermission):
-    """
-    Пользовательское решение, которое позволяет только владельцам объекта редактировать его.
-    """
 
-    def has_object_permission(self, request, view, obj):
-        # Разрешения на чтение разрешены для любого запроса
-        if request.method in permissions.SAFE_METHODS:
-            return True
-
-        # Разрешения на запись только владельцу
-        return obj.created_by == request.user
 
 
 # API ViewSets
@@ -375,7 +369,7 @@ class DocumentFileViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с файлами документов"""
     queryset = DocumentFile.objects.all()
     serializer_class = DocumentFileSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
         """Фильтруем файлы по документу, если указан параметр document_id"""
@@ -387,35 +381,22 @@ class DocumentFileViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get'])
     def download(self, request, pk=None):
-        """Скачивание файла"""
-        document_file = self.get_object()
-        file_handle = document_file.file.open()
+        """Скачивание файла (с проверкой прав при необходимости)"""
+        doc_file = self.get_object()
 
-        # Определяем тип файла
-        file_path = document_file.file.path
-        content_type, encoding = mimetypes.guess_type(file_path)
-        if content_type is None:
-            content_type = 'application/octet-stream'
+        # TODO: добавь ACL при необходимости:
+        # if not can_download(request.user, doc_file.document):
+        #     raise PermissionDenied()
 
-        # Получаем оригинальное имя файла
-        original_filename = os.path.basename(document_file.file.name)
+        f = doc_file.file.open("rb")
+        filename = doc_file.file_name or os.path.basename(doc_file.file.name)
+        content_type, _ = mimetypes.guess_type(filename)
+        content_type = content_type or "application/octet-stream"
 
-        # Используем поле file_name, если оно заполнено
-        if document_file.file_name:
-            original_filename = document_file.file_name
-
-        # Создаем HTTP-ответ с файлом
-        response = HttpResponse(file_handle, content_type=content_type)
-
-        # Кодирование имени файла для разных браузеров
-        # Для IE и Edge
-        response['Content-Disposition'] = f'attachment; filename="{quote(original_filename)}"'
-
-        # Для современных браузеров (Firefox, Chrome) используем RFC 5987
-        response['Content-Disposition'] += f"; filename*=UTF-8''{quote(original_filename)}"
-
-        return response
-
+        resp = FileResponse(f, as_attachment=True, filename=filename, content_type=content_type)
+        # чтобы фронт мог прочитать имя файла:
+        resp["Access-Control-Expose-Headers"] = "Content-Disposition"
+        return resp
 
 # HTML Views
 @login_required
@@ -449,3 +430,127 @@ def document_delete(request, pk):
         return redirect('documents')
 
     return render(request, 'documents/document_confirm_delete.html', {'document': document})
+
+
+
+class TemplateViewSet(viewsets.ModelViewSet):
+    """
+    list:    GET    /edo/api/templates/?scope=public|mine|available|all&type=canvas|docx
+    retrieve GET    /edo/api/templates/{id}/
+    create   POST   /edo/api/templates/                 (multipart для docx; JSON для canvas)
+    update   PUT    /edo/api/templates/{id}/
+    partial  PATCH  /edo/api/templates/{id}/
+    destroy  DELETE /edo/api/templates/{id}/
+
+    extra:
+      POST /edo/api/templates/{id}/fork/
+      GET  /edo/api/templates/{id}/fields/
+      GET  /edo/api/templates/admin/all/      (staff only)
+    """
+    permission_classes = [permissions.AllowAny]
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["title"]
+    ordering_fields = ["title", "created_at", "updated_at", "version"]
+    ordering = ["-updated_at", "id"]
+
+    def get_queryset(self):
+        user = self.request.user
+        scope = (self.request.query_params.get("scope") or "available").lower()
+        t = self.request.query_params.get("type")
+
+        if scope == "public":
+            qs = Template.objects.filter(is_public=True)
+        elif scope == "mine":
+            qs = Template.objects.filter(owner=user) if user.is_authenticated else Template.objects.none()
+        elif scope == "all":
+            qs = Template.objects.all() if (user and user.is_staff) else Template.objects.none()
+        else:  # available
+            qs = Template.objects.filter(Q(is_public=True) | Q(owner=user)) if user.is_authenticated else Template.objects.filter(is_public=True)
+
+        if t in (Template.CANVAS, Template.DOCX):
+            qs = qs.filter(type=t)
+        return qs
+
+    def get_serializer_class(self):
+        if self.request.method in ("POST", "PUT", "PATCH"):
+            return TemplateWriteSerializer
+        return TemplateSerializer
+
+    def perform_create(self, serializer):
+        serializer.save()  # owner ставится в create() сериализатора
+
+    def perform_update(self, serializer):
+        # Защита от смены owner не-staff (если вдруг пришло поле)
+        if "owner" in getattr(serializer, "validated_data", {}):
+            if not (self.request.user and self.request.user.is_staff):
+                serializer.validated_data.pop("owner", None)
+        serializer.save()
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.is_public and not request.user.is_staff:
+            return Response({"detail": "Only staff can delete public templates."}, status=status.HTTP_403_FORBIDDEN)
+        self.perform_destroy(instance)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=False, methods=["get"], url_path="admin/all")
+    def admin_all(self, request):
+        if not request.user.is_staff:
+            return Response({"detail": "Only staff"}, status=403)
+        qs = Template.objects.all()
+        page = self.paginate_queryset(qs)
+        ser = TemplateSerializer(page or qs, many=True, context={"request": request})
+        if page is not None:
+            return self.get_paginated_response(ser.data)
+        return Response(ser.data)
+
+    @action(detail=True, methods=["post"], url_path="fork")
+    def fork(self, request, pk=None):
+        src: Template = self.get_object()
+        user = request.user
+        if not (src.is_public or (src.owner_id == user.id) or user.is_staff):
+            return Response({"detail": "Not allowed."}, status=403)
+
+        new_docx = None
+        if src.docx_file:
+            from django.core.files.base import ContentFile
+            src.docx_file.open("rb")
+            try:
+                data = src.docx_file.read()
+            finally:
+                src.docx_file.close()
+            base, ext = os.path.splitext(os.path.basename(src.docx_file.name))
+            new_name = f"templates/docx/{base}.copy-{get_random_string(6)}{ext or '.docx'}"
+            new_docx = ContentFile(data)
+            new_docx.name = new_name
+
+        copy = Template.objects.create(
+            title=f"{src.title} (копия)",
+            type=src.type,
+            is_public=False,
+            owner=user,
+            schema_json=src.schema_json,
+            docx_file=new_docx,
+            version=src.version,
+        )
+        return Response(TemplateSerializer(copy, context={"request": request}).data, status=201)
+
+    @action(detail=True, methods=["get"], url_path="fields")
+    def fields(self, request, pk=None):
+        tpl: Template = self.get_object()
+        if tpl.type == Template.CANVAS:
+            return Response({"type": "canvas", "fields": (tpl.schema_json or {}).get("fields", [])})
+        if tpl.type == Template.DOCX:
+            try:
+                from docxtpl import DocxTemplate
+            except Exception as e:
+                return Response({"type": "docx", "error": f"docxtpl import error: {e}"}, status=400)
+            try:
+                t = DocxTemplate(tpl.docx_file.path)
+                vars_ = sorted(list(t.get_undeclared_template_variables()))
+                return Response({"type": "docx", "placeholders": vars_})
+            except Exception as e:
+                return Response({"type": "docx", "error": str(e)}, status=400)
+        return Response({"detail": "Unknown template type."}, status=400)
+

@@ -27,7 +27,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = (
             'username', 'email', 'password', 'password_confirm',
-            'first_name', 'last_name'
+            'first_name', 'last_name', 'gender', 'birth_date', 'third_name','post_job', 'departament', 'company',
         )
         extra_kwargs = {
             'email': {'required': True, 'validators': [UniqueValidator(queryset=User.objects.all())]},

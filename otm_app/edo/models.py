@@ -4,6 +4,7 @@ from users.models import User
 from django.urls import reverse
 from .validators import validate_file_type, validate_file_size
 from datetime import datetime
+from django.conf import settings
 from simple_history.models import HistoricalRecords
 
 import re
@@ -29,7 +30,7 @@ class Document(models.Model):
         on_delete=models.CASCADE,
         related_name='created_documents',
         verbose_name='Создан пользователем',
-        null = True, 
+        null = True,
         blank = True,
     )
 
@@ -134,3 +135,52 @@ class DocumentFile(models.Model):
             self.file_type = self.file.name.split('.')[-1].lower()
             self.file_size = self.file.size
         super().save(*args, **kwargs)
+
+
+class Template(models.Model):
+    CANVAS = "canvas"
+    DOCX = "docx"
+    TYPE_CHOICES = [(CANVAS, "Canvas"), (DOCX, "DOCX")]
+
+    title = models.CharField(max_length=200, db_index=True)
+    type = models.CharField(max_length=16, choices=TYPE_CHOICES, db_index=True)
+
+    is_public = models.BooleanField(default=False, db_index=True)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True, blank=True,
+        on_delete=models.CASCADE,
+        related_name="templates",
+        db_index=True,
+    )
+
+    schema_json = models.JSONField(null=True, blank=True)
+    docx_file = models.FileField(upload_to="templates/docx/", null=True, blank=True)
+
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["is_public", "owner"]),
+            models.Index(fields=["type", "is_public"]),
+        ]
+        ordering = ["-updated_at", "id"]
+
+    def __str__(self):
+        return f"{self.title} ({self.type})"
+
+    @staticmethod
+    def queryset_public():
+        return Template.objects.filter(is_public=True)
+
+    @staticmethod
+    def queryset_mine(user):
+        return Template.objects.filter(owner=user)
+
+    @staticmethod
+    def queryset_available(user):
+        if user and user.is_authenticated:
+            return Template.queryset_public().union(Template.queryset_mine(user))
+        return Template.queryset_public()

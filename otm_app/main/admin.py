@@ -45,7 +45,8 @@ class EquipmentInline(admin.TabularInline):
 class PQInline(admin.TabularInline):
     model = Order.pqs.through
     raw_id_fields = ('pq',)
-    extra = 3
+    extra = 0
+    can_delete = True
     verbose_name = "Участник запроса"
     verbose_name_plural = "Участники запроса"
 

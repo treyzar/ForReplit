@@ -1,6 +1,5 @@
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenRefreshView
-
 from .views import *
 urlpatterns = [
     path('', include('django.contrib.auth.urls')),
@@ -24,4 +23,5 @@ urlpatterns = [
     path('account/get_orders_for_calendar/', get_orders_for_calendar, name='get_orders_for_calendar'),
     path('account/get_orders_for_date/', get_orders_for_date, name='get_orders_for_date'),
     path('register/', Register.as_view(), name='register'),
+    path('api/is-admin', is_admin_view, name='is_admin')
 ]

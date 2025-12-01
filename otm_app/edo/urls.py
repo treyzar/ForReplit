@@ -7,6 +7,7 @@ router = DefaultRouter()
 router.register(r'documents', views.DocumentViewSet, basename='document')
 router.register(r'users', views.UserViewSet, basename='user')
 router.register(r'files', views.DocumentFileViewSet, basename='file')
+router.register(r"templates", views.TemplateViewSet, basename="templates")
 
 urlpatterns = [
     path('api/', include(router.urls)),

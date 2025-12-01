@@ -14,7 +14,8 @@ from django.contrib.auth.models import Group
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_GET
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -160,7 +161,7 @@ class DefaultAccountView(APIView):
 
 
 class ProfileInfoView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request):
         user = request.user
@@ -170,7 +171,7 @@ class ProfileInfoView(APIView):
 
 
 class DefaultProfileInfoView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request):
         serializer = UserSerializer(request.user)
@@ -449,3 +450,24 @@ def get_orders_for_date(request):
 
     data = {'orders': list(orders)}
     return JsonResponse(data)
+
+
+@api_view(["GET"])
+@authentication_classes([JWTAuthentication])
+@permission_classes([IsAuthenticated])
+def is_admin_view(request):
+    """
+    Возвращает флаг is_staff/is_superuser для аутентифицированного пользователя.
+    JWT берётся из Authorization: Bearer <access>.
+    """
+    user = request.user
+    return Response(
+        {
+            "ok": True,
+            "id": user.id,
+            "username": user.get_username(),
+            "is_staff": bool(user.is_staff),
+            "is_superuser": bool(user.is_superuser),
+        },
+        status=status.HTTP_200_OK,
+    )
